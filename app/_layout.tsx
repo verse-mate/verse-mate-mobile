@@ -23,6 +23,7 @@ import { AppState, type AppStateStatus, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useTabletWindow } from '@/hooks/use-page-margin';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
+import { ReservedRegionsProvider } from 'react-native-reserved-regions';
 import 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -656,7 +657,10 @@ function PlansOfSignedInAccount({ children }: { children: ReactNode }) {
  * - Splash screen management
  */
 export default function RootLayout() {
+  // ReservedRegionsProvider reports the fold of an open foldable (iPhone Duo) in window points;
+  // DeviceInfoContext splits the reader on it.
   return (
+    <ReservedRegionsProvider style={{ flex: 1 }}>
     <GestureHandlerRootView style={{ flex: 1 }}>
       <BottomSheetModalProvider>
         <I18nProvider>
@@ -728,5 +732,6 @@ export default function RootLayout() {
         </I18nProvider>
       </BottomSheetModalProvider>
     </GestureHandlerRootView>
+    </ReservedRegionsProvider>
   );
 }
