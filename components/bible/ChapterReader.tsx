@@ -1292,6 +1292,7 @@ export function ChapterReader({
                                 style={
                                   currBackgroundColor && {
                                     backgroundColor: currBackgroundColor,
+                                    color: colors.textPrimary,
                                   }
                                 }
                               >
