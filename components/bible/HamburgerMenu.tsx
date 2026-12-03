@@ -62,6 +62,7 @@ import {
   IconHighlight,
   IconInfo,
   IconProfile,
+  IconReadingPlans,
   IconSettings,
   IconShare,
 } from '@/components/ui/icons';
@@ -94,10 +95,12 @@ interface MenuItem {
     | 'share'
     | 'about'
     | 'giving'
-    | 'help';
+    | 'help'
+    | 'reading-plans';
 }
 
 const regularMenuItems: MenuItem[] = [
+  { id: 'reading-plans', label: 'Reading Plans', icon: IconReadingPlans, action: 'reading-plans' },
   { id: 'bookmarks', label: 'Bookmarks', icon: IconBookmarkFilled, action: 'bookmarks' },
   { id: 'notes', label: 'Notes', icon: IconDocument, action: 'notes' },
   { id: 'highlights', label: 'Highlights', icon: IconHighlight, action: 'highlights' },
@@ -193,7 +196,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const handleItemPress = async (item: MenuItem) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    if (item.action === 'bookmarks') {
+    if (item.action === 'reading-plans') {
+      onClose();
+      router.push('/noticket-54/plans/my-plans' as never);
+    } else if (item.action === 'bookmarks') {
       onClose();
       router.push('/bookmarks');
     } else if (item.action === 'notes') {
