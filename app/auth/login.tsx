@@ -9,6 +9,7 @@
  * @see Task Group 5: SSO Integration
  */
 
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,7 +42,7 @@ import type { getColors } from '@/theme/tokens';
  * - Navigation to signup screen
  * - "Continue without account" option
  */
-export default function Login() {
+export default function Login({ startingPlan }: { startingPlan?: string } = {}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -153,7 +154,24 @@ export default function Login() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="always">
         <View style={styles.content}>
-          {/* Header */}
+          {startingPlan ? (
+            <View style={styles.planTop}>
+              <TouchableOpacity
+                onPress={() => router.back()}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                style={styles.planClose}
+              >
+                <Ionicons name="close" size={24} color={colors.textPrimary} />
+              </TouchableOpacity>
+              <View style={styles.planNote}>
+                <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
+                <Text style={styles.planNoteText}>
+                  Sign in to start {startingPlan}. Day 1 opens as soon as you’re in.
+                </Text>
+              </View>
+            </View>
+          ) : null}
           <View style={styles.header}>
             <Text style={styles.heading}>{t('auth.login.welcome_back')}</Text>
             <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
@@ -225,13 +243,14 @@ export default function Login() {
               </TouchableOpacity>
             </View>
 
-            {/* Continue Without Account */}
-            <TouchableOpacity
-              onPress={handleContinueWithout}
-              testID="login-continue-without-account"
-            >
-              <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
-            </TouchableOpacity>
+            {startingPlan ? null : (
+              <TouchableOpacity
+                onPress={handleContinueWithout}
+                testID="login-continue-without-account"
+              >
+                <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -241,6 +260,33 @@ export default function Login() {
 
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
+    planTop: {
+      gap: 12,
+      marginBottom: 16,
+    },
+    planClose: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: -10,
+    },
+    planNote: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
+      padding: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.borderSecondary,
+      backgroundColor: colors.backgroundElevated,
+    },
+    planNoteText: {
+      flex: 1,
+      fontSize: 16,
+      lineHeight: 22,
+      color: colors.textPrimary,
+    },
     container: {
       flex: 1,
       backgroundColor: colors.background,
