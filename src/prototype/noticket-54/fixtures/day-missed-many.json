@@ -1,0 +1,5561 @@
+{
+  "GET /reading-plans/me/:id": {
+    "slug": "bible-year",
+    "title": "The Bible in a Year",
+    "duration": 365,
+    "cover_style": "muted",
+    "id": "run-year",
+    "start_date": "2026-10-20",
+    "end_date": "2027-10-19",
+    "today": "2026-12-03",
+    "day_due": 45,
+    "progress_percent": 1,
+    "completed_days": 4,
+    "status": {
+      "kind": "behind",
+      "count": 40
+    },
+    "missed_days": [
+      {
+        "number": 5,
+        "date": "2026-10-24",
+        "title": "Genesis 5"
+      },
+      {
+        "number": 6,
+        "date": "2026-10-25",
+        "title": "Genesis 6"
+      },
+      {
+        "number": 7,
+        "date": "2026-10-26",
+        "title": "Genesis 7"
+      },
+      {
+        "number": 8,
+        "date": "2026-10-27",
+        "title": "Genesis 8"
+      },
+      {
+        "number": 9,
+        "date": "2026-10-28",
+        "title": "Genesis 9"
+      },
+      {
+        "number": 10,
+        "date": "2026-10-29",
+        "title": "Genesis 10-11"
+      },
+      {
+        "number": 11,
+        "date": "2026-10-30",
+        "title": "Genesis 12"
+      },
+      {
+        "number": 12,
+        "date": "2026-10-31",
+        "title": "Genesis 13"
+      },
+      {
+        "number": 13,
+        "date": "2026-11-01",
+        "title": "Genesis 14"
+      },
+      {
+        "number": 14,
+        "date": "2026-11-02",
+        "title": "Genesis 15"
+      },
+      {
+        "number": 15,
+        "date": "2026-11-03",
+        "title": "Genesis 16"
+      },
+      {
+        "number": 16,
+        "date": "2026-11-04",
+        "title": "Genesis 17"
+      },
+      {
+        "number": 17,
+        "date": "2026-11-05",
+        "title": "Genesis 18"
+      },
+      {
+        "number": 18,
+        "date": "2026-11-06",
+        "title": "Genesis 19"
+      },
+      {
+        "number": 19,
+        "date": "2026-11-07",
+        "title": "Genesis 20"
+      },
+      {
+        "number": 20,
+        "date": "2026-11-08",
+        "title": "Genesis 21-22"
+      },
+      {
+        "number": 21,
+        "date": "2026-11-09",
+        "title": "Genesis 23"
+      },
+      {
+        "number": 22,
+        "date": "2026-11-10",
+        "title": "Genesis 24"
+      },
+      {
+        "number": 23,
+        "date": "2026-11-11",
+        "title": "Genesis 25"
+      },
+      {
+        "number": 24,
+        "date": "2026-11-12",
+        "title": "Genesis 26"
+      },
+      {
+        "number": 25,
+        "date": "2026-11-13",
+        "title": "Genesis 27"
+      },
+      {
+        "number": 26,
+        "date": "2026-11-14",
+        "title": "Genesis 28"
+      },
+      {
+        "number": 27,
+        "date": "2026-11-15",
+        "title": "Genesis 29"
+      },
+      {
+        "number": 28,
+        "date": "2026-11-16",
+        "title": "Genesis 30"
+      },
+      {
+        "number": 29,
+        "date": "2026-11-17",
+        "title": "Genesis 31-32"
+      },
+      {
+        "number": 30,
+        "date": "2026-11-18",
+        "title": "Genesis 33"
+      },
+      {
+        "number": 31,
+        "date": "2026-11-19",
+        "title": "Genesis 34"
+      },
+      {
+        "number": 32,
+        "date": "2026-11-20",
+        "title": "Genesis 35"
+      },
+      {
+        "number": 33,
+        "date": "2026-11-21",
+        "title": "Genesis 36"
+      },
+      {
+        "number": 34,
+        "date": "2026-11-22",
+        "title": "Genesis 37"
+      },
+      {
+        "number": 35,
+        "date": "2026-11-23",
+        "title": "Genesis 38"
+      },
+      {
+        "number": 36,
+        "date": "2026-11-24",
+        "title": "Genesis 39"
+      },
+      {
+        "number": 37,
+        "date": "2026-11-25",
+        "title": "Genesis 40"
+      },
+      {
+        "number": 38,
+        "date": "2026-11-26",
+        "title": "Genesis 41"
+      },
+      {
+        "number": 39,
+        "date": "2026-11-27",
+        "title": "Genesis 42-43"
+      },
+      {
+        "number": 40,
+        "date": "2026-11-28",
+        "title": "Genesis 44"
+      },
+      {
+        "number": 41,
+        "date": "2026-11-29",
+        "title": "Genesis 45"
+      },
+      {
+        "number": 42,
+        "date": "2026-11-30",
+        "title": "Genesis 46"
+      },
+      {
+        "number": 43,
+        "date": "2026-12-01",
+        "title": "Genesis 47"
+      },
+      {
+        "number": 44,
+        "date": "2026-12-02",
+        "title": "Genesis 48"
+      }
+    ],
+    "days": [
+      {
+        "number": 1,
+        "date": "2026-10-20",
+        "title": "Genesis 1",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 1",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "date": "2026-10-21",
+        "title": "Genesis 2",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 2",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "date": "2026-10-22",
+        "title": "Genesis 3",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 3",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "date": "2026-10-23",
+        "title": "Genesis 4",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 4",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "date": "2026-10-24",
+        "title": "Genesis 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "date": "2026-10-25",
+        "title": "Genesis 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "date": "2026-10-26",
+        "title": "Genesis 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "date": "2026-10-27",
+        "title": "Genesis 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "date": "2026-10-28",
+        "title": "Genesis 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "date": "2026-10-29",
+        "title": "Genesis 10-11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 10",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Genesis 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 11,
+        "date": "2026-10-30",
+        "title": "Genesis 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 12,
+        "date": "2026-10-31",
+        "title": "Genesis 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 13,
+        "date": "2026-11-01",
+        "title": "Genesis 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 14,
+        "date": "2026-11-02",
+        "title": "Genesis 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 15,
+        "date": "2026-11-03",
+        "title": "Genesis 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 16,
+        "date": "2026-11-04",
+        "title": "Genesis 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 17,
+        "date": "2026-11-05",
+        "title": "Genesis 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 18,
+        "date": "2026-11-06",
+        "title": "Genesis 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 19,
+        "date": "2026-11-07",
+        "title": "Genesis 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 20,
+        "date": "2026-11-08",
+        "title": "Genesis 21-22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 21",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Genesis 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 21,
+        "date": "2026-11-09",
+        "title": "Genesis 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 22,
+        "date": "2026-11-10",
+        "title": "Genesis 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 23,
+        "date": "2026-11-11",
+        "title": "Genesis 25",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 25",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 24,
+        "date": "2026-11-12",
+        "title": "Genesis 26",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 26",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 25,
+        "date": "2026-11-13",
+        "title": "Genesis 27",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 27",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 26,
+        "date": "2026-11-14",
+        "title": "Genesis 28",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 28",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 27,
+        "date": "2026-11-15",
+        "title": "Genesis 29",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 29",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 28,
+        "date": "2026-11-16",
+        "title": "Genesis 30",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 30",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 29,
+        "date": "2026-11-17",
+        "title": "Genesis 31-32",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 31",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Genesis 32",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 30,
+        "date": "2026-11-18",
+        "title": "Genesis 33",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 33",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 31,
+        "date": "2026-11-19",
+        "title": "Genesis 34",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 34",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 32,
+        "date": "2026-11-20",
+        "title": "Genesis 35",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 35",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 33,
+        "date": "2026-11-21",
+        "title": "Genesis 36",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 36",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 34,
+        "date": "2026-11-22",
+        "title": "Genesis 37",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 37",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 35,
+        "date": "2026-11-23",
+        "title": "Genesis 38",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 38",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 36,
+        "date": "2026-11-24",
+        "title": "Genesis 39",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 39",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 37,
+        "date": "2026-11-25",
+        "title": "Genesis 40",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 40",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 38,
+        "date": "2026-11-26",
+        "title": "Genesis 41",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 41",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 39,
+        "date": "2026-11-27",
+        "title": "Genesis 42-43",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 42",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Genesis 43",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 40,
+        "date": "2026-11-28",
+        "title": "Genesis 44",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 44",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 41,
+        "date": "2026-11-29",
+        "title": "Genesis 45",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 45",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 42,
+        "date": "2026-11-30",
+        "title": "Genesis 46",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 46",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 43,
+        "date": "2026-12-01",
+        "title": "Genesis 47",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 47",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 44,
+        "date": "2026-12-02",
+        "title": "Genesis 48",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 48",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 45,
+        "date": "2026-12-03",
+        "title": "Genesis 49",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 49",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 46,
+        "date": "2026-12-04",
+        "title": "Genesis 50",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Genesis 50",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 47,
+        "date": "2026-12-05",
+        "title": "Exodus 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 48,
+        "date": "2026-12-06",
+        "title": "Exodus 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 49,
+        "date": "2026-12-07",
+        "title": "Exodus 3-4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 3",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Exodus 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 50,
+        "date": "2026-12-08",
+        "title": "Exodus 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 51,
+        "date": "2026-12-09",
+        "title": "Exodus 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 52,
+        "date": "2026-12-10",
+        "title": "Exodus 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 53,
+        "date": "2026-12-11",
+        "title": "Exodus 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 54,
+        "date": "2026-12-12",
+        "title": "Exodus 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 55,
+        "date": "2026-12-13",
+        "title": "Exodus 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 56,
+        "date": "2026-12-14",
+        "title": "Exodus 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 57,
+        "date": "2026-12-15",
+        "title": "Exodus 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 58,
+        "date": "2026-12-16",
+        "title": "Exodus 13-14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 13",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Exodus 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 59,
+        "date": "2026-12-17",
+        "title": "Exodus 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 60,
+        "date": "2026-12-18",
+        "title": "Exodus 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 61,
+        "date": "2026-12-19",
+        "title": "Exodus 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 62,
+        "date": "2026-12-20",
+        "title": "Exodus 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 63,
+        "date": "2026-12-21",
+        "title": "Exodus 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 64,
+        "date": "2026-12-22",
+        "title": "Exodus 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 65,
+        "date": "2026-12-23",
+        "title": "Exodus 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 66,
+        "date": "2026-12-24",
+        "title": "Exodus 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 67,
+        "date": "2026-12-25",
+        "title": "Exodus 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 68,
+        "date": "2026-12-26",
+        "title": "Exodus 24-25",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 24",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Exodus 25",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 69,
+        "date": "2026-12-27",
+        "title": "Exodus 26",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 26",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 70,
+        "date": "2026-12-28",
+        "title": "Exodus 27",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 27",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 71,
+        "date": "2026-12-29",
+        "title": "Exodus 28",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 28",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 72,
+        "date": "2026-12-30",
+        "title": "Exodus 29",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 29",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 73,
+        "date": "2026-12-31",
+        "title": "Exodus 30",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 30",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 74,
+        "date": "2027-01-01",
+        "title": "Exodus 31",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 31",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 75,
+        "date": "2027-01-02",
+        "title": "Exodus 32",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 32",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 76,
+        "date": "2027-01-03",
+        "title": "Exodus 33",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 33",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 77,
+        "date": "2027-01-04",
+        "title": "Exodus 34-35",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 34",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Exodus 35",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 78,
+        "date": "2027-01-05",
+        "title": "Exodus 36",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 36",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 79,
+        "date": "2027-01-06",
+        "title": "Exodus 37",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 37",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 80,
+        "date": "2027-01-07",
+        "title": "Exodus 38",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 38",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 81,
+        "date": "2027-01-08",
+        "title": "Exodus 39",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 39",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 82,
+        "date": "2027-01-09",
+        "title": "Exodus 40",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Exodus 40",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 83,
+        "date": "2027-01-10",
+        "title": "Leviticus 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 84,
+        "date": "2027-01-11",
+        "title": "Leviticus 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 85,
+        "date": "2027-01-12",
+        "title": "Leviticus 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 86,
+        "date": "2027-01-13",
+        "title": "Leviticus 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 87,
+        "date": "2027-01-14",
+        "title": "Leviticus 5-6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 5",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Leviticus 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 88,
+        "date": "2027-01-15",
+        "title": "Leviticus 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 89,
+        "date": "2027-01-16",
+        "title": "Leviticus 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 90,
+        "date": "2027-01-17",
+        "title": "Leviticus 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 91,
+        "date": "2027-01-18",
+        "title": "Leviticus 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 92,
+        "date": "2027-01-19",
+        "title": "Leviticus 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 93,
+        "date": "2027-01-20",
+        "title": "Leviticus 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 94,
+        "date": "2027-01-21",
+        "title": "Leviticus 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 95,
+        "date": "2027-01-22",
+        "title": "Leviticus 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 96,
+        "date": "2027-01-23",
+        "title": "Leviticus 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 97,
+        "date": "2027-01-24",
+        "title": "Leviticus 16-17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 16",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Leviticus 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 98,
+        "date": "2027-01-25",
+        "title": "Leviticus 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 99,
+        "date": "2027-01-26",
+        "title": "Leviticus 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 100,
+        "date": "2027-01-27",
+        "title": "Leviticus 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 101,
+        "date": "2027-01-28",
+        "title": "Leviticus 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 102,
+        "date": "2027-01-29",
+        "title": "Leviticus 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 103,
+        "date": "2027-01-30",
+        "title": "Leviticus 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 104,
+        "date": "2027-01-31",
+        "title": "Leviticus 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 105,
+        "date": "2027-02-01",
+        "title": "Leviticus 25",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 25",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 106,
+        "date": "2027-02-02",
+        "title": "Leviticus 26-27",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Leviticus 26",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Leviticus 27",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 107,
+        "date": "2027-02-03",
+        "title": "Numbers 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 108,
+        "date": "2027-02-04",
+        "title": "Numbers 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 109,
+        "date": "2027-02-05",
+        "title": "Numbers 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 110,
+        "date": "2027-02-06",
+        "title": "Numbers 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 111,
+        "date": "2027-02-07",
+        "title": "Numbers 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 112,
+        "date": "2027-02-08",
+        "title": "Numbers 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 113,
+        "date": "2027-02-09",
+        "title": "Numbers 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 114,
+        "date": "2027-02-10",
+        "title": "Numbers 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 115,
+        "date": "2027-02-11",
+        "title": "Numbers 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 116,
+        "date": "2027-02-12",
+        "title": "Numbers 10-11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 10",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Numbers 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 117,
+        "date": "2027-02-13",
+        "title": "Numbers 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 118,
+        "date": "2027-02-14",
+        "title": "Numbers 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 119,
+        "date": "2027-02-15",
+        "title": "Numbers 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 120,
+        "date": "2027-02-16",
+        "title": "Numbers 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 121,
+        "date": "2027-02-17",
+        "title": "Numbers 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 122,
+        "date": "2027-02-18",
+        "title": "Numbers 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 123,
+        "date": "2027-02-19",
+        "title": "Numbers 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 124,
+        "date": "2027-02-20",
+        "title": "Numbers 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 125,
+        "date": "2027-02-21",
+        "title": "Numbers 20-21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 20",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Numbers 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 126,
+        "date": "2027-02-22",
+        "title": "Numbers 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 127,
+        "date": "2027-02-23",
+        "title": "Numbers 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 128,
+        "date": "2027-02-24",
+        "title": "Numbers 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 129,
+        "date": "2027-02-25",
+        "title": "Numbers 25",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 25",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 130,
+        "date": "2027-02-26",
+        "title": "Numbers 26",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 26",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 131,
+        "date": "2027-02-27",
+        "title": "Numbers 27",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 27",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 132,
+        "date": "2027-02-28",
+        "title": "Numbers 28",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 28",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 133,
+        "date": "2027-03-01",
+        "title": "Numbers 29",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 29",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 134,
+        "date": "2027-03-02",
+        "title": "Numbers 30",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 30",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 135,
+        "date": "2027-03-03",
+        "title": "Numbers 31-32",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 31",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Numbers 32",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 136,
+        "date": "2027-03-04",
+        "title": "Numbers 33",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 33",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 137,
+        "date": "2027-03-05",
+        "title": "Numbers 34",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 34",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 138,
+        "date": "2027-03-06",
+        "title": "Numbers 35",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 35",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 139,
+        "date": "2027-03-07",
+        "title": "Numbers 36",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Numbers 36",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 140,
+        "date": "2027-03-08",
+        "title": "Deuteronomy 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 141,
+        "date": "2027-03-09",
+        "title": "Deuteronomy 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 142,
+        "date": "2027-03-10",
+        "title": "Deuteronomy 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 143,
+        "date": "2027-03-11",
+        "title": "Deuteronomy 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 144,
+        "date": "2027-03-12",
+        "title": "Deuteronomy 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 145,
+        "date": "2027-03-13",
+        "title": "Deuteronomy 6-7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 6",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Deuteronomy 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 146,
+        "date": "2027-03-14",
+        "title": "Deuteronomy 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 147,
+        "date": "2027-03-15",
+        "title": "Deuteronomy 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 148,
+        "date": "2027-03-16",
+        "title": "Deuteronomy 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 149,
+        "date": "2027-03-17",
+        "title": "Deuteronomy 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 150,
+        "date": "2027-03-18",
+        "title": "Deuteronomy 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 151,
+        "date": "2027-03-19",
+        "title": "Deuteronomy 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 152,
+        "date": "2027-03-20",
+        "title": "Deuteronomy 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 153,
+        "date": "2027-03-21",
+        "title": "Deuteronomy 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 154,
+        "date": "2027-03-22",
+        "title": "Deuteronomy 16-17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 16",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Deuteronomy 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 155,
+        "date": "2027-03-23",
+        "title": "Deuteronomy 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 156,
+        "date": "2027-03-24",
+        "title": "Deuteronomy 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 157,
+        "date": "2027-03-25",
+        "title": "Deuteronomy 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 158,
+        "date": "2027-03-26",
+        "title": "Deuteronomy 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 159,
+        "date": "2027-03-27",
+        "title": "Deuteronomy 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 160,
+        "date": "2027-03-28",
+        "title": "Deuteronomy 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 161,
+        "date": "2027-03-29",
+        "title": "Deuteronomy 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 162,
+        "date": "2027-03-30",
+        "title": "Deuteronomy 25",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 25",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 163,
+        "date": "2027-03-31",
+        "title": "Deuteronomy 26",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 26",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 164,
+        "date": "2027-04-01",
+        "title": "Deuteronomy 27-28",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 27",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Deuteronomy 28",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 165,
+        "date": "2027-04-02",
+        "title": "Deuteronomy 29",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 29",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 166,
+        "date": "2027-04-03",
+        "title": "Deuteronomy 30",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 30",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 167,
+        "date": "2027-04-04",
+        "title": "Deuteronomy 31",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 31",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 168,
+        "date": "2027-04-05",
+        "title": "Deuteronomy 32",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 32",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 169,
+        "date": "2027-04-06",
+        "title": "Deuteronomy 33",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 33",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 170,
+        "date": "2027-04-07",
+        "title": "Deuteronomy 34",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Deuteronomy 34",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 171,
+        "date": "2027-04-08",
+        "title": "Joshua 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 172,
+        "date": "2027-04-09",
+        "title": "Joshua 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 173,
+        "date": "2027-04-10",
+        "title": "Joshua 3-4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 3",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Joshua 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 174,
+        "date": "2027-04-11",
+        "title": "Joshua 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 175,
+        "date": "2027-04-12",
+        "title": "Joshua 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 176,
+        "date": "2027-04-13",
+        "title": "Joshua 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 177,
+        "date": "2027-04-14",
+        "title": "Joshua 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 178,
+        "date": "2027-04-15",
+        "title": "Joshua 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 179,
+        "date": "2027-04-16",
+        "title": "Joshua 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 180,
+        "date": "2027-04-17",
+        "title": "Joshua 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 181,
+        "date": "2027-04-18",
+        "title": "Joshua 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 182,
+        "date": "2027-04-19",
+        "title": "Joshua 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 183,
+        "date": "2027-04-20",
+        "title": "Joshua 14-15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 14",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Joshua 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 184,
+        "date": "2027-04-21",
+        "title": "Joshua 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 185,
+        "date": "2027-04-22",
+        "title": "Joshua 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 186,
+        "date": "2027-04-23",
+        "title": "Joshua 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 187,
+        "date": "2027-04-24",
+        "title": "Joshua 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 188,
+        "date": "2027-04-25",
+        "title": "Joshua 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 189,
+        "date": "2027-04-26",
+        "title": "Joshua 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 190,
+        "date": "2027-04-27",
+        "title": "Joshua 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 191,
+        "date": "2027-04-28",
+        "title": "Joshua 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 192,
+        "date": "2027-04-29",
+        "title": "Joshua 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Joshua 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 193,
+        "date": "2027-04-30",
+        "title": "Judges 1-2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 1",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Judges 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 194,
+        "date": "2027-05-01",
+        "title": "Judges 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 195,
+        "date": "2027-05-02",
+        "title": "Judges 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 196,
+        "date": "2027-05-03",
+        "title": "Judges 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 197,
+        "date": "2027-05-04",
+        "title": "Judges 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 198,
+        "date": "2027-05-05",
+        "title": "Judges 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 199,
+        "date": "2027-05-06",
+        "title": "Judges 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 200,
+        "date": "2027-05-07",
+        "title": "Judges 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 201,
+        "date": "2027-05-08",
+        "title": "Judges 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 202,
+        "date": "2027-05-09",
+        "title": "Judges 11-12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 11",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Judges 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 203,
+        "date": "2027-05-10",
+        "title": "Judges 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 204,
+        "date": "2027-05-11",
+        "title": "Judges 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 205,
+        "date": "2027-05-12",
+        "title": "Judges 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 206,
+        "date": "2027-05-13",
+        "title": "Judges 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 207,
+        "date": "2027-05-14",
+        "title": "Judges 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 208,
+        "date": "2027-05-15",
+        "title": "Judges 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 209,
+        "date": "2027-05-16",
+        "title": "Judges 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 210,
+        "date": "2027-05-17",
+        "title": "Judges 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 211,
+        "date": "2027-05-18",
+        "title": "Judges 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Judges 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 212,
+        "date": "2027-05-19",
+        "title": "Ruth 1-2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Ruth 1",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Ruth 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 213,
+        "date": "2027-05-20",
+        "title": "Ruth 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Ruth 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 214,
+        "date": "2027-05-21",
+        "title": "Ruth 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Ruth 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 215,
+        "date": "2027-05-22",
+        "title": "1 Samuel 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 216,
+        "date": "2027-05-23",
+        "title": "1 Samuel 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 217,
+        "date": "2027-05-24",
+        "title": "1 Samuel 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 218,
+        "date": "2027-05-25",
+        "title": "1 Samuel 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 219,
+        "date": "2027-05-26",
+        "title": "1 Samuel 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 220,
+        "date": "2027-05-27",
+        "title": "1 Samuel 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 221,
+        "date": "2027-05-28",
+        "title": "1 Samuel 7-8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 7",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Samuel 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 222,
+        "date": "2027-05-29",
+        "title": "1 Samuel 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 223,
+        "date": "2027-05-30",
+        "title": "1 Samuel 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 224,
+        "date": "2027-05-31",
+        "title": "1 Samuel 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 225,
+        "date": "2027-06-01",
+        "title": "1 Samuel 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 226,
+        "date": "2027-06-02",
+        "title": "1 Samuel 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 227,
+        "date": "2027-06-03",
+        "title": "1 Samuel 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 228,
+        "date": "2027-06-04",
+        "title": "1 Samuel 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 229,
+        "date": "2027-06-05",
+        "title": "1 Samuel 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 230,
+        "date": "2027-06-06",
+        "title": "1 Samuel 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 231,
+        "date": "2027-06-07",
+        "title": "1 Samuel 18-19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 18",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Samuel 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 232,
+        "date": "2027-06-08",
+        "title": "1 Samuel 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 233,
+        "date": "2027-06-09",
+        "title": "1 Samuel 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 234,
+        "date": "2027-06-10",
+        "title": "1 Samuel 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 235,
+        "date": "2027-06-11",
+        "title": "1 Samuel 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 236,
+        "date": "2027-06-12",
+        "title": "1 Samuel 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 237,
+        "date": "2027-06-13",
+        "title": "1 Samuel 25",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 25",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 238,
+        "date": "2027-06-14",
+        "title": "1 Samuel 26",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 26",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 239,
+        "date": "2027-06-15",
+        "title": "1 Samuel 27",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 27",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 240,
+        "date": "2027-06-16",
+        "title": "1 Samuel 28",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 28",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 241,
+        "date": "2027-06-17",
+        "title": "1 Samuel 29-30",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 29",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Samuel 30",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 242,
+        "date": "2027-06-18",
+        "title": "1 Samuel 31",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Samuel 31",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 243,
+        "date": "2027-06-19",
+        "title": "2 Samuel 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 244,
+        "date": "2027-06-20",
+        "title": "2 Samuel 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 245,
+        "date": "2027-06-21",
+        "title": "2 Samuel 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 246,
+        "date": "2027-06-22",
+        "title": "2 Samuel 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 247,
+        "date": "2027-06-23",
+        "title": "2 Samuel 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 248,
+        "date": "2027-06-24",
+        "title": "2 Samuel 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 249,
+        "date": "2027-06-25",
+        "title": "2 Samuel 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 250,
+        "date": "2027-06-26",
+        "title": "2 Samuel 8-9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 8",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "2 Samuel 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 251,
+        "date": "2027-06-27",
+        "title": "2 Samuel 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 252,
+        "date": "2027-06-28",
+        "title": "2 Samuel 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 253,
+        "date": "2027-06-29",
+        "title": "2 Samuel 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 254,
+        "date": "2027-06-30",
+        "title": "2 Samuel 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 255,
+        "date": "2027-07-01",
+        "title": "2 Samuel 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 256,
+        "date": "2027-07-02",
+        "title": "2 Samuel 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 257,
+        "date": "2027-07-03",
+        "title": "2 Samuel 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 258,
+        "date": "2027-07-04",
+        "title": "2 Samuel 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 259,
+        "date": "2027-07-05",
+        "title": "2 Samuel 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 260,
+        "date": "2027-07-06",
+        "title": "2 Samuel 19-20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 19",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "2 Samuel 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 261,
+        "date": "2027-07-07",
+        "title": "2 Samuel 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 262,
+        "date": "2027-07-08",
+        "title": "2 Samuel 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 263,
+        "date": "2027-07-09",
+        "title": "2 Samuel 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 264,
+        "date": "2027-07-10",
+        "title": "2 Samuel 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Samuel 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 265,
+        "date": "2027-07-11",
+        "title": "1 Kings 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 266,
+        "date": "2027-07-12",
+        "title": "1 Kings 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 267,
+        "date": "2027-07-13",
+        "title": "1 Kings 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 268,
+        "date": "2027-07-14",
+        "title": "1 Kings 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 269,
+        "date": "2027-07-15",
+        "title": "1 Kings 5-6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 5",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Kings 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 270,
+        "date": "2027-07-16",
+        "title": "1 Kings 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 271,
+        "date": "2027-07-17",
+        "title": "1 Kings 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 272,
+        "date": "2027-07-18",
+        "title": "1 Kings 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 273,
+        "date": "2027-07-19",
+        "title": "1 Kings 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 274,
+        "date": "2027-07-20",
+        "title": "1 Kings 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 275,
+        "date": "2027-07-21",
+        "title": "1 Kings 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 276,
+        "date": "2027-07-22",
+        "title": "1 Kings 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 277,
+        "date": "2027-07-23",
+        "title": "1 Kings 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 278,
+        "date": "2027-07-24",
+        "title": "1 Kings 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 279,
+        "date": "2027-07-25",
+        "title": "1 Kings 16-17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 16",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Kings 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 280,
+        "date": "2027-07-26",
+        "title": "1 Kings 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 281,
+        "date": "2027-07-27",
+        "title": "1 Kings 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 282,
+        "date": "2027-07-28",
+        "title": "1 Kings 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 283,
+        "date": "2027-07-29",
+        "title": "1 Kings 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 284,
+        "date": "2027-07-30",
+        "title": "1 Kings 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Kings 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 285,
+        "date": "2027-07-31",
+        "title": "2 Kings 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 286,
+        "date": "2027-08-01",
+        "title": "2 Kings 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 287,
+        "date": "2027-08-02",
+        "title": "2 Kings 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 288,
+        "date": "2027-08-03",
+        "title": "2 Kings 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 289,
+        "date": "2027-08-04",
+        "title": "2 Kings 5-6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 5",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "2 Kings 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 290,
+        "date": "2027-08-05",
+        "title": "2 Kings 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 291,
+        "date": "2027-08-06",
+        "title": "2 Kings 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 292,
+        "date": "2027-08-07",
+        "title": "2 Kings 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 293,
+        "date": "2027-08-08",
+        "title": "2 Kings 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 294,
+        "date": "2027-08-09",
+        "title": "2 Kings 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 295,
+        "date": "2027-08-10",
+        "title": "2 Kings 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 296,
+        "date": "2027-08-11",
+        "title": "2 Kings 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 297,
+        "date": "2027-08-12",
+        "title": "2 Kings 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 298,
+        "date": "2027-08-13",
+        "title": "2 Kings 15-16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 15",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "2 Kings 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 299,
+        "date": "2027-08-14",
+        "title": "2 Kings 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 300,
+        "date": "2027-08-15",
+        "title": "2 Kings 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 301,
+        "date": "2027-08-16",
+        "title": "2 Kings 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 302,
+        "date": "2027-08-17",
+        "title": "2 Kings 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 303,
+        "date": "2027-08-18",
+        "title": "2 Kings 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 304,
+        "date": "2027-08-19",
+        "title": "2 Kings 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 305,
+        "date": "2027-08-20",
+        "title": "2 Kings 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 306,
+        "date": "2027-08-21",
+        "title": "2 Kings 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 307,
+        "date": "2027-08-22",
+        "title": "2 Kings 25",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Kings 25",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 308,
+        "date": "2027-08-23",
+        "title": "1 Chronicles 1-2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 1",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Chronicles 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 309,
+        "date": "2027-08-24",
+        "title": "1 Chronicles 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 310,
+        "date": "2027-08-25",
+        "title": "1 Chronicles 4",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 4",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 311,
+        "date": "2027-08-26",
+        "title": "1 Chronicles 5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 312,
+        "date": "2027-08-27",
+        "title": "1 Chronicles 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 313,
+        "date": "2027-08-28",
+        "title": "1 Chronicles 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 314,
+        "date": "2027-08-29",
+        "title": "1 Chronicles 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 315,
+        "date": "2027-08-30",
+        "title": "1 Chronicles 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 316,
+        "date": "2027-08-31",
+        "title": "1 Chronicles 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 317,
+        "date": "2027-09-01",
+        "title": "1 Chronicles 11-12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 11",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Chronicles 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 318,
+        "date": "2027-09-02",
+        "title": "1 Chronicles 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 319,
+        "date": "2027-09-03",
+        "title": "1 Chronicles 14",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 14",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 320,
+        "date": "2027-09-04",
+        "title": "1 Chronicles 15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 321,
+        "date": "2027-09-05",
+        "title": "1 Chronicles 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 322,
+        "date": "2027-09-06",
+        "title": "1 Chronicles 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 323,
+        "date": "2027-09-07",
+        "title": "1 Chronicles 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 324,
+        "date": "2027-09-08",
+        "title": "1 Chronicles 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 325,
+        "date": "2027-09-09",
+        "title": "1 Chronicles 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 326,
+        "date": "2027-09-10",
+        "title": "1 Chronicles 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 327,
+        "date": "2027-09-11",
+        "title": "1 Chronicles 22-23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 22",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Chronicles 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 328,
+        "date": "2027-09-12",
+        "title": "1 Chronicles 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 329,
+        "date": "2027-09-13",
+        "title": "1 Chronicles 25",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 25",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 330,
+        "date": "2027-09-14",
+        "title": "1 Chronicles 26",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 26",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 331,
+        "date": "2027-09-15",
+        "title": "1 Chronicles 27",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 27",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 332,
+        "date": "2027-09-16",
+        "title": "1 Chronicles 28",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 28",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 333,
+        "date": "2027-09-17",
+        "title": "1 Chronicles 29",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "1 Chronicles 29",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 334,
+        "date": "2027-09-18",
+        "title": "2 Chronicles 1",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 1",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 335,
+        "date": "2027-09-19",
+        "title": "2 Chronicles 2",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 2",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 336,
+        "date": "2027-09-20",
+        "title": "2 Chronicles 3",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 3",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 337,
+        "date": "2027-09-21",
+        "title": "2 Chronicles 4-5",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 4",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "2 Chronicles 5",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 338,
+        "date": "2027-09-22",
+        "title": "2 Chronicles 6",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 6",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 339,
+        "date": "2027-09-23",
+        "title": "2 Chronicles 7",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 7",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 340,
+        "date": "2027-09-24",
+        "title": "2 Chronicles 8",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 8",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 341,
+        "date": "2027-09-25",
+        "title": "2 Chronicles 9",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 9",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 342,
+        "date": "2027-09-26",
+        "title": "2 Chronicles 10",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 10",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 343,
+        "date": "2027-09-27",
+        "title": "2 Chronicles 11",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 11",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 344,
+        "date": "2027-09-28",
+        "title": "2 Chronicles 12",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 12",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 345,
+        "date": "2027-09-29",
+        "title": "2 Chronicles 13",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 13",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 346,
+        "date": "2027-09-30",
+        "title": "2 Chronicles 14-15",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 14",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "2 Chronicles 15",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 347,
+        "date": "2027-10-01",
+        "title": "2 Chronicles 16",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 16",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 348,
+        "date": "2027-10-02",
+        "title": "2 Chronicles 17",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 17",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 349,
+        "date": "2027-10-03",
+        "title": "2 Chronicles 18",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 18",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 350,
+        "date": "2027-10-04",
+        "title": "2 Chronicles 19",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 19",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 351,
+        "date": "2027-10-05",
+        "title": "2 Chronicles 20",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 20",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 352,
+        "date": "2027-10-06",
+        "title": "2 Chronicles 21",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 21",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 353,
+        "date": "2027-10-07",
+        "title": "2 Chronicles 22",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 22",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 354,
+        "date": "2027-10-08",
+        "title": "2 Chronicles 23",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 23",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 355,
+        "date": "2027-10-09",
+        "title": "2 Chronicles 24",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 24",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 356,
+        "date": "2027-10-10",
+        "title": "2 Chronicles 25-26",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 25",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "2 Chronicles 26",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 357,
+        "date": "2027-10-11",
+        "title": "2 Chronicles 27",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 27",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 358,
+        "date": "2027-10-12",
+        "title": "2 Chronicles 28",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 28",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 359,
+        "date": "2027-10-13",
+        "title": "2 Chronicles 29",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 29",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 360,
+        "date": "2027-10-14",
+        "title": "2 Chronicles 30",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 30",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 361,
+        "date": "2027-10-15",
+        "title": "2 Chronicles 31",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 31",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 362,
+        "date": "2027-10-16",
+        "title": "2 Chronicles 32",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 32",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 363,
+        "date": "2027-10-17",
+        "title": "2 Chronicles 33",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 33",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 364,
+        "date": "2027-10-18",
+        "title": "2 Chronicles 34",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 34",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 365,
+        "date": "2027-10-19",
+        "title": "2 Chronicles 35-36",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "2 Chronicles 35",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "2 Chronicles 36",
+            "ticked": false
+          }
+        ]
+      }
+    ]
+  }
+}

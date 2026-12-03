@@ -1,0 +1,18 @@
+{
+  "GET /reading-plans/me/badges": {
+    "badges": [
+      {
+        "kind": "plan_started",
+        "count": 0,
+        "level": null,
+        "next_level": 1
+      },
+      {
+        "kind": "plan_completed",
+        "count": 0,
+        "level": null,
+        "next_level": 1
+      }
+    ]
+  }
+}

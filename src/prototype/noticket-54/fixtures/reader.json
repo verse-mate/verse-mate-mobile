@@ -1,0 +1,1495 @@
+{
+  "GET /bible/testaments": {
+    "testaments": [
+      {
+        "b": 1,
+        "n": "Genesis",
+        "t": "OT",
+        "g": 1,
+        "c": 50
+      },
+      {
+        "b": 2,
+        "n": "Exodus",
+        "t": "OT",
+        "g": 1,
+        "c": 40
+      },
+      {
+        "b": 3,
+        "n": "Leviticus",
+        "t": "OT",
+        "g": 1,
+        "c": 27
+      },
+      {
+        "b": 4,
+        "n": "Numbers",
+        "t": "OT",
+        "g": 1,
+        "c": 36
+      },
+      {
+        "b": 5,
+        "n": "Deuteronomy",
+        "t": "OT",
+        "g": 1,
+        "c": 34
+      },
+      {
+        "b": 6,
+        "n": "Joshua",
+        "t": "OT",
+        "g": 2,
+        "c": 24
+      },
+      {
+        "b": 7,
+        "n": "Judges",
+        "t": "OT",
+        "g": 2,
+        "c": 21
+      },
+      {
+        "b": 8,
+        "n": "Ruth",
+        "t": "OT",
+        "g": 2,
+        "c": 4
+      },
+      {
+        "b": 9,
+        "n": "1 Samuel",
+        "t": "OT",
+        "g": 2,
+        "c": 31
+      },
+      {
+        "b": 10,
+        "n": "2 Samuel",
+        "t": "OT",
+        "g": 2,
+        "c": 24
+      },
+      {
+        "b": 11,
+        "n": "1 Kings",
+        "t": "OT",
+        "g": 2,
+        "c": 22
+      },
+      {
+        "b": 12,
+        "n": "2 Kings",
+        "t": "OT",
+        "g": 2,
+        "c": 25
+      },
+      {
+        "b": 13,
+        "n": "1 Chronicles",
+        "t": "OT",
+        "g": 2,
+        "c": 29
+      },
+      {
+        "b": 14,
+        "n": "2 Chronicles",
+        "t": "OT",
+        "g": 2,
+        "c": 36
+      },
+      {
+        "b": 15,
+        "n": "Ezra",
+        "t": "OT",
+        "g": 2,
+        "c": 10
+      },
+      {
+        "b": 16,
+        "n": "Nehemiah",
+        "t": "OT",
+        "g": 2,
+        "c": 13
+      },
+      {
+        "b": 17,
+        "n": "Esther",
+        "t": "OT",
+        "g": 2,
+        "c": 10
+      },
+      {
+        "b": 18,
+        "n": "Job",
+        "t": "OT",
+        "g": 3,
+        "c": 42
+      },
+      {
+        "b": 19,
+        "n": "Psalms",
+        "t": "OT",
+        "g": 3,
+        "c": 150
+      },
+      {
+        "b": 20,
+        "n": "Proverbs",
+        "t": "OT",
+        "g": 3,
+        "c": 31
+      },
+      {
+        "b": 21,
+        "n": "Ecclesiastes",
+        "t": "OT",
+        "g": 3,
+        "c": 12
+      },
+      {
+        "b": 22,
+        "n": "Song of Solomon",
+        "t": "OT",
+        "g": 3,
+        "c": 8
+      },
+      {
+        "b": 23,
+        "n": "Isaiah",
+        "t": "OT",
+        "g": 4,
+        "c": 66
+      },
+      {
+        "b": 24,
+        "n": "Jeremiah",
+        "t": "OT",
+        "g": 4,
+        "c": 52
+      },
+      {
+        "b": 25,
+        "n": "Lamentations",
+        "t": "OT",
+        "g": 4,
+        "c": 5
+      },
+      {
+        "b": 26,
+        "n": "Ezekiel",
+        "t": "OT",
+        "g": 4,
+        "c": 48
+      },
+      {
+        "b": 27,
+        "n": "Daniel",
+        "t": "OT",
+        "g": 4,
+        "c": 12
+      },
+      {
+        "b": 28,
+        "n": "Hosea",
+        "t": "OT",
+        "g": 4,
+        "c": 14
+      },
+      {
+        "b": 29,
+        "n": "Joel",
+        "t": "OT",
+        "g": 4,
+        "c": 3
+      },
+      {
+        "b": 30,
+        "n": "Amos",
+        "t": "OT",
+        "g": 4,
+        "c": 9
+      },
+      {
+        "b": 31,
+        "n": "Obadiah",
+        "t": "OT",
+        "g": 4,
+        "c": 1
+      },
+      {
+        "b": 32,
+        "n": "Jonah",
+        "t": "OT",
+        "g": 4,
+        "c": 4
+      },
+      {
+        "b": 33,
+        "n": "Micah",
+        "t": "OT",
+        "g": 4,
+        "c": 7
+      },
+      {
+        "b": 34,
+        "n": "Nahum",
+        "t": "OT",
+        "g": 4,
+        "c": 3
+      },
+      {
+        "b": 35,
+        "n": "Habakkuk",
+        "t": "OT",
+        "g": 4,
+        "c": 3
+      },
+      {
+        "b": 36,
+        "n": "Zephaniah",
+        "t": "OT",
+        "g": 4,
+        "c": 3
+      },
+      {
+        "b": 37,
+        "n": "Haggai",
+        "t": "OT",
+        "g": 4,
+        "c": 2
+      },
+      {
+        "b": 38,
+        "n": "Zechariah",
+        "t": "OT",
+        "g": 4,
+        "c": 14
+      },
+      {
+        "b": 39,
+        "n": "Malachi",
+        "t": "OT",
+        "g": 4,
+        "c": 4
+      },
+      {
+        "b": 40,
+        "n": "Matthew",
+        "t": "NT",
+        "g": 5,
+        "c": 28
+      },
+      {
+        "b": 41,
+        "n": "Mark",
+        "t": "NT",
+        "g": 5,
+        "c": 16
+      },
+      {
+        "b": 42,
+        "n": "Luke",
+        "t": "NT",
+        "g": 5,
+        "c": 24
+      },
+      {
+        "b": 43,
+        "n": "John",
+        "t": "NT",
+        "g": 5,
+        "c": 21
+      },
+      {
+        "b": 44,
+        "n": "Acts",
+        "t": "NT",
+        "g": 6,
+        "c": 28
+      },
+      {
+        "b": 45,
+        "n": "Romans",
+        "t": "NT",
+        "g": 7,
+        "c": 16
+      },
+      {
+        "b": 46,
+        "n": "1 Corinthians",
+        "t": "NT",
+        "g": 7,
+        "c": 16
+      },
+      {
+        "b": 47,
+        "n": "2 Corinthians",
+        "t": "NT",
+        "g": 7,
+        "c": 13
+      },
+      {
+        "b": 48,
+        "n": "Galatians",
+        "t": "NT",
+        "g": 7,
+        "c": 6
+      },
+      {
+        "b": 49,
+        "n": "Ephesians",
+        "t": "NT",
+        "g": 7,
+        "c": 6
+      },
+      {
+        "b": 50,
+        "n": "Philippians",
+        "t": "NT",
+        "g": 7,
+        "c": 4
+      },
+      {
+        "b": 51,
+        "n": "Colossians",
+        "t": "NT",
+        "g": 7,
+        "c": 4
+      },
+      {
+        "b": 52,
+        "n": "1 Thessalonians",
+        "t": "NT",
+        "g": 7,
+        "c": 5
+      },
+      {
+        "b": 53,
+        "n": "2 Thessalonians",
+        "t": "NT",
+        "g": 7,
+        "c": 3
+      },
+      {
+        "b": 54,
+        "n": "1 Timothy",
+        "t": "NT",
+        "g": 7,
+        "c": 6
+      },
+      {
+        "b": 55,
+        "n": "2 Timothy",
+        "t": "NT",
+        "g": 7,
+        "c": 4
+      },
+      {
+        "b": 56,
+        "n": "Titus",
+        "t": "NT",
+        "g": 7,
+        "c": 3
+      },
+      {
+        "b": 57,
+        "n": "Philemon",
+        "t": "NT",
+        "g": 7,
+        "c": 1
+      },
+      {
+        "b": 58,
+        "n": "Hebrews",
+        "t": "NT",
+        "g": 7,
+        "c": 13
+      },
+      {
+        "b": 59,
+        "n": "James",
+        "t": "NT",
+        "g": 7,
+        "c": 5
+      },
+      {
+        "b": 60,
+        "n": "1 Peter",
+        "t": "NT",
+        "g": 7,
+        "c": 5
+      },
+      {
+        "b": 61,
+        "n": "2 Peter",
+        "t": "NT",
+        "g": 7,
+        "c": 3
+      },
+      {
+        "b": 62,
+        "n": "1 John",
+        "t": "NT",
+        "g": 7,
+        "c": 5
+      },
+      {
+        "b": 63,
+        "n": "2 John",
+        "t": "NT",
+        "g": 7,
+        "c": 1
+      },
+      {
+        "b": 64,
+        "n": "3 John",
+        "t": "NT",
+        "g": 7,
+        "c": 1
+      },
+      {
+        "b": 65,
+        "n": "Jude",
+        "t": "NT",
+        "g": 7,
+        "c": 1
+      },
+      {
+        "b": 66,
+        "n": "Revelation",
+        "t": "NT",
+        "g": 8,
+        "c": 22
+      }
+    ]
+  },
+  "GET /bible/book/:bookId/:chapter": {
+    "book": {
+      "bookId": 1,
+      "name": "Genesis",
+      "testament": "OT",
+      "genre": {
+        "g": 1,
+        "n": "Law"
+      },
+      "chapters": [
+        {
+          "chapterNumber": 1,
+          "subtitles": [
+            {
+              "subtitle": "The Creation",
+              "start_verse": 1,
+              "end_verse": 31
+            }
+          ],
+          "verses": [
+            {
+              "verseNumber": 1,
+              "text": "In the beginning God created the heavens and the earth."
+            },
+            {
+              "verseNumber": 2,
+              "text": "The earth was formless and void, and darkness was over the surface of the deep, and the Spirit of God was moving over the surface of the waters."
+            },
+            {
+              "verseNumber": 3,
+              "text": "Then God said, “Let there be light”; and there was light."
+            },
+            {
+              "verseNumber": 4,
+              "text": "God saw that the light was good; and God separated the light from the darkness."
+            },
+            {
+              "verseNumber": 5,
+              "text": "God called the light day, and the darkness He called night. And there was evening and there was morning, one day."
+            },
+            {
+              "verseNumber": 6,
+              "text": "Then God said, “Let there be an expanse in the midst of the waters, and let it separate the waters from the waters.”"
+            },
+            {
+              "verseNumber": 7,
+              "text": "God made the expanse, and separated the waters which were below the expanse from the waters which were above the expanse; and it was so."
+            },
+            {
+              "verseNumber": 8,
+              "text": "God called the expanse heaven. And there was evening and there was morning, a second day."
+            },
+            {
+              "verseNumber": 9,
+              "text": "Then God said, “Let the waters below the heavens be gathered into one place, and let the dry land appear”; and it was so."
+            },
+            {
+              "verseNumber": 10,
+              "text": "God called the dry land earth, and the gathering of the waters He called seas; and God saw that it was good."
+            },
+            {
+              "verseNumber": 11,
+              "text": "Then God said, “Let the earth sprout vegetation, plants yielding seed, and fruit trees on the earth bearing fruit after their kind with seed in them”; and it was so."
+            },
+            {
+              "verseNumber": 12,
+              "text": "The earth brought forth vegetation, plants yielding seed after their kind, and trees bearing fruit with seed in them, after their kind; and God saw that it was good."
+            },
+            {
+              "verseNumber": 13,
+              "text": "There was evening and there was morning, a third day."
+            },
+            {
+              "verseNumber": 14,
+              "text": "Then God said, “Let there be lights in the expanse of the heavens to separate the day from the night, and let them be for signs and for seasons and for days and years;"
+            },
+            {
+              "verseNumber": 15,
+              "text": "and let them be for lights in the expanse of the heavens to give light on the earth”; and it was so."
+            },
+            {
+              "verseNumber": 16,
+              "text": "God made the two great lights, the greater light to govern the day, and the lesser light to govern the night; He made the stars also."
+            },
+            {
+              "verseNumber": 17,
+              "text": "God placed them in the expanse of the heavens to give light on the earth,"
+            },
+            {
+              "verseNumber": 18,
+              "text": "and to govern the day and the night, and to separate the light from the darkness; and God saw that it was good."
+            },
+            {
+              "verseNumber": 19,
+              "text": "There was evening and there was morning, a fourth day."
+            },
+            {
+              "verseNumber": 20,
+              "text": "Then God said, “Let the waters teem with swarms of living creatures, and let birds fly above the earth in the open expanse of the heavens.”"
+            },
+            {
+              "verseNumber": 21,
+              "text": "God created the great sea monsters and every living creature that moves, with which the waters swarmed after their kind, and every winged bird after its kind; and God saw that it was good."
+            },
+            {
+              "verseNumber": 22,
+              "text": "God blessed them, saying, “Be fruitful and multiply, and fill the waters in the seas, and let birds multiply on the earth.”"
+            },
+            {
+              "verseNumber": 23,
+              "text": "There was evening and there was morning, a fifth day."
+            },
+            {
+              "verseNumber": 24,
+              "text": "Then God said, “Let the earth bring forth living creatures after their kind: cattle and creeping things and beasts of the earth after their kind”; and it was so."
+            },
+            {
+              "verseNumber": 25,
+              "text": "God made the beasts of the earth after their kind, and the cattle after their kind, and everything that creeps on the ground after its kind; and God saw that it was good."
+            },
+            {
+              "verseNumber": 26,
+              "text": "Then God said, “Let Us make man in Our image, according to Our likeness; and let them rule over the fish of the sea and over the birds of the sky and over the cattle and over all the earth, and over every creeping thing that creeps on the earth.”"
+            },
+            {
+              "verseNumber": 27,
+              "text": "God created man in His own image, in the image of God He created him; male and female He created them."
+            },
+            {
+              "verseNumber": 28,
+              "text": "God blessed them; and God said to them, “Be fruitful and multiply, and fill the earth, and subdue it; and rule over the fish of the sea and over the birds of the sky and over every living thing that moves on the earth.”"
+            },
+            {
+              "verseNumber": 29,
+              "text": "Then God said, “Behold, I have given you every plant yielding seed that is on the surface of all the earth, and every tree which has fruit yielding seed; it shall be food for you;"
+            },
+            {
+              "verseNumber": 30,
+              "text": "and to every beast of the earth and to every bird of the sky and to every thing that moves on the earth which has life, I have given every green plant for food”; and it was so."
+            },
+            {
+              "verseNumber": 31,
+              "text": "God saw all that He had made, and behold, it was very good. And there was evening and there was morning, the sixth day."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "GET /bible/book/explanation/:bookId/:chapter": {
+    "explanation": {
+      "book_id": 1,
+      "chapter_number": 1,
+      "type": "summary",
+      "explanation": "# Summary of Genesis 1\n\n## Overview\nGenesis 1 starts with God by Himself, creating the heavens and the earth with His word. The earth is described as formless and empty, and the Spirit of God moves over the waters, showing that order is coming. Over six days, God speaks, separates, names, and blesses, bringing order and fullness to creation. The pattern is clear: make places first, then fill them, ending with humans as the climax and rulers under God. The chapter shows God as the only Creator, the world as good, and history as moving toward God's plans, not chaos or luck.\n\n## Days 1–3: Forming the Realms\nOn Days 1–3, God forms creation by making separations and assignments. He creates light and separates it from darkness, making day and night. He then makes the expanse to separate waters above from waters below, setting up space for life. He gathers the waters to reveal dry land, naming it Earth, and calls the gathered waters Seas. Plants grow, with every plant and tree bearing seed “according to its kind.” The repeated phrase that what God made is good shows His wise plan. Here, **creation ex nihilo**—creation out of nothing by God’s word—shows His full authority and freedom in making everything.\n\n## Days 4–6: Filling with Lights and Life\nOn Days 4–6, God fills the made spaces with suitable inhabitants and rulers. On day four He sets the sun, moon, and stars to rule day and night and to mark **seasons**—times for worship and daily life. Sea creatures and birds fill the waters and the sky, and God blesses them to multiply. Land animals come next, each “according to its kind,” showing order and boundaries in creation. The link between the realms and their rulers shows God’s wise plan and prepares for humans' special role to rule under Him.\n\n## Humanity in God’s Image and Royal Vocation\nGod thinks aloud—“Let us make man”—hinting at shared divine life and foreshadowing the Trinity. He makes humans in His **image**—they reflect God’s character and authority as rulers, male and female, equal in worth and complementary in roles. God gives them **dominion**—the right to care for and govern the earth under God. He tells them to be fruitful, multiply, fill the earth, and tame it, setting up human work as cultural life under God’s rules. He provides plants for food, showing God’s care and that creation is good and plentiful.\n\n## Goodness, Order, and Purpose\nGod keeps saying His work is good, ending with “very good” after making people, showing that creation is morally and aesthetically in harmony. The phrase “evening and morning” marks real, structured days and sets a pattern of work that leads to sacred rest. This pattern leads to the **Sabbath**—the seventh day set apart for rest and worship modeled after God’s own rest. Genesis 1 starts the story by showing a world blessed and ordered under God’s rule, setting up the bigger story of sin and redemption. In practical terms, it calls us to worship the Creator, respect human dignity, and be wise, grateful stewards of His world.",
+      "explanation_id": 10170,
+      "language_code": "en-US"
+    }
+  },
+  "GET /topics/search": {
+    "topics": [
+      {
+        "topic_id": "d5c0fcb8-62d7-4a59-90e3-0334420f20c8",
+        "name": "Faith",
+        "description": "Trust and confidence in God",
+        "sort_order": 1,
+        "is_translated": false
+      },
+      {
+        "topic_id": "12370199-ee1d-4877-be04-739a8baa2468",
+        "name": "Family",
+        "description": "Biblical teachings on family relationships",
+        "sort_order": 2,
+        "is_translated": false
+      },
+      {
+        "topic_id": "d1eba971-9b8a-4f83-ac94-1a78358a752c",
+        "name": "Fear",
+        "description": "Overcoming fear through faith in God",
+        "sort_order": 3,
+        "is_translated": false
+      },
+      {
+        "topic_id": "57dd89af-4c6b-46c3-af15-02b27d2ccd71",
+        "name": "Forgiveness",
+        "description": "God's forgiveness and forgiving others",
+        "sort_order": 4,
+        "is_translated": false
+      },
+      {
+        "topic_id": "49350b01-4a4e-4729-934d-b3a1ce2bda44",
+        "name": "Gratitude",
+        "description": "Thankfulness and appreciation to God",
+        "sort_order": 5,
+        "is_translated": false
+      },
+      {
+        "topic_id": "f630dff1-5724-43db-ab00-fe67f732ec70",
+        "name": "Grief",
+        "description": "Comfort and hope in times of loss",
+        "sort_order": 6,
+        "is_translated": false
+      },
+      {
+        "topic_id": "e82afaf7-0e0c-4a3a-88dc-fa20e6a59d58",
+        "name": "Healing",
+        "description": "Physical and spiritual healing",
+        "sort_order": 7,
+        "is_translated": false
+      },
+      {
+        "topic_id": "472f0382-7b3f-4f08-b89f-8377bb4d3a68",
+        "name": "Hope",
+        "description": "Biblical hope and assurance in God's promises",
+        "sort_order": 8,
+        "is_translated": false
+      },
+      {
+        "topic_id": "03fff8c2-d01d-4313-9abe-64fb644d800e",
+        "name": "Justice",
+        "description": "God's justice and righteousness",
+        "sort_order": 9,
+        "is_translated": false
+      },
+      {
+        "topic_id": "78797acf-16ca-4c68-bfaf-663ffb96f89f",
+        "name": "Love",
+        "description": "God's love and loving others",
+        "sort_order": 10,
+        "is_translated": false
+      },
+      {
+        "topic_id": "c76bc112-afc3-42af-9bcf-fae977203f30",
+        "name": "Marriage",
+        "description": "Biblical principles for marriage",
+        "sort_order": 11,
+        "is_translated": false
+      },
+      {
+        "topic_id": "9b169f28-9adb-4cf0-b0ae-3cd177aad5ea",
+        "name": "Peace",
+        "description": "Inner peace through relationship with God",
+        "sort_order": 12,
+        "is_translated": false
+      },
+      {
+        "topic_id": "28ff2b64-4cdf-4fa9-bc38-746e89b303d2",
+        "name": "Prayer",
+        "description": "Communication with God through prayer",
+        "sort_order": 13,
+        "is_translated": false
+      },
+      {
+        "topic_id": "6b98881c-7d3b-48d0-b815-cb4f6203729f",
+        "name": "Provision",
+        "description": "God's provision and care",
+        "sort_order": 14,
+        "is_translated": false
+      },
+      {
+        "topic_id": "7caa0eee-eeff-4004-8955-1a6bff5d11d3",
+        "name": "Purpose",
+        "description": "Finding purpose and meaning in God's plan",
+        "sort_order": 15,
+        "is_translated": false
+      },
+      {
+        "topic_id": "7c862bd0-ff84-4804-a3d7-c21ba0725bb2",
+        "name": "Salvation",
+        "description": "Redemption and eternal life through Christ",
+        "sort_order": 16,
+        "is_translated": false
+      },
+      {
+        "topic_id": "c06fb5be-0968-4bde-abe2-28845f1cd297",
+        "name": "Strength",
+        "description": "Finding strength in God",
+        "sort_order": 17,
+        "is_translated": false
+      },
+      {
+        "topic_id": "c20762d2-d5da-418c-970d-d7f99a975032",
+        "name": "Temptation",
+        "description": "Resisting temptation and living righteously",
+        "sort_order": 18,
+        "is_translated": false
+      },
+      {
+        "topic_id": "a265c883-eecb-45f2-b7c7-e837d8a39443",
+        "name": "Trials",
+        "description": "Enduring hardship and growing through difficulties",
+        "sort_order": 19,
+        "is_translated": false
+      },
+      {
+        "topic_id": "667a211a-80a9-4c67-88f3-422611659975",
+        "name": "Wisdom",
+        "description": "Godly wisdom and discernment",
+        "sort_order": 20,
+        "is_translated": false
+      }
+    ]
+  },
+  "GET /user/recently-viewed-books": {
+    "bookIds": [
+      "1"
+    ]
+  },
+  "POST /bible/book/chapter/save-last-read": {},
+  "POST /user/recently-viewed-books/sync": {
+    "bookIds": [
+      "1"
+    ]
+  },
+  "GET /support/conversations": {
+    "conversations": []
+  },
+  "GET /admin/auto-highlight-settings/default-enabled": {
+    "success": true,
+    "data": {
+      "default_enabled": false
+    }
+  },
+  "GET /bible/highlights/:userId/:bookId/:chapter": {
+    "highlights": []
+  },
+  "GET /bible/user/theme-preferences": {
+    "success": true,
+    "data": []
+  },
+  "GET /bible/study-labels": {
+    "language_code": null,
+    "labels": null
+  },
+  "GET /bible/study/:bookId/:chapter": {
+    "study": {
+      "book_id": 1,
+      "chapter": 1,
+      "language_code": "en-US",
+      "content": {
+        "steps": [
+          {
+            "kind": "bullets",
+            "note": "Genesis 1 is the doctrinal foundation of the entire Bible. The doctrines of God, creation, humanity, marriage, work, sabbath, the goodness of matter, and the basis for ethics all originate here. Calvin (*Institutes* 1.14.20-22) treats this chapter as the *theatrum gloriae Dei* — the theater of God's glory — and reads every later doctrine in light of it. Read it as the prologue to which Genesis 3, John 1, Romans 8, Colossians 1, and Revelation 21-22 will all answer.",
+            "intro": "Before reading Genesis 1, ask the Holy Spirit to dethrone the false ultimates you have absorbed from the surrounding culture and re-anchor your imagination in the God who speaks and creates. Pray with three focuses:",
+            "items": [
+              {
+                "tag": "POSTURE",
+                "text": "Reverence before the text that opens the canon. Genesis 1 is not primitive cosmology dressed up in religious language; it is sober theological prose telling you who God is, what reality is, and who you are. Ask the Spirit to silence the modernist embarrassment that wants to apologize for this chapter and the literalist defensiveness that wants to weaponize it."
+              },
+              {
+                "tag": "EYES",
+                "text": "Awareness of how thoroughly Genesis 1 contradicts the rival origin stories of its day (Enuma Elish, Atrahasis) and ours (materialist scientism). The chapter is a polemic — it deposes Marduk, Tiamat, the sun, the moon, the sea-monsters, and the autonomous self. Ask the Spirit to expose which rival cosmology you still half-believe."
+              },
+              {
+                "tag": "WILL",
+                "text": "Willingness to receive your identity from verse 27 — image of God, male and female — and your vocation from verse 28 — be fruitful, fill, subdue, rule. Decide before you read that you will not negotiate either down to fit cultural pressure."
+              }
+            ],
+            "title": "Begin with prayer",
+            "number": 1,
+            "summary": "Apart from the Holy Spirit's illumination this is just a method."
+          },
+          {
+            "kind": "qa",
+            "items": [
+              {
+                "a": "Moses, by the consistent testimony of the rest of Scripture (Exodus 17:14; Numbers 33:2; Deuteronomy 31:9, 24; Joshua 8:31; Mark 12:26; Luke 24:27, 44; John 5:46-47; Acts 15:21; Romans 10:5). Moses composed the Pentateuch under inspiration during the wilderness period (c. 1446-1406 BC on the early-date reading of 1 Kings 6:1), drawing on pre-existing patriarchal traditions and direct revelation. The documentary hypothesis (JEDP) is rejected as a 19th-century reconstruction that fragments the text without manuscript warrant.",
+                "q": "Who wrote it?",
+                "tag": "WHO"
+              },
+              {
+                "a": "The redeemed nation of Israel — the generation that came out of Egypt and the generation that would enter Canaan. They had just been delivered from a polytheistic empire that worshiped the sun (Ra), the Nile, animals, and pharaoh, and they were about to enter a land saturated with Baal and Asherah worship. Genesis 1 tells them WHO their God is and WHO they are before they meet either rival theology.",
+                "q": "To whom is it written?",
+                "tag": "TO WHOM"
+              },
+              {
+                "a": "During the wilderness wanderings, c. 1446-1406 BC. The chapter itself describes events at the beginning of created time, but its *composition* and *literary purpose* belong to the Mosaic era. The polemic features (deposing the sun, moon, and sea-monsters; demystifying creation) make best sense when Israel is sandwiched between Egyptian and Canaanite mythologies.",
+                "q": "When was it written?",
+                "tag": "WHEN"
+              },
+              {
+                "a": "Sinai and the wilderness east of Canaan — a nomadic people without a temple, without a land, and without a king, being told that their God is the Creator of the heavens and the earth and that the cosmos itself is His temple.",
+                "q": "Where was the audience?",
+                "tag": "WHERE"
+              },
+              {
+                "a": "To establish, for the covenant people, the theological foundation of everything that follows — monotheism (one God, not many), creation *ex nihilo* (the cosmos is contingent, not eternal), the goodness of the material world (against later Gnostic and Manichaean dualisms), the dignity of humanity as image-bearer, the institution of marriage and work, the pattern of sabbath, and the polemic against rival cosmologies. Without Genesis 1, the rest of the Pentateuch — and the entire canon — has no ground to stand on.",
+                "q": "Why was it written?",
+                "tag": "WHY"
+              },
+              {
+                "a": "Theological narrative prose with poetic structure — NOT myth, NOT hymn, NOT scientific treatise. The chapter is highly patterned (six days arranged in two triads of forming/filling, recurring refrains, escalating climax) but uses *wayyiqtol* narrative verbs throughout, the standard Hebrew form for historical narrative. Orthodox readings span the young-earth literal-24-hour view (Mortimer, Mohler, Ham), the day-age view (Ross), the framework view (Kline, Blocher), and the analogical days view (Collins) — all affirm the text's historical reference, divine causation, and theological claims while differing on the duration question.",
+                "q": "How does it teach (genre)?",
+                "tag": "HOW"
+              }
+            ],
+            "title": "Ask the 5 W's and an H",
+            "number": 2,
+            "summary": "Setting the table — author, audience, occasion."
+          },
+          {
+            "kind": "keywords",
+            "title": "Mark key words and phrases",
+            "number": 3,
+            "summary": "Repeated words carry the author's purpose. Counting them shows what Moses is fixing in your mind.",
+            "inventory": [
+              {
+                "word": "God",
+                "count": 32,
+                "greek": "elohim",
+                "verses": "1:1, 2, 3, 4 (×2), 5, 6, 7, 8, 9, 10 (×2), 11, 12, 14, 16, 17, 18, 20, 21 (×2), 22, 24, 25, 26, 27 (×2), 28 (×2), 29, 31",
+                "definition": "The generic plural-form noun for deity, used here with singular verbs — a grammatical anomaly traditionally read as a hint of the plurality-in-unity of the Godhead (cf. 1:26, 'Let Us make'). The repetition 32 times across 31 verses puts God as the unrelenting subject of the chapter; every clause turns on what He does, says, sees, names, blesses."
+              },
+              {
+                "word": "created",
+                "count": 5,
+                "greek": "bara",
+                "verses": "1:1, 21, 27 (×3)",
+                "definition": "A verb whose subject in the Hebrew Bible is *always* God — used for absolute origination, not mere shaping of existing material. Reserved here for three pivotal moments: the cosmos itself (1:1), conscious animal life (1:21), and humanity (1:27, three times for emphasis)."
+              },
+              {
+                "word": "earth",
+                "count": 20,
+                "greek": "erets",
+                "verses": "1:1, 2, 10, 11, 12, 15, 17, 20, 22, 24 (×2), 25, 26 (×2), 28 (×2), 29, 30",
+                "definition": "Land, dry ground, the terrestrial domain — distinguished from *shamayim* (heavens) and *yam* (sea). The chapter's primary stage; what begins as *tohu wabohu* in v. 2 becomes the cultivated home of image-bearers by v. 28."
+              },
+              {
+                "word": "said",
+                "count": 10,
+                "greek": "amar",
+                "verses": "1:3, 6, 9, 11, 14, 20, 24, 26, 28, 29",
+                "definition": "The ten divine speeches that structure the chapter. Creation occurs by *word* — a polemic against ancient Near Eastern cosmologies where creation comes from combat (Marduk vs. Tiamat) or from divine bodies. God speaks; reality answers."
+              },
+              {
+                "word": "good",
+                "count": 7,
+                "greek": "tov",
+                "verses": "1:4, 10, 12, 18, 21, 25, 31",
+                "definition": "Fitting, well-made, answering to its design. Pronounced seven times — six for individual works and once for the whole (*meod tov*, very good, v. 31). The chapter forecloses any dualism that makes matter evil or any pessimism that treats creation as a mistake to escape."
+              },
+              {
+                "word": "day",
+                "count": 14,
+                "greek": "yom",
+                "verses": "1:5 (×2), 8, 13, 14 (×2), 16, 18, 19, 23, 31",
+                "definition": "A period of time bounded by 'evening and morning.' The word elsewhere can mean a 24-hour day, the daylight portion of a day, or a longer epoch (cf. 2:4, 'in the day that the LORD God made earth and heaven') — orthodox interpreters disagree on which sense governs Genesis 1. The chapter's own usage covers at least two senses (the daylight half in v. 5a, the full cycle in v. 5b)."
+              },
+              {
+                "word": "separated / between",
+                "count": 9,
+                "greek": "badal / bayin",
+                "verses": "1:4, 6, 7, 14, 18 (badal) ; 1:4, 6, 7, 14, 18 (bayin)",
+                "definition": "*Badal* = to divide, distinguish; *bayin* = between. The verb of priestly ordering (same root used in Leviticus 10:10 of distinguishing holy from common). Days 1-3 are days of *separation* — light from darkness, waters from waters, sea from land — bringing form out of formlessness."
+              },
+              {
+                "word": "expanse / firmament",
+                "count": 6,
+                "greek": "raqia",
+                "verses": "1:6, 7, 8, 14, 15, 17, 20",
+                "definition": "The vast stretched-out space above the earth — sky and atmosphere in functional terms. The word comes from a root meaning 'to beat out, hammer flat,' as a metalsmith beats gold leaf. Phenomenological language (how the sky looks from the ground), not a claim about a solid metal dome."
+              },
+              {
+                "word": "waters",
+                "count": 11,
+                "greek": "mayim",
+                "verses": "1:2, 6 (×3), 7 (×2), 9, 10, 20, 21, 22",
+                "definition": "The primeval chaos-water of v. 2, then progressively bounded, gathered, and separated. In ANE mythologies the sea was a hostile divine power; here it is mute, passive material that God names and assigns."
+              },
+              {
+                "word": "kind",
+                "count": 10,
+                "greek": "min",
+                "verses": "1:11, 12 (×2), 21 (×2), 24 (×2), 25 (×3)",
+                "definition": "Category, type. Plants, sea creatures, birds, and land animals reproduce 'after their kind' — biological reproduction is bounded and orderly. The text does not specify the taxonomic level (species, genus, family); it asserts the principle of fixed reproductive categories without prescribing modern taxonomy."
+              },
+              {
+                "word": "image / likeness",
+                "count": 4,
+                "greek": "tselem / demut",
+                "verses": "1:26 (tselem, demut), 27 (tselem ×2)",
+                "definition": "*Tselem* = image, statue, representation (used of physical idols in Numbers 33:52); *demut* = likeness, resemblance. Together they describe humanity's unique status as God's representative on earth — bearing His authority, reflecting His character, exercising His delegated rule. The terms are functional (vice-regency), relational (capacity for fellowship with God), and ontological (a constitutional likeness that survives the Fall, Genesis 9:6; James 3:9)."
+              },
+              {
+                "word": "blessed",
+                "count": 2,
+                "greek": "barakh",
+                "verses": "1:22, 28",
+                "definition": "To pronounce favor, empower for flourishing. Blessing in Genesis 1 is generative — both fish/birds (v. 22) and humans (v. 28) are *blessed* with the capacity to be fruitful, multiply, and fill their domain. Procreation is not a concession to fallen necessity; it is a constituent of the original blessing."
+              },
+              {
+                "word": "rule / subdue",
+                "count": 3,
+                "greek": "radah / kavash",
+                "verses": "1:26, 28 (radah ×2); 1:28 (kavash)",
+                "definition": "*Radah* = to rule, exercise dominion (used of kings, e.g., 1 Kings 4:24); *kavash* = to subdue, bring under control. The vocabulary of royalty applied to humanity. The mandate is not exploitation but vice-regency — ruling creation *as God would rule it*, which the rest of the chapter has just defined as ordering, filling, and pronouncing good."
+              }
+            ]
+          },
+          {
+            "kind": "lists",
+            "lists": [
+              {
+                "rows": [
+                  {
+                    "ref": "1:1",
+                    "truth": "Exists before the beginning — uncreated, eternal, the necessary being from which everything contingent derives."
+                  },
+                  {
+                    "ref": "1:1",
+                    "truth": "Creates *ex nihilo* — He brings the heavens and the earth into existence; He does not shape pre-existing matter."
+                  },
+                  {
+                    "ref": "1:2",
+                    "truth": "His Spirit (*ruach*) hovers over the waters — the Triune God is present and active in creation (cf. John 1:3; Colossians 1:16)."
+                  },
+                  {
+                    "ref": "1:3, 6, 9, 11, 14, 20, 24, 26",
+                    "truth": "Creates by speech — His word is sufficient. There is no struggle, no combat, no opposing deity."
+                  },
+                  {
+                    "ref": "1:4, 10, 12, 18, 21, 25, 31",
+                    "truth": "Sees and evaluates His own work as good — He is the standard of goodness."
+                  },
+                  {
+                    "ref": "1:5, 8, 10",
+                    "truth": "Names what He creates — naming is an act of sovereign authority (cf. Isaiah 40:26)."
+                  },
+                  {
+                    "ref": "1:4, 6, 7, 14, 18",
+                    "truth": "Separates and orders — His character is structured, not chaotic."
+                  },
+                  {
+                    "ref": "1:22, 28",
+                    "truth": "Blesses — He is generous; He empowers His creatures to flourish."
+                  },
+                  {
+                    "ref": "1:26",
+                    "truth": "Speaks as 'Us' — the plural of divine deliberation, traditionally read as a hint of Trinitarian plurality (Augustine, *De Trinitate* 1.7; Calvin)."
+                  },
+                  {
+                    "ref": "1:27",
+                    "truth": "Makes humanity in His image — He is personal, relational, and rational."
+                  },
+                  {
+                    "ref": "1:31",
+                    "truth": "Sovereignly evaluates the whole — *meod tov*, very good. The cosmos as originally made bore no evil."
+                  }
+                ],
+                "title": "What Genesis 1 teaches about God",
+                "columns": [
+                  "Verse",
+                  "Truth"
+                ]
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "1:26",
+                    "truth": "Made in the image and likeness of God — a unique ontological status no other creature shares."
+                  },
+                  {
+                    "ref": "1:26, 28",
+                    "truth": "Created to rule (*radah*) and subdue (*kavash*) — vice-regents under God, not autonomous sovereigns."
+                  },
+                  {
+                    "ref": "1:27",
+                    "truth": "Created male and female — sexual binary is constitutive of the image, not a social construct or fall-effect."
+                  },
+                  {
+                    "ref": "1:27",
+                    "truth": "The threefold *bara* in one verse marks humanity as the chapter's apex — God uses His distinctive creation verb three times here alone."
+                  },
+                  {
+                    "ref": "1:28",
+                    "truth": "Blessed with fertility — procreation is original-creation good, not a concession to fallenness."
+                  },
+                  {
+                    "ref": "1:28",
+                    "truth": "Given a vocation — fill, subdue, rule. Work precedes the Fall; it is not a curse."
+                  },
+                  {
+                    "ref": "1:29-30",
+                    "truth": "Given vegetation for food — the original economy is plant-based and harmonious (carnivorous violence enters after the Flood, 9:3)."
+                  },
+                  {
+                    "ref": "1:31",
+                    "truth": "Included in the 'very good' verdict — humanity as created bore the unqualified approval of God."
+                  }
+                ],
+                "title": "What Genesis 1 teaches about humanity",
+                "columns": [
+                  "Verse",
+                  "Truth"
+                ]
+              },
+              {
+                "rows": [
+                  {
+                    "ref": "1:1",
+                    "truth": "Has an absolute beginning — not eternal, not self-existent, not divine."
+                  },
+                  {
+                    "ref": "1:2",
+                    "truth": "Began *tohu wabohu* — unformed and unfilled; the rest of the chapter remedies both."
+                  },
+                  {
+                    "ref": "1:3-13",
+                    "truth": "Days 1-3 form — light, sky/sea, land/vegetation. Days of separation and structuring."
+                  },
+                  {
+                    "ref": "1:14-31",
+                    "truth": "Days 4-6 fill — sun/moon/stars, fish/birds, animals/humans. Days of populating the formed domains."
+                  },
+                  {
+                    "ref": "1:11-12, 21, 24-25",
+                    "truth": "Reproduces 'after its kind' — categories are bounded; biology is orderly, not chaotic."
+                  },
+                  {
+                    "ref": "1:14-16",
+                    "truth": "Sun, moon, and stars are creatures, not deities — a direct polemic against Egyptian and Mesopotamian sun worship; the text refuses even to name them, calling them merely 'the greater light' and 'the lesser light.'"
+                  },
+                  {
+                    "ref": "1:21",
+                    "truth": "The 'great sea monsters' (*tanninim*) are God's creatures, not rival chaos-gods (contra Tiamat, Leviathan-as-deity)."
+                  },
+                  {
+                    "ref": "1:31",
+                    "truth": "Is unequivocally *meod tov* — matter is good; the material world is not the problem to be escaped."
+                  }
+                ],
+                "title": "What Genesis 1 teaches about creation",
+                "columns": [
+                  "Verse",
+                  "Truth"
+                ]
+              }
+            ],
+            "title": "Make lists",
+            "number": 4,
+            "summary": "\"What I learn about ___\" — extract truths from each marked word."
+          },
+          {
+            "kind": "contrasts",
+            "items": [
+              {
+                "type": "Contrast",
+                "verses": "1:1-2",
+                "pairing": "What God creates (heavens and earth) ↔ the initial condition (formless, void, dark, watery) — the chapter's tension and resolution."
+              },
+              {
+                "type": "Contrast",
+                "verses": "1:2 ↔ 1:31",
+                "pairing": "*Tohu wabohu* (formless and void) ↔ *meod tov* (very good) — the chapter's beginning-to-end transformation."
+              },
+              {
+                "type": "Contrast",
+                "verses": "1:3-5",
+                "pairing": "Light ↔ darkness; day ↔ night — the first separation establishes the most basic ordering principle."
+              },
+              {
+                "type": "Comparison",
+                "verses": "Days 1-3 ↔ Days 4-6",
+                "pairing": "Forming days ↔ filling days. Day 1 (light) ↔ Day 4 (lights); Day 2 (sea/sky) ↔ Day 5 (fish/birds); Day 3 (land/plants) ↔ Day 6 (land animals/humans). The chapter is a literary diptych."
+              },
+              {
+                "type": "Contrast",
+                "verses": "1:16",
+                "pairing": "The greater light ↔ the lesser light — sun and moon refused proper names, demoted to mere lamps governing time."
+              },
+              {
+                "type": "Comparison",
+                "verses": "1:22 ↔ 1:28",
+                "pairing": "Animals blessed to multiply ↔ humans blessed to multiply, subdue, and rule. Same blessing pattern, escalating vocation."
+              },
+              {
+                "type": "Contrast",
+                "verses": "1:24-25 ↔ 1:26-27",
+                "pairing": "Land animals 'after their kind' ↔ humans 'in Our image' — humanity is categorically distinct, not just another *min*."
+              },
+              {
+                "type": "Comparison",
+                "verses": "1:26",
+                "pairing": "'Let Us make man in Our image' — divine deliberation contrasts with the prior 'Let there be / let the earth bring forth' commands; humanity warrants intra-Trinitarian counsel."
+              },
+              {
+                "type": "Contrast",
+                "verses": "1:27",
+                "pairing": "Male ↔ female — distinct, complementary, together imaging God. Neither sex alone exhausts the image."
+              },
+              {
+                "type": "Comparison",
+                "verses": "1:4 etc. ↔ 1:31",
+                "pairing": "'It was good' (six times for parts) ↔ 'very good' (once for the whole) — the verdict intensifies at the summation."
+              }
+            ],
+            "title": "Watch for contrasts and comparisons",
+            "number": 5,
+            "summary": "Highly descriptive language Moses uses to make the structure visible."
+          },
+          {
+            "kind": "bullets",
+            "note": "The chapter's temporal logic is climactic, not cyclical. Ancient Near Eastern cosmologies typically pictured time as eternal recurrence; Genesis 1 pictures it as directional progression from formlessness to fullness, ending with humanity and (in 2:1-3) sabbath. This linear theology of time underwrites the entire biblical storyline — beginning, fall, redemption, consummation.",
+            "items": [
+              {
+                "tag": "1:1",
+                "text": "**'In the beginning'** (*bereshit*) — the temporal absolute. Not 'when God began to create' (the JPS rendering attempting a dependent clause) but 'in the beginning' (the ancient versions, the Masoretic accent, and the parallel of John 1:1 all support the absolute reading). Time itself has an origin in God's creative act."
+              },
+              {
+                "tag": "1:5, 8, 13, 19, 23, 31",
+                "text": "**'And there was evening and there was morning'** — the chapter's recurring temporal refrain, bracketing each creative day. The phrase establishes a structured, repeating temporal unit."
+              },
+              {
+                "tag": "1:5",
+                "text": "**'one day' (*yom echad*)** — literally 'day one,' the cardinal rather than ordinal, marking the inauguration of time-keeping."
+              },
+              {
+                "tag": "1:14",
+                "text": "**'for signs and for seasons (*moedim*) and for days and years'** — the heavenly lights serve as the calendrical infrastructure. *Moedim* is the same word used in Leviticus 23 for the appointed feasts; creation is engineered for liturgy."
+              },
+              {
+                "tag": "1:31",
+                "text": "**'the sixth day'** — the only day to receive the definite article in Hebrew (*yom hashishi*), signaling climax. The chapter is moving toward something."
+              }
+            ],
+            "title": "Note expressions of time",
+            "number": 6,
+            "summary": "The relationship of events in time often sheds light on meaning. Genesis 1 is the Bible's first chronology."
+          },
+          {
+            "kind": "bullets",
+            "note": "Genesis 1 builds the threefold cosmic geography — heavens, earth, seas — that becomes the assumed structure of the rest of the Bible (Exodus 20:11; Psalm 146:6; Acts 4:24; Revelation 10:6). The chapter is not telling you where events happened; it is telling you where *every* event after this will happen. It is a geography of theological coordinates. Note also what is *not* named: the chapter mentions no mountains, no rivers, no cities — the human story is about to begin, but the world is presented as a clean canvas of cosmic domains awaiting filling.",
+            "items": [
+              {
+                "tag": "1:1, 8",
+                "text": "**the heavens** (*shamayim*) — the upper realm, sky and beyond. The chapter creates the spatial category itself before any specific location can exist."
+              },
+              {
+                "tag": "1:1, 10",
+                "text": "**the earth** (*erets*) — the dry land domain, distinguished from the seas in v. 10. The stage for the human story."
+              },
+              {
+                "tag": "1:10",
+                "text": "**the seas** (*yamim*) — the gathered waters, bounded and named. In Canaanite mythology Yam was a god of chaos; here he is reduced to a body of water under God's verbal authority."
+              },
+              {
+                "tag": "1:6-8",
+                "text": "**the expanse / sky** (*raqia*) — the middle realm separating upper and lower waters, the domain of birds and heavenly lights."
+              }
+            ],
+            "title": "Mark geographic locations",
+            "number": 7,
+            "summary": "Where events take place anchors the historical setting. Genesis 1 has no proper place names, but it constructs the cosmic geography that the rest of Scripture assumes."
+          },
+          {
+            "kind": "bullets",
+            "note": "The chapter's rhetorical shape is a fourfold formula repeated with variation across six days: **announcement** ('God said') → **command** ('Let there be...') → **execution** ('and it was so') → **evaluation** ('God saw that it was good') → **chronological close** ('evening and morning, the Nth day'). The pattern's repetition is the chapter's chief literary feature; its breaks are theologically loaded — humanity in vv. 26-28 ruptures the pattern with intra-Trinitarian deliberation and a tripled *bara*.",
+            "items": [
+              {
+                "tag": "1:3, 6, 9, 11, 14, 20, 24, 26",
+                "text": "**'Then God said' (*wayyomer Elohim*)** — eight times, opening each creative speech. The chapter has ten total divine sayings (additions at 1:28 and 1:29), echoed in the rabbinic tradition that the world was created by ten words, prefiguring the Decalogue."
+              },
+              {
+                "tag": "1:7, 9, 11, 15, 24, 30",
+                "text": "**'and it was so' (*wayehi ken*)** — six times. The execution refrain: what God speaks instantly becomes reality."
+              },
+              {
+                "tag": "1:4, 10, 12, 18, 21, 25",
+                "text": "**'and God saw that it was good'** — six times. The evaluation refrain after six of the works."
+              },
+              {
+                "tag": "1:5, 8, 13, 19, 23, 31",
+                "text": "**'and there was evening and there was morning, the Nth day'** — six times. The chronological refrain closing each day."
+              },
+              {
+                "tag": "1:31",
+                "text": "**'and behold, it was very good' (*wehinneh tov meod*)** — the climactic verdict. *Hinneh* (behold) marks the narrator stepping back to direct the reader's gaze; *meod* (very, exceedingly) intensifies the prior six 'goods' into a final summative pronouncement."
+              }
+            ],
+            "title": "Mark terms of conclusion",
+            "number": 8,
+            "summary": "Repeated formulae mark the chapter's rhetorical structure. Genesis 1 is one of the most patterned passages in Scripture."
+          },
+          {
+            "kind": "segments",
+            "title": "Identify the chapter theme",
+            "number": 9,
+            "summary": "Center on the main person/event/teaching; express briefly using the text's own words.",
+            "segments": [
+              {
+                "body": "Verse 1 is the most consequential sentence ever written. *In the beginning, God created the heavens and the earth.* Every word is loaded. *In the beginning* — time itself has an origin; the universe is not eternal. *God* (*Elohim*) — the chapter's overwhelming subject, named 32 times in 31 verses, plural in form but singular in verb agreement. *Created* (*bara*) — a verb whose subject in the entire Hebrew Bible is *only* God; reserved for absolute origination. *The heavens and the earth* — a merism for the totality of everything that exists. The sentence excludes pantheism (God is not the world), polytheism (one God, not many), dualism (no co-eternal opposing matter), materialism (matter is contingent, not necessary), and process theology (God is not in process with creation). It is the canon's foundation stone.",
+                "title": "The opening declaration — God, beginning, creation"
+              },
+              {
+                "body": "The chapter is architecturally a diptych. Days 1-3 are days of *separation and forming*: light from darkness (day 1), waters above from waters below (day 2), seas from dry land with vegetation (day 3). Days 4-6 are days of *populating and filling*: sun, moon, stars to inhabit the light-domain (day 4); fish and birds to inhabit the sea-and-sky-domain (day 5); land animals and humans to inhabit the land-and-vegetation-domain (day 6). The pairing is exact — day 1 ↔ day 4, day 2 ↔ day 5, day 3 ↔ day 6. The structure resolves v. 2's twin problem: the earth was *tohu* (formless, no shape) — fixed by days 1-3; and *bohu* (void, no inhabitants) — fixed by days 4-6. This is not modern science slipped into ancient prose; it is theological architecture: God's character is order, and His creative act moves from chaos toward kingdom.",
+                "title": "The two triads — forming and filling"
+              },
+              {
+                "body": "Ten times God speaks; ten times reality answers. *And God said... and it was so.* The repetition is the chapter's polemic against Enuma Elish, where Marduk creates by butchering Tiamat, and against every cosmology that grounds reality in violence. Genesis says creation comes from *speech* — sovereign, effortless, opposed by nothing. Six times God then *sees that it is good* (*ki tov*) — the evaluation refrain that forecloses dualism. The same God who *makes* matter *approves* matter. There is no Gnostic escape hatch in this chapter; there is no Manichaean lower realm. The cosmos is good because the God who spoke it good is good. The chapter's seventh and climactic *tov* (v. 31) is intensified to *meod tov* — *very* good — pronounced over the whole.",
+                "title": "Creation by word, evaluation by sight"
+              },
+              {
+                "body": "Genesis 1 is sustained theological warfare against the surrounding world's gods. The sun and moon (worshiped as Ra and Khonsu in Egypt, Shamash and Sin in Mesopotamia) are refused proper names, demoted to mere *lights* — the *greater* and the *lesser* — hung in the sky as lamps to mark time (vv. 14-18). The great sea monsters (*tanninim*, v. 21) — counterparts to the dragon-deities Tiamat and Lotan/Leviathan — are not rivals to God but *creatures* He simply made. The chaos-waters (*tehom*, v. 2; cognate to Akkadian *tiamtu*) are not a goddess to be defeated but mute material to be ordered. By the end of the chapter, every ancient Near Eastern deity has been silently dethroned. The polemic continues against us: Genesis 1 dethrones the autonomous self, the deified nation, the worshiped market, and the idolized science.",
+                "title": "The polemic against rival cosmologies"
+              },
+              {
+                "body": "Verses 26-28 rupture the chapter's pattern. Instead of *Let there be*, God deliberates: *Let Us make man in Our image, according to Our likeness.* The plural is intra-Trinitarian deliberation (Augustine, Calvin); not the plural of majesty (unattested for Hebrew pronouns) and not divine consultation with angels (angels are not co-creators). The verb *bara* — used only twice before in the chapter — is now used *three times in one verse* (v. 27). Humanity is the only creature made in God's *tselem* and *demut* — *image* and *likeness* — bearing His representation, capable of His fellowship, commissioned with His delegated rule. The image is given to *male and female together* (v. 27b) — both sexes equally bear the image; neither alone exhausts it. The blessing of v. 28 — *be fruitful, multiply, fill the earth, subdue it, rule* — is humanity's original vocation, given before the Fall, untouched by it ontologically, and reaffirmed in the new covenant (1 Corinthians 11:7; James 3:9; Colossians 3:10).",
+                "title": "The image of God — humanity as the chapter's climax"
+              },
+              {
+                "body": "*God saw all that He had made, and behold, it was very good.* The chapter's last evaluation (v. 31) is the canonical baseline against which everything subsequent is measured. There was no evil in the original creation, no death among animals or humans, no carnivory (vv. 29-30 give vegetation for food to all creatures), no thorns, no tears. The Fall of Genesis 3 is therefore an *intrusion*, not a feature; the gospel of Romans 8 and Revelation 21-22 is therefore a *restoration*, not an escape. The new heavens and new earth recover and exceed what Genesis 1 established. Read the chapter forward — every page of Scripture answers to the *very good* of 1:31. The cross repairs what Adam broke. The resurrection redeems what death stole. The new creation is Genesis 1 transfigured.",
+                "title": "The very-good verdict and what it foreshadows"
+              }
+            ],
+            "themeHeadline": "In the beginning God created the heavens and the earth — and ordered the formless, filled the empty, crowned it with His image-bearers, and pronounced it very good."
+          }
+        ],
+        "title": "Genesis 1",
+        "bookId": 1,
+        "chapter": 1,
+        "bookName": "Genesis",
+        "subtitle": "The Precept Method, Verse by Verse",
+        "application": {
+          "intro": "Application is where Observation and Interpretation become obedience. Each question is paired with a movement of the chapter — read it slowly, answer it honestly, and let it land on a specific situation in your week. Don't generalize; name the relationship, the moment, the next step.",
+          "questions": [
+            {
+              "range": "1:1",
+              "question": "Where am I living as if the universe is the ultimate reality, rather than the contingent creation of an uncreated God? What specific worry, ambition, or fear in my week shrinks to its proper size when I remember that *in the beginning, God*?"
+            },
+            {
+              "range": "1:2",
+              "question": "What 'formless and void' situation in my life — a chaotic relationship, an unstructured habit, a directionless season — am I trying to order on my own, when the Spirit who hovered over the deep is the same Spirit who indwells me? What does it look like this week to invite His ordering presence into that specific chaos?"
+            },
+            {
+              "range": "1:3-13",
+              "question": "God's creative method is *speak and it becomes*. Where am I treating my words — to my spouse, my children, my colleagues, myself — as if they have no creative or destructive weight? What word do I need to speak this week that creates rather than destroys, that orders rather than fragments?"
+            },
+            {
+              "range": "1:14-19",
+              "question": "The sun, moon, and stars — worshipped by the ancient world, idolized by modern materialism — are mere lamps in God's house. What 'created lights' am I currently worshipping in place of the Creator: career, beauty, intellect, technology, the approval of others? Which one needs to be demoted this week from deity to creature?"
+            },
+            {
+              "range": "1:26-27",
+              "question": "Whose image-bearing am I most prone to dishonor — the unborn, the elderly, the politically opposed, the racially other, the difficult coworker, the family member who hurt me? Whom specifically does this verse require me to see differently this week? And what does it mean for *my own* self-evaluation that I am made in the image of God, not in the image of my failures?"
+            },
+            {
+              "range": "1:27",
+              "question": "Where have I let the surrounding culture's narrative on sex and gender disciple me more than Scripture? In what specific conversation, parenting decision, or personal struggle do I need to recover the conviction that male-and-female-in-the-image-of-God is not negotiable theology?"
+            },
+            {
+              "range": "1:28",
+              "question": "The cultural mandate — be fruitful, fill, subdue, rule — is humanity's pre-Fall vocation, not a curse. Where am I living as if work, family, cultivation, and stewardship are burdens to escape rather than callings to embrace? What single arena of my life this week needs to be reframed from drudgery to dominion-under-God?"
+            },
+            {
+              "range": "1:29-30",
+              "question": "The original economy is provision, gift, and shared abundance — not scarcity, hoarding, or violence. Where am I living as if there is not enough — money, time, recognition, love — and acting accordingly? What does it look like to live this week as someone fed from the hand of the God who provides every seed-bearing plant?"
+            },
+            {
+              "range": "1:31",
+              "question": "God called the original creation *very good*. Where am I living under a different verdict — believing my body, my circumstances, my limits, or my season is a mistake to escape rather than a gift to steward? What changes this week if I receive God's *meod tov* as the verdict over what He has made — including me?"
+            }
+          ]
+        },
+        "themeOneLine": "In the beginning God created — and ordered, filled, and crowned creation with His image-bearers, and behold, it was very good.",
+        "interpretation": {
+          "intro": "Interpretation asks what the text *means* — moving from observation (what does it say?) to discerning the author's intent in his original context. The movements below trace the chapter's argument from the absolute beginning through the very-good verdict. Genesis 1 is the canon's foundation; how we read it shapes how we read everything else.",
+          "movements": [
+            {
+              "body": "Verse 1 is either a title for the chapter, a dependent clause introducing v. 2, or an independent sentence announcing the first act of creation. The Masoretic accent (*tipcha* on *bereshit*), the ancient versions (LXX, Vulgate, Targum Onqelos), and the parallel with John 1:1 (*en archē*) all support reading it as an independent declarative sentence: *In the beginning, God created the heavens and the earth.* This is the position of Calvin (*Commentary on Genesis*), Keil-Delitzsch, Wenham (*Word Biblical Commentary*), and the overwhelming majority of orthodox interpreters. The alternative — 'When God began to create the heavens and the earth, the earth was formless and void...' (NJPS, Westermann) — requires grammatical contortions and, more critically, denies *creatio ex nihilo* by leaving the formless waters of v. 2 as pre-existing material. We reject that reading.\n\nThe verb *bara* matters. It appears five times in the chapter (vv. 1, 21, 27 ×3) and its grammatical subject in the entire Hebrew Bible is *only ever God*. Unlike *asah* (to make, fashion) or *yatsar* (to form, shape), *bara* is reserved for divine origination. The chapter does not assert that *bara* always means *ex nihilo* creation — *bara* is also used at 1:27 for humanity, who is made from existing dust per 2:7 — but *bara* always means the divine bringing-into-being of something genuinely new. Verse 1's *bara*, applied to *the heavens and the earth* (a merism for everything that exists), is creation from nothing.\n\nVerse 2 then describes the initial state of the created cosmos: *tohu wabohu* (formless and void), with *darkness* over the *tehom* (deep) and the *ruach Elohim* (Spirit of God) *merachepet* (hovering, fluttering — the same verb describes a mother eagle over her young in Deuteronomy 32:11) over the waters. This is not a chaos-monster to be defeated; it is unformed, unfilled matter awaiting God's shaping word. *Tohu* and *bohu* set up the chapter's twin problems — no shape, no inhabitants — which days 1-3 (shape) and days 4-6 (inhabitants) resolve.\n\nThe Spirit's presence in v. 2 is the chapter's first Trinitarian footprint. The Father creates (v. 1), the Spirit hovers (v. 2), and the Word — by which God speaks throughout (vv. 3ff.) — is identified in John 1:1-3 as the eternal Son through whom all things were made. The chapter's opening is Trinitarian in retrospect, deliberate in providence; no Old Testament Israelite would have read it that way, but the canon's later witnesses (John 1, Colossians 1, Hebrews 1) make the identification with full warrant.\n\n> **Hebrew note.** *Bereshit* (in the beginning) lacks the definite article, which Westermann and others use to argue for a dependent clause; but Hebrew construct chains often lack the article on the head noun (compare Isaiah 46:10, where *reshit* is similarly anarthrous in absolute use). *Bara* (created) is in the *qal* perfect — completed action, with God as subject. *Tohu wabohu* is an alliterative pair best translated 'formless and void' (NASB), 'without form and void' (ESV), or 'welter and waste' (Alter). *Merachepet* (hovering) suggests protective, nurturing presence, not chaotic agitation.",
+              "range": "1:1-2",
+              "title": "The absolute beginning — God, time, matter, the cosmos",
+              "number": 1,
+              "excerpt": "In the beginning God created the heavens and the earth. The earth was formless and void, and darkness was over the surface of the deep, and the Spirit of God was moving over the surface of the waters."
+            },
+            {
+              "body": "Days 1-3 are days of *forming* — God addresses the *tohu* (formlessness) of v. 2 by separating the cosmos into bounded domains. Day 1 (vv. 3-5): light is created and separated from darkness; God names them *day* and *night*. Day 2 (vv. 6-8): the *raqia* (expanse) is set in the midst of the waters, separating waters above from waters below; God names the expanse *heaven*. Day 3 (vv. 9-13): the lower waters are gathered into one place and the dry land appears, then vegetation is brought forth from the earth; God names the dry land *earth* and the gathered waters *seas*.\n\nThe pattern in each day is fourfold: **announcement** ('God said'), **command** ('let there be...'), **execution** ('and it was so'), and **evaluation** ('God saw that it was good'). Day 2 conspicuously omits the *tov* verdict — a long-noted feature explained variously: the separation is incomplete until day 3 (Wenham); the work spans days 2-3 and is evaluated collectively (Cassuto); or the waters above, eventually used in judgment at the Flood, are not pronounced 'good' (Sailhamer). The omission is intentional; the chapter's seven 'goods' are theologically loaded.\n\nThe light of day 1 raises an old question — how is there light before the sun (day 4)? Augustine (*De Genesi ad Litteram*) struggled with this; Calvin took it as proof that God is not dependent on instruments. Three orthodox answers coexist: (a) the light of day 1 is God's own glory illuminating creation pre-luminary (cf. Revelation 21:23, where God Himself is the light of the new creation); (b) the light is created independently of the sun, which is then made to be its localized vehicle on day 4 (Calvin's view); (c) the framework reading sees the days as topical/literary rather than strictly chronological, dissolving the question. All three are theologically orthodox; none requires accommodation to ancient pseudo-science.\n\nDay 3 is the chapter's first day with two distinct creative acts (land/sea separation, then vegetation), and it receives two *tov* verdicts (vv. 10, 12). The doubling makes day 3 the structural counterpart to day 6, which also has two acts (land animals, then humans). The vegetation 'after its kind' (*lemino*, v. 11) introduces the chapter's reproductive boundedness principle: God's creation is categorical, not chaotic; like produces like. This principle does not require modern fixity-of-species creationism (the Hebrew *min* is taxonomically vague) but does foreclose any cosmology in which everything is in undifferentiated flux.\n\n> **Hebrew note.** *Raqia* (expanse, firmament) comes from a root meaning 'to beat out, hammer flat,' as a smith works metal — but the noun describes phenomenologically what is *seen* from below, not metallurgically what the sky *is* made of. The KJV's 'firmament' (from Vulgate *firmamentum*) imported solidity that the Hebrew does not require. *Min* (kind) is a taxonomic category at an unspecified level — sometimes broader than species, sometimes narrower; the text asserts reproductive boundedness without prescribing modern biology.",
+              "range": "1:3-13",
+              "title": "Days of forming — light, sky, land (1:3-13)",
+              "number": 2,
+              "excerpt": "Then God said, 'Let there be light'; and there was light. God saw that the light was good; and God separated the light from the darkness."
+            },
+            {
+              "body": "Days 4-6 are days of *filling* — God now addresses the *bohu* (emptiness) of v. 2 by populating the domains established in days 1-3. Day 4 (vv. 14-19) fills day 1's light-domain with the *meorot* (lights): sun, moon, and stars. Day 5 (vv. 20-23) fills day 2's sea-and-sky domain with fish and birds. Day 6 (vv. 24-31) fills day 3's land-and-vegetation domain with land animals and humanity.\n\nDay 4's polemic intent is unmistakable. In Egyptian religion, Ra (the sun) and Khonsu (the moon) were chief deities; in Mesopotamia, Shamash and Sin were worshiped throughout the cult-cycle; in Canaan, sun-disk imagery saturated royal iconography. Moses, writing to Israelites just out of Egypt and bound for Canaan, refuses even to name the sun and moon. They are demoted to *the greater light* and *the lesser light* — mere luminaries, hung in the sky like lamps in a room, made to *serve* a calendrical function (signs, seasons, days, years). The stars, worshiped as deities in Babylonian astral religion, are dismissed in three words: *He made the stars also* (v. 16). This is one of the most quietly devastating polemics in Scripture.\n\nThe purpose of the luminaries — *for signs and for seasons* (*moedim*, v. 14) — uses the same word that Leviticus 23 will use for the appointed feasts of Israel. Creation is engineered for liturgy. The cosmic calendar exists so that the covenant people can keep time with God. This trajectory will mature into Sabbath (Genesis 2:1-3), Passover (Exodus 12), the feast cycle (Leviticus 23), and ultimately the Lord's Day (Revelation 1:10).\n\nDay 5 introduces the chapter's second *bara* (v. 21) — the great sea monsters (*tanninim*) and the first conscious animal life. The *tanninim* are not generic large fish; they are the very category that Mesopotamian and Canaanite mythology populated with chaos-deities (Tiamat, Lotan/Leviathan). Genesis says: God *bara*-ed them. They are creatures. The chapter has already silenced the chaos-waters in v. 2 and the heavenly bodies in v. 14; now it silences the sea-monsters. By v. 25 the entire ancient Near Eastern pantheon has been dethroned without a single proper name being uttered against it.\n\nDay 6's first half (vv. 24-25) brings forth the land animals 'after their kind' — completing the animal kingdom — and pronounces them good. The chapter has now filled all three domains. What remains is the climax that ruptures the pattern: humanity.\n\n> **Hebrew note.** *Meorot* (lights, v. 14) — derived from *or* (light, v. 3) — *light-bearers*, lamps. The vocabulary deliberately avoids the divine names of the sun and moon. *Moedim* (seasons, v. 14) — appointed times, the same word for Israel's feasts (Leviticus 23). *Tanninim* (sea monsters, v. 21) — large sea creatures; used elsewhere of sea-serpents (Isaiah 27:1) and crocodiles (Ezekiel 29:3); here flatly creaturely.",
+              "range": "1:14-25",
+              "title": "Days of filling — luminaries, swarms, beasts (1:14-25)",
+              "number": 3,
+              "excerpt": "Then God said, 'Let there be lights in the expanse of the heavens to separate the day from the night, and let them be for signs and for seasons and for days and years.'"
+            },
+            {
+              "body": "Verses 26-28 are the chapter's literary and theological climax. Three features mark the rupture in pattern. **First**, the announcement formula shifts: instead of *Let there be* or *Let the earth bring forth*, God says *Let Us make* — divine deliberation, intra-Trinitarian counsel. The plural is not the plural of majesty (unattested for first-person Hebrew pronouns in OT usage), not divine consultation with the angelic council (angels are not co-creators and are nowhere said to bear God's image), and not a remnant of polytheism (the chapter is the canon's strongest monotheistic statement). It is, with Augustine (*De Trinitate*) and Calvin (*Commentary on Genesis* 1.26), a hint of plurality-in-unity within the one God — fully clarified only when the New Testament names Father, Son, and Spirit.\n\n**Second**, the verb *bara* — used twice already in the chapter (vv. 1, 21) — is now used *three times in one verse* (v. 27). The triple repetition is a Hebrew superlative: *So God created man in His own image, in the image of God He created him; male and female He created them.* No other creature receives this rhetorical weight. Humanity is the chapter's apex, the only creature for whom *bara* is tripled.\n\n**Third**, humanity is made *in the image of God* (*betselem Elohim*) and *according to His likeness* (*kidmutenu*). The terms *tselem* and *demut* are nearly synonymous; *tselem* elsewhere can refer to physical statues (Numbers 33:52), while *demut* emphasizes resemblance. Together they describe humanity's unique status. Three orthodox readings of the image complement rather than compete: the **functional** view (the image is humanity's vice-regency, exercising God's delegated rule, vv. 26b, 28; advocated by Kline, Middleton, Walton), the **relational** view (the image is the capacity for fellowship with God and others, grounded in v. 27's male-and-female pairing; advocated by Barth, Grenz), and the **ontological/substantival** view (the image is a constitutional likeness in reason, will, conscience, and moral capacity; the classical position of Aquinas, Calvin, Hodge). All three are biblical; the image is not reducible to any one. Critically, the image survives the Fall (Genesis 9:6; James 3:9) — sin defaces but does not erase it — and is renewed in Christ, who is *the image of the invisible God* (Colossians 1:15; 2 Corinthians 4:4).\n\nVerse 27b — *male and female He created them* — locates the image in the sexed pairing. Both sexes equally bear the image; neither alone exhausts it. The verse is the canonical foundation of biblical anthropology against ancient and modern denials of sexual binary. Sexual difference is not a fall-effect (the Fall hasn't happened yet), not a social construct (it is created), and not optional (it is the only descriptor of humanity in the verse besides 'image'). The complementarity of male and female is woven into the doctrine of the image itself.\n\nVerse 28 issues the original vocation — the *cultural mandate*: be fruitful, multiply, fill the earth, subdue it (*kavash*), rule (*radah*). Five imperatives. *Kavash* and *radah* are royal vocabulary — *kavash* means to bring under control (as a king subdues a territory, 2 Samuel 8:11), *radah* means to rule (as a king rules his subjects, 1 Kings 4:24). Humanity is appointed vice-regent over the created order. This is not license to exploit (the verbs do not warrant ecological destruction; humanity rules *as God rules*, which the chapter has defined as ordering, filling, blessing, and pronouncing good) but a commission to develop creation's potential for God's glory. The mandate underwrites work, culture, science, art, and stewardship — all pre-Fall, all good, all part of the original human vocation.\n\n> **Hebrew note.** *Naaseh adam betsalmenu kidmutenu* — *let us make man in our image according to our likeness*. The first-person plural *naaseh* is the chapter's most theologically pregnant grammatical feature. *Tselem* (image) — concrete, representational; *demut* (likeness) — abstract, comparative. *Kavash* (subdue) — to bring under control; *radah* (rule) — to exercise dominion as a king. Both verbs are royal.",
+              "range": "1:26-28",
+              "title": "The image of God — humanity as the chapter's apex (1:26-28)",
+              "number": 4,
+              "excerpt": "Then God said, 'Let Us make man in Our image, according to Our likeness; and let them rule over the fish of the sea and over the birds of the sky and over the cattle and over all the earth.'"
+            },
+            {
+              "body": "Verses 29-30 establish the original economy: God gives to humanity *every plant yielding seed and every tree with fruit yielding seed* for food, and to every animal *every green plant for food*. The original diet, for both humans and animals, is plant-based. There is no carnivory in the original creation, no predation, no death (animal carnivory is implied as a post-Flood concession in 9:3, where God explicitly extends animal flesh to humans for food; the chronology of animal predation is more disputed, but the original 'very good' state of v. 31 cannot easily accommodate the wholesale violence of nature 'red in tooth and claw'). The vision is one of harmonious provision — a creation in which life feeds on life only at the level of plant matter, and even that is gift, not taking.\n\nThis original peace is what Isaiah 11:6-9 and 65:25 prophesy will be restored: the wolf will dwell with the lamb, the lion will eat straw like the ox, and they shall not hurt or destroy. The new creation is not Genesis 1 plus heaven; it is Genesis 1 restored and transfigured. The eschaton recovers and exceeds the protology.\n\nVerse 31 delivers the chapter's climactic verdict: *God saw all that He had made, and behold, it was very good.* The Hebrew is *wehinneh tov meod* — *and behold, very good*. The *hinneh* (behold) signals the narrator stepping back to direct the reader's attention; *meod* (very, exceedingly) intensifies the six prior *tov* verdicts into a summative, comprehensive pronouncement. The entire creation, taken together — light and dark, sea and sky, plants and animals, male and female — is *very good*.\n\nThis verdict has weight against three perennial errors. **Against Gnosticism and every dualism** that calls matter evil — Genesis 1:31 says matter is *very good*. The body is good. Food is good. Sexuality is good. Work is good. The physical creation is not a prison to escape but a temple to inhabit. **Against modern pessimism** that calls human existence a cosmic accident or a tragic mistake — Genesis 1:31 says the cosmos and the humanity within it bear God's unqualified approval as originally made. **Against any theology that backloads goodness to the eschaton only** — Genesis 1:31 establishes that goodness was *here, at the beginning*; the Fall is intrusion, redemption is restoration, and consummation is the original goodness transfigured.\n\nThe sixth day closes with the chapter's final temporal refrain — but with one variation: it is *yom hashishi*, *the sixth day*, with the definite article (unlike days 1-5). The grammar signals climax. The chapter is moving toward something — and what it moves toward is sabbath (Genesis 2:1-3), the seventh day that crowns the work week with rest. Genesis 1:1-2:3 is a unit; Genesis 1 alone is incomplete without the sabbath verdict that follows. But what Genesis 1 alone establishes — *in the beginning, God; created, very good; in His image, male and female; be fruitful, fill, rule* — is enough to ground every doctrine the rest of the Bible will develop.\n\n> **Hebrew note.** *Wehinneh tov meod* (and behold, very good) — *hinneh* is a deictic particle signaling presence-to-view; *meod* is an adverb of intensity. Together they form the strongest possible affirmation. *Yom hashishi* (the sixth day, v. 31) — with the definite article, distinguishing it from the previous five anarthrous days; the article signals literary climax.",
+              "range": "1:29-31",
+              "title": "The original economy and the very-good verdict (1:29-31)",
+              "number": 5,
+              "excerpt": "God saw all that He had made, and behold, it was very good. And there was evening and there was morning, the sixth day."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "GET /jesus/for-passage": {
+    "events": []
+  },
+  "GET /bible/versions": {
+    "versions": [
+      {
+        "version_key": "SCH51",
+        "version_name": "Schlachter-Bibel 1951",
+        "language_code": "de",
+        "license": "CC BY 4.0",
+        "license_url": "",
+        "attribution": "Schlachter-Bibel 1951 © Genfer Bibelgesellschaft. CC BY 4.0.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "KJV",
+        "version_name": "King James (Authorized) Version",
+        "language_code": "en",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "King James (Authorized) Version, 1769 Blayney edition. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "NASB1995",
+        "version_name": "New American Standard Bible 1995",
+        "language_code": "en-US",
+        "license": null,
+        "license_url": null,
+        "attribution": null,
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "RVR09",
+        "version_name": "Reina Valera 1909",
+        "language_code": "es",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "Santa Biblia Reina-Valera 1909. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "LSG",
+        "version_name": "Louis Segond 1910",
+        "language_code": "fr",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "La Sainte Bible, Louis Segond 1910. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "HCV",
+        "version_name": "हिंदी समकालीन संस्करण",
+        "language_code": "hi",
+        "license": "CC BY-SA 4.0",
+        "license_url": "",
+        "attribution": "Hindi Contemporary Version © Biblica, Inc. CC BY-SA 4.0.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "RIV",
+        "version_name": "Riveduta 1927",
+        "language_code": "it",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "La Sacra Bibbia, Riveduta (Luzzi) 1927. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "BLIV",
+        "version_name": "Bíblia Livre",
+        "language_code": "pt",
+        "license": "CC BY 3.0",
+        "license_url": "",
+        "attribution": "Bíblia Livre © 2018 Diego Santos, Mario Sérgio, Marco Teles. CC BY 3.0 BR.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "VDC",
+        "version_name": "Biblia Cornilescu 1924",
+        "language_code": "ro",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "Biblia Dumitru Cornilescu 1924. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "SYN",
+        "version_name": "Синодальный перевод",
+        "language_code": "ru",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "Russian Synodal Translation (1876). Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "TGLULB",
+        "version_name": "Banal na Bibliya (ULB)",
+        "language_code": "tl",
+        "license": "CC BY-SA 4.0",
+        "license_url": "",
+        "attribution": "Banal na Bibliya © 2018 Door43 World Missions Community. CC BY-SA 4.0.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "UKRKL",
+        "version_name": "Переклад Куліша",
+        "language_code": "uk",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "Біблія, переклад П. Куліша, І. Пулюя та І. Нечуя-Левицького (1903). Public domain.",
+        "testament_coverage": "full"
+      }
+    ]
+  },
+  "GET /bible/auto-highlights/:bookId/:chapter": {
+    "success": true,
+    "data": []
+  }
+}

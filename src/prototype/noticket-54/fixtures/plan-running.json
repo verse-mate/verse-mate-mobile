@@ -1,0 +1,731 @@
+{
+  "GET /reading-plans/me": {
+    "active": [
+      {
+        "slug": "gospels-30",
+        "title": "The Gospels in 30 Days",
+        "duration": 30,
+        "cover_style": "ink",
+        "id": "run-gospels",
+        "day_due": 6,
+        "progress_percent": 17,
+        "started_on": "2026-11-28",
+        "completed_on": null
+      },
+      {
+        "slug": "bible-year",
+        "title": "The Bible in a Year",
+        "duration": 365,
+        "cover_style": "muted",
+        "id": "run-year",
+        "day_due": 28,
+        "progress_percent": 7,
+        "started_on": "2026-11-06",
+        "completed_on": null
+      }
+    ],
+    "completed": [
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "r-rom-2",
+        "day_due": 16,
+        "progress_percent": 100,
+        "started_on": "2026-10-30",
+        "completed_on": "2026-11-14"
+      },
+      {
+        "slug": "hope",
+        "title": "Hope",
+        "duration": 5,
+        "cover_style": "muted",
+        "id": "r-hope",
+        "day_due": 5,
+        "progress_percent": 100,
+        "started_on": "2026-09-01",
+        "completed_on": "2026-09-05"
+      },
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "r-rom-1",
+        "day_due": 16,
+        "progress_percent": 100,
+        "started_on": "2026-06-02",
+        "completed_on": "2026-06-17"
+      }
+    ],
+    "streak": {
+      "current": 5
+    }
+  },
+  "GET /reading-plans/plans/:slug": {
+    "slug": "gospels-30",
+    "title": "The Gospels in 30 Days",
+    "duration": 30,
+    "cover_style": "ink",
+    "description": "Read Matthew, Mark, Luke and John in a month, about three chapters a day. You will meet Jesus four times over, through four witnesses who each saw something the others did not.",
+    "credit": "Plan by VerseMate",
+    "days": [
+      {
+        "number": 1,
+        "title": "Matthew 1-2",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 1"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 2"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Matthew 3-5",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 3"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 4"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 5"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Matthew 6-8",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 6"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 7"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 8"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Matthew 9-11",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 9"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 10"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 11"
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "title": "Matthew 12-14",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 12"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 13"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 14"
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "title": "Matthew 15-17",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 15"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 16"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 17"
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "title": "Matthew 18-20",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 18"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 19"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 20"
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "title": "Matthew 21-23",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 21"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 22"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 23"
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "title": "Matthew 24-26",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 24"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 25"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 26"
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "title": "Matthew 27, Matthew 28, Mark 1",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 27"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 28"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 1"
+          }
+        ]
+      },
+      {
+        "number": 11,
+        "title": "Mark 2-4",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 2"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 3"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 4"
+          }
+        ]
+      },
+      {
+        "number": 12,
+        "title": "Mark 5-7",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 5"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 6"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 7"
+          }
+        ]
+      },
+      {
+        "number": 13,
+        "title": "Mark 8-10",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 8"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 9"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 10"
+          }
+        ]
+      },
+      {
+        "number": 14,
+        "title": "Mark 11-13",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 11"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 12"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 13"
+          }
+        ]
+      },
+      {
+        "number": 15,
+        "title": "Mark 14-16",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 14"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 15"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 16"
+          }
+        ]
+      },
+      {
+        "number": 16,
+        "title": "Luke 1-3",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 1"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 2"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 3"
+          }
+        ]
+      },
+      {
+        "number": 17,
+        "title": "Luke 4-6",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 4"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 5"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 6"
+          }
+        ]
+      },
+      {
+        "number": 18,
+        "title": "Luke 7-9",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 7"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 8"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 9"
+          }
+        ]
+      },
+      {
+        "number": 19,
+        "title": "Luke 10-12",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 10"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 11"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 12"
+          }
+        ]
+      },
+      {
+        "number": 20,
+        "title": "Luke 13-15",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 13"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 14"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 15"
+          }
+        ]
+      },
+      {
+        "number": 21,
+        "title": "Luke 16-18",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 16"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 17"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 18"
+          }
+        ]
+      },
+      {
+        "number": 22,
+        "title": "Luke 19-21",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 19"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 20"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 21"
+          }
+        ]
+      },
+      {
+        "number": 23,
+        "title": "Luke 22-24",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 22"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 23"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 24"
+          }
+        ]
+      },
+      {
+        "number": 24,
+        "title": "John 1-3",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 1"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 2"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 3"
+          }
+        ]
+      },
+      {
+        "number": 25,
+        "title": "John 4-6",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 4"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 5"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 6"
+          }
+        ]
+      },
+      {
+        "number": 26,
+        "title": "John 7-9",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 7"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 8"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 9"
+          }
+        ]
+      },
+      {
+        "number": 27,
+        "title": "John 10-12",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 10"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 11"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 12"
+          }
+        ]
+      },
+      {
+        "number": 28,
+        "title": "John 13-15",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 13"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 14"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 15"
+          }
+        ]
+      },
+      {
+        "number": 29,
+        "title": "John 16-18",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 16"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 17"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 18"
+          }
+        ]
+      },
+      {
+        "number": 30,
+        "title": "John 19-21",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 19"
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 20"
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 21"
+          }
+        ]
+      }
+    ]
+  }
+}

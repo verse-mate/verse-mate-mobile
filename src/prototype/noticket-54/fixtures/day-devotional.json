@@ -1,0 +1,177 @@
+{
+  "GET /reading-plans/me/:id": {
+    "slug": "hope",
+    "title": "Hope",
+    "duration": 5,
+    "cover_style": "muted",
+    "id": "run-hope",
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-05",
+    "today": "2026-12-03",
+    "day_due": 3,
+    "progress_percent": 40,
+    "completed_days": 2,
+    "status": {
+      "kind": "on_track"
+    },
+    "missed_days": [],
+    "days": [
+      {
+        "number": 1,
+        "date": "2026-12-01",
+        "title": "Hope that does not put us to shame",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "devotional",
+            "label": "Devotional",
+            "heading": "Hope that does not put us to shame",
+            "body": [
+              "Paul does not say suffering is good. He says it is not the end of the sentence. Suffering produces endurance, endurance produces character, and character produces hope.",
+              "That order matters. Hope is not where we start when life is easy. It is what grows when we keep going and find that God kept going with us.",
+              "Today, notice one place where you are still standing because you were carried. That is the ground hope grows in."
+            ],
+            "prayer": "Father, when I cannot see the end of this, let me see You in the middle of it. Amen.",
+            "ticked": true
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Romans 5:1-11",
+            "ticked": true
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Psalm 42",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "date": "2026-12-02",
+        "title": "New every morning",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "devotional",
+            "label": "Devotional",
+            "heading": "New every morning",
+            "body": [
+              "Lamentations was written in the ruins of Jerusalem. The writer does not pretend the city is fine.",
+              "And yet, in the middle of the poem, he remembers: the Lord's mercies are new every morning.",
+              "Mercy does not wait for the ruins to be cleared. It arrives in them."
+            ],
+            "prayer": "Lord, give me today's mercy for today's trouble. Amen.",
+            "ticked": true
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Lamentations 3:19-33",
+            "ticked": true
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Psalm 130",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "date": "2026-12-03",
+        "title": "Nothing can separate us",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "devotional",
+            "label": "Devotional",
+            "heading": "Nothing can separate us",
+            "body": [
+              "Romans 8 ends with a list of everything that might come between us and God. Then it crosses every item out.",
+              "Read the list slowly and name what is on yours."
+            ],
+            "prayer": "Jesus, hold me when I cannot hold on. Amen.",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Romans 8:18-39",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "date": "2026-12-04",
+        "title": "An anchor for the soul",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "devotional",
+            "label": "Devotional",
+            "heading": "An anchor for the soul",
+            "body": [
+              "An anchor does not stop the storm. It keeps the boat from being carried off by it.",
+              "Hope in God works the same way."
+            ],
+            "prayer": "God, keep me steady today. Amen.",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Hebrews 6:13-20",
+            "ticked": false
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Psalm 62",
+            "ticked": false
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "date": "2026-12-05",
+        "title": "A living hope",
+        "complete": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "devotional",
+            "label": "Devotional",
+            "heading": "A living hope",
+            "body": [
+              "Peter calls it a living hope because it rests on a living Lord.",
+              "The resurrection is not only a past event. It is the shape of our future."
+            ],
+            "prayer": "Risen Lord, let my hope live because You live. Amen.",
+            "ticked": false
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "1 Peter 1:3-9",
+            "ticked": false
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Psalm 146",
+            "ticked": false
+          }
+        ]
+      }
+    ]
+  }
+}

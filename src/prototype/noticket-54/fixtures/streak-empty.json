@@ -1,0 +1,44 @@
+{
+  "GET /reading-plans/me": {
+    "active": [],
+    "completed": [],
+    "streak": {
+      "current": 0
+    }
+  },
+  "GET /reading-plans/me/streak": {
+    "current": 0,
+    "best": 0,
+    "today": "2026-12-03",
+    "last_seven": [
+      {
+        "date": "2026-11-27",
+        "read": false
+      },
+      {
+        "date": "2026-11-28",
+        "read": false
+      },
+      {
+        "date": "2026-11-29",
+        "read": false
+      },
+      {
+        "date": "2026-11-30",
+        "read": false
+      },
+      {
+        "date": "2026-12-01",
+        "read": false
+      },
+      {
+        "date": "2026-12-02",
+        "read": false
+      },
+      {
+        "date": "2026-12-03",
+        "read": false
+      }
+    ]
+  }
+}
