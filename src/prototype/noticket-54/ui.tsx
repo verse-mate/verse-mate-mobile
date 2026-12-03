@@ -435,6 +435,22 @@ export function WrongDate() {
   );
 }
 
+export function FailureLine({ message }: { message: string }) {
+  const { colors } = usePalette();
+  return (
+    <View
+      accessibilityRole="alert"
+      style={[
+        styles.failure,
+        { backgroundColor: colors.backgroundElevated, borderColor: colors.error },
+      ]}
+    >
+      <Ionicons name="alert-circle" size={20} color={colors.error} />
+      <Text style={[text.label, styles.flex, { color: colors.textPrimary }]}>{message}</Text>
+    </View>
+  );
+}
+
 export function StaticToast({ message }: { message: string }) {
   return <Toast visible message={message} icon="alert-circle" duration={24 * 60 * 60 * 1000} />;
 }
@@ -575,6 +591,14 @@ const styles = StyleSheet.create({
   },
   dangerText: { fontSize: fontSizes.body, fontWeight: fontWeights.semibold },
   pageContent: { padding: spacing.lg, gap: spacing.lg },
+  failure: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
   footer: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,

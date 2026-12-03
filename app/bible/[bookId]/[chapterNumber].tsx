@@ -1299,6 +1299,8 @@ const createHeaderStyles = (
     },
     chapterButton: {
       padding: spacing.xs,
+      minHeight: 44,
+      justifyContent: 'center',
     },
     chapterButtonColumn: {
       flexDirection: 'column',
@@ -1329,6 +1331,8 @@ const createHeaderStyles = (
     },
     iconButton: {
       padding: spacing.xs,
+      minWidth: 44,
+      minHeight: 44,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -1336,14 +1340,14 @@ const createHeaderStyles = (
     toggleContainer: {
       backgroundColor: '#323232',
       borderRadius: 100,
-      padding: 4,
+      paddingHorizontal: 4,
       flexDirection: 'row',
       gap: 4,
       position: 'relative',
     },
     toggleIndicator: {
       position: 'absolute',
-      height: 28,
+      height: 36,
       backgroundColor: themeColors.gold,
       borderRadius: 100,
       top: 4,
@@ -1353,7 +1357,7 @@ const createHeaderStyles = (
       paddingHorizontal: 10,
       paddingVertical: 2,
       borderRadius: 100,
-      minHeight: 28,
+      minHeight: 44,
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: 'transparent',

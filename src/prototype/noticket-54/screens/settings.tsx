@@ -9,6 +9,7 @@ import {
   Card,
   Chevron,
   DangerButton,
+  FailureLine,
   Header,
   LoadError,
   Loading,
@@ -16,7 +17,6 @@ import {
   PlanProgress,
   RowCard,
   SecondaryButton,
-  StaticToast,
   StatusChip,
   text,
   usePalette,
@@ -80,6 +80,7 @@ export function PlanSettings({ reminder = 'off', stopConfirm, toast }: Props) {
             <ReminderCard reminder={reminder} />
           </Section>
           <View style={styles.stop}>
+            {toast ? <FailureLine message={toast} /> : null}
             <DangerButton title="Stop This Plan" onPress={() => go('settings/stop-confirm')} />
             <Text style={[text.caption, styles.center, { color: colors.textSecondary }]}>
               Stopping removes the plan and its checks. Badges and your streak stay.
@@ -98,7 +99,6 @@ export function PlanSettings({ reminder = 'off', stopConfirm, toast }: Props) {
         ]}
         onClose={() => router.back()}
       />
-      {toast ? <StaticToast message={toast} /> : null}
     </View>
   );
 }

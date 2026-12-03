@@ -8,6 +8,7 @@ import { formatDate } from '../copy';
 import {
   Card,
   Chevron,
+  FailureLine,
   Header,
   LoadError,
   Loading,
@@ -73,18 +74,7 @@ export function PlanPage({ completedRun, sample, toast }: Props) {
         footer={
           toast ? (
             <View style={styles.footerStack}>
-              <View
-                accessibilityRole="alert"
-                style={[
-                  styles.failure,
-                  { backgroundColor: colors.backgroundElevated, borderColor: colors.error },
-                ]}
-              >
-                <Ionicons name="alert-circle" size={20} color={colors.error} />
-                <Text style={[text.label, styles.flex, { color: colors.textPrimary }]}>
-                  {toast}
-                </Text>
-              </View>
+              <FailureLine message={toast} />
               {footer}
             </View>
           ) : (
@@ -233,12 +223,4 @@ const styles = StyleSheet.create({
   sampleBody: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
   sampleActions: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md },
   footerStack: { gap: spacing.sm },
-  failure: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
 });

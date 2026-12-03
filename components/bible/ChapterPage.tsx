@@ -1921,7 +1921,7 @@ export function ChapterPage({
               already has its data cached. */}
           {visitedTabs.has('summary') && (
             <Animated.View
-              style={[styles.absoluteFill, summaryTabStyle]}
+              style={[styles.absoluteFill, summaryTabStyle, hiddenOnWeb(activeTab !== 'summary')]}
               pointerEvents={activeTab === 'summary' ? 'auto' : 'none'}
             >
               <TabContent
@@ -1950,7 +1950,7 @@ export function ChapterPage({
 
           {visitedTabs.has('byline') && (
             <Animated.View
-              style={[styles.absoluteFill, bylineTabStyle]}
+              style={[styles.absoluteFill, bylineTabStyle, hiddenOnWeb(activeTab !== 'byline')]}
               pointerEvents={activeTab === 'byline' ? 'auto' : 'none'}
             >
               <TabContent
@@ -1993,7 +1993,7 @@ export function ChapterPage({
           {/* Study tab — bundled content, no API fetch. */}
           {visitedTabs.has('study') && (
             <Animated.View
-              style={[styles.absoluteFill, studyTabStyle]}
+              style={[styles.absoluteFill, studyTabStyle, hiddenOnWeb(activeTab !== 'study')]}
               pointerEvents={activeTab === 'study' ? 'auto' : 'none'}
             >
               <ScrollView
@@ -2016,7 +2016,7 @@ export function ChapterPage({
               books in BOOKS_WITH_VISUALS AND visited by the user. */}
           {visitedTabs.has('visuals') && displayChapter && bookHasVisuals(displayChapter.bookId) ? (
             <Animated.View
-              style={[styles.absoluteFill, visualsTabStyle]}
+              style={[styles.absoluteFill, visualsTabStyle, hiddenOnWeb(activeTab !== 'visuals')]}
               pointerEvents={activeTab === 'visuals' ? 'auto' : 'none'}
             >
               <ScrollView
