@@ -135,7 +135,13 @@ type ViewMode = 'bible' | 'explanations';
  * - Analytics tracking for CHAPTER_VIEWED
  * - Chapter reading duration tracking
  */
-export default function ChapterScreen({ plan }: { plan?: string } = {}) {
+export default function ChapterScreen({
+  plan,
+  segment,
+}: {
+  plan?: string;
+  segment?: { verse: number; endVerse: number };
+} = {}) {
   // V3 State Layer: Single source of truth for chapter navigation
   const {
     bookId,
@@ -183,11 +189,13 @@ export default function ChapterScreen({ plan }: { plan?: string } = {}) {
     searchTarget && searchTarget.bookId === bookId && searchTarget.chapterNumber === chapterNumber
       ? searchTarget
       : null;
-  const targetVerse = params.verse ? Number(params.verse) : searchTargetHere?.verse;
-  const targetEndVerse = params.endVerse ? Number(params.endVerse) : searchTargetHere?.endVerse;
-  const targetKey = params.verse ? undefined : searchTargetHere?.key;
-  /** The target came from a typed reference ("John 3:16"): mark it instead of opening Insight. */
-  const markTargetVerse = params.verse ? params.mark === '1' : !!searchTargetHere?.mark;
+  const routeVerse = segment ? String(segment.verse) : params.verse;
+  const routeEndVerse = segment ? String(segment.endVerse) : params.endVerse;
+  const routeMark = segment ? '1' : params.mark;
+  const targetVerse = routeVerse ? Number(routeVerse) : searchTargetHere?.verse;
+  const targetEndVerse = routeEndVerse ? Number(routeEndVerse) : searchTargetHere?.endVerse;
+  const targetKey = routeVerse ? undefined : searchTargetHere?.key;
+  const markTargetVerse = routeVerse ? routeMark === '1' : !!searchTargetHere?.mark;
   // Leaving that chapter drops the target, so coming back doesn't jump again.
   useEffect(() => {
     if (searchTarget && !searchTargetHere) setSearchTarget(null);

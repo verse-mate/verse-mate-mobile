@@ -40,10 +40,7 @@ export function BadgeMedal({
       <View
         accessible
         accessibilityLabel="Not earned yet"
-        style={[
-          styles.medal,
-          { borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
-        ]}
+        style={[styles.medal, { borderWidth: 1, borderColor: colors.border }]}
       >
         <Ionicons name="ribbon-outline" size={24} color={colors.textTertiary} />
       </View>

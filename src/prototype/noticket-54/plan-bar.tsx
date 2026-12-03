@@ -16,6 +16,8 @@ export function PlanBar({ label, position, total, onNext, bottom }: Props) {
   const last = position === total;
   return (
     <View
+      role="region"
+      aria-label="Today's reading"
       pointerEvents="box-none"
       style={
         bottom === undefined

@@ -118,7 +118,7 @@ export function DayScreen({ selectedDay, overlay, toast }: Props) {
         visible={overlay === 'catch-up-confirm'}
         title="Catch Me Up?"
         icon="calendar-outline"
-        message="Your plan's dates move so the first day you haven't finished is today. Days you've read keep their checks."
+        message={`Your plan's dates move so the first day you haven't finished is today. Days you've read keep their checks. It will end ${formatDate(shiftedEnd(run), { month: 'long', day: 'numeric' })} instead of ${formatDate(run.days[run.days.length - 1].date, { month: 'long', day: 'numeric' })}.`}
         buttons={[
           { text: 'Cancel', style: 'cancel', onPress: () => router.back() },
           { text: 'Shift dates', style: 'default', onPress: () => go('day/on-track') },
@@ -141,6 +141,17 @@ export function DayScreen({ selectedDay, overlay, toast }: Props) {
       {toast ? <StaticToast message={toast} /> : null}
     </View>
   );
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const isoDay = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
+
+function shiftedEnd(run: RunDetail) {
+  const firstOpen = run.days.find((d) => !d.complete);
+  const end = run.days[run.days.length - 1].date;
+  if (!firstOpen || firstOpen.date >= run.today) return end;
+  const shift = isoDay(run.today) - isoDay(firstOpen.date);
+  return new Date(isoDay(end) + shift).toISOString().slice(0, 10);
 }
 
 function DayStrip({ run, selected }: { run: RunDetail; selected: number }) {

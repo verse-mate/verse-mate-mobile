@@ -17,7 +17,9 @@ export function CompleteModal({ run, day, plan }: { run: RunDetail; day: RunDay;
           accessibilityViewIsModal
           style={[styles.card, { backgroundColor: colors.background }]}
         >
-          <PlanCover title={run.title} style={run.cover_style} size="card" />
+          <View style={styles.coverSlot}>
+            <PlanCover title={run.title} style={run.cover_style} size="card" />
+          </View>
           <Animated.View
             entering={ZoomIn.duration(320)}
             style={[
@@ -88,6 +90,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.xxl },
   card: { borderRadius: 16, padding: spacing.xl, gap: spacing.md, alignItems: 'stretch' },
+  coverSlot: { alignSelf: 'center' },
   check: {
     alignSelf: 'center',
     width: 56,

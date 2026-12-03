@@ -9,6 +9,12 @@ import { PlanBar } from '../plan-bar';
 const DAY = ['Psalm 1', 'Genesis 1:1-13', 'Genesis 1:14-23', 'Genesis 1:24-2:3'];
 const INSIGHT_TOGGLE = '[data-testid="commentary-view-toggle"]';
 
+const SEGMENTS: Record<ReaderVariant, { verse: number; endVerse: number } | undefined> = {
+  'plan-bar': { verse: 1, endVerse: 13 },
+  'plan-bar-last': { verse: 24, endVerse: 31 },
+  'plan-bar-explanation': undefined,
+};
+
 export type ReaderVariant = 'plan-bar' | 'plan-bar-last' | 'plan-bar-explanation';
 
 function useOpenInsightOnWeb(open: boolean) {
@@ -28,10 +34,12 @@ function useOpenInsightOnWeb(open: boolean) {
 export function Reader({
   view,
   plan,
+  segment,
   children,
 }: {
   view: 'bible' | 'explanations';
   plan?: string;
+  segment?: { verse: number; endVerse: number };
   children?: ReactNode;
 }) {
   const { setActiveView } = useActiveView();
@@ -47,7 +55,7 @@ export function Reader({
   return (
     <View style={styles.flex}>
       <View style={styles.flex}>
-        <ChapterScreen plan={plan} />
+        <ChapterScreen plan={plan} segment={segment} />
       </View>
       {children}
     </View>
@@ -58,7 +66,11 @@ export function PlanReader({ variant }: { variant: ReaderVariant }) {
   const insets = useSafeAreaInsets();
   const position = variant === 'plan-bar-last' ? 4 : 2;
   return (
-    <Reader view={variant === 'plan-bar-explanation' ? 'explanations' : 'bible'} plan="run">
+    <Reader
+      view={variant === 'plan-bar-explanation' ? 'explanations' : 'bible'}
+      plan="run"
+      segment={SEGMENTS[variant]}
+    >
       <View style={{ paddingBottom: insets.bottom + 8 }}>
         <PlanBar
           label={DAY[position - 1]}
