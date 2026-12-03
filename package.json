@@ -1,6 +1,6 @@
 {
   "name": "verse-mate-mobile",
-  "main": "index.js",
+  "main": "index.prototype.ts",
   "version": "1.7.0",
   "scripts": {
     "start": "expo start",

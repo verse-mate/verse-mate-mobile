@@ -135,7 +135,13 @@ type ViewMode = 'bible' | 'explanations';
  * - Analytics tracking for CHAPTER_VIEWED
  * - Chapter reading duration tracking
  */
-export default function ChapterScreen() {
+export default function ChapterScreen({
+  plan,
+  segment,
+}: {
+  plan?: string;
+  segment?: { verse: number; endVerse: number };
+} = {}) {
   // V3 State Layer: Single source of truth for chapter navigation
   const {
     bookId,
@@ -163,7 +169,9 @@ export default function ChapterScreen() {
     src?: string;
     /** "1" when the verse came from a typed search reference: mark, no tooltip. */
     mark?: string;
+    plan?: string;
   }>();
+  const inPlan = Boolean(plan ?? params.plan);
   // A verse picked in Search. Kept here, not in the URL: the URL sync clears
   // ?verse= after a chapter jump, and the pager only follows
   // navigateExternally. It applies while the reader is on its chapter, and
@@ -181,11 +189,13 @@ export default function ChapterScreen() {
     searchTarget && searchTarget.bookId === bookId && searchTarget.chapterNumber === chapterNumber
       ? searchTarget
       : null;
-  const targetVerse = params.verse ? Number(params.verse) : searchTargetHere?.verse;
-  const targetEndVerse = params.endVerse ? Number(params.endVerse) : searchTargetHere?.endVerse;
-  const targetKey = params.verse ? undefined : searchTargetHere?.key;
-  /** The target came from a typed reference ("John 3:16"): mark it instead of opening Insight. */
-  const markTargetVerse = params.verse ? params.mark === '1' : !!searchTargetHere?.mark;
+  const routeVerse = segment ? String(segment.verse) : params.verse;
+  const routeEndVerse = segment ? String(segment.endVerse) : params.endVerse;
+  const routeMark = segment ? '1' : params.mark;
+  const targetVerse = routeVerse ? Number(routeVerse) : searchTargetHere?.verse;
+  const targetEndVerse = routeEndVerse ? Number(routeEndVerse) : searchTargetHere?.endVerse;
+  const targetKey = routeVerse ? undefined : searchTargetHere?.key;
+  const markTargetVerse = routeVerse ? routeMark === '1' : !!searchTargetHere?.mark;
   // Leaving that chapter drops the target, so coming back doesn't jump again.
   useEffect(() => {
     if (searchTarget && !searchTargetHere) setSearchTarget(null);
@@ -935,6 +945,7 @@ export default function ChapterScreen() {
                   targetKey={targetKey}
                   markTargetVerse={markTargetVerse}
                   visible={fabVisible}
+                  showChapterButtons={!inPlan}
                 />
               }
               rightContent={
@@ -1041,13 +1052,15 @@ export default function ChapterScreen() {
             </View>
 
             {/* Floating Action Buttons - V3: Disabled at boundaries */}
-            <FloatingActionButtons
-              onPrevious={handlePrevious}
-              onNext={handleNext}
-              showPrevious={canGoPrevious}
-              showNext={canGoNext}
-              visible={fabVisible}
-            />
+            {inPlan ? null : (
+              <FloatingActionButtons
+                onPrevious={handlePrevious}
+                onNext={handleNext}
+                showPrevious={canGoPrevious}
+                showNext={canGoNext}
+                visible={fabVisible}
+              />
+            )}
 
             {/* Progress Bar */}
             <ProgressBar percentage={progress.percentage} />
@@ -1299,6 +1312,8 @@ const createHeaderStyles = (
     },
     chapterButton: {
       padding: spacing.xs,
+      minHeight: 44,
+      justifyContent: 'center',
     },
     chapterButtonColumn: {
       flexDirection: 'column',
@@ -1329,6 +1344,8 @@ const createHeaderStyles = (
     },
     iconButton: {
       padding: spacing.xs,
+      minWidth: 44,
+      minHeight: 44,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -1336,14 +1353,14 @@ const createHeaderStyles = (
     toggleContainer: {
       backgroundColor: '#323232',
       borderRadius: 100,
-      padding: 4,
+      paddingHorizontal: 4,
       flexDirection: 'row',
       gap: 4,
       position: 'relative',
     },
     toggleIndicator: {
       position: 'absolute',
-      height: 28,
+      height: 36,
       backgroundColor: themeColors.gold,
       borderRadius: 100,
       top: 4,
@@ -1353,7 +1370,7 @@ const createHeaderStyles = (
       paddingHorizontal: 10,
       paddingVertical: 2,
       borderRadius: 100,
-      minHeight: 28,
+      minHeight: 44,
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: 'transparent',

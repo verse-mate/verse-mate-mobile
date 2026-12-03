@@ -97,8 +97,8 @@ export function OfflineIndicator() {
 
             {isSyncing && (
               <View style={styles.tooltipRow}>
-                <Ionicons name="refresh-outline" size={16} color={colors.gold} />
-                <Text style={[styles.tooltipText, { color: colors.gold }]}>Syncing...</Text>
+                <Ionicons name="refresh-outline" size={16} color={colors.goldText} />
+                <Text style={[styles.tooltipText, { color: colors.goldText }]}>Syncing...</Text>
               </View>
             )}
           </View>

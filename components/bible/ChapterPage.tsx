@@ -83,7 +83,11 @@ import { SEARCH_MARK_HIGHLIGHT_ID } from '@/utils/bible/searchMark';
 import { BottomLogo } from './BottomLogo';
 import { ChapterReader } from './ChapterReader';
 import { SkeletonLoader } from './SkeletonLoader';
+
 import { VerseJumpButton } from './VerseJumpButton';
+
+const hiddenOnWeb = (hidden: boolean) =>
+  Platform.OS === 'web' && hidden ? { display: 'none' as const } : null;
 
 // Styles for the overall ChapterPage component
 const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number) =>
@@ -308,6 +312,7 @@ function TabContent({
           opacity: 0,
           zIndex: -1,
         },
+        hiddenOnWeb(isHidden),
       ]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={visible}
@@ -1899,7 +1904,12 @@ export function ChapterPage({
               so the Bible -> Insight toggle is an instant style flip. */}
       {(insightPrewarmed || insightMountAllowed) && (
         <Animated.View
-          style={[styles.container, styles.absoluteFill, insightContainerStyle]}
+          style={[
+            styles.container,
+            styles.absoluteFill,
+            insightContainerStyle,
+            hiddenOnWeb(activeView !== 'explanations'),
+          ]}
           collapsable={false}
           pointerEvents={activeView === 'explanations' ? 'auto' : 'none'}
         >
@@ -1911,7 +1921,7 @@ export function ChapterPage({
               already has its data cached. */}
           {visitedTabs.has('summary') && (
             <Animated.View
-              style={[styles.absoluteFill, summaryTabStyle]}
+              style={[styles.absoluteFill, summaryTabStyle, hiddenOnWeb(activeTab !== 'summary')]}
               pointerEvents={activeTab === 'summary' ? 'auto' : 'none'}
             >
               <TabContent
@@ -1940,7 +1950,7 @@ export function ChapterPage({
 
           {visitedTabs.has('byline') && (
             <Animated.View
-              style={[styles.absoluteFill, bylineTabStyle]}
+              style={[styles.absoluteFill, bylineTabStyle, hiddenOnWeb(activeTab !== 'byline')]}
               pointerEvents={activeTab === 'byline' ? 'auto' : 'none'}
             >
               <TabContent
@@ -1983,7 +1993,7 @@ export function ChapterPage({
           {/* Study tab — bundled content, no API fetch. */}
           {visitedTabs.has('study') && (
             <Animated.View
-              style={[styles.absoluteFill, studyTabStyle]}
+              style={[styles.absoluteFill, studyTabStyle, hiddenOnWeb(activeTab !== 'study')]}
               pointerEvents={activeTab === 'study' ? 'auto' : 'none'}
             >
               <ScrollView
@@ -2006,7 +2016,7 @@ export function ChapterPage({
               books in BOOKS_WITH_VISUALS AND visited by the user. */}
           {visitedTabs.has('visuals') && displayChapter && bookHasVisuals(displayChapter.bookId) ? (
             <Animated.View
-              style={[styles.absoluteFill, visualsTabStyle]}
+              style={[styles.absoluteFill, visualsTabStyle, hiddenOnWeb(activeTab !== 'visuals')]}
               pointerEvents={activeTab === 'visuals' ? 'auto' : 'none'}
             >
               <ScrollView
@@ -2045,7 +2055,7 @@ export function ChapterPage({
           Insight sheet, the lexicon popover) instead.
           A View DOES honour pointerEvents and gates its whole subtree, so the gate belongs here. */}
       <Animated.View
-        style={[styles.absoluteFill, bibleContainerStyle]}
+        style={[styles.absoluteFill, bibleContainerStyle, hiddenOnWeb(activeView !== 'bible')]}
         pointerEvents={activeView === 'bible' ? 'auto' : 'none'}
       >
         <Animated.ScrollView

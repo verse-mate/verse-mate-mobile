@@ -1,0 +1,214 @@
+{
+  "GET /reading-plans/me": {
+    "active": [
+      {
+        "slug": "gospels-30",
+        "title": "The Gospels in 30 Days",
+        "duration": 30,
+        "cover_style": "ink",
+        "id": "run-gospels",
+        "day_due": 6,
+        "progress_percent": 17,
+        "started_on": "2026-11-28",
+        "completed_on": null
+      },
+      {
+        "slug": "bible-year",
+        "title": "The Bible in a Year",
+        "duration": 365,
+        "cover_style": "muted",
+        "id": "run-year",
+        "day_due": 28,
+        "progress_percent": 7,
+        "started_on": "2026-11-06",
+        "completed_on": null
+      }
+    ],
+    "completed": [
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "r-rom-2",
+        "day_due": 16,
+        "progress_percent": 100,
+        "started_on": "2026-10-30",
+        "completed_on": "2026-11-14"
+      },
+      {
+        "slug": "hope",
+        "title": "Hope",
+        "duration": 5,
+        "cover_style": "muted",
+        "id": "r-hope",
+        "day_due": 5,
+        "progress_percent": 100,
+        "started_on": "2026-09-01",
+        "completed_on": "2026-09-05"
+      },
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "r-rom-1",
+        "day_due": 16,
+        "progress_percent": 100,
+        "started_on": "2026-06-02",
+        "completed_on": "2026-06-17"
+      }
+    ],
+    "streak": {
+      "current": 5
+    }
+  },
+  "GET /reading-plans/catalog": {
+    "shelves": [
+      {
+        "id": "featured",
+        "title": "Featured",
+        "plans": [
+          {
+            "slug": "gospels-30",
+            "title": "The Gospels in 30 Days",
+            "duration": 30,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "advent",
+            "title": "Advent: The Coming King",
+            "duration": 24,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "mcheyne",
+            "title": "The M'Cheyne Bible Reading Plan",
+            "duration": 365,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "nt-90",
+            "title": "The New Testament in 90 Days",
+            "duration": 90,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "id": "theme",
+        "title": "By theme",
+        "plans": [
+          {
+            "slug": "hope",
+            "title": "Hope",
+            "duration": 5,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "anxiety",
+            "title": "When You Are Anxious",
+            "duration": 7,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "forgiveness",
+            "title": "Forgiveness",
+            "duration": 7,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "holy-week",
+            "title": "Holy Week",
+            "duration": 8,
+            "cover_style": "ink"
+          }
+        ]
+      },
+      {
+        "id": "book",
+        "title": "By book",
+        "plans": [
+          {
+            "slug": "john-21",
+            "title": "John in 21 Days",
+            "duration": 21,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "acts-28",
+            "title": "Acts in 28 Days",
+            "duration": 28,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "romans-16",
+            "title": "Romans in 16 Days",
+            "duration": 16,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "psalms-30",
+            "title": "Psalms in 30 Days",
+            "duration": 30,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "proverbs-31",
+            "title": "Proverbs in 31 Days",
+            "duration": 31,
+            "cover_style": "muted"
+          }
+        ]
+      },
+      {
+        "id": "short",
+        "title": "Short plans",
+        "plans": [
+          {
+            "slug": "hope",
+            "title": "Hope",
+            "duration": 5,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "holy-week",
+            "title": "Holy Week",
+            "duration": 8,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "anxiety",
+            "title": "When You Are Anxious",
+            "duration": 7,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "forgiveness",
+            "title": "Forgiveness",
+            "duration": 7,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "id": "year",
+        "title": "Bible in a year",
+        "plans": [
+          {
+            "slug": "bible-year",
+            "title": "The Bible in a Year",
+            "duration": 365,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "mcheyne",
+            "title": "The M'Cheyne Bible Reading Plan",
+            "duration": 365,
+            "cover_style": "soft"
+          }
+        ]
+      }
+    ]
+  }
+}

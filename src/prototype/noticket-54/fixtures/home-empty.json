@@ -1,0 +1,9 @@
+{
+  "GET /reading-plans/me": {
+    "active": [],
+    "completed": [],
+    "streak": {
+      "current": 0
+    }
+  }
+}

@@ -1,0 +1,279 @@
+{
+  "GET /reading-plans/me": {
+    "active": [
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "run-rom-3",
+        "day_due": 3,
+        "progress_percent": 13,
+        "started_on": "2026-12-01",
+        "completed_on": null
+      },
+      {
+        "slug": "gospels-30",
+        "title": "The Gospels in 30 Days",
+        "duration": 30,
+        "cover_style": "ink",
+        "id": "run-gospels",
+        "day_due": 6,
+        "progress_percent": 17,
+        "started_on": "2026-11-28",
+        "completed_on": null
+      },
+      {
+        "slug": "bible-year",
+        "title": "The Bible in a Year",
+        "duration": 365,
+        "cover_style": "muted",
+        "id": "run-year",
+        "day_due": 28,
+        "progress_percent": 7,
+        "started_on": "2026-11-06",
+        "completed_on": null
+      }
+    ],
+    "completed": [
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "r-rom-2",
+        "day_due": 16,
+        "progress_percent": 100,
+        "started_on": "2026-10-30",
+        "completed_on": "2026-11-14"
+      },
+      {
+        "slug": "hope",
+        "title": "Hope",
+        "duration": 5,
+        "cover_style": "muted",
+        "id": "r-hope",
+        "day_due": 5,
+        "progress_percent": 100,
+        "started_on": "2026-09-01",
+        "completed_on": "2026-09-05"
+      },
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "r-rom-1",
+        "day_due": 16,
+        "progress_percent": 100,
+        "started_on": "2026-06-02",
+        "completed_on": "2026-06-17"
+      }
+    ],
+    "streak": {
+      "current": 5
+    }
+  },
+  "GET /reading-plans/plans/:slug": {
+    "slug": "romans-16",
+    "title": "Romans in 16 Days",
+    "duration": 16,
+    "cover_style": "graphite",
+    "description": "One chapter of Romans a day.",
+    "credit": "Plan by VerseMate",
+    "days": [
+      {
+        "number": 1,
+        "title": "Romans 1",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 1"
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Romans 2",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 2"
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Romans 3",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 3"
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Romans 4",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 4"
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "title": "Romans 5",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 5"
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "title": "Romans 6",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 6"
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "title": "Romans 7",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 7"
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "title": "Romans 8",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 8"
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "title": "Romans 9",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 9"
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "title": "Romans 10",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 10"
+          }
+        ]
+      },
+      {
+        "number": 11,
+        "title": "Romans 11",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 11"
+          }
+        ]
+      },
+      {
+        "number": 12,
+        "title": "Romans 12",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 12"
+          }
+        ]
+      },
+      {
+        "number": 13,
+        "title": "Romans 13",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 13"
+          }
+        ]
+      },
+      {
+        "number": 14,
+        "title": "Romans 14",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 14"
+          }
+        ]
+      },
+      {
+        "number": 15,
+        "title": "Romans 15",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 15"
+          }
+        ]
+      },
+      {
+        "number": 16,
+        "title": "Romans 16",
+        "has_devotional": false,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 16"
+          }
+        ]
+      }
+    ]
+  }
+}

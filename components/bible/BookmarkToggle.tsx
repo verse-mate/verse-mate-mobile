@@ -139,6 +139,8 @@ export function BookmarkToggle({ bookId, chapterNumber, size, color }: BookmarkT
 const styles = StyleSheet.create({
   iconButton: {
     padding: 8,
+    minWidth: 44,
+    minHeight: 44,
     justifyContent: 'center',
     alignItems: 'center',
   },

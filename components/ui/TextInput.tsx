@@ -117,7 +117,7 @@ export const TextInput: React.FC<TextInputProps> = ({
             <Ionicons
               name={isPasswordVisible ? 'eye-off-outline' : 'eye-outline'}
               size={24}
-              color={colors.gold}
+              color={colors.goldText}
             />
           </TouchableOpacity>
         )}
@@ -158,9 +158,12 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     eyeIcon: {
       position: 'absolute',
-      right: 12,
-      top: 12,
-      padding: 4,
+      right: 2,
+      top: 2,
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     errorText: {
       fontSize: 14,

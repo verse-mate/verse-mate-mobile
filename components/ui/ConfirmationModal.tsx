@@ -62,7 +62,7 @@ export function ConfirmationModal({
         <Pressable style={styles.dialog} onPress={(e) => e?.stopPropagation?.()}>
           {/* Icon */}
           <View style={styles.iconContainer}>
-            <Ionicons name={icon} size={64} color={colors.gold} />
+            <Ionicons name={icon} size={64} color={colors.goldText} />
           </View>
 
           {/* Title */}
@@ -176,12 +176,12 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       fontWeight: fontWeights.semibold,
     },
     defaultButtonText: {
-      color: colors.background,
+      color: colors.onGold,
     },
     cancelButtonText: {
       color: colors.textPrimary,
     },
     destructiveButtonText: {
-      color: '#FFFFFF',
+      color: colors.onError,
     },
   });

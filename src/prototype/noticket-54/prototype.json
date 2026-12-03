@@ -1,0 +1,858 @@
+{
+  "issue": "NOTICKET-54",
+  "screens": [
+    {
+      "name": "menu",
+      "states": [
+        {
+          "name": "with-plans",
+          "route": "/noticket-54/menu/with-plans",
+          "fixtures": "reader",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plans",
+      "states": [
+        {
+          "name": "my-plans",
+          "route": "/noticket-54/plans/my-plans",
+          "fixtures": "home-my",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "my-plans-long",
+          "route": "/noticket-54/plans/my-plans-long",
+          "fixtures": "home-my-long",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "my-plans-empty",
+          "route": "/noticket-54/plans/my-plans-empty",
+          "fixtures": "home-empty",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "my-plans-signed-out",
+          "route": "/noticket-54/plans/my-plans-signed-out",
+          "fixtures": "shell",
+          "setup": [
+            "signed-out"
+          ]
+        },
+        {
+          "name": "my-plans-no-longer-followed",
+          "route": "/noticket-54/plans/my-plans-no-longer-followed",
+          "fixtures": "home-my",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "my-plans-error",
+          "route": "/noticket-54/plans/my-plans-error",
+          "fixtures": "home-error",
+          "setup": [
+            "offline"
+          ]
+        },
+        {
+          "name": "my-plans-wrong-date",
+          "route": "/noticket-54/plans/my-plans-wrong-date",
+          "fixtures": "home-wrong-date",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "find-signed-out",
+          "route": "/noticket-54/plans/find-signed-out",
+          "fixtures": "catalog-signed-out",
+          "setup": [
+            "signed-out"
+          ]
+        },
+        {
+          "name": "find",
+          "route": "/noticket-54/plans/find",
+          "fixtures": "catalog",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "search-results",
+          "route": "/noticket-54/plans/search-results",
+          "fixtures": "search",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "search-empty",
+          "route": "/noticket-54/plans/search-empty",
+          "fixtures": "search-empty",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "find-error",
+          "route": "/noticket-54/plans/find-error",
+          "fixtures": "catalog-error",
+          "setup": [
+            "offline"
+          ]
+        },
+        {
+          "name": "find-spanish",
+          "route": "/noticket-54/plans/find-spanish",
+          "fixtures": "catalog",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "completed",
+          "route": "/noticket-54/plans/completed",
+          "fixtures": "completed",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "completed-empty",
+          "route": "/noticket-54/plans/completed-empty",
+          "fixtures": "completed-empty",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plan",
+      "states": [
+        {
+          "name": "page",
+          "route": "/noticket-54/plan/page",
+          "fixtures": "plan-page",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "page-long",
+          "route": "/noticket-54/plan/page-long",
+          "fixtures": "plan-long",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "page-running",
+          "route": "/noticket-54/plan/page-running",
+          "fixtures": "plan-running",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "page-completed",
+          "route": "/noticket-54/plan/page-completed",
+          "fixtures": "plan-completed",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "page-signed-out",
+          "route": "/noticket-54/plan/page-signed-out",
+          "fixtures": "plan-page-signed-out",
+          "setup": [
+            "signed-out"
+          ]
+        },
+        {
+          "name": "sample",
+          "route": "/noticket-54/plan/sample",
+          "fixtures": "plan-page-signed-out",
+          "setup": [
+            "sheet-open",
+            "signed-out"
+          ]
+        },
+        {
+          "name": "start-failed",
+          "route": "/noticket-54/plan/start-failed",
+          "fixtures": "plan-page",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "start-wrong-date",
+          "route": "/noticket-54/plan/start-wrong-date",
+          "fixtures": "plan-page",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "load-error",
+          "route": "/noticket-54/plan/load-error",
+          "fixtures": "plan-error",
+          "setup": [
+            "offline"
+          ]
+        },
+        {
+          "name": "page-completed-running-again",
+          "route": "/noticket-54/plan/page-completed-running-again",
+          "fixtures": "plan-completed-running-again",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "states": [
+        {
+          "name": "login-from-plan",
+          "route": "/noticket-54/auth/login-from-plan",
+          "fixtures": "shell",
+          "setup": [
+            "signed-out"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "day",
+      "states": [
+        {
+          "name": "on-track",
+          "route": "/noticket-54/day/on-track",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "started-badge",
+          "route": "/noticket-54/day/started-badge",
+          "fixtures": "day-started",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "partial",
+          "route": "/noticket-54/day/partial",
+          "fixtures": "day-partial",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "missed",
+          "route": "/noticket-54/day/missed",
+          "fixtures": "day-missed",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "missed-list",
+          "route": "/noticket-54/day/missed-list",
+          "fixtures": "day-missed",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "missed-many",
+          "route": "/noticket-54/day/missed-many",
+          "fixtures": "day-missed-many",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "ahead",
+          "route": "/noticket-54/day/ahead",
+          "fixtures": "day-ahead",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "future-selected",
+          "route": "/noticket-54/day/future-selected",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "complete",
+          "route": "/noticket-54/day/complete",
+          "fixtures": "day-complete",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "devotional-day",
+          "route": "/noticket-54/day/devotional-day",
+          "fixtures": "day-devotional",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "long-day",
+          "route": "/noticket-54/day/long-day",
+          "fixtures": "day-long",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "menu-behind",
+          "route": "/noticket-54/day/menu-behind",
+          "fixtures": "day-missed",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "menu-on-track",
+          "route": "/noticket-54/day/menu-on-track",
+          "fixtures": "day-on-track",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "catch-up-confirm",
+          "route": "/noticket-54/day/catch-up-confirm",
+          "fixtures": "day-missed",
+          "setup": [
+            "dialog-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "catch-up-failed",
+          "route": "/noticket-54/day/catch-up-failed",
+          "fixtures": "day-missed",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "confirm-finish",
+          "route": "/noticket-54/day/confirm-finish",
+          "fixtures": "day-last-segment",
+          "setup": [
+            "dialog-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "tick-failed",
+          "route": "/noticket-54/day/tick-failed",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "wrong-date",
+          "route": "/noticket-54/day/wrong-date",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "wrong-date-load",
+          "route": "/noticket-54/day/wrong-date-load",
+          "fixtures": "day-wrong-date-load",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "load-error",
+          "route": "/noticket-54/day/load-error",
+          "fixtures": "day-error",
+          "setup": [
+            "offline"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reader",
+      "states": [
+        {
+          "name": "plan-bar",
+          "route": "/noticket-54/reader/plan-bar",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "plan-bar-last",
+          "route": "/noticket-54/reader/plan-bar-last",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "plan-bar-explanation",
+          "route": "/noticket-54/reader/plan-bar-explanation",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "devotional",
+      "states": [
+        {
+          "name": "page",
+          "route": "/noticket-54/devotional/page",
+          "fixtures": "day-devotional",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "complete",
+      "states": [
+        {
+          "name": "day",
+          "route": "/noticket-54/complete/day",
+          "fixtures": "day-1-complete",
+          "setup": [
+            "dialog-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "day-back-to-missed",
+          "route": "/noticket-54/complete/day-back-to-missed",
+          "fixtures": "day-30-complete-missed",
+          "setup": [
+            "dialog-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "plan",
+          "route": "/noticket-54/complete/plan",
+          "fixtures": "plan-complete",
+          "setup": [
+            "dialog-open",
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "states": [
+        {
+          "name": "default",
+          "route": "/noticket-54/settings/default",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "reminder-on",
+          "route": "/noticket-54/settings/reminder-on",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "permission-refused",
+          "route": "/noticket-54/settings/permission-refused",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "reminder-limit",
+          "route": "/noticket-54/settings/reminder-limit",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "web",
+          "route": "/noticket-54/settings/web",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "stop-confirm",
+          "route": "/noticket-54/settings/stop-confirm",
+          "fixtures": "day-on-track",
+          "setup": [
+            "dialog-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "stop-failed",
+          "route": "/noticket-54/settings/stop-failed",
+          "fixtures": "day-on-track",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "streak",
+      "states": [
+        {
+          "name": "view",
+          "route": "/noticket-54/streak/view",
+          "fixtures": "streak-view",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "empty",
+          "route": "/noticket-54/streak/empty",
+          "fixtures": "streak-empty",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "today-unread",
+          "route": "/noticket-54/streak/today-unread",
+          "fixtures": "streak-today-unread",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        },
+        {
+          "name": "broken",
+          "route": "/noticket-54/streak/broken",
+          "fixtures": "streak-broken",
+          "setup": [
+            "sheet-open",
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "badges",
+      "states": [
+        {
+          "name": "view",
+          "route": "/noticket-54/badges/view",
+          "fixtures": "badges-view",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "highest",
+          "route": "/noticket-54/badges/highest",
+          "fixtures": "badges-highest",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "empty",
+          "route": "/noticket-54/badges/empty",
+          "fixtures": "badges-empty",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "name": "Start a plan and read day 1",
+      "screens": [
+        "menu",
+        "plans",
+        "plan",
+        "day",
+        "reader",
+        "complete"
+      ],
+      "steps": [
+        {
+          "from": "menu/with-plans",
+          "action": "Reading Plans",
+          "to": "plans/my-plans"
+        },
+        {
+          "from": "plans/my-plans-empty",
+          "action": "Find a plan",
+          "to": "plans/find"
+        },
+        {
+          "from": "plans/find",
+          "action": "The Gospels in 30 Days",
+          "to": "plan/page"
+        },
+        {
+          "from": "plan/page",
+          "action": "Start Plan",
+          "to": "day/started-badge"
+        },
+        {
+          "from": "day/started-badge",
+          "action": "Go to Day 1",
+          "to": "day/on-track"
+        },
+        {
+          "from": "day/on-track",
+          "action": "Start Reading",
+          "to": "reader/plan-bar"
+        },
+        {
+          "from": "reader/plan-bar",
+          "action": "Next",
+          "to": "reader/plan-bar-last"
+        },
+        {
+          "from": "reader/plan-bar-last",
+          "action": "Done",
+          "to": "complete/day"
+        },
+        {
+          "from": "complete/day",
+          "action": "Continue to Day 2",
+          "to": "day/on-track"
+        }
+      ]
+    },
+    {
+      "name": "Signed out start",
+      "screens": [
+        "plans",
+        "plan",
+        "auth"
+      ],
+      "steps": [
+        {
+          "from": "plans/my-plans-signed-out",
+          "action": "Browse plans",
+          "to": "plans/find-signed-out"
+        },
+        {
+          "from": "plans/find-signed-out",
+          "action": "The Gospels in 30 Days",
+          "to": "plan/page-signed-out"
+        },
+        {
+          "from": "plan/page-signed-out",
+          "action": "Start Plan",
+          "to": "auth/login-from-plan"
+        }
+      ]
+    },
+    {
+      "name": "Behind and catching up",
+      "screens": [
+        "day"
+      ],
+      "steps": [
+        {
+          "from": "day/missed",
+          "action": "2 missed days",
+          "to": "day/missed-list"
+        },
+        {
+          "from": "day/missed-list",
+          "action": "Catch Me Up",
+          "to": "day/catch-up-confirm"
+        },
+        {
+          "from": "day/menu-behind",
+          "action": "Catch Me Up",
+          "to": "day/catch-up-confirm"
+        },
+        {
+          "from": "day/catch-up-confirm",
+          "action": "Shift dates",
+          "to": "day/on-track"
+        }
+      ]
+    },
+    {
+      "name": "Turn on a reminder",
+      "screens": [
+        "day",
+        "settings"
+      ],
+      "steps": [
+        {
+          "from": "day/menu-on-track",
+          "action": "Plan settings",
+          "to": "settings/default"
+        },
+        {
+          "from": "settings/default",
+          "action": "Daily reminder",
+          "to": "settings/reminder-on"
+        }
+      ]
+    },
+    {
+      "name": "Stop a plan",
+      "screens": [
+        "settings",
+        "plans"
+      ],
+      "steps": [
+        {
+          "from": "settings/default",
+          "action": "Stop This Plan",
+          "to": "settings/stop-confirm"
+        },
+        {
+          "from": "settings/stop-confirm",
+          "action": "Stop plan",
+          "to": "plans/my-plans"
+        }
+      ]
+    },
+    {
+      "name": "Finish a plan",
+      "screens": [
+        "day",
+        "complete",
+        "plans"
+      ],
+      "steps": [
+        {
+          "from": "day/confirm-finish",
+          "action": "Finish plan",
+          "to": "complete/plan"
+        },
+        {
+          "from": "complete/plan",
+          "action": "See completed plans",
+          "to": "plans/completed"
+        }
+      ]
+    },
+    {
+      "name": "Streak and badges",
+      "screens": [
+        "plans",
+        "streak",
+        "badges"
+      ],
+      "steps": [
+        {
+          "from": "plans/my-plans",
+          "action": "5",
+          "to": "streak/view"
+        },
+        {
+          "from": "streak/view",
+          "action": "See badges",
+          "to": "badges/view"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Plan screens shared parts (header, tabs, cover, progress, status, row card, sheet, notices)",
+      "file": "src/prototype/noticket-54/ui.tsx"
+    },
+    {
+      "name": "PlanBar",
+      "file": "src/prototype/noticket-54/plan-bar.tsx"
+    },
+    {
+      "name": "Reading Plans home",
+      "file": "src/prototype/noticket-54/screens/home.tsx"
+    },
+    {
+      "name": "Plan page",
+      "file": "src/prototype/noticket-54/screens/plan.tsx"
+    },
+    {
+      "name": "Day screen",
+      "file": "src/prototype/noticket-54/screens/day.tsx"
+    },
+    {
+      "name": "Completion moments",
+      "file": "src/prototype/noticket-54/screens/complete.tsx"
+    },
+    {
+      "name": "Streak and badges",
+      "file": "src/prototype/noticket-54/screens/streak.tsx"
+    },
+    {
+      "name": "Plan settings",
+      "file": "src/prototype/noticket-54/screens/settings.tsx"
+    },
+    {
+      "name": "Devotional",
+      "file": "src/prototype/noticket-54/screens/devotional.tsx"
+    },
+    {
+      "name": "Reader with plan bar",
+      "file": "src/prototype/noticket-54/screens/reader.tsx"
+    },
+    {
+      "name": "IconReadingPlans",
+      "file": "components/ui/icons/IconReadingPlans.tsx"
+    }
+  ]
+}

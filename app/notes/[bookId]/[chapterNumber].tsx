@@ -112,7 +112,7 @@ export default function ChapterNotesScreen() {
           <View style={styles.headerSpacer} />
         </View>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.gold} />
+          <ActivityIndicator size="large" color={colors.goldText} />
         </View>
       </View>
     );

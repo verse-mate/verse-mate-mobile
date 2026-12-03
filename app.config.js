@@ -147,7 +147,7 @@ const config = {
     ],
   },
   web: {
-    output: 'static',
+    output: 'single',
     favicon: './assets/images/favicon.png',
   },
   plugins: [
@@ -270,6 +270,7 @@ const config = {
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
+    ...(process.env.EXPO_BASE_URL ? { baseUrl: process.env.EXPO_BASE_URL } : {}),
   },
   extra: {
     router: {},

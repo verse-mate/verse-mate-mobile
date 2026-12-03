@@ -1,0 +1,143 @@
+{
+  "GET /reading-plans/me": {
+    "active": [
+      {
+        "slug": "mcheyne",
+        "title": "The M'Cheyne Bible Reading Plan",
+        "duration": 365,
+        "cover_style": "soft",
+        "id": "run-mcheyne",
+        "day_due": 337,
+        "progress_percent": 92,
+        "started_on": "2026-01-01",
+        "completed_on": null
+      },
+      {
+        "slug": "gospels-30",
+        "title": "The Gospels in 30 Days",
+        "duration": 30,
+        "cover_style": "ink",
+        "id": "run-gospels",
+        "day_due": 6,
+        "progress_percent": 17,
+        "started_on": "2026-11-28",
+        "completed_on": null
+      },
+      {
+        "slug": "bible-year",
+        "title": "The Bible in a Year",
+        "duration": 365,
+        "cover_style": "muted",
+        "id": "run-year",
+        "day_due": 28,
+        "progress_percent": 7,
+        "started_on": "2026-11-06",
+        "completed_on": null
+      },
+      {
+        "slug": "nt-90",
+        "title": "The New Testament in 90 Days",
+        "duration": 90,
+        "cover_style": "graphite",
+        "id": "run-nt-90",
+        "day_due": 3,
+        "progress_percent": 10,
+        "started_on": "2026-11-20",
+        "completed_on": null
+      },
+      {
+        "slug": "psalms-30",
+        "title": "Psalms in 30 Days",
+        "duration": 30,
+        "cover_style": "soft",
+        "id": "run-psalms-30",
+        "day_due": 4,
+        "progress_percent": 19,
+        "started_on": "2026-11-20",
+        "completed_on": null
+      },
+      {
+        "slug": "proverbs-31",
+        "title": "Proverbs in 31 Days",
+        "duration": 31,
+        "cover_style": "muted",
+        "id": "run-proverbs-31",
+        "day_due": 5,
+        "progress_percent": 28,
+        "started_on": "2026-11-20",
+        "completed_on": null
+      },
+      {
+        "slug": "john-21",
+        "title": "John in 21 Days",
+        "duration": 21,
+        "cover_style": "ink",
+        "id": "run-john-21",
+        "day_due": 6,
+        "progress_percent": 37,
+        "started_on": "2026-11-20",
+        "completed_on": null
+      },
+      {
+        "slug": "acts-28",
+        "title": "Acts in 28 Days",
+        "duration": 28,
+        "cover_style": "soft",
+        "id": "run-acts-28",
+        "day_due": 7,
+        "progress_percent": 46,
+        "started_on": "2026-11-20",
+        "completed_on": null
+      },
+      {
+        "slug": "advent",
+        "title": "Advent: The Coming King",
+        "duration": 24,
+        "cover_style": "graphite",
+        "id": "run-advent",
+        "day_due": 8,
+        "progress_percent": 55,
+        "started_on": "2026-11-20",
+        "completed_on": null
+      }
+    ],
+    "completed": [
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "r-rom-2",
+        "day_due": 16,
+        "progress_percent": 100,
+        "started_on": "2026-10-30",
+        "completed_on": "2026-11-14"
+      },
+      {
+        "slug": "hope",
+        "title": "Hope",
+        "duration": 5,
+        "cover_style": "muted",
+        "id": "r-hope",
+        "day_due": 5,
+        "progress_percent": 100,
+        "started_on": "2026-09-01",
+        "completed_on": "2026-09-05"
+      },
+      {
+        "slug": "romans-16",
+        "title": "Romans in 16 Days",
+        "duration": 16,
+        "cover_style": "graphite",
+        "id": "r-rom-1",
+        "day_due": 16,
+        "progress_percent": 100,
+        "started_on": "2026-06-02",
+        "completed_on": "2026-06-17"
+      }
+    ],
+    "streak": {
+      "current": 365
+    }
+  }
+}

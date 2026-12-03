@@ -166,7 +166,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     toggleAllText: {
       fontSize: fontSizes.bodySmall,
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: fontWeights.semibold,
     },
     headingRow: {

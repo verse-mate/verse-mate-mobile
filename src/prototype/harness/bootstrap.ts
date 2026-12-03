@@ -1,0 +1,55 @@
+import { requireNativeModule } from 'expo-modules-core';
+import { LogBox } from 'react-native';
+import { product } from '../product';
+import { answer, FIXTURE_LATENCY_MS, log, UNANSWERED_HEADER } from './runtime';
+
+const DEV_SERVER_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+const sessionInMemory = () => {
+  const memory = new Map<string, string>();
+  const store = requireNativeModule('ExpoSecureStore');
+  const getSync = store.getValueWithKeySync.bind(store);
+  const getAsync = store.getValueWithKeyAsync.bind(store);
+  store.getValueWithKeySync = (key: string, options: object) =>
+    memory.has(key) ? memory.get(key) : getSync(key, options);
+  store.getValueWithKeyAsync = async (key: string, options: object) =>
+    memory.has(key) ? memory.get(key) : getAsync(key, options);
+  store.setValueWithKeySync = (value: string, key: string) => memory.set(key, value) && true;
+  store.setValueWithKeyAsync = async (value: string, key: string) => {
+    memory.set(key, value);
+  };
+  store.deleteValueWithKeyAsync = async (key: string) => {
+    memory.delete(key);
+  };
+  return (key: string, value: string) => {
+    memory.set(key, value);
+  };
+};
+
+export const startPrototype = async () => {
+  LogBox.ignoreAllLogs();
+  product.writeSession(sessionInMemory());
+  Object.assign(globalThis, { __prototype: log });
+  const apiBase = product.apiBase('');
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    if (DEV_SERVER_HOSTS.has(url.hostname)) return realFetch(input, init);
+    const result = answer(request.method, url, apiBase);
+    if (result.kind === 'blocked') return new Response(null, { status: 204 });
+    await new Promise((resolve) => setTimeout(resolve, FIXTURE_LATENCY_MS));
+    if (result.kind === 'unanswered') {
+      const line = `${request.method} ${url.pathname}`;
+      console.warn(`[prototype] no fixture: ${line}`);
+      return new Response(JSON.stringify({ prototype: 'no fixture for this request' }), {
+        status: 501,
+        headers: { [UNANSWERED_HEADER]: line },
+      });
+    }
+    return new Response(JSON.stringify(result.body), {
+      status: result.status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+};

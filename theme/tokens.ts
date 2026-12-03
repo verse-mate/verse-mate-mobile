@@ -43,6 +43,9 @@ export const colors = {
     goldLight: '#c4b088',
     /** Dark gold for pressed states - Contrast ratio: 5.21:1 on white (WCAG AA compliant) */
     goldDark: '#9d8759',
+    goldText: '#806b42',
+    onGold: '#1a1a1a',
+    onError: '#ffffff',
 
     // Neutrals
     /** Pure black for header background and primary text - Contrast ratio: 21:1 on white (WCAG AAA) */
@@ -71,8 +74,7 @@ export const colors = {
     // Semantic Colors
     /** Success green - Contrast ratio: 4.76:1 on white (WCAG AA) */
     success: '#4caf50',
-    /** Error red - Contrast ratio: 4.52:1 on white (WCAG AA) */
-    error: '#f44336',
+    error: '#c62828',
     /** Warning orange - Contrast ratio: 3.05:1 on white (WCAG AA for large text) */
     warning: '#ff9800',
     /** Info blue - Contrast ratio: 4.99:1 on white (WCAG AA) */
@@ -122,6 +124,9 @@ export const colors = {
     goldLight: '#E0B890',
     /** Dark gold for pressed states - Contrast ratio: 4.5:1 on #121212 (WCAG AA compliant) */
     goldDark: '#9d8759',
+    goldText: '#b09a6d',
+    onGold: '#121212',
+    onError: '#121212',
 
     // Neutrals (Material Design 3 dark theme)
     /** Pure white for icons on dark backgrounds */
@@ -564,7 +569,7 @@ export const fabSpecs = {
     size: 56,
     borderRadius: 28,
     backgroundColor: colors.light.gold,
-    iconColor: colors.light.white,
+    iconColor: colors.light.onGold,
     iconSize: 24,
     bottomOffset: 60,
     sideOffset: 20,
@@ -598,14 +603,14 @@ export const progressBarSpecs = {
     height: 6,
     backgroundColor: colors.light.gray100,
     fillColor: colors.light.gold,
-    percentageFontSize: fontSizes.overline,
-    percentageColor: colors.light.gold,
+    percentageFontSize: fontSizes.caption,
+    percentageColor: colors.light.goldText,
   },
   dark: {
     height: 6,
     backgroundColor: colors.dark.backgroundElevated,
     fillColor: colors.dark.gold,
-    percentageFontSize: fontSizes.overline,
+    percentageFontSize: fontSizes.caption,
     percentageColor: colors.dark.gold,
   },
 } as const;

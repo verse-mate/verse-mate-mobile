@@ -85,7 +85,7 @@ export function ScriptureVoiceSetting() {
   if (isLoading) {
     return (
       <View style={styles.stateBlock} testID="scripture-voice-loading">
-        <ActivityIndicator color={colors.gold} />
+        <ActivityIndicator color={colors.goldText} />
       </View>
     );
   }
@@ -135,7 +135,7 @@ export function ScriptureVoiceSetting() {
           <Text style={[styles.optionMeta, { color: colors.textSecondary }]}>{meta}</Text>
         ) : null}
       </View>
-      {selected ? <Ionicons name="checkmark" size={20} color={colors.gold} /> : null}
+      {selected ? <Ionicons name="checkmark" size={20} color={colors.goldText} /> : null}
     </Pressable>
   );
 

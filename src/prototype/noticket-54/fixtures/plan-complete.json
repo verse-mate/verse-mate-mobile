@@ -1,0 +1,245 @@
+{
+  "GET /reading-plans/me/:id": {
+    "slug": "romans-16",
+    "title": "Romans in 16 Days",
+    "duration": 16,
+    "cover_style": "graphite",
+    "id": "run-rom",
+    "start_date": "2026-11-18",
+    "end_date": "2026-12-03",
+    "today": "2026-12-03",
+    "day_due": 16,
+    "progress_percent": 100,
+    "completed_days": 16,
+    "status": {
+      "kind": "on_track"
+    },
+    "missed_days": [],
+    "days": [
+      {
+        "number": 1,
+        "date": "2026-11-18",
+        "title": "Romans 1",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 1",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "date": "2026-11-19",
+        "title": "Romans 2",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 2",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "date": "2026-11-20",
+        "title": "Romans 3",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 3",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "date": "2026-11-21",
+        "title": "Romans 4",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 4",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "date": "2026-11-22",
+        "title": "Romans 5",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 5",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "date": "2026-11-23",
+        "title": "Romans 6",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 6",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "date": "2026-11-24",
+        "title": "Romans 7",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 7",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "date": "2026-11-25",
+        "title": "Romans 8",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 8",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 9,
+        "date": "2026-11-26",
+        "title": "Romans 9",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 9",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "date": "2026-11-27",
+        "title": "Romans 10",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 10",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 11,
+        "date": "2026-11-28",
+        "title": "Romans 11",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 11",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 12,
+        "date": "2026-11-29",
+        "title": "Romans 12",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 12",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 13,
+        "date": "2026-11-30",
+        "title": "Romans 13",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 13",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 14,
+        "date": "2026-12-01",
+        "title": "Romans 14",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 14",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 15,
+        "date": "2026-12-02",
+        "title": "Romans 15",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 15",
+            "ticked": true
+          }
+        ]
+      },
+      {
+        "number": 16,
+        "date": "2026-12-03",
+        "title": "Romans 16",
+        "complete": true,
+        "segments": [
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Romans 16",
+            "ticked": true
+          }
+        ]
+      }
+    ]
+  }
+}

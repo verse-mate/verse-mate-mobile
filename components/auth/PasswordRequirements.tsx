@@ -39,7 +39,7 @@ export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({ pass
               <Ionicons
                 name="checkmark-circle"
                 size={20}
-                color={colors.gold}
+                color={colors.goldText}
                 testID={`requirement-${index}-met`}
               />
             ) : (

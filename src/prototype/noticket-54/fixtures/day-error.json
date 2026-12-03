@@ -1,0 +1,8 @@
+{
+  "GET /reading-plans/me/:id": {
+    "$status": 503,
+    "$body": {
+      "message": "Service unavailable"
+    }
+  }
+}

@@ -191,7 +191,7 @@ export default function HighlightsScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.gold} testID="highlights-loading" />
+          <ActivityIndicator size="large" color={colors.goldText} testID="highlights-loading" />
         </View>
       </View>
     );
@@ -260,7 +260,7 @@ export default function HighlightsScreen() {
           <View style={styles.headerSpacer} />
         </View>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.gold} testID="highlights-loading" />
+          <ActivityIndicator size="large" color={colors.goldText} testID="highlights-loading" />
         </View>
       </View>
     );
@@ -381,7 +381,7 @@ export default function HighlightsScreen() {
           >
             <View style={styles.highlightItemContent}>
               <View style={styles.highlightIconContainer}>
-                <IconHighlight width={24} height={24} color={colors.gold} />
+                <IconHighlight width={24} height={24} color={colors.goldText} />
               </View>
               <Text style={styles.highlightText}>
                 {group.bookName} {group.chapterNumber}

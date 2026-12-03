@@ -1,0 +1,9 @@
+{
+  "GET /reading-plans/me": {
+    "$status": 400,
+    "$body": {
+      "code": "date_out_of_range",
+      "message": "The device date is more than one day from today."
+    }
+  }
+}
