@@ -1491,5 +1491,8 @@
   "GET /bible/auto-highlights/:bookId/:chapter": {
     "success": true,
     "data": []
+  },
+  "GET /bible/brain/versions": {
+    "versions": []
   }
 }

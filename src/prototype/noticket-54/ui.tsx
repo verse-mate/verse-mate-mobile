@@ -161,25 +161,29 @@ export function Tabs<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(item.key)}
-            style={[
-              styles.tab,
-              {
-                borderRadius: tabs.borderRadius,
-                backgroundColor: on ? tabs.active.backgroundColor : 'transparent',
-              },
-            ]}
+            style={styles.tabTarget}
           >
-            <Text
+            <View
               style={[
-                styles.tabText,
+                styles.tab,
                 {
-                  color: on ? tabs.active.textColor : colors.textSecondary,
-                  fontWeight: on ? fontWeights.semibold : fontWeights.regular,
+                  borderRadius: tabs.borderRadius,
+                  backgroundColor: on ? tabs.active.backgroundColor : 'transparent',
                 },
               ]}
             >
-              {item.label}
-            </Text>
+              <Text
+                style={[
+                  styles.tabText,
+                  {
+                    color: on ? tabs.active.textColor : colors.textSecondary,
+                    fontWeight: on ? fontWeights.semibold : fontWeights.regular,
+                  },
+                ]}
+              >
+                {item.label}
+              </Text>
+            </View>
           </Pressable>
         );
       })}
@@ -191,12 +195,10 @@ export function PlanCover({
   title,
   style,
   size,
-  days,
 }: {
   title: string;
   style: CoverStyle;
   size: 'card' | 'row' | 'hero';
-  days?: number;
 }) {
   const { colors, mode } = usePalette();
   const c = coverColors(style, mode, colors);
@@ -210,27 +212,22 @@ export function PlanCover({
       accessible={false}
       style={[styles.cover, dims, { backgroundColor: c.fill, borderColor: c.border }]}
     >
-      {size === 'row' ? (
-        <View style={styles.coverDays}>
-          <Text style={[styles.coverDaysNumber, { color: c.text }]}>{days}</Text>
-          <Text style={[styles.coverDaysLabel, { color: c.text }]}>
-            {days === 1 ? 'day' : 'days'}
-          </Text>
-        </View>
-      ) : (
-        <Text
-          numberOfLines={3}
-          style={[size === 'hero' ? styles.coverTitleHero : styles.coverTitle, { color: c.text }]}
-        >
+      {size === 'hero' ? (
+        <Text numberOfLines={3} style={[styles.coverTitleHero, { color: c.text }]}>
           {title}
         </Text>
+      ) : (
+        <View style={styles.coverIcon}>
+          <Ionicons name="book-outline" size={size === 'row' ? 24 : 28} color={c.text} />
+        </View>
       )}
     </View>
   );
 }
 
 export function PlanProgress({ percent, label }: { percent: number; label: string }) {
-  const { progress } = usePalette();
+  const { progress, colors, mode } = usePalette();
+  const trackColor = mode === 'dark' ? colors.border : progress.backgroundColor;
   return (
     <View
       accessible
@@ -240,7 +237,7 @@ export function PlanProgress({ percent, label }: { percent: number; label: strin
       style={[
         styles.track,
         {
-          backgroundColor: progress.backgroundColor,
+          backgroundColor: trackColor,
           height: progress.height,
           borderRadius: progress.height / 2,
         },
@@ -412,7 +409,7 @@ export function Loading() {
   const { colors } = usePalette();
   return (
     <View style={styles.notice}>
-      <ActivityIndicator color={colors.gold} accessibilityLabel="Loading" />
+      <ActivityIndicator color={colors.goldText} accessibilityLabel="Loading" />
     </View>
   );
 }
@@ -439,7 +436,7 @@ export function WrongDate() {
 }
 
 export function StaticToast({ message }: { message: string }) {
-  return <Toast visible message={message} duration={24 * 60 * 60 * 1000} />;
+  return <Toast visible message={message} icon="alert-circle" duration={24 * 60 * 60 * 1000} />;
 }
 
 export function Sheet({
@@ -530,9 +527,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  tabTarget: { minHeight: 44, justifyContent: 'center' },
   tab: { minHeight: 36, paddingHorizontal: spacing.lg, justifyContent: 'center' },
   tabText: { fontSize: fontSizes.bodySmall },
   cover: {
@@ -542,15 +540,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },
-  coverDays: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  coverDaysNumber: {
-    fontSize: fontSizes.heading3,
-    fontWeight: fontWeights.bold,
-    fontVariant: ['tabular-nums'],
-    lineHeight: 22,
-  },
-  coverDaysLabel: { fontSize: fontSizes.overline, fontWeight: fontWeights.medium, lineHeight: 12 },
-  coverTitle: { fontSize: fontSizes.bodySmall, fontWeight: fontWeights.semibold, lineHeight: 18 },
+  coverIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   coverTitleHero: {
     fontSize: fontSizes.heading2,
     fontWeight: fontWeights.semibold,

@@ -66,7 +66,7 @@ export function JesusPlaceholder({
   return (
     <View style={styles.placeholder} testID={testID}>
       {loading ? (
-        <ActivityIndicator color={colors.gold} />
+        <ActivityIndicator color={colors.goldText} />
       ) : (
         <Text style={styles.placeholderText}>{message}</Text>
       )}
@@ -163,7 +163,7 @@ function createStyles(colors: Colors) {
     heading: {
       fontSize: fontSizes.bodySmall,
       fontWeight: fontWeights.semibold,
-      color: colors.gold,
+      color: colors.goldText,
       letterSpacing: 1,
       textTransform: 'uppercase',
     },

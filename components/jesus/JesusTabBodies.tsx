@@ -782,7 +782,7 @@ function createStyles(colors: Colors, scale: number) {
       fontWeight: fontWeights.semibold,
       letterSpacing: 1,
       textTransform: 'uppercase',
-      color: colors.gold,
+      color: colors.goldText,
       marginTop: spacing.xl,
       marginBottom: spacing.sm,
     },
@@ -794,7 +794,7 @@ function createStyles(colors: Colors, scale: number) {
       marginBottom: spacing.xs,
     },
     revealRow: { marginBottom: spacing.sm },
-    revealWho: { fontSize: size(fontSizes.bodySmall), color: colors.gold },
+    revealWho: { fontSize: size(fontSizes.bodySmall), color: colors.goldText },
     revealText: {
       fontSize: size(fontSizes.bodyLarge),
       lineHeight: size(fontSizes.bodyLarge) * 1.6,
@@ -863,7 +863,11 @@ function createStyles(colors: Colors, scale: number) {
       color: colors.textPrimary,
     },
     accountPassage: { marginTop: spacing.sm },
-    accountAdds: { fontSize: size(fontSizes.bodySmall), color: colors.gold, marginTop: spacing.xs },
+    accountAdds: {
+      fontSize: size(fontSizes.bodySmall),
+      color: colors.goldText,
+      marginTop: spacing.xs,
+    },
     accountEmphasis: {
       fontSize: size(fontSizes.bodySmall),
       color: colors.textSecondary,

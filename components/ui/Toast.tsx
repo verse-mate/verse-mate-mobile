@@ -12,9 +12,16 @@ interface ToastProps {
   message: string;
   onHide?: () => void;
   duration?: number;
+  icon?: keyof typeof Ionicons.glyphMap;
 }
 
-export function Toast({ visible, message, onHide, duration = 2000 }: ToastProps) {
+export function Toast({
+  visible,
+  message,
+  onHide,
+  duration = 2000,
+  icon = 'checkmark-circle',
+}: ToastProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
@@ -53,7 +60,7 @@ export function Toast({ visible, message, onHide, duration = 2000 }: ToastProps)
       exiting={FadeOut}
       pointerEvents="none" // Non-blocking
     >
-      <Ionicons name="checkmark-circle" size={24} color={colors.background} />
+      <Ionicons name={icon} size={24} color={colors.background} />
       <Text style={[styles.text, { color: colors.background }]}>{message}</Text>
     </Animated.View>
   );

@@ -620,7 +620,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     noteVerse: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
-      color: colors.gold,
+      color: colors.goldText,
       marginBottom: 2,
     },
     noteContent: {

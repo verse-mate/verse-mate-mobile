@@ -157,7 +157,7 @@ function ActiveRow({ run, last, t }: { run: RunSummary; last: boolean; t: T }) {
   const day = t.dayOf(run.day_due, run.duration);
   return (
     <RowCard last={last} label={`${run.title}, ${day}`} onPress={() => go('day/on-track')}>
-      <PlanCover title={run.title} style={run.cover_style} size="row" days={run.duration} />
+      <PlanCover title={run.title} style={run.cover_style} size="row" />
       <View style={styles.rowBody}>
         <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
           {run.title}
@@ -183,7 +183,7 @@ function SearchField({ t, query }: { t: T; query?: string }) {
       <TextInput
         accessibilityLabel={t.searchPlans}
         placeholder={t.searchPlans}
-        placeholderTextColor={colors.textTertiary}
+        placeholderTextColor={colors.textSecondary}
         defaultValue={query}
         returnKeyType="search"
         onSubmitEditing={() => go('plans/search-results')}
@@ -307,12 +307,7 @@ function Results({ t, result }: { t: T; result: SearchResult }) {
             label={`${plan.title}, ${t.days(plan.duration)}`}
             onPress={() => go('plan/page')}
           >
-            <PlanCover
-              title={plan.title}
-              style={plan.cover_style}
-              size="row"
-              days={plan.duration}
-            />
+            <PlanCover title={plan.title} style={plan.cover_style} size="row" />
             <View style={styles.rowBody}>
               <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
                 {plan.title}
@@ -353,7 +348,7 @@ function Completed({ t, me }: { t: T; me: ReturnType<typeof useApi<Me>> }) {
             label={`${run.title}, ${t.completedOn(run.completed_on ?? '')}`}
             onPress={() => go('plan/page-completed')}
           >
-            <PlanCover title={run.title} style={run.cover_style} size="row" days={run.duration} />
+            <PlanCover title={run.title} style={run.cover_style} size="row" />
             <View style={styles.rowBody}>
               <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
                 {run.title}
@@ -392,7 +387,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingLeft: spacing.md,
   },
-  searchInput: { flex: 1, fontSize: fontSizes.body, paddingVertical: spacing.sm },
+  searchInput: { flex: 1, fontSize: fontSizes.body, minHeight: 44 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   shelf: { gap: spacing.md },
   shelfRow: { paddingHorizontal: spacing.lg, gap: spacing.md },

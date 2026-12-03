@@ -266,7 +266,7 @@ export default function HelpScreen() {
       <View style={[styles.messageRow, isUser ? styles.userRow : styles.supportRow]}>
         {!isUser && (
           <View style={styles.supportAvatar}>
-            <Ionicons name="help-buoy" size={16} color={colors.gold} />
+            <Ionicons name="help-buoy" size={16} color={colors.goldText} />
           </View>
         )}
         <View style={[styles.messageBubble, isUser ? styles.userBubble : styles.supportBubble]}>
@@ -343,7 +343,7 @@ export default function HelpScreen() {
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={handleRefresh}
-                  tintColor={colors.gold}
+                  tintColor={colors.goldText}
                 />
               }
               ListHeaderComponent={
@@ -384,7 +384,11 @@ export default function HelpScreen() {
               }
             />
             {isLoading && conversations.length === 0 && (
-              <ActivityIndicator style={StyleSheet.absoluteFill} size="large" color={colors.gold} />
+              <ActivityIndicator
+                style={StyleSheet.absoluteFill}
+                size="large"
+                color={colors.goldText}
+              />
             )}
           </View>
         ) : view === 'newChat' ? (
@@ -442,7 +446,7 @@ export default function HelpScreen() {
                           {topic}
                         </Text>
                         {selectedTopic === topic && (
-                          <Ionicons name="checkmark" size={20} color={colors.gold} />
+                          <Ionicons name="checkmark" size={20} color={colors.goldText} />
                         )}
                       </Pressable>
                     ))}
@@ -515,7 +519,7 @@ export default function HelpScreen() {
                     <Ionicons
                       name="send"
                       size={20}
-                      color={inputText.trim() ? colors.gold : colors.textTertiary}
+                      color={inputText.trim() ? colors.goldText : colors.textTertiary}
                     />
                   </Pressable>
                 </View>
@@ -608,7 +612,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
     },
     convDateUnread: {
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: '500',
     },
     listHeader: {
@@ -872,7 +876,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textPrimary,
     },
     topicOptionTextSelected: {
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: '500',
     },
     messageInputContainer: {

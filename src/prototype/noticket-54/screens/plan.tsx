@@ -18,7 +18,6 @@ import {
   RowCard,
   SecondaryButton,
   Sheet,
-  StaticToast,
   text,
   usePalette,
 } from '../ui';
@@ -70,7 +69,29 @@ export function PlanPage({ completedRun, sample, toast }: Props) {
   return (
     <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
       <Header title="" back />
-      <Page footer={footer}>
+      <Page
+        footer={
+          toast ? (
+            <View style={styles.footerStack}>
+              <View
+                accessibilityRole="alert"
+                style={[
+                  styles.failure,
+                  { backgroundColor: colors.backgroundElevated, borderColor: colors.error },
+                ]}
+              >
+                <Ionicons name="alert-circle" size={20} color={colors.error} />
+                <Text style={[text.label, styles.flex, { color: colors.textPrimary }]}>
+                  {toast}
+                </Text>
+              </View>
+              {footer}
+            </View>
+          ) : (
+            footer
+          )
+        }
+      >
         <PlanCover title={plan.title} style={plan.cover_style} size="hero" />
         <View style={styles.intro}>
           <Text accessibilityRole="header" style={[text.title, { color: colors.textPrimary }]}>
@@ -160,7 +181,6 @@ export function PlanPage({ completedRun, sample, toast }: Props) {
         </Card>
       </Page>
       {sample ? <SampleSheet plan={plan} dayNumber={sample} onStart={start} /> : null}
-      {toast ? <StaticToast message={toast} /> : null}
     </View>
   );
 }
@@ -212,4 +232,13 @@ const styles = StyleSheet.create({
   dayTitle: { paddingVertical: spacing.md },
   sampleBody: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
   sampleActions: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md },
+  footerStack: { gap: spacing.sm },
+  failure: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
 });

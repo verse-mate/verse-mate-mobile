@@ -1,5 +1,5 @@
 import { DayScreen } from '../../../prototype/noticket-54/screens/day';
 
 export default function State() {
-  return <DayScreen />;
+  return <DayScreen selectedDay={6} />;
 }

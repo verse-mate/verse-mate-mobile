@@ -88,7 +88,7 @@ export function JesusNavTab({ query, onNavigate }: { query: string; onNavigate: 
     if (search.isPending) {
       return (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.gold} />
+          <ActivityIndicator color={colors.goldText} />
         </View>
       );
     }
@@ -137,7 +137,7 @@ export function JesusNavTab({ query, onNavigate }: { query: string; onNavigate: 
   if (overview.isPending) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.gold} />
+        <ActivityIndicator color={colors.goldText} />
       </View>
     );
   }
@@ -187,6 +187,10 @@ function createStyles(colors: Colors) {
     rowMeta: { fontSize: fontSizes.caption, color: colors.textTertiary, marginTop: 2 },
     rowCount: { fontSize: fontSizes.bodySmall, color: colors.textTertiary },
     hubRow: { paddingVertical: spacing.lg, alignItems: 'center' },
-    hubText: { fontSize: fontSizes.bodySmall, color: colors.gold, fontWeight: fontWeights.medium },
+    hubText: {
+      fontSize: fontSizes.bodySmall,
+      color: colors.goldText,
+      fontWeight: fontWeights.medium,
+    },
   });
 }

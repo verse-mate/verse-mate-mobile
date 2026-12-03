@@ -148,10 +148,10 @@ export function JesusPassageBlock({
       lexUnderlineStyle: 'dotted',
       redLetterColor: mode === 'dark' ? '#ff6b6b' : '#c1121f',
       selectionColor: '#3390FF40',
-      verseNumberColor: colors.gold,
+      verseNumberColor: colors.goldText,
       baseFontSize: fontSize,
     }),
-    [mode, colors.gold, fontSize]
+    [mode, colors.goldText, fontSize]
   );
   const wordChoices = useWordChoices({
     openLexicon,
@@ -324,7 +324,7 @@ function createStyles(colors: Colors, fontSize: number) {
     verseNumber: {
       fontSize: fontSize * 0.85,
       fontWeight: fontWeights.bold,
-      color: colors.gold,
+      color: colors.goldText,
       paddingHorizontal: verseNumberGapPaddingDp(1, fontSize),
     },
     placeholder: {

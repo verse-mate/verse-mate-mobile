@@ -129,7 +129,7 @@ export default function JesusHubScreen() {
                 blurb={t('jesus.hub.lifeBlurb', 'A chronological journey through His ministry')}
                 count={lifeCount}
                 emphasis
-                icon={<Ionicons name="calendar-outline" size={20} color={colors.gold} />}
+                icon={<Ionicons name="calendar-outline" size={20} color={colors.goldText} />}
                 onPress={() => router.push('/jesus/life')}
                 testID="jesus-follow-his-life"
               />
@@ -140,7 +140,7 @@ export default function JesusHubScreen() {
                   'The Sermon on the Mount and His other great teachings'
                 )}
                 count={SERMONS.length}
-                icon={<Ionicons name="book-outline" size={20} color={colors.gold} />}
+                icon={<Ionicons name="book-outline" size={20} color={colors.goldText} />}
                 onPress={() => router.push('/jesus/sermons')}
                 testID="jesus-sermons"
               />

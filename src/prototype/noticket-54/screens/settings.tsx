@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { spacing } from '@/theme/tokens';
 import { go, type RunDetail, useApi } from '../api';
@@ -143,19 +143,29 @@ function ReminderCard({ reminder }: { reminder: Reminder }) {
   return (
     <View style={styles.section}>
       <Card>
-        <RowCard last={!on} onPress={() => go(on ? 'settings/default' : 'settings/reminder-on')}>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Daily reminder"
+          accessibilityState={{ checked: on }}
+          onPress={() => go(on ? 'settings/default' : 'settings/reminder-on')}
+          style={[
+            styles.switchRow,
+            {
+              borderBottomColor: colors.borderSecondary,
+              borderBottomWidth: on ? StyleSheet.hairlineWidth : 0,
+            },
+          ]}
+        >
           <View style={[styles.flex, styles.switchText]}>
             <Text style={[text.body, { color: colors.textPrimary }]}>Daily reminder</Text>
             <Text style={[text.caption, { color: colors.textSecondary }]}>
               A notification on this phone with the day’s reading
             </Text>
           </View>
-          <Switch
-            value={on}
-            onValueChange={() => go(on ? 'settings/default' : 'settings/reminder-on')}
-            accessibilityLabel="Daily reminder"
-          />
-        </RowCard>
+          <View style={[styles.track, { backgroundColor: on ? colors.gold : colors.borderStrong }]}>
+            <View style={[styles.thumb, { alignSelf: on ? 'flex-end' : 'flex-start' }]} />
+          </View>
+        </Pressable>
         {on ? (
           <RowCard last label="Reminder time, 7:30 AM" onPress={() => undefined}>
             <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>Time</Text>
@@ -207,4 +217,14 @@ const styles = StyleSheet.create({
   messageBlock: { paddingBottom: spacing.lg },
   messageAction: { paddingHorizontal: spacing.lg },
   stop: { gap: spacing.sm, marginTop: spacing.sm },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 64,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  track: { width: 51, height: 31, borderRadius: 16, padding: 2, justifyContent: 'center' },
+  thumb: { width: 27, height: 27, borderRadius: 14, backgroundColor: '#ffffff' },
 });

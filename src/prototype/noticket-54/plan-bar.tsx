@@ -3,13 +3,29 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
 import { text, usePalette } from './ui';
 
-type Props = { label: string; position: number; total: number; onNext: () => void; bottom: number };
+type Props = {
+  label: string;
+  position: number;
+  total: number;
+  onNext: () => void;
+  bottom?: number;
+};
 
 export function PlanBar({ label, position, total, onNext, bottom }: Props) {
   const { colors } = usePalette();
   const last = position === total;
   return (
-    <View pointerEvents="box-none" style={[styles.dock, { bottom }]}>
+    <View
+      pointerEvents="box-none"
+      style={
+        bottom === undefined
+          ? [
+              styles.inFlow,
+              { backgroundColor: colors.background, borderTopColor: colors.borderSecondary },
+            ]
+          : [styles.dock, { bottom }]
+      }
+    >
       <View
         style={[
           styles.bar,
@@ -45,9 +61,7 @@ export function PlanBar({ label, position, total, onNext, bottom }: Props) {
             { backgroundColor: colors.gold, opacity: pressed ? 0.8 : 1 },
           ]}
         >
-          <Text style={[styles.nextText, { color: colors.background }]}>
-            {last ? 'Done' : 'Next'}
-          </Text>
+          <Text style={[styles.nextText, { color: colors.onGold }]}>{last ? 'Done' : 'Next'}</Text>
         </Pressable>
       </View>
     </View>
@@ -56,6 +70,11 @@ export function PlanBar({ label, position, total, onNext, bottom }: Props) {
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, paddingHorizontal: spacing.md },
+  inFlow: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

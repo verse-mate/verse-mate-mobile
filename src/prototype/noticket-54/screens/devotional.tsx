@@ -28,7 +28,6 @@ export function DevotionalPage({ dayNumber }: { dayNumber: number }) {
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <Header title={`Day ${day.number} · ${run.title}`} back />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 120 }]}>
-        <Text style={[text.label, { color: colors.textSecondary }]}>Devotional</Text>
         <Text accessibilityRole="header" style={[text.title, { color: colors.textPrimary }]}>
           {devotional.heading}
         </Text>

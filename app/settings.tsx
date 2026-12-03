@@ -841,7 +841,7 @@ export default function SettingsScreen() {
                           {version.value}
                         </Text>
                         {version.key === bibleVersion && (
-                          <Ionicons name="checkmark" size={20} color={colors.gold} />
+                          <Ionicons name="checkmark" size={20} color={colors.goldText} />
                         )}
                       </Pressable>
                     ))}
@@ -897,7 +897,7 @@ export default function SettingsScreen() {
                       {formatLanguageDisplay(language)}
                     </Text>
                     {language.code === selectedLanguage && (
-                      <Ionicons name="checkmark" size={20} color={colors.gold} />
+                      <Ionicons name="checkmark" size={20} color={colors.goldText} />
                     )}
                   </Pressable>
                 ))}
@@ -1198,7 +1198,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
     },
     pickerItemTextSelected: {
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: '500',
     },
     profileHeader: {

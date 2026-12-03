@@ -121,7 +121,7 @@ export function DayScreen({ selectedDay, overlay, toast }: Props) {
         message="Your plan's dates move so the first day you haven't finished is today. Days you've read keep their checks."
         buttons={[
           { text: 'Cancel', style: 'cancel', onPress: () => router.back() },
-          { text: 'Shift dates', onPress: () => go('day/on-track') },
+          { text: 'Shift dates', style: 'default', onPress: () => go('day/on-track') },
         ]}
         onClose={() => router.back()}
       />
@@ -132,7 +132,7 @@ export function DayScreen({ selectedDay, overlay, toast }: Props) {
         message={`This is the last reading in ${run.title}. Checking it finishes the plan, and a finished plan can't be reopened. You can start it again any time.`}
         buttons={[
           { text: 'Not yet', style: 'cancel', onPress: () => router.back() },
-          { text: 'Finish plan', onPress: () => go('complete/plan') },
+          { text: 'Finish plan', style: 'default', onPress: () => go('complete/plan') },
         ]}
         onClose={() => router.back()}
       />
@@ -165,7 +165,8 @@ function DayStrip({ run, selected }: { run: RunDetail; selected: number }) {
         {run.days.map((d) => {
           const on = d.number === selected;
           const today = d.date === run.today;
-          const label = `Day ${d.number}, ${formatDate(d.date, { weekday: 'long', month: 'long', day: 'numeric' })}${d.complete ? ', finished' : ''}${today ? ', today' : ''}`;
+          const missed = !d.complete && d.date < run.today;
+          const label = `Day ${d.number}, ${formatDate(d.date, { weekday: 'long', month: 'long', day: 'numeric' })}${d.complete ? ', finished' : ''}${missed ? ', missed' : ''}${today ? ', today' : ''}`;
           return (
             <Pressable
               key={d.number}
@@ -181,7 +182,12 @@ function DayStrip({ run, selected }: { run: RunDetail; selected: number }) {
                   {
                     width: cell,
                     backgroundColor: on ? colors.gold : colors.background,
-                    borderColor: on ? colors.gold : colors.borderSecondary,
+                    borderColor: on
+                      ? colors.gold
+                      : missed
+                        ? colors.textSecondary
+                        : colors.borderSecondary,
+                    borderStyle: missed && !on ? 'dashed' : 'solid',
                   },
                 ]}
               >
@@ -214,7 +220,7 @@ function DayStrip({ run, selected }: { run: RunDetail; selected: number }) {
                   },
                 ]}
               >
-                {today ? 'Today' : formatDate(d.date, { month: 'short', day: 'numeric' })}
+                {formatDate(d.date, { month: 'short', day: 'numeric' })}
               </Text>
             </Pressable>
           );

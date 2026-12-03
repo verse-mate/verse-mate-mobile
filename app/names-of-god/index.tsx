@@ -244,7 +244,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     transliteration: {
       fontSize: fontSizes.bodySmall,
       fontStyle: 'italic',
-      color: colors.gold,
+      color: colors.goldText,
     },
     meaning: {
       fontSize: fontSizes.caption,

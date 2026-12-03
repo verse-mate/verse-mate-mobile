@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ChapterScreen from '@/app/bible/[bookId]/[chapterNumber]';
 import { useActiveView } from '@/hooks/bible';
@@ -7,8 +7,23 @@ import { go } from '../api';
 import { PlanBar } from '../plan-bar';
 
 const DAY = ['Psalm 1', 'Genesis 1:1-13', 'Genesis 1:14-23', 'Genesis 1:24-2:3'];
+const INSIGHT_TOGGLE = '[data-testid="commentary-view-toggle"]';
 
 export type ReaderVariant = 'plan-bar' | 'plan-bar-last' | 'plan-bar-explanation';
+
+function useOpenInsightOnWeb(open: boolean) {
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web') return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const toggle = document.querySelector<HTMLElement>(INSIGHT_TOGGLE);
+      tries += 1;
+      if (toggle) toggle.click();
+      if (toggle || tries > 40) clearInterval(timer);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [open]);
+}
 
 export function Reader({
   view,
@@ -25,10 +40,13 @@ export function Reader({
     started.current = true;
     setActiveView(view).then(() => setViewSet(true));
   }, [view, setActiveView]);
+  useOpenInsightOnWeb(viewSet && view === 'explanations');
   if (!viewSet) return null;
   return (
     <View style={styles.flex}>
-      <ChapterScreen />
+      <View style={styles.flex}>
+        <ChapterScreen />
+      </View>
       {children}
     </View>
   );
@@ -39,13 +57,14 @@ export function PlanReader({ variant }: { variant: ReaderVariant }) {
   const position = variant === 'plan-bar-last' ? 4 : 2;
   return (
     <Reader view={variant === 'plan-bar-explanation' ? 'explanations' : 'bible'}>
-      <PlanBar
-        label={DAY[position - 1]}
-        position={position}
-        total={DAY.length}
-        onNext={() => (position === DAY.length ? go('complete/day') : go('reader/plan-bar-last'))}
-        bottom={insets.bottom + 64}
-      />
+      <View style={{ paddingBottom: insets.bottom + 8 }}>
+        <PlanBar
+          label={DAY[position - 1]}
+          position={position}
+          total={DAY.length}
+          onNext={() => (position === DAY.length ? go('complete/day') : go('reader/plan-bar-last'))}
+        />
+      </View>
     </Reader>
   );
 }

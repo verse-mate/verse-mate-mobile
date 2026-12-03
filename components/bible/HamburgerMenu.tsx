@@ -401,13 +401,13 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                         <IconProfile
                           width={24}
                           height={24}
-                          color={isAuthenticated ? colors.error : colors.gold}
+                          color={isAuthenticated ? colors.error : colors.goldText}
                         />
                       </View>
                       <Text
                         style={[
                           styles.menuItemText,
-                          { color: isAuthenticated ? colors.error : colors.gold },
+                          { color: isAuthenticated ? colors.error : colors.goldText },
                         ]}
                       >
                         {isAuthenticated ? 'Log Out' : 'Log In'}
@@ -524,7 +524,7 @@ const createStyles = (
     userName: {
       fontSize: 15,
       fontWeight: '400',
-      color: colors.gold, // Using the brownish gold from Figma
+      color: colors.goldText, // Using the brownish gold from Figma
       marginBottom: 2,
     },
     userEmail: {

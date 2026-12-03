@@ -17,7 +17,7 @@ export function CompleteModal({ run, day, plan }: { run: RunDetail; day: RunDay;
           accessibilityViewIsModal
           style={[styles.card, { backgroundColor: colors.background }]}
         >
-          <PlanCover title={run.title} style={run.cover_style} size="hero" />
+          <PlanCover title={run.title} style={run.cover_style} size="card" />
           <Animated.View
             entering={ZoomIn.duration(320)}
             style={[

@@ -187,7 +187,7 @@ export function ScriptureAudioSection() {
   if (isLoading) {
     return (
       <View style={styles.stateBlock} testID="scripture-audio-loading">
-        <ActivityIndicator color={colors.gold} />
+        <ActivityIndicator color={colors.goldText} />
       </View>
     );
   }
@@ -292,7 +292,7 @@ export function ScriptureAudioSection() {
                     </Text>
                   </View>
                   {bulkScope === scope ? (
-                    <ActivityIndicator color={colors.gold} />
+                    <ActivityIndicator color={colors.goldText} />
                   ) : (
                     <Pressable
                       accessibilityRole="button"
@@ -302,7 +302,7 @@ export function ScriptureAudioSection() {
                       disabled={bulkScope !== null || downloader.isDownloading}
                       onPress={() => handleDownloadBulk(scope)}
                     >
-                      <Ionicons name="cloud-download-outline" size={22} color={colors.gold} />
+                      <Ionicons name="cloud-download-outline" size={22} color={colors.goldText} />
                     </Pressable>
                   )}
                 </View>
@@ -337,7 +337,7 @@ export function ScriptureAudioSection() {
                     </Text>
                   </View>
                   {isBusy ? (
-                    <ActivityIndicator color={colors.gold} />
+                    <ActivityIndicator color={colors.goldText} />
                   ) : isDone ? (
                     <Pressable
                       accessibilityRole="button"
@@ -354,7 +354,7 @@ export function ScriptureAudioSection() {
                         showToast(`${book.name} narration removed`);
                       }}
                     >
-                      <Ionicons name="checkmark-circle" size={22} color={colors.gold} />
+                      <Ionicons name="checkmark-circle" size={22} color={colors.goldText} />
                     </Pressable>
                   ) : (
                     <Pressable
@@ -364,7 +364,7 @@ export function ScriptureAudioSection() {
                       hitSlop={8}
                       onPress={() => handleDownloadBook(book.id, book.name, filesetId)}
                     >
-                      <Ionicons name="download-outline" size={22} color={colors.gold} />
+                      <Ionicons name="download-outline" size={22} color={colors.goldText} />
                     </Pressable>
                   )}
                 </View>
