@@ -27,9 +27,11 @@ function useOpenInsightOnWeb(open: boolean) {
 
 export function Reader({
   view,
+  plan,
   children,
 }: {
   view: 'bible' | 'explanations';
+  plan?: string;
   children?: ReactNode;
 }) {
   const { setActiveView } = useActiveView();
@@ -45,7 +47,7 @@ export function Reader({
   return (
     <View style={styles.flex}>
       <View style={styles.flex}>
-        <ChapterScreen />
+        <ChapterScreen plan={plan} />
       </View>
       {children}
     </View>
@@ -56,7 +58,7 @@ export function PlanReader({ variant }: { variant: ReaderVariant }) {
   const insets = useSafeAreaInsets();
   const position = variant === 'plan-bar-last' ? 4 : 2;
   return (
-    <Reader view={variant === 'plan-bar-explanation' ? 'explanations' : 'bible'}>
+    <Reader view={variant === 'plan-bar-explanation' ? 'explanations' : 'bible'} plan="run">
       <View style={{ paddingBottom: insets.bottom + 8 }}>
         <PlanBar
           label={DAY[position - 1]}

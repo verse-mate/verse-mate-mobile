@@ -486,8 +486,8 @@ const createStyles = (
       fontFamily: 'Roboto', // If available, otherwise system font
     },
     closeButton: {
-      width: 24,
-      height: 24,
+      width: 44,
+      height: 44,
       justifyContent: 'center',
       alignItems: 'center',
     },

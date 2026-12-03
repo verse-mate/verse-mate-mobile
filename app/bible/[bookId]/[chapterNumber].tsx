@@ -135,7 +135,7 @@ type ViewMode = 'bible' | 'explanations';
  * - Analytics tracking for CHAPTER_VIEWED
  * - Chapter reading duration tracking
  */
-export default function ChapterScreen() {
+export default function ChapterScreen({ plan }: { plan?: string } = {}) {
   // V3 State Layer: Single source of truth for chapter navigation
   const {
     bookId,
@@ -163,7 +163,9 @@ export default function ChapterScreen() {
     src?: string;
     /** "1" when the verse came from a typed search reference: mark, no tooltip. */
     mark?: string;
+    plan?: string;
   }>();
+  const inPlan = Boolean(plan ?? params.plan);
   // A verse picked in Search. Kept here, not in the URL: the URL sync clears
   // ?verse= after a chapter jump, and the pager only follows
   // navigateExternally. It applies while the reader is on its chapter, and
@@ -935,6 +937,7 @@ export default function ChapterScreen() {
                   targetKey={targetKey}
                   markTargetVerse={markTargetVerse}
                   visible={fabVisible}
+                  showChapterButtons={!inPlan}
                 />
               }
               rightContent={
@@ -1041,13 +1044,15 @@ export default function ChapterScreen() {
             </View>
 
             {/* Floating Action Buttons - V3: Disabled at boundaries */}
-            <FloatingActionButtons
-              onPrevious={handlePrevious}
-              onNext={handleNext}
-              showPrevious={canGoPrevious}
-              showNext={canGoNext}
-              visible={fabVisible}
-            />
+            {inPlan ? null : (
+              <FloatingActionButtons
+                onPrevious={handlePrevious}
+                onNext={handleNext}
+                showPrevious={canGoPrevious}
+                showNext={canGoNext}
+                visible={fabVisible}
+              />
+            )}
 
             {/* Progress Bar */}
             <ProgressBar percentage={progress.percentage} />
