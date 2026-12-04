@@ -122,6 +122,10 @@
       "ios": {
         "ascAppId": "6756897180",
         "metadataPath": "./store.config.js"
+      },
+      "android": {
+        "track": "production",
+        "releaseStatus": "draft"
       }
     }
   }
