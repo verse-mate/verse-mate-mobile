@@ -274,7 +274,7 @@ In App Store Connect, for the new version:
 
 ## Android Production Submission
 
-**Note:** Google Play Console submission is currently deferred until Play Developer account is reactivated. This section documents the process for future use.
+**Note:** The Play Developer account is active. Preview builds go to the internal track, and the `production` submit profile uploads to the production track as a draft: nothing reaches users until someone rolls the release out in the Play Console.
 
 ### Step 1: Create Version Tag
 
@@ -325,11 +325,11 @@ bash .deployment/download-build.sh <build-id>
 
 **Method 1: EAS CLI**
 ```bash
-# Submit to production track
-eas submit --platform android --latest
+# Submit to the production track as a draft
+eas submit --platform android --profile production --latest
 
 # Or submit specific build
-eas submit --platform android --id <build-id>
+eas submit --platform android --profile production --id <build-id>
 ```
 
 **Method 2: Google Play Console Web Interface**
