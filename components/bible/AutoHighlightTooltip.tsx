@@ -49,6 +49,7 @@ import {
   extractVerseTextFromByLine,
   parseByLineExplanation,
 } from '@/utils/bible/parseByLineExplanation';
+import { quoteScripture } from '@/utils/bible/quoteScripture';
 
 interface AutoHighlightTooltipProps {
   /** Auto-highlight to display info for */
@@ -333,7 +334,7 @@ export function AutoHighlightTooltip({
 
     if (!verseText) return;
 
-    let payload = `"${verseText}"\\n\\n- ${verseReference}`;
+    let payload = `${quoteScripture(verseText)}\\n\\n- ${verseReference}`;
 
     if (insightText) {
       // Strip markdown syntax for better readability in plain text
@@ -368,7 +369,7 @@ export function AutoHighlightTooltip({
 
     if (!verseText) return;
 
-    let message = `"${verseText}"\n\n- ${verseReference}`;
+    let message = `${quoteScripture(verseText)}\n\n- ${verseReference}`;
 
     if (insightText) {
       // Strip markdown syntax for better readability in plain text share

@@ -50,6 +50,7 @@ import { Markdown } from '@/lib/markdown/Markdown';
 import { useBibleByLine } from '@/src/api';
 import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
 import { parseByLineExplanation } from '@/utils/bible/parseByLineExplanation';
+import { quoteScripture } from '@/utils/bible/quoteScripture';
 import { generateChapterShareUrl } from '@/utils/sharing/generate-chapter-share-url';
 
 /**
@@ -298,7 +299,7 @@ export function TopicVerseTooltip({
 
   // Helper to get share content
   const getShareContent = () => {
-    let content = `"${verseText}"\n\n- ${verseReference}`;
+    let content = `${quoteScripture(verseText)}\n\n- ${verseReference}`;
 
     if (insightText) {
       // Strip markdown syntax for better readability in plain text
@@ -451,7 +452,7 @@ export function TopicVerseTooltip({
               <Text style={styles.title}>{verseReference}</Text>
 
               {/* Verse Text */}
-              {verseText && <Text style={styles.verseText}>{`"${verseText}"`}</Text>}
+              {verseText && <Text style={styles.verseText}>{quoteScripture(verseText)}</Text>}
             </View>
 
             {/* Insight Section (Always Expandable) */}

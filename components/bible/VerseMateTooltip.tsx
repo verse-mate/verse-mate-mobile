@@ -61,6 +61,7 @@ import { useBibleByLine } from '@/src/api';
 import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
 import type { HighlightGroup } from '@/utils/bible/groupConsecutiveHighlights';
 import { parseByLineExplanation } from '@/utils/bible/parseByLineExplanation';
+import { quoteScripture } from '@/utils/bible/quoteScripture';
 import { generateChapterShareUrl } from '@/utils/sharing/generate-chapter-share-url';
 
 /**
@@ -419,7 +420,7 @@ export function VerseMateTooltip({
 
   // Helper to get share content
   const getShareContent = () => {
-    let content = `"${verseText}"\n\n- ${verseReference} ${bibleVersion}`;
+    let content = `${quoteScripture(verseText ?? '')}\n\n- ${verseReference} ${bibleVersion}`;
 
     if (insightText) {
       // Strip markdown syntax for better readability in plain text
@@ -681,7 +682,7 @@ export function VerseMateTooltip({
 
               {/* Verse Text (Single verse only) */}
               {verseText && !isMultiVerse && (
-                <Text style={styles.verseText}>{`"${verseText}"`}</Text>
+                <Text style={styles.verseText}>{quoteScripture(verseText)}</Text>
               )}
             </View>
 

@@ -42,6 +42,7 @@ import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useStudy, useStudyLabels } from '@/src/api';
 import { fontSizes, fontWeights, type getColors, lineHeights, spacing } from '@/theme/tokens';
+import { quoteScripture } from '@/utils/bible/quoteScripture';
 
 export interface StudyPanelProps {
   bookId: number;
@@ -821,7 +822,7 @@ function MovementBody({
     <View>
       {movement.excerpt ? (
         <View style={styles.excerptBlock}>
-          <Text style={styles.excerptText}>&quot;{movement.excerpt}&quot;</Text>
+          <Text style={styles.excerptText}>{quoteScripture(movement.excerpt)}</Text>
         </View>
       ) : null}
       <Markdown style={markdownStyles}>{movement.body}</Markdown>
@@ -1092,7 +1093,7 @@ export function buildStudyCopyText(study: InductiveStudy): string {
   for (const mv of study.interpretation.movements) {
     lines.push('');
     lines.push(`Movement ${mv.number} — ${mv.title} (${mv.range})`);
-    if (mv.excerpt) lines.push(`   "${mv.excerpt}"`);
+    if (mv.excerpt) lines.push(`   ${quoteScripture(mv.excerpt)}`);
     lines.push('');
     lines.push(stripStudyMarkdown(mv.body));
   }
