@@ -53,6 +53,7 @@ import {
   type ThemeMode,
 } from '@/theme/tokens';
 import type { Note } from '@/types/notes';
+import { quoteScripture } from '@/utils/bible/quoteScripture';
 
 /**
  * Props for NotesModal component
@@ -348,7 +349,7 @@ export function NotesModal({
                 </Text>
                 {verse?.quote ? (
                   <Text style={styles.verseQuote} numberOfLines={3} testID="note-verse-quote">
-                    {`\u201C${verse.quote}\u201D`}
+                    {quoteScripture(verse.quote, '\u201C', '\u201D')}
                   </Text>
                 ) : null}
 

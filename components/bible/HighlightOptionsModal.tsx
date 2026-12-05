@@ -20,6 +20,7 @@ import { IconCopy, IconShare, IconTrash } from '@/components/ui/icons';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { Highlight } from '@/hooks/bible/use-highlights';
 import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { quoteScripture } from '@/utils/bible/quoteScripture';
 
 interface HighlightOptionsModalProps {
   visible: boolean;
@@ -351,7 +352,7 @@ export function HighlightOptionsModal({
               highlight.start_verse === highlight.end_verse
                 ? `${highlight.start_verse}`
                 : `${highlight.start_verse}-${highlight.end_verse}`;
-            const message = `"${highlight.selected_text}"\n\n${bookName} ${chapterNumber}:${verseRange}`;
+            const message = `${quoteScripture(String(highlight.selected_text))}\n\n${bookName} ${chapterNumber}:${verseRange}`;
 
             await Share.share({
               message,

@@ -1,3 +1,5 @@
+import { quoteScripture } from '@/utils/bible/quoteScripture';
+
 /**
  * Text for Copy and Share from the reader's selection menu.
  *
@@ -38,6 +40,6 @@ export function selectionShareText({
   url?: string;
 }): string {
   const source = version ? `${reference} ${version}` : reference;
-  const body = `"${text.trim()}"\n\n- ${source}`;
+  const body = `${quoteScripture(text)}\n\n- ${source}`;
   return url ? `${body}\n\n${url}` : body;
 }
