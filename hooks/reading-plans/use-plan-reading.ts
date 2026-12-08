@@ -46,20 +46,38 @@ export function usePlanReading(
   const progress = run?.days.find((d) => d.dayNumber === dayNumber);
   const tickable = run?.status === 'active' && !!progress && !progress.ticked.includes(position);
 
+  const { mutateAsync } = setSegment;
+  const latest = useRef({
+    run,
+    progress,
+    tickable,
+    subscriptionId,
+    dayNumber,
+    position,
+    onFailure,
+  });
+  latest.current = { run, progress, tickable, subscriptionId, dayNumber, position, onFailure };
+
   const tick = useCallback((): Promise<SegmentResult | null> => {
     if (pending.current) return pending.current;
-    if (!run || !progress || !tickable) return Promise.resolve(null);
-    const request = setSegment
-      .mutateAsync({ subscriptionId, dayNumber, position, completed: true })
+    const now = latest.current;
+    const { run: current, progress: day } = now;
+    if (!current || !day || !now.tickable) return Promise.resolve(null);
+    const request = mutateAsync({
+      subscriptionId: now.subscriptionId,
+      dayNumber: now.dayNumber,
+      position: now.position,
+      completed: true,
+    })
       .then((result) => {
         trackReadingPlanTick(
           {
-            slug: run.slug,
-            day: dayNumber,
-            position,
+            slug: current.slug,
+            day: now.dayNumber,
+            position: now.position,
             how: 'read',
-            date: progress.date,
-            today: run.today,
+            date: day.date,
+            today: current.today,
           },
           result
         );
@@ -72,11 +90,11 @@ export function usePlanReading(
       });
     pending.current = request;
     return request;
-  }, [run, progress, tickable, setSegment, subscriptionId, dayNumber, position]);
+  }, [mutateAsync]);
 
   const tickRead = useCallback(() => {
-    tick().catch((error) => onFailure(planActionFailureMessage('tick', error)));
-  }, [tick, onFailure]);
+    tick().catch((error) => latest.current.onFailure(planActionFailureMessage('tick', error)));
+  }, [tick]);
 
   const backToDay = useCallback(
     (result: SegmentResult | null) => {
@@ -121,7 +139,7 @@ export function usePlanReading(
           total: day.segments.length,
           busy,
           onNext: advance,
-          onBack: () => backToDay(null),
+          onBack: () => backToDay(completion.current),
         }
       : null;
 

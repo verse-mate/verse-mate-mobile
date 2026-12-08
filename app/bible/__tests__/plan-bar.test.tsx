@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { HttpResponse, http } from 'msw';
 import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AudioPlayerProvider } from '@/contexts/AudioPlayerContext';
@@ -24,10 +25,13 @@ import {
   mockRunId,
   resetMockReadingPlans,
 } from '../../../__tests__/mocks/handlers/reading-plans.handlers';
+import { server } from '../../../__tests__/mocks/server';
 import ChapterScreen from '../[bookId]/[chapterNumber]';
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
+
+jest.unmock('@/contexts/ToastContext');
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(),
@@ -193,6 +197,28 @@ describe('the reader opened from a plan', () => {
     expect(screen.getByText('2 of 3 in today’s reading')).toBeTruthy();
     expect(screen.queryByTestId('next-chapter-button')).toBeNull();
     expect(screen.queryByTestId('previous-chapter-button')).toBeNull();
+  });
+
+  it('says a failed Next was not saved, with the alert icon, and stays on the passage', async () => {
+    await startRun();
+    server.use(
+      http.put(`${BASE}/me/:subscriptionId/progress`, () =>
+        HttpResponse.json(
+          { error: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred' },
+          { status: 500 }
+        )
+      )
+    );
+    renderReader(planParams);
+
+    fireEvent.press(await screen.findByTestId('plan-bar-next'));
+
+    expect(
+      await screen.findByText("Couldn't save your check. It has been undone, so try again.")
+    ).toBeTruthy();
+    expect(screen.UNSAFE_queryByProps({ name: 'alert-circle' })).toBeTruthy();
+    expect(screen.UNSAFE_queryByProps({ name: 'checkmark-circle' })).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('ticks the passage once as read on Next and opens the next passage in its place', async () => {

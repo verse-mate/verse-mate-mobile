@@ -1,8 +1,11 @@
-import React, { createContext, useContext, useState } from 'react';
+import type { Ionicons } from '@expo/vector-icons';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Toast } from '@/components/ui/Toast';
 
+type ToastIcon = keyof typeof Ionicons.glyphMap;
+
 interface ToastContextType {
-  showToast: (message: string, duration?: number) => void;
+  showToast: (message: string, duration?: number, icon?: ToastIcon) => void;
   hideToast: () => void;
 }
 
@@ -12,25 +15,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState('');
   const [duration, setDuration] = useState(2000);
+  const [icon, setIcon] = useState<ToastIcon | undefined>(undefined);
 
-  const showToast = (msg: string, dur = 2000) => {
+  const showToast = useCallback((msg: string, dur = 2000, shown?: ToastIcon) => {
     setMessage(msg);
     setDuration(dur);
+    setIcon(shown);
     setVisible(true);
-  };
+  }, []);
 
-  const hideToast = () => {
+  const hideToast = useCallback(() => {
     setVisible(false);
-  };
+  }, []);
+
+  const value = useMemo(() => ({ showToast, hideToast }), [showToast, hideToast]);
 
   return (
-    <ToastContext.Provider value={{ showToast, hideToast }}>
+    <ToastContext.Provider value={value}>
       {children}
-      <Toast 
-        visible={visible} 
-        message={message} 
-        duration={duration} 
-        onHide={hideToast} 
+      <Toast
+        visible={visible}
+        message={message}
+        duration={duration}
+        icon={icon}
+        onHide={hideToast}
       />
     </ToastContext.Provider>
   );

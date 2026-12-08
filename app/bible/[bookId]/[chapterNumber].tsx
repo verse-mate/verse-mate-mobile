@@ -177,7 +177,7 @@ export default function ChapterScreen() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const reportPlanFailure = useCallback(
-    (messageKey: string) => showToast(t(messageKey), PLAN_TOAST_MS),
+    (messageKey: string) => showToast(t(messageKey), PLAN_TOAST_MS, 'alert-circle'),
     [showToast, t]
   );
   const planReading = usePlanReading(params, reportPlanFailure);
