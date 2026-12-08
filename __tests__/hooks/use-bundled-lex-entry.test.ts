@@ -1,19 +1,18 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { LexEntry } from '@versemate/lexicon';
-import { entryForBook, loadStrongsIndex } from '@versemate/lexicon';
+import { loadStrongsIndex } from '@versemate/lexicon';
 import { useBundledLexEntry } from '@/hooks/use-bundled-lex-entry';
 import type { LemmaCard } from '@/hooks/use-lemma';
 
 jest.mock('@versemate/lexicon', () => ({
+  ...jest.requireActual('../../__mocks__/@versemate/lexicon'),
   loadStrongsIndex: jest.fn(),
-  entryForBook: jest.fn(),
 }));
 
 const LUKE = 42;
 const JAMES = 59;
 
 const mockLoadStrongsIndex = loadStrongsIndex as jest.MockedFunction<typeof loadStrongsIndex>;
-const mockEntryForBook = entryForBook as jest.MockedFunction<typeof entryForBook>;
 
 const BUNDLED: LexEntry = {
   lemma: 'סוּס',
@@ -56,8 +55,6 @@ const TRANSLATED_CARD: LemmaCard = {
 beforeEach(() => {
   mockLoadStrongsIndex.mockReset();
   mockLoadStrongsIndex.mockResolvedValue({ H5483: BUNDLED });
-  mockEntryForBook.mockReset();
-  mockEntryForBook.mockImplementation((entry) => entry);
 });
 
 describe('useBundledLexEntry', () => {
@@ -99,11 +96,37 @@ describe('useBundledLexEntry', () => {
     expect(result.current).toEqual({ bundled: null, isPending: false });
   });
 
-  it('shows the bundled entry as scoped to the book being read', async () => {
-    const scoped: LexEntry = { ...BUNDLED, basicGloss: 'horse (scoped)' };
-    mockEntryForBook.mockReturnValue(scoped);
-    const { result } = renderHook(() => useBundledLexEntry('H5483', BARE_CARD, false, JAMES));
-    await waitFor(() => expect(result.current.bundled).toBe(scoped));
-    expect(mockEntryForBook).toHaveBeenCalledWith(BUNDLED, JAMES);
+  describe('a note written for another book', () => {
+    const JAMES_NOTE = 'James deliberately exploits the ambiguity (v2, v13-14).';
+    const SCOPED: LexEntry = { ...BUNDLED, notes: JAMES_NOTE, notesScope: ['james'] };
+
+    beforeEach(() => {
+      mockLoadStrongsIndex.mockResolvedValue({ H5483: SCOPED });
+    });
+
+    it('is dropped from the bundled entry outside its book', async () => {
+      const { result } = renderHook(() => useBundledLexEntry('H5483', BARE_CARD, false, LUKE));
+      await waitFor(() => expect(result.current.bundled?.basicGloss).toBe('horse'));
+      expect(result.current.bundled?.notes).toBeUndefined();
+    });
+
+    it('is kept in its own book', async () => {
+      const { result } = renderHook(() => useBundledLexEntry('H5483', BARE_CARD, false, JAMES));
+      await waitFor(() => expect(result.current.bundled?.notes).toBe(JAMES_NOTE));
+    });
+
+    it('follows the reader to another book with the same word open', async () => {
+      const { result, rerender } = renderHook(
+        ({ bookId }: { bookId: number }) => useBundledLexEntry('H5483', BARE_CARD, false, bookId),
+        { initialProps: { bookId: JAMES } }
+      );
+      await waitFor(() => expect(result.current.bundled?.notes).toBe(JAMES_NOTE));
+
+      rerender({ bookId: LUKE });
+      expect(result.current.bundled).toBeNull();
+      expect(result.current.isPending).toBe(true);
+      await waitFor(() => expect(result.current.bundled?.basicGloss).toBe('horse'));
+      expect(result.current.bundled?.notes).toBeUndefined();
+    });
   });
 });

@@ -30,6 +30,7 @@ export interface LexEntry {
   loaded?: boolean;
   related?: RelatedWord[];
   notes?: string;
+  notesScope?: readonly string[];
 }
 
 export interface AlignedToken {
@@ -55,16 +56,23 @@ export async function loadAlignmentFor(
   return null;
 }
 
-export function getBookSlug(_bookId: number): string | null {
-  return null;
+export const BOOK_SLUGS: Record<number, string> = { 42: 'luke', 50: 'philippians', 59: 'james' };
+
+export function getBookSlug(bookId: number): string | null {
+  return BOOK_SLUGS[bookId] ?? null;
 }
 
-export const BOOK_SLUGS: Record<number, string> = {};
+export function entryForBook(entry: LexEntry, bookId: number): LexEntry {
+  const book = getBookSlug(bookId);
+  if (!entry.notesScope || (book && entry.notesScope.includes(book))) return entry;
+  const { notes: _notes, ...rest } = entry;
+  return rest;
+}
 
 export async function loadStrongsIndex(): Promise<Readonly<Record<string, LexEntry>>> {
   return {};
 }
 
-export async function lookupLemma(_slug: LemmaKey): Promise<LexEntry | null> {
+export async function lookupLemma(_slug: LemmaKey, _bookId: number): Promise<LexEntry | null> {
   return null;
 }
