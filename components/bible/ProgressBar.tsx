@@ -2,10 +2,8 @@
  * ProgressBar Component
  *
  * Displays reading progress through the current book as a percentage bar.
- * Fixed position at bottom of screen with animated fill width.
  *
  * Features:
- * - Fixed 6px height bar at bottom of screen
  * - Light gray track (#e0e0e0)
  * - Gold fill (#b09a6d) with animated width
  * - Percentage text (10px, gold, right-aligned)
@@ -84,10 +82,6 @@ const createStyles = (
 ) =>
   StyleSheet.create({
     container: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: 8,

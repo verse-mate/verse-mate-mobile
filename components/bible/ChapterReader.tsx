@@ -1538,7 +1538,7 @@ const createStyles = (
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.regular,
       lineHeight: fontSizes.caption * lineHeights.ui,
-      color: colors.textTertiary,
+      color: colors.textSecondary,
       marginBottom: spacing.md,
     },
     verseNumberSuperscript: {
