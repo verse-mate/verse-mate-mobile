@@ -9,19 +9,16 @@
 
 import type { AlignedToken, ChapterAlignment, LexEntry } from '@versemate/lexicon';
 
-/** Punctuation stripped from a word's edges before lexicon lookup. */
-const EDGE_PUNCT = /^[.,;:!?"'’()]+|[.,;:!?"'’()]+$/g;
+const EDGE_CHAR = /[\p{L}\p{M}\p{N}-]/u;
 
-/** Characters that may appear inside a word without breaking it. */
-const WORD_CHAR = /[\p{L}\p{M}\p{N}'’-]/u;
+const EDGE_QUOTES = /^['’‘"“”]+|['’‘"“”]+$/g;
 
-const LETTER_OR_DIGIT = /[\p{L}\p{M}\p{N}]/u;
-
-function endsWordAt(text: string, i: number): boolean {
-  const ch = text[i];
-  if (!WORD_CHAR.test(ch)) return false;
-  if (ch !== "'" && ch !== '’') return true;
-  return i > 0 && LETTER_OR_DIGIT.test(text[i - 1]);
+function coreBounds(text: string, start: number, end: number): [number, number] {
+  let coreStart = start;
+  let coreEnd = end;
+  while (coreStart < coreEnd && !EDGE_CHAR.test(text[coreStart])) coreStart++;
+  while (coreEnd > coreStart && !EDGE_CHAR.test(text[coreEnd - 1])) coreEnd--;
+  return [coreStart, coreEnd];
 }
 
 /** One whitespace-delimited token, with the offsets of its punctuation-free core. */
@@ -54,10 +51,7 @@ export function tokenize(text: string): WordToken[] {
   while (match !== null) {
     const raw = match[1];
     const start = match.index;
-    let coreStart = start;
-    let coreEnd = start + raw.length;
-    while (coreStart < coreEnd && !WORD_CHAR.test(text[coreStart])) coreStart++;
-    while (coreEnd > coreStart && !endsWordAt(text, coreEnd - 1)) coreEnd--;
+    const [coreStart, coreEnd] = coreBounds(text, start, start + raw.length);
 
     tokens.push({
       raw,
@@ -74,7 +68,8 @@ export function tokenize(text: string): WordToken[] {
 
 /** Lowercase and strip edge punctuation, for lexicon key lookup. */
 export function normalizeWord(word: string): string {
-  return word.toLowerCase().replace(EDGE_PUNCT, '');
+  const [coreStart, coreEnd] = coreBounds(word, 0, word.length);
+  return word.slice(coreStart, coreEnd).toLowerCase();
 }
 
 /** A lexicon entry matched to a surface form. */
@@ -132,6 +127,7 @@ export function buildLexIndex(
       const parts = surface
         .toLowerCase()
         .split(/[\s-]+/)
+        .map((part: string) => part.replace(EDGE_QUOTES, ''))
         .filter(Boolean);
       if (parts.length === 0) continue;
 

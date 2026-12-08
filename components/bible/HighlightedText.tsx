@@ -40,6 +40,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import type { Highlight } from '@/hooks/bible/use-highlights';
 import { useLexiconUnderlines } from '@/hooks/bible/use-lexicon-underlines';
 import { perfAdd } from '@/lib/perf';
+import { buildLexIndex, normalizeWord } from '@/lib/text/tokenize';
 import type { AutoHighlight } from '@/types/auto-highlights';
 
 /**
@@ -327,81 +328,14 @@ export function HighlightedText({
   const { showUnderlines: showLexUnderlines } = useLexiconUnderlines();
   const longPressEnabled = !lexiconMode && Boolean(onWordSelect || onWordLongPress);
 
-  // Lookup maps for lex highlighting:
-  //   singleWordMap — normalized lowercase surface → hit, for single-word entries
-  //   multiWordMap  — keyed by FIRST normalized word; value is an array of
-  //                   candidate phrases (multi-word surface split into parts).
-  //
-  // We split a multi-word surface on whitespace AND hyphens so a lexicon
-  // surface like "double-minded" can match a verse rendered "double minded"
-  // and vice versa (the surface parts are joined for comparison after
-  // tokens are stripped of punctuation). See VER-mobile-lex-coverage-gap.
-  const lexiconLookups = useMemo(() => {
-    if (!alignment || !alignment.verses[verseNumber]) return null;
-    const single = new Map<string, { token: AlignedToken; entry: LexEntry; isTheme: boolean }>();
-    const multi = new Map<
-      string,
-      {
-        parts: string[]; // normalized lowercase parts, length >= 2
-        surface: string; // original surface as found in lexicon
-        token: AlignedToken;
-        entry: LexEntry;
-        isTheme: boolean;
-      }[]
-    >();
-    const themeSet = new Set(alignment.themeLemmas ?? []);
-    for (const token of alignment.verses[verseNumber]) {
-      const entry = alignment.lexicon[token.lemma];
-      if (!entry) continue;
-      // AlignedToken.surface is a single BSB-anchored string on legacy data,
-      // and a string[] of cross-translation surfaces (KJV/NASB/ESV/NIV/…) on
-      // newer @versemate/lexicon builds (via _aliases.json). Register every
-      // variant so a word underlines / looks up regardless of which
-      // translation the API is currently serving — otherwise BSB↔NASB wording
-      // drift silently drops the underline (e.g. BSB "Submit yourselves" vs
-      // NASB "Submit"). Mirror of web TokenizedVerse's `surfacesOf`.
-      const surfaces = Array.isArray(token.surface) ? token.surface : [token.surface];
-      for (const rawSurface of surfaces) {
-        if (!rawSurface) continue;
-        // Split on whitespace and hyphens for multi-word detection.
-        const parts = rawSurface
-          .toLowerCase()
-          .split(/[\s-]+/)
-          .filter(Boolean);
-        if (parts.length <= 1) {
-          const normalized = rawSurface.toLowerCase();
-          // First-write-wins keeps the data file's ordering authoritative when
-          // the same surface maps to multiple lemmas in a verse.
-          if (!single.has(normalized)) {
-            single.set(normalized, { token, entry, isTheme: themeSet.has(token.lemma) });
-          }
-        } else {
-          const head = parts[0];
-          const list = multi.get(head) ?? [];
-          list.push({
-            parts,
-            surface: rawSurface,
-            token,
-            entry,
-            isTheme: themeSet.has(token.lemma),
-          });
-          multi.set(head, list);
-        }
-      }
-    }
-    return { single, multi };
-  }, [alignment, verseNumber]);
-
-  // Normalize a displayed word (e.g. "Trials,") to its lookup key ("trials").
-  const stripPunct = (rawWord: string) =>
-    rawWord
-      .toLowerCase()
-      .replace(/^[.,;:!?"'’()]+/, '')
-      .replace(/[.,;:!?"'’()]+$/, '');
+  const lexiconLookups = useMemo(
+    () => buildLexIndex(alignment, verseNumber),
+    [alignment, verseNumber]
+  );
 
   const lexiconMatch = (rawWord: string) => {
     if (!lexiconLookups) return null;
-    const clean = stripPunct(rawWord);
+    const clean = normalizeWord(rawWord);
     if (!clean) return null;
     return lexiconLookups.single.get(clean) ?? null;
   };
@@ -919,7 +853,7 @@ export function HighlightedText({
     // Returns the longest matching candidate, or null.
     const findMultiWordMatch = (startIdx: number) => {
       if (!lexiconLookups) return null;
-      const head = stripPunct(tokens[startIdx].word);
+      const head = normalizeWord(tokens[startIdx].word);
       if (!head) return null;
       const candidates = lexiconLookups.multi.get(head);
       if (!candidates || candidates.length === 0) return null;
@@ -934,7 +868,7 @@ export function HighlightedText({
         let ok = true;
         for (let k = 0; k < need; k++) {
           const verseToken = tokens[startIdx + k];
-          const verseWord = stripPunct(verseToken.word);
+          const verseWord = normalizeWord(verseToken.word);
           if (verseWord !== cand.parts[k]) {
             ok = false;
             break;

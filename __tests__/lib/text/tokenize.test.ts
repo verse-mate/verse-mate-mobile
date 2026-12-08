@@ -80,14 +80,8 @@ describe('tokenize', () => {
 
   it('strips a closing quotation mark that follows punctuation', () => {
     const text = 'And lead us not into temptation.’”';
-    const last = tokenize(text).at(-1)!;
+    const [last] = tokenize(text).slice(-1);
     expect(text.slice(last.coreStart, last.coreEnd)).toBe('temptation');
-  });
-
-  it('keeps a possessive apostrophe that ends a word', () => {
-    const text = 'at Jesus’ feet';
-    const tokens = tokenize(text);
-    expect(text.slice(tokens[1].coreStart, tokens[1].coreEnd)).toBe('Jesus’');
   });
 
   it('tracks trailing whitespace', () => {
@@ -214,6 +208,13 @@ describe('matchLexicon', () => {
     const matches = matchesIn(text, alignment(4, [token('peirasmos', 'temptation')]), 4);
     expect(matches).toHaveLength(1);
     expect(matches[0]).toMatchObject({ surface: 'temptation', isMultiWord: false });
+  });
+
+  it('matches a plural possessive whether or not the lexicon surface keeps its apostrophe', () => {
+    const withApostrophe = matchesIn('at Jesus’ feet', alignment(1, [token('iesous', 'Jesus’')]));
+    expect(withApostrophe).toHaveLength(1);
+    const without = matchesIn('his sons’ wives', alignment(1, [token('huios', 'sons')]));
+    expect(without).toHaveLength(1);
   });
 
   it('matches a whitespace-separated multi-word phrase', () => {
