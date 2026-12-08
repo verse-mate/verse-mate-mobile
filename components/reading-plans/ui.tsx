@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/contexts/ThemeContext';
-import type { CoverStyle } from '@/lib/reading-plans/types';
+import type { CoverStyle, RunSchedule } from '@/lib/reading-plans/types';
 import {
   fontSizes,
   fontWeights,
@@ -273,6 +273,34 @@ export function PlanProgress({ percent }: { percent: number }) {
   );
 }
 
+export function StatusChip({
+  schedule,
+}: {
+  schedule: Exclude<NonNullable<RunSchedule>, { kind: 'behind' }>;
+}) {
+  const { t } = useTranslation();
+  const { colors } = usePalette();
+  const label =
+    schedule.kind === 'on_track'
+      ? t('reading_plans.common.onTrack')
+      : t('reading_plans.common.daysAhead', { count: schedule.count });
+  return (
+    <View
+      style={[styles.chip, { backgroundColor: colors.backgroundSecondary }]}
+      testID="plan-status"
+    >
+      <Ionicons
+        name={
+          schedule.kind === 'on_track' ? 'checkmark-circle-outline' : 'arrow-forward-circle-outline'
+        }
+        size={16}
+        color={colors.textSecondary}
+      />
+      <Text style={[styles.chipText, { color: colors.textPrimary }]}>{label}</Text>
+    </View>
+  );
+}
+
 export function RowCard({
   children,
   onPress,
@@ -361,6 +389,36 @@ export function SecondaryButton({
   testID?: string;
 }) {
   return <Button title={title} variant="outlineGold" fullWidth onPress={onPress} testID={testID} />;
+}
+
+export function DangerButton({
+  title,
+  onPress,
+  disabled,
+  testID,
+}: {
+  title: string;
+  onPress: () => void;
+  disabled?: boolean;
+  testID?: string;
+}) {
+  const { colors } = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.danger,
+        { borderColor: colors.error, opacity: pressed || disabled ? 0.7 : 1 },
+      ]}
+    >
+      <Text style={[styles.dangerText, { color: colors.error }]}>{title}</Text>
+    </Pressable>
+  );
 }
 
 export function Page({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
@@ -532,6 +590,7 @@ export const text = StyleSheet.create({
   body: { fontSize: fontSizes.body, lineHeight: 24 },
   label: { fontSize: fontSizes.bodySmall, lineHeight: 20 },
   caption: { fontSize: fontSizes.caption, lineHeight: 16 },
+  section: { fontSize: fontSizes.bodySmall, fontWeight: fontWeights.semibold, lineHeight: 20 },
 });
 
 const styles = StyleSheet.create({
@@ -592,6 +651,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   card: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  chipText: { fontSize: fontSizes.bodySmall, fontWeight: fontWeights.medium },
+  danger: {
+    minHeight: 48,
+    borderRadius: 8,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xxl,
+  },
+  dangerText: { fontSize: fontSizes.body, fontWeight: fontWeights.semibold },
   pageContent: { padding: spacing.lg, gap: spacing.lg },
   failure: {
     flexDirection: 'row',

@@ -1,0 +1,320 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { HttpResponse, http } from 'msw';
+import type { ReactNode } from 'react';
+import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
+import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
+import { analytics } from '@/lib/analytics/analytics';
+import { AnalyticsEvent } from '@/lib/analytics/types';
+import { resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import { server } from '../../mocks/server';
+
+const BASE = 'http://localhost:4000/reading-plans';
+const TODAY = '2026-12-08';
+const SLUG = 'gospels-in-30-days';
+const RUN = 'run-1';
+
+let mockParams: Record<string, string | undefined> = {};
+
+jest.mock('expo-router', () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    setParams: jest.fn(),
+    dismissTo: jest.fn(),
+    canGoBack: jest.fn(() => true),
+  },
+  useLocalSearchParams: () => mockParams,
+}));
+
+jest.mock('@/lib/analytics/analytics', () => ({
+  analytics: { track: jest.fn() },
+}));
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
+const track = analytics.track as jest.Mock;
+const eventsNamed = (name: AnalyticsEvent) => track.mock.calls.filter(([event]) => event === name);
+
+async function startRun(startDate: string) {
+  await fetch(`${BASE}/me`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ slug: SLUG, today: startDate }),
+  });
+}
+
+async function tick(dayNumber: number, position = 1) {
+  await fetch(`${BASE}/me/${RUN}/progress`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ day_number: dayNumber, position, completed: true, today: TODAY }),
+  });
+}
+
+async function completeDays(...days: number[]) {
+  for (const day of days) {
+    if (day === 1) {
+      await tick(1, 0);
+      await tick(1, 1);
+      await tick(1, 2);
+    } else {
+      await tick(day);
+    }
+  }
+}
+
+function countRequests(method: string, path: string) {
+  const calls = { count: 0 };
+  server.events.on('request:start', ({ request }) => {
+    if (request.method === method && new URL(request.url).pathname.endsWith(path)) {
+      calls.count += 1;
+    }
+  });
+  return calls;
+}
+
+function renderScreen() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const Wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <PlanProgressProvider today={() => TODAY}>{children}</PlanProgressProvider>
+    </QueryClientProvider>
+  );
+  return render(<PlanDayScreen />, { wrapper: Wrapper });
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetMockReadingPlans();
+  server.events.removeAllListeners();
+  mockParams = { subscriptionId: RUN };
+});
+
+describe('day screen status', () => {
+  it('reads On track when every day before today is complete', async () => {
+    await startRun('2026-12-06');
+    await completeDays(1, 2);
+    renderScreen();
+
+    expect(await screen.findByText('Day 3 of 30 · Tuesday, Dec 8')).toBeTruthy();
+    expect(within(screen.getByTestId('plan-status')).getByText('On track')).toBeTruthy();
+  });
+
+  it('counts missed days and lists them with their dates, each opening its day', async () => {
+    await startRun('2026-12-04');
+    await completeDays(1, 2);
+    renderScreen();
+
+    fireEvent.press(await screen.findByText('2 missed days'));
+    expect(screen.getByText('Day 3 · Sun, Dec 6')).toBeTruthy();
+    fireEvent.press(screen.getByText('Day 4 · Mon, Dec 7'));
+    expect(router.setParams).toHaveBeenCalledWith({ day: '4' });
+  });
+
+  it('counts days ahead even when today is not read', async () => {
+    await startRun('2026-12-07');
+    await completeDays(1, 3, 4);
+    renderScreen();
+
+    expect(
+      await within(await screen.findByTestId('plan-status')).findByText('2 days ahead')
+    ).toBeTruthy();
+  });
+
+  it('shows the day the strip selects, even a future one', async () => {
+    await startRun('2026-12-08');
+    mockParams = { subscriptionId: RUN, day: '7' };
+    renderScreen();
+
+    expect(await screen.findByText('Day 7 of 30 · Monday, Dec 14')).toBeTruthy();
+    expect(screen.getByLabelText('Mark Luke 7 as read')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Day 9, Wednesday, December 16'));
+    expect(router.setParams).toHaveBeenCalledWith({ day: '9' });
+  });
+
+  it('says the device date is wrong instead of offering Retry', async () => {
+    server.use(
+      http.get(`${BASE}/me/:id`, () =>
+        HttpResponse.json({ error: 'DATE_OUT_OF_RANGE', message: 'bad date' }, { status: 400 })
+      )
+    );
+    renderScreen();
+
+    expect(await screen.findByText("Check your device's date")).toBeTruthy();
+    expect(screen.queryByTestId('plans-retry')).toBeNull();
+  });
+});
+
+describe('ticking on the day screen', () => {
+  it('ticks a missed day late, recording the segment and the late day once', async () => {
+    await startRun('2026-12-04');
+    await completeDays(1, 2);
+    mockParams = { subscriptionId: RUN, day: '3' };
+    renderScreen();
+
+    fireEvent.press(await screen.findByLabelText('Mark Luke 3 as read'));
+
+    expect(await screen.findByText('1 missed day')).toBeTruthy();
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toEqual([
+      [
+        AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED,
+        { slug: SLUG, day: 3, position: 1, how: 'checkbox' },
+      ],
+    ]);
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_DAY_COMPLETED)).toEqual([
+      [AnalyticsEvent.READING_PLAN_DAY_COMPLETED, { slug: SLUG, day: 3, late: true, ahead: false }],
+    ]);
+  });
+
+  it('undoes a tick the server refuses and says so', async () => {
+    await startRun('2026-12-08');
+    server.use(
+      http.put(`${BASE}/me/:id/progress`, () =>
+        HttpResponse.json({ error: 'INTERNAL', message: 'boom' }, { status: 500 })
+      )
+    );
+    renderScreen();
+
+    fireEvent.press(await screen.findByLabelText('Mark John 1 as read'));
+
+    expect(
+      await screen.findByText("Couldn't save your check. It has been undone, so try again.")
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Mark John 1 as read').props.accessibilityState.checked).toBe(
+      false
+    );
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toHaveLength(0);
+  });
+
+  it('asks before the hand tick that would finish the plan', async () => {
+    await startRun('2026-12-08');
+    await completeDays(...Array.from({ length: 29 }, (_, i) => i + 1));
+    mockParams = { subscriptionId: RUN, day: '30' };
+    const puts = countRequests('PUT', '/progress');
+    renderScreen();
+
+    fireEvent.press(await screen.findByLabelText('Mark Luke 30 as read'));
+    fireEvent.press(await screen.findByText('Not yet'));
+    expect(puts.count).toBe(0);
+
+    fireEvent.press(screen.getByLabelText('Mark Luke 30 as read'));
+    fireEvent.press(await screen.findByText('Finish plan'));
+    await waitFor(() => expect(puts.count).toBe(1));
+  });
+});
+
+describe('reading from the day screen', () => {
+  it('continues at the first unread passage with the plan in the reader route', async () => {
+    await startRun('2026-12-08');
+    await tick(1, 0);
+    renderScreen();
+
+    fireEvent.press(await screen.findByText('Continue with Luke 1:5-25'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/bible/[bookId]/[chapterNumber]',
+      params: {
+        bookId: '42',
+        chapterNumber: '1',
+        plan: RUN,
+        day: '1',
+        seg: '1',
+        verse: '5',
+        endVerse: '25',
+      },
+    });
+  });
+
+  it('reads a complete day again without changing any tick', async () => {
+    await startRun('2026-12-08');
+    await completeDays(1);
+    mockParams = { subscriptionId: RUN, day: '1' };
+    const puts = countRequests('PUT', '/progress');
+    renderScreen();
+
+    fireEvent.press(await screen.findByText('Read Again'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/plans/devotional',
+      params: { plan: RUN, day: '1' },
+    });
+    expect(
+      screen.getByText('You finished this day. Reading it again changes nothing.')
+    ).toBeTruthy();
+    expect(puts.count).toBe(0);
+  });
+});
+
+describe('Catch Me Up', () => {
+  it('is not in the menu when no day is missed', async () => {
+    await startRun('2026-12-08');
+    renderScreen();
+
+    fireEvent.press(await screen.findByLabelText('More options'));
+    expect(screen.getByText('Plan settings')).toBeTruthy();
+    expect(screen.queryByText('Catch Me Up')).toBeNull();
+  });
+
+  it('names the new end date and the old one, then shifts the dates once', async () => {
+    await startRun('2026-12-03');
+    await completeDays(1, 2);
+    renderScreen();
+
+    fireEvent.press(await screen.findByLabelText('More options'));
+    fireEvent.press(screen.getByText('Catch Me Up'));
+    expect(
+      screen.getByText(
+        "Your plan's dates move so the first day you haven't finished is today. Days you've read keep their checks. It will end January 4 instead of January 1."
+      )
+    ).toBeTruthy();
+    fireEvent.press(screen.getByText('Shift dates'));
+
+    expect(
+      await within(await screen.findByTestId('plan-status')).findByText('On track')
+    ).toBeTruthy();
+    expect(screen.getByText('Day 3 of 30 · Tuesday, Dec 8')).toBeTruthy();
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_CAUGHT_UP)).toEqual([
+      [AnalyticsEvent.READING_PLAN_CAUGHT_UP, { slug: SLUG, missed_days: 3 }],
+    ]);
+  });
+
+  it('keeps a day completed after a gap ticked, so the plan reads a day ahead', async () => {
+    await startRun('2026-12-02');
+    await completeDays(1, 2, 5);
+    renderScreen();
+
+    fireEvent.press(await screen.findByText('3 missed days'));
+    fireEvent.press(screen.getByText('Catch Me Up'));
+    fireEvent.press(screen.getByText('Shift dates'));
+
+    expect(
+      await within(await screen.findByTestId('plan-status')).findByText('1 day ahead')
+    ).toBeTruthy();
+  });
+
+  it('says a failed Catch Me Up changed nothing', async () => {
+    await startRun('2026-12-03');
+    await completeDays(1, 2);
+    server.use(
+      http.post(`${BASE}/me/:id/catch-up`, () =>
+        HttpResponse.json({ error: 'INTERNAL', message: 'boom' }, { status: 500 })
+      )
+    );
+    renderScreen();
+
+    fireEvent.press(await screen.findByText('3 missed days'));
+    fireEvent.press(screen.getByText('Catch Me Up'));
+    fireEvent.press(screen.getByText('Shift dates'));
+
+    expect(
+      await screen.findByText("Couldn't catch up. Your plan's dates haven't changed, so try again.")
+    ).toBeTruthy();
+    expect(screen.getByText('3 missed days')).toBeTruthy();
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_CAUGHT_UP)).toHaveLength(0);
+  });
+});
