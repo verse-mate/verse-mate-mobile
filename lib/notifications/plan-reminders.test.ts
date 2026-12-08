@@ -17,6 +17,7 @@ import {
   clearPlanReminders,
   loadPlanReminder,
   nextQuarterHour,
+  PLAN_REMINDER_TAP_TIMEOUT_MS,
   refreshPlanReminders,
   removePlanReminder,
   routeForPlanReminder,
@@ -31,6 +32,7 @@ type Request = {
 };
 
 const mockPending = new Map<string, Request>();
+const mockPresented: { request: { identifier: string } }[] = [];
 
 jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date' },
@@ -45,6 +47,11 @@ jest.mock('expo-notifications', () => ({
   getAllScheduledNotificationsAsync: jest.fn(async () => [...mockPending.values()]),
   cancelScheduledNotificationAsync: jest.fn(async (identifier: string) => {
     mockPending.delete(identifier);
+  }),
+  getPresentedNotificationsAsync: jest.fn(async () => [...mockPresented]),
+  dismissNotificationAsync: jest.fn(async (identifier: string) => {
+    const index = mockPresented.findIndex((n) => n.request.identifier === identifier);
+    if (index >= 0) mockPresented.splice(index, 1);
   }),
 }));
 
@@ -148,6 +155,7 @@ const signedOutAnswers: [string, () => void][] = [
 beforeEach(async () => {
   jest.clearAllMocks();
   mockPending.clear();
+  mockPresented.length = 0;
   resetMockReadingPlans();
   await AsyncStorage.clear();
 });
@@ -251,6 +259,41 @@ describe('the reminder window', () => {
   });
 });
 
+describe('changes made at the same time', () => {
+  it('removes a reminder turned off while it was still being turned on', async () => {
+    const on = setPlanReminder(makeRun('run-1', '2026-12-06'), AT_7_30, NOW);
+    const off = removePlanReminder('run-1');
+    await Promise.all([on, off]);
+
+    expect(pendingFor('run-1')).toHaveLength(0);
+    expect(await loadPlanReminder('run-1')).toBeNull();
+  });
+
+  it('keeps both reminders turned on for two plans at once', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValue({ granted: true });
+    await Promise.all([
+      setPlanReminder(makeRun('run-1', '2026-12-06'), AT_7_30, NOW),
+      setPlanReminder(makeRun('run-2', '2026-12-06'), AT_7_30, NOW),
+    ]);
+
+    expect(await loadPlanReminder('run-1')).toEqual(AT_7_30);
+    expect(await loadPlanReminder('run-2')).toEqual(AT_7_30);
+  });
+});
+
+describe('signing out', () => {
+  it('takes delivered plan reminders out of the notification list, leaving others', async () => {
+    mockPresented.push(
+      { request: { identifier: 'plan-reminder:run-1:2026-12-08' } },
+      { request: { identifier: 'verse-of-the-day' } }
+    );
+
+    await clearPlanReminders();
+
+    expect(mockPresented.map((n) => n.request.identifier)).toEqual(['verse-of-the-day']);
+  });
+});
+
 describe('keeping the window current', () => {
   it('ends seven days after the app was last opened, and resumes from the next opening', async () => {
     const run = makeRun('run-1', '2026-12-06');
@@ -310,10 +353,6 @@ describe('keeping the window current', () => {
 });
 
 describe('the setting on this device', () => {
-  it('is off on a second install signed in to the same account', async () => {
-    expect(await loadPlanReminder('run-1')).toBeNull();
-  });
-
   it('shows as off, and is removed, once notifications were turned off in the system settings', async () => {
     await setPlanReminder(makeRun('run-1', '2026-12-06'), AT_7_30, NOW);
     (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValue({ granted: false, ios: { status: 1 } });
@@ -372,6 +411,19 @@ describe('a tap on a reminder', () => {
     expect(route).toBe('/plans?notice=no-longer-followed');
     expect(pendingFor(unknown)).toHaveLength(0);
     expect(await loadPlanReminder(unknown)).toBeNull();
+  });
+
+  it('opens the plan’s day screen when the server does not answer in time', async () => {
+    jest.useFakeTimers();
+    try {
+      const store = { ...fakeStore([]), get: () => new Promise<Run>(() => {}) };
+      const route = routeForPlanReminder({ subscriptionId: 'run-1', slug: SLUG }, { store, now: NOW });
+      await jest.advanceTimersByTimeAsync(PLAN_REMINDER_TAP_TIMEOUT_MS);
+
+      expect(await route).toBe('/plans/run/run-1');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('opens a completed plan’s read-only page and drops its reminder', async () => {

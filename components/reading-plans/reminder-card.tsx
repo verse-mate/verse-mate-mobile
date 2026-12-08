@@ -4,7 +4,7 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import * as Notifications from 'expo-notifications';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
@@ -34,7 +34,7 @@ import {
 import type { Run } from '@/lib/reading-plans/types';
 import { spacing } from '@/theme/tokens';
 
-type Notice = 'refused' | 'limit' | null;
+type Notice = 'refused' | 'limit' | 'time-failed' | null;
 
 const asDate = ({ hour, minute }: ReminderTime) => {
   const date = new Date();
@@ -50,13 +50,20 @@ export function ReminderCard({ run }: { run: Run }) {
   const [notice, setNotice] = useState<Notice>(null);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const saved = useRef<ReminderTime | null>(null);
+  const wanted = useRef<ReminderTime | null>(null);
+  const saving = useRef(false);
 
   useEffect(() => {
     let live = true;
-    loadPlanReminder(id).then((saved) => {
+    const showSaved = (value: ReminderTime | null) => {
+      saved.current = value;
+      setTime(value);
+    };
+    loadPlanReminder(id).then((stored) => {
       if (!live) return;
-      if (saved === 'permission-off') setNotice('refused');
-      else setTime(saved);
+      if (stored === 'permission-off') setNotice('refused');
+      else showSaved(stored);
     });
     return () => {
       live = false;
@@ -88,12 +95,14 @@ export function ReminderCard({ run }: { run: Run }) {
       return;
     }
     setNotice(null);
+    saved.current = next;
     setTime(next);
     trackReadingPlanReminderSet({ slug: run.slug, enabled: true });
   };
 
   const turnOff = async () => {
     await removePlanReminder(id);
+    saved.current = null;
     setTime(null);
     setPicking(false);
     trackReadingPlanReminderSet({ slug: run.slug, enabled: false });
@@ -109,14 +118,35 @@ export function ReminderCard({ run }: { run: Run }) {
     }
   };
 
-  const pick = async (date: Date) => {
+  const saveWanted = async () => {
+    saving.current = true;
+    try {
+      while (wanted.current && wanted.current !== saved.current) {
+        const next = wanted.current;
+        try {
+          await setPlanReminder(run, next);
+          saved.current = next;
+        } catch {
+          wanted.current = null;
+          setTime(saved.current);
+          setNotice('time-failed');
+        }
+      }
+    } finally {
+      saving.current = false;
+    }
+  };
+
+  const pick = (date: Date) => {
     const next = { hour: date.getHours(), minute: date.getMinutes() };
+    wanted.current = next;
+    setNotice((current) => (current === 'time-failed' ? null : current));
     setTime(next);
-    await setPlanReminder(run, next);
+    if (!saving.current) void saveWanted();
   };
 
   const onPicked = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type === 'set' && date) void pick(date);
+    if (event.type === 'set' && date) pick(date);
   };
 
   const openPicker = () => {
@@ -206,6 +236,14 @@ export function ReminderCard({ run }: { run: Run }) {
               testID="plan-reminder-open-settings"
             />
           </View>
+        </Card>
+      ) : null}
+      {notice === 'time-failed' && time ? (
+        <Card style={styles.message}>
+          <Ionicons name="alert-circle-outline" size={20} color={colors.textSecondary} />
+          <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
+            {t('reading_plans.reminder.timeFailed', { time: label })}
+          </Text>
         </Card>
       ) : null}
       {notice === 'limit' ? (

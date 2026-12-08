@@ -18,7 +18,11 @@ import {
   NOTIFICATION_FALLBACK_ROUTE,
   resolveNotificationRoute,
 } from '@/lib/notifications/notification-routing';
-import { planReminderData, routeForPlanReminder } from '@/lib/notifications/plan-reminders';
+import {
+  planReminderData,
+  planReminderFallbackRoute,
+  routeForPlanReminder,
+} from '@/lib/notifications/plan-reminders';
 import { maybeRegisterOnLogin } from '@/lib/notifications/push-registration';
 
 // Foreground presentation (SDK 52+ keys). Show the daily verse even when the
@@ -65,7 +69,9 @@ export function usePushNotifications(): void {
     const reminder = planReminderData(lastResponse.notification.request.content.data);
     if (reminder) {
       Notifications.clearLastNotificationResponse();
-      void routeForPlanReminder(reminder).then((route) => router.push(route));
+      void routeForPlanReminder(reminder)
+        .catch(() => planReminderFallbackRoute(reminder.subscriptionId))
+        .then((route) => router.push(route));
       return;
     }
 

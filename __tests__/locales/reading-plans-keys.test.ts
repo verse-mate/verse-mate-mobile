@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { changeLanguage, initI18n } from '@/lib/i18n';
 import {
   type PlanAction,
   PlanStoreError,
   planActionFailureMessage,
 } from '@/lib/reading-plans/errors';
+import es from '@/locales/es.json';
 
 jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageCode: 'en' }]),
@@ -14,14 +17,25 @@ describe('locales — reading_plans.*', () => {
     await changeLanguage('en');
   });
 
-  it('shows the plans list chrome in Spanish, with the shelves named by slug', async () => {
-    const i18n = await initI18n();
-    await changeLanguage('es');
+  it('has Spanish for every list chrome string the plans home screen uses', () => {
+    const source = readFileSync(join(__dirname, '../../app/plans/index.tsx'), 'utf8');
+    const keys = [
+      ...new Set(
+        [...source.matchAll(/t\(\s*'(reading_plans\.(?:common|home)\.[\w.]+)'/g)].map(
+          ([, key]) => key
+        )
+      ),
+    ];
+    const lookup = (path: string) =>
+      path
+        .split('.')
+        .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], es);
+    const missing = keys.filter(
+      (key) => lookup(key) === undefined && lookup(`${key}_one`) === undefined
+    );
 
-    expect(i18n.t('reading_plans.home.myPlans')).toBe('Mis planes');
-    expect(i18n.t('reading_plans.common.days', { count: 30 })).toBe('30 días');
-    expect(i18n.t('reading_plans.shelves.by-theme', { defaultValue: 'By theme' })).toBe('Por tema');
-    expect(i18n.t('reading_plans.plan.startPlan')).toBe('Start Plan');
+    expect(keys.length).toBeGreaterThan(10);
+    expect(missing).toEqual([]);
   });
 
   it.each(['fr', 'de', 'pt'])(

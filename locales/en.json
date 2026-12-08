@@ -485,7 +485,8 @@
       "openSettings": "Open Settings",
       "limit": "You can have reminders for up to 8 plans. Turn one off in another plan’s settings to add this one.",
       "keepOpening": "Reminders keep coming while you open the app at least once a week.",
-      "appsOnly": "Reminders are available in the iOS and Android apps."
+      "appsOnly": "Reminders are available in the iOS and Android apps.",
+      "timeFailed": "Couldn’t save the new time, so the reminder stays at {{time}}. Try again."
     },
     "stop": {
       "title": "Stop this plan?",

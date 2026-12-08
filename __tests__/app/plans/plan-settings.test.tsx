@@ -19,6 +19,7 @@ const SLUG = 'gospels-in-30-days';
 const RUN = mockRunId(1);
 
 let mockParams: Record<string, string | undefined> = {};
+let mockPickedTime = new Date(2026, 11, 8, 7, 30);
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
@@ -57,7 +58,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
     default: ({ onChange }: { onChange: (event: { type: string }, date: Date) => void }) =>
       createElement(Press, {
         testID: 'reminder-time-picker',
-        onPress: () => onChange({ type: 'set' }, new Date(2026, 11, 8, 7, 30)),
+        onPress: () => onChange({ type: 'set' }, mockPickedTime),
       }),
     DateTimePickerAndroid: { open: jest.fn() },
   };
@@ -103,6 +104,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   resetMockReadingPlans();
   mockParams = { subscriptionId: RUN };
+  mockPickedTime = new Date(2026, 11, 8, 7, 30);
 });
 
 describe('plan settings', () => {
@@ -227,6 +229,68 @@ describe('plan settings, the reminder', () => {
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_REMINDER_SET)).toEqual([
       [AnalyticsEvent.READING_PLAN_REMINDER_SET, { slug: SLUG, enabled: true }],
     ]);
+  });
+
+  async function openTimePicker() {
+    await startRun('2026-12-06');
+    renderScreen();
+    fireEvent.press(await screen.findByRole('switch', { name: 'Daily reminder' }));
+    await waitFor(() => expect(isOn()).toBe(true));
+    fireEvent.press(screen.getByRole('button', { name: /^Reminder time, / }));
+    fireEvent.press(screen.getByTestId('reminder-time-picker'));
+    await screen.findByText(/^7:30\sAM$/);
+    await waitFor(async () =>
+      expect(JSON.parse((await AsyncStorage.getItem('plan-reminders:settings')) ?? '{}')).toEqual({
+        [RUN]: { hour: 7, minute: 30 },
+      })
+    );
+  }
+
+  const scheduledHours = () =>
+    (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls.map(
+      ([request]) => `${request.trigger.date.getHours()}:${request.trigger.date.getMinutes()}`
+    );
+
+  it('saves only the last time while the wheel keeps turning', async () => {
+    await openTimePicker();
+    const schedule = Notifications.scheduleNotificationAsync as jest.Mock;
+    schedule.mockClear();
+
+    for (const minute of [0, 15, 30, 45]) {
+      mockPickedTime = new Date(2026, 11, 8, 8, minute);
+      fireEvent.press(screen.getByTestId('reminder-time-picker'));
+    }
+
+    expect(await screen.findByText(/^8:45\sAM$/)).toBeTruthy();
+    await waitFor(async () =>
+      expect(JSON.parse((await AsyncStorage.getItem('plan-reminders:settings')) ?? '{}')).toEqual({
+        [RUN]: { hour: 8, minute: 45 },
+      })
+    );
+    const hours = scheduledHours();
+    expect(hours.at(-1)).toBe('8:45');
+    expect(new Set(hours).size).toBeLessThanOrEqual(2);
+  });
+
+  it('puts the time back and says so when the new time cannot be saved', async () => {
+    await openTimePicker();
+    (Notifications.scheduleNotificationAsync as jest.Mock).mockRejectedValueOnce(
+      new Error('scheduling refused')
+    );
+
+    mockPickedTime = new Date(2026, 11, 8, 9, 0);
+    fireEvent.press(screen.getByTestId('reminder-time-picker'));
+
+    expect(
+      await screen.findByText(
+        'Couldn’t save the new time, so the reminder stays at 7:30 AM. Try again.'
+      )
+    ).toBeTruthy();
+    expect(screen.getAllByText(/^7:30\sAM$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^9:00\sAM$/)).toBeNull();
+    expect(JSON.parse((await AsyncStorage.getItem('plan-reminders:settings')) ?? '{}')).toEqual({
+      [RUN]: { hour: 7, minute: 30 },
+    });
   });
 
   it('turns off and records it once', async () => {

@@ -14,9 +14,18 @@ export const PLAN_REMINDER_LIMIT = 8;
 export const PLAN_REMINDER_DAYS = 7;
 export const PLAN_REMINDER_CHANNEL = 'plan-reminders';
 
+export const PLAN_REMINDER_TAP_TIMEOUT_MS = 8000;
+
 const IDENTIFIER_PREFIX = 'plan-reminder:';
 const SETTINGS_KEY = 'plan-reminders:settings';
-const DAY_MS = 24 * 60 * 60 * 1000;
+
+let queue: Promise<unknown> = Promise.resolve();
+
+function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const turn = queue.then(task, task);
+  queue = turn.catch(() => {});
+  return turn;
+}
 
 export type ReminderTime = { hour: number; minute: number };
 export type SetReminderResult = 'on' | 'limit';
@@ -50,6 +59,15 @@ async function cancelScheduled(prefix: string): Promise<void> {
   );
 }
 
+async function dismissPresented(prefix: string): Promise<void> {
+  const presented = await Notifications.getPresentedNotificationsAsync();
+  await Promise.all(
+    presented
+      .filter(({ request }) => request.identifier.startsWith(prefix))
+      .map(({ request }) => Notifications.dismissNotificationAsync(request.identifier))
+  );
+}
+
 export function nextQuarterHour(now: Date): ReminderTime {
   const minutes = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15;
   return { hour: Math.floor(minutes / 60) % 24, minute: minutes % 60 };
@@ -57,7 +75,15 @@ export function nextQuarterHour(now: Date): ReminderTime {
 
 export function reminderWindow(run: ReminderRun, time: ReminderTime, now: Date) {
   if (run.status !== 'active') return [];
-  const end = now.getTime() + PLAN_REMINDER_DAYS * DAY_MS;
+  const end = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + PLAN_REMINDER_DAYS,
+    now.getHours(),
+    now.getMinutes(),
+    now.getSeconds(),
+    now.getMilliseconds()
+  ).getTime();
   const days = new Map(run.days.map((day) => [day.date, day]));
   const reminders = [];
   for (let offset = 0; offset <= PLAN_REMINDER_DAYS; offset++) {
@@ -99,76 +125,107 @@ async function schedule(run: ReminderRun, time: ReminderTime, now: Date): Promis
   }
 }
 
-export async function canAddPlanReminder(subscriptionId: string): Promise<boolean> {
+async function hasRoomFor(subscriptionId: string): Promise<boolean> {
   const settings = await readSettings();
   const others = Object.keys(settings).filter((id) => id !== subscriptionId);
   return others.length < PLAN_REMINDER_LIMIT;
 }
 
-export async function setPlanReminder(
-  run: ReminderRun,
-  time: ReminderTime,
-  now: Date = new Date()
-): Promise<SetReminderResult> {
-  if (!(await canAddPlanReminder(run.subscriptionId))) return 'limit';
-  const settings = await readSettings();
-  await writeSettings({ ...settings, [run.subscriptionId]: time });
-  await schedule(run, time, now);
-  return 'on';
-}
-
-export async function removePlanReminder(subscriptionId: string): Promise<void> {
+async function remove(subscriptionId: string): Promise<void> {
   const { [subscriptionId]: removed, ...rest } = await readSettings();
   if (!removed) return;
   await writeSettings(rest);
   await cancelScheduled(runPrefix(subscriptionId));
 }
 
-export async function loadPlanReminder(
-  subscriptionId: string
-): Promise<ReminderTime | 'permission-off' | null> {
-  const time = (await readSettings())[subscriptionId];
-  if (!time) return null;
-  if (isGranted(await Notifications.getPermissionsAsync())) return time;
-  await removePlanReminder(subscriptionId);
-  return 'permission-off';
-}
-
-export async function syncPlanReminder(run: ReminderRun, now: Date = new Date()): Promise<void> {
+async function sync(run: ReminderRun, now: Date): Promise<void> {
   const time = (await readSettings())[run.subscriptionId];
   if (!time) return;
   if (run.status !== 'active') {
-    await removePlanReminder(run.subscriptionId);
+    await remove(run.subscriptionId);
     return;
   }
   await schedule(run, time, now);
 }
 
-export async function clearPlanReminders(): Promise<void> {
+async function clear(): Promise<void> {
   await AsyncStorage.removeItem(SETTINGS_KEY);
   await cancelScheduled(IDENTIFIER_PREFIX);
+  await dismissPresented(IDENTIFIER_PREFIX);
 }
 
-export async function refreshPlanReminders({
+export function canAddPlanReminder(subscriptionId: string): Promise<boolean> {
+  return inTurn(() => hasRoomFor(subscriptionId));
+}
+
+export function setPlanReminder(
+  run: ReminderRun,
+  time: ReminderTime,
+  now: Date = new Date()
+): Promise<SetReminderResult> {
+  return inTurn(async () => {
+    if (!(await hasRoomFor(run.subscriptionId))) return 'limit';
+    const settings = await readSettings();
+    await writeSettings({ ...settings, [run.subscriptionId]: time });
+    try {
+      await schedule(run, time, now);
+    } catch (error) {
+      await writeSettings(settings);
+      const previous = settings[run.subscriptionId];
+      if (previous) await schedule(run, previous, now).catch(() => {});
+      else await cancelScheduled(runPrefix(run.subscriptionId));
+      throw error;
+    }
+    return 'on';
+  });
+}
+
+export function removePlanReminder(subscriptionId: string): Promise<void> {
+  return inTurn(() => remove(subscriptionId));
+}
+
+export function loadPlanReminder(
+  subscriptionId: string
+): Promise<ReminderTime | 'permission-off' | null> {
+  return inTurn(async () => {
+    const time = (await readSettings())[subscriptionId];
+    if (!time) return null;
+    if (isGranted(await Notifications.getPermissionsAsync())) return time;
+    await remove(subscriptionId);
+    return 'permission-off';
+  });
+}
+
+export function syncPlanReminder(run: ReminderRun, now: Date = new Date()): Promise<void> {
+  return inTurn(() => sync(run, now));
+}
+
+export function clearPlanReminders(): Promise<void> {
+  return inTurn(clear);
+}
+
+export function refreshPlanReminders({
   store = apiPlanProgressStore,
   now = new Date(),
 }: Context = {}): Promise<void> {
-  const ids = Object.keys(await readSettings());
-  if (ids.length === 0) {
-    await cancelScheduled(IDENTIFIER_PREFIX);
-    return;
-  }
-  const today = localToday(now);
-  try {
-    const list = await store.list(today);
-    const active = new Set(list.active.map((run) => run.subscriptionId));
-    for (const id of ids) {
-      if (active.has(id)) await syncPlanReminder(await store.get(id, today), now);
-      else await removePlanReminder(id);
+  return inTurn(async () => {
+    const ids = Object.keys(await readSettings());
+    if (ids.length === 0) {
+      await cancelScheduled(IDENTIFIER_PREFIX);
+      return;
     }
-  } catch (error) {
-    if (toPlanStoreError(error).code === 'unauthorized') await clearPlanReminders();
-  }
+    const today = localToday(now);
+    try {
+      const list = await store.list(today);
+      const active = new Set(list.active.map((run) => run.subscriptionId));
+      for (const id of ids) {
+        if (active.has(id)) await sync(await store.get(id, today), now);
+        else await remove(id);
+      }
+    } catch (error) {
+      if (toPlanStoreError(error).code === 'unauthorized') await clear();
+    }
+  });
 }
 
 export function planReminderData(data: unknown): PlanReminderData | null {
@@ -178,14 +235,29 @@ export function planReminderData(data: unknown): PlanReminderData | null {
   return { subscriptionId, slug: typeof slug === 'string' ? slug : undefined };
 }
 
+const TIMED_OUT = Symbol('timed out');
+
+function withinTapLimit<T>(answer: Promise<T>): Promise<T | typeof TIMED_OUT> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<typeof TIMED_OUT>((resolve) => {
+    timer = setTimeout(() => resolve(TIMED_OUT), PLAN_REMINDER_TAP_TIMEOUT_MS);
+  });
+  return Promise.race([answer, limit]).finally(() => clearTimeout(timer));
+}
+
+export const planReminderFallbackRoute = (subscriptionId: string) =>
+  `/plans/run/${encodeURIComponent(subscriptionId)}`;
+
 export async function routeForPlanReminder(
   { subscriptionId, slug }: PlanReminderData,
   { store = apiPlanProgressStore, now = new Date() }: Context = {}
 ): Promise<string> {
   if (slug) trackReadingPlanReminderOpened({ slug });
-  const route = `/plans/run/${encodeURIComponent(subscriptionId)}`;
+  const route = planReminderFallbackRoute(subscriptionId);
   try {
-    await syncPlanReminder(await store.get(subscriptionId, localToday(now)), now);
+    const run = await withinTapLimit(store.get(subscriptionId, localToday(now)));
+    if (run === TIMED_OUT) return route;
+    await syncPlanReminder(run, now);
     return route;
   } catch (error) {
     if (isRunGone(error)) {
