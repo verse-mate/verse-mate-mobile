@@ -40,7 +40,12 @@ import { useTheme } from '@/contexts/ThemeContext';
 import type { Highlight } from '@/hooks/bible/use-highlights';
 import { useLexiconUnderlines } from '@/hooks/bible/use-lexicon-underlines';
 import { perfAdd } from '@/lib/perf';
-import { buildLexIndex, normalizeWord } from '@/lib/text/tokenize';
+import {
+  buildLexIndex,
+  hasPhraseBreakingPunct,
+  normalizeWord,
+  splitWordEdges,
+} from '@/lib/text/tokenize';
 import type { AutoHighlight } from '@/types/auto-highlights';
 
 /**
@@ -839,15 +844,8 @@ export function HighlightedText({
       onResponderTerminationRequest: () => true,
     };
 
-    // Has trailing punctuation that breaks a multi-word match (e.g. "double,"
-    // followed by "minded" should NOT match "double-minded"). We allow
-    // hyphens through because lexicon parts are split on hyphens too.
-    const hasBlockingTrailingPunct = (word: string) => {
-      const stripped = word.replace(/^[.,;:!?"'’()]+/, '');
-      // Anything non-word after the head letters except hyphen counts as
-      // a phrase-breaker.
-      return /[^\p{L}\p{M}\p{N}'’-]/u.test(stripped);
-    };
+    const hasBlockingTrailingPunct = (word: string) =>
+      hasPhraseBreakingPunct(splitWordEdges(word).trailing);
 
     // Try to match a multi-word lex phrase starting at tokens[startIdx].
     // Returns the longest matching candidate, or null.
@@ -937,20 +935,16 @@ export function HighlightedText({
           // it. The trailing space after the last word is ALWAYS rendered
           // outside the underlined Text so adjacent phrases/words render
           // as visually separate underlines (mirrors web's per-word spans).
-          const lastMatch = lastToken.word.match(/^([\p{L}\p{M}\p{N}'’-]+)(.*)$/u);
-          const lastCore = lastMatch ? lastMatch[1] : lastToken.word;
-          const lastTrailing = lastMatch ? lastMatch[2] : '';
+          const firstLeading = splitWordEdges(token.word).leading;
+          const lastEdges = splitWordEdges(lastToken.word);
+          const lastCore = lastEdges.leading + lastEdges.core;
+          const lastTrailing = lastEdges.trailing;
 
           // Inner spans: parts[0..n-2] each followed by a space; then last core.
           const innerPieces: string[] = [];
           for (let k = 0; k < multi.parts.length - 1; k++) {
             const t = tokens[idx + k];
-            const m = t.word.match(/^([\p{L}\p{M}\p{N}'’-]+)(.*)$/u);
-            const core = m ? m[1] : t.word;
-            // We already disallowed blocking punctuation for non-last parts,
-            // so any non-letter trailing here would be a hyphen — keep it.
-            const trail = m ? m[2] : '';
-            innerPieces.push(core + trail);
+            innerPieces.push(k === 0 ? t.word.slice(firstLeading.length) : t.word);
             // Use the verse's actual whitespace if it had any, otherwise
             // a single space to keep the phrase visually connected.
             innerPieces.push(t.hasTrailingSpace ? ' ' : ' ');
@@ -984,6 +978,7 @@ export function HighlightedText({
               suppressHighlighting={true}
               {...responderProps}
             >
+              {firstLeading}
               <Text
                 style={[lexStyle, phraseSelected && selectionStyles.selected]}
                 onPress={() => {
@@ -1018,9 +1013,7 @@ export function HighlightedText({
           : lexHit.isTheme
             ? lexiconWordStyles.theme
             : lexiconWordStyles.regular;
-        const match = token.word.match(/^([\p{L}\p{M}\p{N}'’-]+)(.*)$/u);
-        const wordCore = match ? match[1] : token.word;
-        const trailing = match ? match[2] : '';
+        const { leading, core: wordCore, trailing } = splitWordEdges(token.word);
         // The trailing space is always rendered OUTSIDE the underlined Text
         // so adjacent lex words appear as visually separate underlines —
         // matching the web's `<span class="lex">word</span> <span class="lex">…</span>`
@@ -1031,6 +1024,7 @@ export function HighlightedText({
             suppressHighlighting={true}
             {...responderProps}
           >
+            {leading}
             <Text
               style={[lexStyle, (isSelected || verseTapSelected) && selectionStyles.selected]}
               onPress={() => {

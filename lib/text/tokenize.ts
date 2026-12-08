@@ -66,6 +66,16 @@ export function tokenize(text: string): WordToken[] {
   return tokens;
 }
 
+/** A word split into its leading punctuation, punctuation-free core and trailing punctuation. */
+export function splitWordEdges(word: string): { leading: string; core: string; trailing: string } {
+  const [coreStart, coreEnd] = coreBounds(word, 0, word.length);
+  return {
+    leading: word.slice(0, coreStart),
+    core: word.slice(coreStart, coreEnd),
+    trailing: word.slice(coreEnd),
+  };
+}
+
 /** Lowercase and strip edge punctuation, for lexicon key lookup. */
 export function normalizeWord(word: string): string {
   const [coreStart, coreEnd] = coreBounds(word, 0, word.length);
@@ -220,7 +230,7 @@ export function expandToMatchUnits(text: string, tokens: WordToken[]): MatchUnit
 }
 
 /** True when the given inter-word text contains punctuation that ends a phrase. */
-function hasPhraseBreakingPunct(between: string): boolean {
+export function hasPhraseBreakingPunct(between: string): boolean {
   // Hyphens are allowed through: lexicon parts are hyphen-split too, so a hyphen
   // joins rather than separates.
   return /[^\p{L}\p{M}\p{N}'’\-\s]/u.test(between);
