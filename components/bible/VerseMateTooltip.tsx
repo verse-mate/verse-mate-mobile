@@ -691,7 +691,7 @@ export function VerseMateTooltip({
               <Reanimated.View style={[styles.insightContentWrapper, insightAnimatedStyle]}>
                 {isByLineLoading ? (
                   <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="small" color={colors.gold} />
+                    <ActivityIndicator size="small" color={colors.goldText} />
                   </View>
                 ) : insightText ? (
                   <>
@@ -771,7 +771,7 @@ export function VerseMateTooltip({
             ) : (
               // Plain verse - not logged in
               <Pressable style={styles.loginPrompt} onPress={() => setAuthModalType('signin')}>
-                <Ionicons name="log-in-outline" size={20} color={colors.gold} />
+                <Ionicons name="log-in-outline" size={20} color={colors.goldText} />
                 <Text style={styles.loginPromptText}>
                   Sign in to save this verse to your collection
                 </Text>
@@ -953,7 +953,7 @@ const createStyles = (
     verseMateHeader: {
       fontSize: fontSizes.heading3,
       fontWeight: fontWeights.medium,
-      color: colors.gold,
+      color: colors.goldText,
       letterSpacing: 0.5,
       marginTop: spacing.sm,
     },
@@ -1107,7 +1107,7 @@ const createStyles = (
     },
     loginPromptText: {
       fontSize: fontSizes.body,
-      color: colors.gold,
+      color: colors.goldText,
       textAlign: 'center',
       fontWeight: fontWeights.medium,
     },

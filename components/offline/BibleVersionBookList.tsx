@@ -64,7 +64,7 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
               </Text>
             </View>
             {isActive ? (
-              <ActivityIndicator size="small" color={colors.gold} />
+              <ActivityIndicator size="small" color={colors.goldText} />
             ) : isDownloaded ? (
               <Pressable
                 onPress={() => handleDelete(book.id)}
@@ -79,7 +79,7 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
                 style={styles.actionButton}
                 testID={`book-download-${book.id}`}
               >
-                <Ionicons name="download-outline" size={18} color={colors.gold} />
+                <Ionicons name="download-outline" size={18} color={colors.goldText} />
               </Pressable>
             )}
           </View>

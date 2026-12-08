@@ -43,7 +43,7 @@ export default function WidgetInfoScreen() {
         testID="widget-info-screen"
       >
         <View style={styles.hero}>
-          <Ionicons name="calendar-outline" size={40} color={colors.gold} />
+          <Ionicons name="calendar-outline" size={40} color={colors.goldText} />
           <Text style={[styles.title, { color: colors.textPrimary }]}>Verse of the Day</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             A fresh verse on your home screen each day. Tap it to open the passage in VerseMate.

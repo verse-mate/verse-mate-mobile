@@ -62,7 +62,7 @@ function getStatusColor(status: DownloadStatus, colors: ReturnType<typeof getCol
     case 'update_available':
       return colors.warning || '#f59e0b';
     case 'downloading':
-      return colors.gold;
+      return colors.goldText;
     default:
       return colors.textTertiary;
   }
@@ -232,12 +232,12 @@ function DownloadItem({
       </View>
       <View style={styles.downloadItemAction}>
         {isProcessing ? (
-          <ActivityIndicator size="small" color={colors.gold} />
+          <ActivityIndicator size="small" color={colors.goldText} />
         ) : (
           <Ionicons
             name={isDownloaded ? 'trash-outline' : 'cloud-download-outline'}
             size={22}
-            color={isDownloaded ? colors.error || '#ef4444' : colors.gold}
+            color={isDownloaded ? colors.error || '#ef4444' : colors.goldText}
           />
         )}
       </View>
@@ -488,7 +488,7 @@ export default function ManageDownloadsScreen() {
   if (!isInitialized) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={colors.gold} />
+        <ActivityIndicator size="large" color={colors.goldText} />
         <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
@@ -522,7 +522,7 @@ export default function ManageDownloadsScreen() {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            tintColor={colors.gold}
+            tintColor={colors.goldText}
           />
         }
       >
@@ -545,7 +545,7 @@ export default function ManageDownloadsScreen() {
         <View style={styles.section}>
           <View style={styles.storageCard}>
             <View style={styles.storageInfo}>
-              <Ionicons name="folder-outline" size={24} color={colors.gold} />
+              <Ionicons name="folder-outline" size={24} color={colors.goldText} />
               <View style={styles.storageText}>
                 <Text style={styles.storageLabel}>Storage Used</Text>
                 <Text style={styles.storageValue}>{formatBytes(totalStorageUsed)}</Text>
@@ -585,7 +585,7 @@ export default function ManageDownloadsScreen() {
             onPress={handleCheckForUpdates}
             disabled={isSyncing}
           >
-            <Ionicons name="sync-outline" size={20} color={colors.gold} />
+            <Ionicons name="sync-outline" size={20} color={colors.goldText} />
             <Text style={styles.actionButtonText}>Check for Updates</Text>
           </Pressable>
         </View>
@@ -613,12 +613,12 @@ export default function ManageDownloadsScreen() {
                   testID="sync-user-data-button"
                 >
                   {processingItem === 'user-data' ? (
-                    <ActivityIndicator size="small" color={colors.gold} />
+                    <ActivityIndicator size="small" color={colors.goldText} />
                   ) : (
                     <Ionicons
                       name={isUserDataSynced ? 'checkmark-circle' : 'sync-outline'}
                       size={24}
-                      color={isUserDataSynced ? colors.success || '#22c55e' : colors.gold}
+                      color={isUserDataSynced ? colors.success || '#22c55e' : colors.goldText}
                     />
                   )}
                 </Pressable>
@@ -908,7 +908,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     actionButtonText: {
       fontSize: 16,
       fontWeight: '500',
-      color: colors.gold,
+      color: colors.goldText,
     },
     downloadList: {
       backgroundColor: colors.backgroundElevated,

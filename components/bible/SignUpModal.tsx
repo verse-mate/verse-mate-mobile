@@ -507,7 +507,7 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
     },
     switchLink: {
       fontSize: fontSizes.body,
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: fontWeights.semibold,
     },
   });

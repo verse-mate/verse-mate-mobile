@@ -108,7 +108,7 @@ export const createInsightMarkdownStyles = (
       marginBottom: spacing.lg,
     },
     link: {
-      color: colors.gold,
+      color: colors.goldText,
       textDecorationLine: 'underline',
     },
     hr: {

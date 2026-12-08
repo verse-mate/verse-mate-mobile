@@ -223,7 +223,7 @@ export default function ChapterHighlightsScreen() {
         </View>
 
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.gold} testID="activity-indicator" />
+          <ActivityIndicator size="large" color={colors.goldText} testID="activity-indicator" />
         </View>
       </View>
     );

@@ -12,11 +12,13 @@
 
 import {
   colors,
+  fabSpecs,
   fontSizes,
   getColor,
   getFontSize,
   getRadius,
   getSpacing,
+  progressBarSpecs,
   radii,
   spacing,
   typography,
@@ -82,6 +84,29 @@ describe('Design Tokens', () => {
       const ratio = getContrastRatio(colors.light.gray500, colors.light.white);
       expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
+
+    describe.each(['light', 'dark'] as const)('%s mode text pairs', (mode) => {
+      const palette = colors[mode];
+
+      it.each([
+        ['onGold on gold', palette.onGold, palette.gold],
+        ['goldText on background', palette.goldText, palette.background],
+        ['goldText on grouped background', palette.goldText, palette.backgroundSecondary],
+        ['onError on error', palette.onError, palette.error],
+        ['error on background', palette.error, palette.background],
+      ])('%s reaches WCAG AA (4.5:1)', (_pair, foreground, background) => {
+        expect(getContrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+      });
+    });
+
+    it.each(['light', 'dark'] as const)(
+      '%s mode controls drawn on or as gold use the contrast-safe colours',
+      (mode) => {
+        expect(fabSpecs[mode].iconColor).toBe(colors[mode].onGold);
+        expect(progressBarSpecs[mode].percentageColor).toBe(colors[mode].goldText);
+        expect(progressBarSpecs[mode].percentageFontSize).toBe(fontSizes.caption);
+      }
+    );
   });
 
   describe('Spacing Scale', () => {

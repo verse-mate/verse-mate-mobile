@@ -282,7 +282,7 @@ export function StudyPanel({
             <Ionicons
               name={copied ? 'checkmark' : 'copy-outline'}
               size={20}
-              color={copied ? colors.gold : colors.textPrimary}
+              color={copied ? colors.goldText : colors.textPrimary}
             />
           </Pressable>
           <Pressable
@@ -742,7 +742,7 @@ function contrastTypePillStyle(type: string, colors: Colors) {
 }
 
 function contrastTypeTextColor(_type: string, colors: Colors) {
-  return colors.gold;
+  return colors.goldText;
 }
 
 function BulletsStep({
@@ -1159,7 +1159,7 @@ const createStyles = (colors: Colors) =>
     theme: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: colors.gold,
+      color: colors.goldText,
       lineHeight: fontSizes.body * lineHeights.body,
       marginBottom: spacing.sm,
     },
@@ -1171,7 +1171,7 @@ const createStyles = (colors: Colors) =>
     },
     expandAllText: {
       fontSize: fontSizes.bodySmall,
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: fontWeights.semibold,
     },
 
@@ -1182,7 +1182,7 @@ const createStyles = (colors: Colors) =>
     sectionHeadingText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gold,
+      color: colors.goldText,
       textTransform: 'uppercase',
       letterSpacing: 2,
     },
@@ -1375,7 +1375,7 @@ const createStyles = (colors: Colors) =>
     countBadgeText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gold,
+      color: colors.goldText,
     },
     keywordVerses: {
       fontSize: fontSizes.caption,
@@ -1410,7 +1410,7 @@ const createStyles = (colors: Colors) =>
     listHeaderCell: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gold,
+      color: colors.goldText,
       letterSpacing: 1,
       textTransform: 'uppercase',
     },
@@ -1568,7 +1568,7 @@ const createStyles = (colors: Colors) =>
     themeLabel: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gold,
+      color: colors.goldText,
       textTransform: 'uppercase',
       letterSpacing: 1,
       marginBottom: spacing.xs,
@@ -1665,7 +1665,7 @@ const createMarkdownStyles = (colors: Colors) => ({
     fontStyle: 'italic' as const,
   },
   link: {
-    color: colors.gold,
+    color: colors.goldText,
     textDecorationLine: 'underline' as const,
   },
 });

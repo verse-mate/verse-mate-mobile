@@ -300,7 +300,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     continueText: {
       fontSize: 16,
-      color: colors.gold,
+      color: colors.goldText,
       textAlign: 'center',
     },
   });

@@ -97,11 +97,10 @@ export function createButtonStyles(theme: RecipeTheme) {
       color: colors.info,
     },
     outlineGoldText: {
-      color: colors.gold,
+      color: colors.goldText,
     },
     authText: {
-      // Contrast: black-on-gold (dark mode) / white-on-gold (light mode) via colors.background
-      color: colors.background,
+      color: colors.onGold,
     },
     textDisabled: {
       color: colors.gray500,

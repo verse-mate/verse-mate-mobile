@@ -26,7 +26,7 @@ export function MicrophoneButton({ isListening, errorCount = 0, onPress }: Micro
   }, [errorCount, shakeAnim]);
 
   const iconName = isListening ? 'mic' : 'mic-outline';
-  const iconColor = isListening ? colors.gold : colors.textSecondary;
+  const iconColor = isListening ? colors.goldText : colors.textSecondary;
 
   return (
     <TouchableOpacity

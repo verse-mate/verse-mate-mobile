@@ -503,7 +503,7 @@ export function AutoHighlightTooltip({
               <Reanimated.View style={[styles.insightContentWrapper, insightAnimatedStyle]}>
                 {isByLineLoading ? (
                   <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="small" color={colors.gold} />
+                    <ActivityIndicator size="small" color={colors.goldText} />
                   </View>
                 ) : insightText ? (
                   <>
@@ -650,7 +650,7 @@ const createStyles = (
     verseMateHeader: {
       fontSize: fontSizes.heading3,
       fontWeight: fontWeights.medium,
-      color: colors.gold,
+      color: colors.goldText,
       letterSpacing: 0.5,
       marginTop: spacing.sm,
     },

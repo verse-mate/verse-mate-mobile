@@ -207,7 +207,7 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
               {/* Loading State */}
               {state.loading && (
                 <View style={styles.loadingContainer}>
-                  <ActivityIndicator size="large" color={colors.gold} />
+                  <ActivityIndicator size="large" color={colors.goldText} />
                   <Text style={styles.loadingText}>Looking up definition...</Text>
                 </View>
               )}
@@ -263,7 +263,7 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
                   onPress={handleOpenNative}
                   testID="open-native-dictionary"
                 >
-                  <Ionicons name="book" size={20} color={colors.gold} />
+                  <Ionicons name="book" size={20} color={colors.goldText} />
                   <Text style={styles.nativeDictionaryText}>
                     Open in {Platform.OS === 'ios' ? 'iOS' : 'System'} Dictionary
                   </Text>
@@ -414,7 +414,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     nativeDictionaryText: {
       flex: 1,
       fontSize: fontSizes.body,
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: fontWeights.medium,
     },
   });

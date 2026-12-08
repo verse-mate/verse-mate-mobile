@@ -104,7 +104,7 @@ function createStyles(colors: Colors) {
     heading: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
-      color: colors.gold,
+      color: colors.goldText,
       letterSpacing: 1,
       textTransform: 'uppercase',
       marginBottom: spacing.xs,
@@ -121,7 +121,7 @@ function createStyles(colors: Colors) {
       flex: 1,
       fontSize: fontSizes.bodySmall,
       fontWeight: fontWeights.medium,
-      color: colors.gold,
+      color: colors.goldText,
     },
     gospels: { fontSize: fontSizes.caption, color: colors.textTertiary },
   });

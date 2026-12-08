@@ -133,7 +133,7 @@ export default function Bookmarks() {
     return (
       <View style={styles.container}>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.gold} testID="bookmarks-loading" />
+          <ActivityIndicator size="large" color={colors.goldText} testID="bookmarks-loading" />
         </View>
       </View>
     );
@@ -200,7 +200,7 @@ export default function Bookmarks() {
           <View style={styles.headerSpacer} />
         </View>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.gold} testID="bookmarks-loading" />
+          <ActivityIndicator size="large" color={colors.goldText} testID="bookmarks-loading" />
         </View>
       </View>
     );
@@ -272,7 +272,7 @@ export default function Bookmarks() {
           >
             <View style={styles.bookmarkItemContent}>
               <View style={styles.bookmarkIconContainer}>
-                <IconBookmarkFilled width={24} height={24} color={colors.gold} />
+                <IconBookmarkFilled width={24} height={24} color={colors.goldText} />
               </View>
               <Text style={styles.bookmarkText}>
                 {bookmark.book_name} {bookmark.chapter_number}

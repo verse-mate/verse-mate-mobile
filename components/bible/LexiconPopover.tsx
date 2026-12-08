@@ -418,7 +418,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     translit: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.medium,
-      color: colors.gold,
+      color: colors.goldText,
     },
     metaLine: {
       marginTop: spacing.xs,
@@ -439,7 +439,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     sectionLabel: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gold,
+      color: colors.goldText,
       textTransform: 'uppercase',
       letterSpacing: 1,
       marginBottom: spacing.xs,
@@ -490,7 +490,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     relatedTranslit: {
       fontSize: fontSizes.caption,
-      color: colors.gold,
+      color: colors.goldText,
     },
     relatedNote: {
       fontSize: fontSizes.caption,

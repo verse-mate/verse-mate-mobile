@@ -130,12 +130,12 @@ export function ScriptureAudioButton({ bookId, chapterNumber }: ScriptureAudioBu
       style={styles.button}
     >
       {isPreparing ? (
-        <ActivityIndicator size="small" color={colors.gold} />
+        <ActivityIndicator size="small" color={colors.goldText} />
       ) : (
         <Ionicons
           name={isPlaying ? 'volume-high' : 'volume-medium-outline'}
           size={22}
-          color={isPlaying ? colors.gold : headerIconColor}
+          color={isPlaying ? colors.goldText : headerIconColor}
         />
       )}
     </Pressable>
