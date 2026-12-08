@@ -147,6 +147,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     deleteButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: '#FFFFFF',
+      color: colors.onError,
     },
   });

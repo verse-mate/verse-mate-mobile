@@ -35,7 +35,7 @@ export const MessageModal = ({ visible, onClose, title, message }: MessageModalP
             style={[styles.button, { backgroundColor: colors.gold }]}
             onPress={onClose}
           >
-            <Text style={[styles.buttonText, { color: colors.white }]}>OK</Text>
+            <Text style={[styles.buttonText, { color: colors.onGold }]}>OK</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>

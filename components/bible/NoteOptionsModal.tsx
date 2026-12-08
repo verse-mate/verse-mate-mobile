@@ -192,7 +192,7 @@ const createThemedStyles = (colors: ReturnType<typeof getColors>, insets: EdgeIn
     dialogDestructiveButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: '#FFFFFF',
+      color: colors.onError,
     },
     dialogSuccessButton: {
       backgroundColor: colors.gold,
@@ -200,7 +200,7 @@ const createThemedStyles = (colors: ReturnType<typeof getColors>, insets: EdgeIn
     dialogSuccessButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: colors.background,
+      color: colors.onGold,
     },
     dialogErrorButton: {
       backgroundColor: colors.error,
@@ -208,7 +208,7 @@ const createThemedStyles = (colors: ReturnType<typeof getColors>, insets: EdgeIn
     dialogErrorButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: '#FFFFFF',
+      color: colors.onError,
     },
   });
 

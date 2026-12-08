@@ -723,7 +723,7 @@ const createStyles = (
     strongsBadgeText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
-      color: colors.white,
+      color: colors.onGold,
     },
     sourceBadge: {
       alignSelf: 'flex-start',

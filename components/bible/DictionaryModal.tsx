@@ -355,7 +355,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     strongsBadgeText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
-      color: '#FFFFFF',
+      color: colors.onGold,
     },
     lemmaText: {
       fontSize: fontSizes.heading1,

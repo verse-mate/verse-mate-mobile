@@ -582,7 +582,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     addButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: colors.background, // Contrast
+      color: colors.onGold,
     },
     addButtonTextDisabled: {
       color: colors.textTertiary,

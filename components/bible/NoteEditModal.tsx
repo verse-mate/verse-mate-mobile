@@ -511,7 +511,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
       backgroundColor: colors.textDisabled,
     },
     primaryButtonText: {
-      color: colors.background, // Or black if needed
+      color: colors.onGold,
       fontSize: 16,
       fontWeight: '400',
     },

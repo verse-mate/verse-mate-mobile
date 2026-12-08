@@ -47,8 +47,10 @@ export function OfflineContentUnavailable({
           onPress={onDownload}
           testID="offline-download-button"
         >
-          <Ionicons name="download-outline" size={18} color="#FFFFFF" />
-          <Text style={styles.buttonText}>{downloadLabel || 'Download'}</Text>
+          <Ionicons name="download-outline" size={18} color={colors.onGold} />
+          <Text style={[styles.buttonText, { color: colors.onGold }]}>
+            {downloadLabel || 'Download'}
+          </Text>
         </Pressable>
       )}
       <Pressable
@@ -96,7 +98,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   buttonText: {
-    color: '#FFFFFF',
     fontSize: fontSizes.body,
     fontWeight: '600',
   },

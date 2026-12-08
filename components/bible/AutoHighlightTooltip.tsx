@@ -752,7 +752,7 @@ const createStyles = (
       justifyContent: 'center',
     },
     primaryButtonText: {
-      color: colors.background,
+      color: colors.onGold,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
     },
@@ -780,7 +780,7 @@ const createStyles = (
       borderColor: colors.gold,
     },
     closeButtonText: {
-      color: colors.background,
+      color: colors.onGold,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.medium,
     },

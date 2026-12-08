@@ -1268,7 +1268,7 @@ const createStyles = (colors: Colors) =>
     stepNumberText: {
       fontSize: fontSizes.bodySmall,
       fontWeight: fontWeights.bold,
-      color: colors.gray900,
+      color: colors.onGold,
     },
 
     // Range pill (interpretation movement cards) — sits inline with the
@@ -1283,7 +1283,7 @@ const createStyles = (colors: Colors) =>
     rangePillText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gray900,
+      color: colors.onGold,
     },
 
     // NestedCard
@@ -1326,7 +1326,7 @@ const createStyles = (colors: Colors) =>
     nestedTagText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gray900,
+      color: colors.onGold,
       letterSpacing: 0.5,
       textAlign: 'center',
     },
@@ -1445,7 +1445,7 @@ const createStyles = (colors: Colors) =>
     listRefPillText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gray900,
+      color: colors.onGold,
       textAlign: 'center',
     },
     listTruth: {
@@ -1481,7 +1481,7 @@ const createStyles = (colors: Colors) =>
     contrastVersesPillText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gray900,
+      color: colors.onGold,
     },
     contrastTypePill: {
       paddingHorizontal: spacing.sm,
@@ -1542,7 +1542,7 @@ const createStyles = (colors: Colors) =>
     bulletTagText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gray900,
+      color: colors.onGold,
       letterSpacing: 0.5,
       textAlign: 'center',
     },
@@ -1629,7 +1629,7 @@ const createStyles = (colors: Colors) =>
     appRangePillText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.bold,
-      color: colors.gray900,
+      color: colors.onGold,
       textAlign: 'center',
     },
     appQuestion: {

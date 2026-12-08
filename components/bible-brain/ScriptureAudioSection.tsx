@@ -236,7 +236,7 @@ export function ScriptureAudioSection() {
             <View style={styles.badgeRow}>
               {isMatch ? (
                 <View style={[styles.badge, { backgroundColor: colors.gold }]}>
-                  <Text style={styles.badgeTextOn}>your version</Text>
+                  <Text style={[styles.badgeTextOn, { color: colors.onGold }]}>your version</Text>
                 </View>
               ) : null}
               {version.has_verse_timing ? (
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
   versionName: { fontSize: fontSizes.body, lineHeight: 22 },
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   badge: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: 999 },
-  badgeTextOn: { fontSize: fontSizes.caption, color: '#FFFFFF', fontWeight: '600' },
+  badgeTextOn: { fontSize: fontSizes.caption, fontWeight: '600' },
   meta: { fontSize: fontSizes.caption },
   bookPanel: { paddingBottom: spacing.sm },
   bulkRow: {

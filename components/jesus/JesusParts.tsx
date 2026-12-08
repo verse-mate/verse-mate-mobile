@@ -218,7 +218,7 @@ function createStyles(colors: Colors) {
     },
     pillActive: { backgroundColor: colors.gold },
     pillText: { fontSize: fontSizes.bodySmall, color: colors.textPrimary },
-    pillTextActive: { color: colors.background, fontWeight: fontWeights.semibold },
+    pillTextActive: { color: colors.onGold, fontWeight: fontWeights.semibold },
     pillCount: { fontSize: fontSizes.caption, color: colors.textTertiary },
     rowGospels: { fontSize: fontSizes.caption, color: colors.textTertiary },
   });

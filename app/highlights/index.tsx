@@ -483,7 +483,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     loginButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: colors.background,
+      color: colors.onGold,
     },
     scrollView: {
       flex: 1,

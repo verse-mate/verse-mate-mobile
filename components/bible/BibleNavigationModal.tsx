@@ -2067,7 +2067,7 @@ const createStyles = (
       textAlign: 'center',
     },
     chapterButtonTextCurrent: {
-      color: colors.gray900,
+      color: colors.onGold,
       fontWeight: fontWeights.semibold,
     },
     // Topics styles

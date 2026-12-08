@@ -1047,7 +1047,7 @@ const createStyles = (
       gap: spacing.xs,
     },
     primaryButtonText: {
-      color: colors.background,
+      color: colors.onGold,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
     },
@@ -1062,7 +1062,7 @@ const createStyles = (
       gap: spacing.xs,
     },
     removeButtonText: {
-      color: colors.white,
+      color: colors.onError,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
     },
@@ -1090,7 +1090,7 @@ const createStyles = (
       borderColor: colors.gold,
     },
     closeButtonText: {
-      color: colors.background,
+      color: colors.onGold,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.medium,
     },

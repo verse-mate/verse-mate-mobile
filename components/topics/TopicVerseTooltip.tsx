@@ -716,7 +716,7 @@ const createStyles = (
       borderColor: colors.gold,
     },
     closeButtonText: {
-      color: colors.background,
+      color: colors.onGold,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.medium,
     },

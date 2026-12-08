@@ -353,11 +353,7 @@ export default function HelpScreen() {
                     style={({ pressed }) => [styles.newChatButton, pressed && { opacity: 0.9 }]}
                   >
                     <View style={styles.newChatIconContainer}>
-                      <Ionicons
-                        name="chatbox-ellipses-outline"
-                        size={28}
-                        color={colors.background}
-                      />
+                      <Ionicons name="chatbox-ellipses-outline" size={28} color={colors.onGold} />
                     </View>
                     <View style={styles.newChatTextContainer}>
                       <Text style={styles.newChatTitleText}>Send Feedback</Text>
@@ -710,7 +706,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     loginButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: colors.background,
+      color: colors.onGold,
     },
     scrollContent: {
       paddingHorizontal: 16,
@@ -759,7 +755,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       lineHeight: 20,
     },
     userText: {
-      color: colors.background,
+      color: colors.onGold,
     },
     supportText: {
       color: colors.textPrimary,
@@ -917,6 +913,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     submitButtonText: {
       fontSize: 16,
       fontWeight: '600',
-      color: colors.background,
+      color: colors.onGold,
     },
   });

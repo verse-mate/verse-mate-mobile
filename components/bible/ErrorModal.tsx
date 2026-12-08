@@ -117,6 +117,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     errorButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: '#FFFFFF', // White text on error red
+      color: colors.onError,
     },
   });
