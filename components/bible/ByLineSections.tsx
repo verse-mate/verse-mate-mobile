@@ -129,8 +129,10 @@ export function ByLineSection({
 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { heading, body } = useMemo(() => splitByLineHeading(markdown), [markdown]);
-  const headingLabel = heading ? headingText(heading) : undefined;
+  const { heading, body, headingLabel } = useMemo(() => {
+    const split = splitByLineHeading(markdown);
+    return { ...split, headingLabel: split.heading ? spokenHeading(split.heading) : undefined };
+  }, [markdown]);
 
   return (
     <View ref={sectionRef} testID={testID} collapsable={false}>
@@ -159,9 +161,12 @@ export function ByLineSection({
   );
 }
 
-function headingText(heading: string): string {
+function spokenHeading(heading: string): string {
   return heading
     .replace(/^#{1,6}\s+/, '')
+    .replace(/\s+#+\s*$/, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\\(.)/g, '$1')
     .replace(/[*_`]/g, '')
     .trim();
 }

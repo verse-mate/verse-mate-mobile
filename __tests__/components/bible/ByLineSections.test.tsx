@@ -90,6 +90,24 @@ describe('ByLineSection + useByLineExpansion', () => {
     expect(toggle.props.accessibilityState).toEqual({ expanded: true });
   });
 
+  it.each([
+    ['## **Amos 2:1**', 'Amos 2:1'],
+    ['## Amos 2:1 ##', 'Amos 2:1'],
+    ['## [Amos 2:1](https://example.org/amos/2#1)', 'Amos 2:1'],
+    ['## Mark 10:28-31', 'Mark 10:28-31'],
+  ])('reads the heading %s as %s, without its markdown', (heading, spoken) => {
+    render(
+      <ByLineSection
+        markdown={`${heading}\n\nBody.`}
+        open
+        onToggle={() => {}}
+        markdownStyles={{}}
+        testID="row"
+      />
+    );
+    expect(screen.getByTestId('row-toggle').props.accessibilityLabel).toBe(spoken);
+  });
+
   it('folds and unfolds everything from the control', () => {
     render(<Harness chapter="30:2" />);
     fireEvent.press(screen.getByTestId('toggle-all'));
