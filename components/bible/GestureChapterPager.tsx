@@ -937,12 +937,11 @@ export const GestureChapterPager = forwardRef<GestureChapterPagerRef, GestureCha
             <Animated.View style={[styles.row, { width: SPAN * width }, rowStyle]}>
               {/* Trace the rendered set, so "what the screen shows" is in the log next to what the
                   route asked for. */}
-              {rendered.map(({ index: i, loc }, renderedIdx) => (
+              {rendered.map(({ index: i, loc }) => (
                 <View
                   key={keyOf(loc)}
                   style={[styles.page, { left: (i - origin) * width, width }]}
-                  accessibilityElementsHidden={i !== index}
-                  importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
+                  aria-hidden={i !== index}
                 >
                   {pageElement(loc)}
                 </View>
