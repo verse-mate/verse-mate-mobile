@@ -937,12 +937,12 @@ export const GestureChapterPager = forwardRef<GestureChapterPagerRef, GestureCha
             <Animated.View style={[styles.row, { width: SPAN * width }, rowStyle]}>
               {/* Trace the rendered set, so "what the screen shows" is in the log next to what the
                   route asked for. */}
-              {rendered.map(({ index: i, loc }, renderedIdx) => (
-                // Absolutely positioned from the absolute index, so mounting or
-                // unmounting a page cannot move any other page. Chapter-keyed so React
-                // migrates a page's instance rather than repurposing it, which is what
-                // preserves its scroll position.
-                <View key={keyOf(loc)} style={[styles.page, { left: (i - origin) * width, width }]}>
+              {rendered.map(({ index: i, loc }) => (
+                <View
+                  key={keyOf(loc)}
+                  style={[styles.page, { left: (i - origin) * width, width }]}
+                  aria-hidden={i !== index}
+                >
                   {pageElement(loc)}
                 </View>
               ))}

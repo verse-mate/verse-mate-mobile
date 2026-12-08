@@ -158,6 +158,8 @@ final class VMTextView: ExpoView {
     textView.isEditable = false
     textView.isSelectable = true
     textView.isScrollEnabled = false
+    textView.showsVerticalScrollIndicator = false
+    textView.showsHorizontalScrollIndicator = false
     // After `isScrollEnabled`, which is what turns height tracking on — see `unboundContainerHeight()`.
     unboundContainerHeight()
     textView.backgroundColor = .clear
