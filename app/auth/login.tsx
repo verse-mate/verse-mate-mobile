@@ -9,6 +9,7 @@
  * @see Task Group 5: SSO Integration
  */
 
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +28,7 @@ import { TextInput } from '@/components/ui/TextInput';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useLogin } from '@/hooks/useLogin';
+import { safeReturnTo } from '@/lib/auth/return-to';
 import type { getColors } from '@/theme/tokens';
 
 /**
@@ -45,7 +47,12 @@ export default function Login() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = createStyles(colors);
-  const params = useLocalSearchParams<{ fromOnboarding?: string }>();
+  const params = useLocalSearchParams<{
+    fromOnboarding?: string;
+    returnTo?: string;
+    plan?: string;
+  }>();
+  const returnTo = safeReturnTo(params.returnTo);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -68,15 +75,16 @@ export default function Login() {
   // Navigate after successful login (email/password or SSO)
   useEffect(() => {
     if (isSuccess || isSSOSuccess) {
-      // If coming from onboarding, navigate to Genesis 1
-      if (params.fromOnboarding === 'true') {
+      if (returnTo) {
+        router.dismissTo(returnTo as never);
+      } else if (params.fromOnboarding === 'true') {
         router.replace('/bible/1/1');
       } else {
         // Otherwise just dismiss the modal (return to previous screen)
         router.dismiss();
       }
     }
-  }, [isSuccess, isSSOSuccess, params.fromOnboarding]);
+  }, [isSuccess, isSSOSuccess, params.fromOnboarding, returnTo]);
 
   // Validate email format
   const validateEmail = (email: string): boolean => {
@@ -129,8 +137,12 @@ export default function Login() {
 
   // Handle navigation to signup (replace instead of push to avoid modal stacking)
   const handleSignupPress = () => {
-    // Preserve fromOnboarding parameter when navigating to signup
-    if (params.fromOnboarding === 'true') {
+    if (returnTo) {
+      router.replace({
+        pathname: '/auth/signup',
+        params: { returnTo, ...(params.plan ? { plan: params.plan } : {}) },
+      });
+    } else if (params.fromOnboarding === 'true') {
       router.replace('/auth/signup?fromOnboarding=true');
     } else {
       router.replace('/auth/signup');
@@ -153,7 +165,27 @@ export default function Login() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="always">
         <View style={styles.content}>
-          {/* Header */}
+          {returnTo ? (
+            <View style={styles.planTop}>
+              <TouchableOpacity
+                onPress={() => router.back()}
+                accessibilityRole="button"
+                accessibilityLabel={t('reading_plans.common.close')}
+                style={styles.planClose}
+                testID="login-close"
+              >
+                <Ionicons name="close" size={24} color={colors.textPrimary} />
+              </TouchableOpacity>
+              {params.plan ? (
+                <View style={styles.planNote}>
+                  <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
+                  <Text style={styles.planNoteText}>
+                    {t('reading_plans.plan.signInToStart', { plan: params.plan })}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           <View style={styles.header}>
             <Text style={styles.heading}>{t('auth.login.welcome_back')}</Text>
             <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
@@ -225,13 +257,14 @@ export default function Login() {
               </TouchableOpacity>
             </View>
 
-            {/* Continue Without Account */}
-            <TouchableOpacity
-              onPress={handleContinueWithout}
-              testID="login-continue-without-account"
-            >
-              <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
-            </TouchableOpacity>
+            {returnTo ? null : (
+              <TouchableOpacity
+                onPress={handleContinueWithout}
+                testID="login-continue-without-account"
+              >
+                <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -241,6 +274,33 @@ export default function Login() {
 
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
+    planTop: {
+      gap: 12,
+      marginBottom: 16,
+    },
+    planClose: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: -10,
+    },
+    planNote: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
+      padding: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.borderSecondary,
+      backgroundColor: colors.backgroundElevated,
+    },
+    planNoteText: {
+      flex: 1,
+      fontSize: 16,
+      lineHeight: 22,
+      color: colors.textPrimary,
+    },
     container: {
       flex: 1,
       backgroundColor: colors.background,

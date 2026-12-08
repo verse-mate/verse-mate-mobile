@@ -29,6 +29,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useSignup } from '@/hooks/useSignup';
 import { validatePassword } from '@/lib/auth/password-validation';
+import { safeReturnTo } from '@/lib/auth/return-to';
 import type { getColors } from '@/theme/tokens';
 
 /**
@@ -49,7 +50,12 @@ export default function Signup() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = createStyles(colors);
-  const params = useLocalSearchParams<{ fromOnboarding?: string }>();
+  const params = useLocalSearchParams<{
+    fromOnboarding?: string;
+    returnTo?: string;
+    plan?: string;
+  }>();
+  const returnTo = safeReturnTo(params.returnTo);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -76,15 +82,16 @@ export default function Signup() {
   // Navigate after successful signup (email/password or SSO)
   useEffect(() => {
     if (isSuccess || isSSOSuccess) {
-      // If coming from onboarding, navigate to Genesis 1
-      if (params.fromOnboarding === 'true') {
+      if (returnTo) {
+        router.dismissTo(returnTo as never);
+      } else if (params.fromOnboarding === 'true') {
         router.replace('/bible/1/1');
       } else {
         // Otherwise just dismiss the modal (return to previous screen)
         router.dismiss();
       }
     }
-  }, [isSuccess, isSSOSuccess, params.fromOnboarding]);
+  }, [isSuccess, isSSOSuccess, params.fromOnboarding, returnTo]);
 
   // Validate email format
   const validateEmail = (email: string): boolean => {
@@ -163,8 +170,12 @@ export default function Signup() {
 
   // Handle navigation to login (replace instead of push to avoid modal stacking)
   const handleLoginPress = () => {
-    // Preserve fromOnboarding parameter when navigating to login
-    if (params.fromOnboarding === 'true') {
+    if (returnTo) {
+      router.replace({
+        pathname: '/auth/login',
+        params: { returnTo, ...(params.plan ? { plan: params.plan } : {}) },
+      });
+    } else if (params.fromOnboarding === 'true') {
       router.replace('/auth/login?fromOnboarding=true');
     } else {
       router.replace('/auth/login');
