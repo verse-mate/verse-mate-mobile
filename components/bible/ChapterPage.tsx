@@ -1565,20 +1565,30 @@ export function ChapterPage({
       bibleDraggingSv.value = true;
       runOnJS(setBibleScrollHold)(true);
     },
-    onEndDrag: () => {
+    onEndDrag: (event) => {
       'worklet';
       bibleDraggingSv.value = false;
       runOnJS(setBibleScrollHold)(false);
+      runOnJS(pushVisibleRange)(
+        event.contentOffset.y,
+        event.layoutMeasurement.height,
+        event.contentSize.height
+      );
     },
     onMomentumBegin: () => {
       'worklet';
       bibleDraggingSv.value = true;
       runOnJS(setBibleScrollHold)(true);
     },
-    onMomentumEnd: () => {
+    onMomentumEnd: (event) => {
       'worklet';
       bibleDraggingSv.value = false;
       runOnJS(setBibleScrollHold)(false);
+      runOnJS(pushVisibleRange)(
+        event.contentOffset.y,
+        event.layoutMeasurement.height,
+        event.contentSize.height
+      );
     },
   });
 

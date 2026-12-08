@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatPlanDate } from '@/components/reading-plans/format';
 import {
+  LightStatusBar,
   LoadError,
   Loading,
   SecondaryButton,
@@ -22,20 +23,23 @@ export default function StreakView() {
   const { t } = useTranslation();
   const streak = usePlanStreak();
   return (
-    <Sheet title={t('reading_plans.streak.title')} onClose={close}>
-      {streak.isPending ? <Loading /> : null}
-      {streak.isError ? (
-        planLoadFailure(streak.error) === 'wrong-date' ? (
-          <WrongDate />
-        ) : (
-          <LoadError
-            what={t('reading_plans.errors.whatYourStreak')}
-            onRetry={() => streak.refetch()}
-          />
-        )
-      ) : null}
-      {streak.data ? <StreakBody streak={streak.data} /> : null}
-    </Sheet>
+    <>
+      <LightStatusBar />
+      <Sheet title={t('reading_plans.streak.title')} onClose={close}>
+        {streak.isPending ? <Loading /> : null}
+        {streak.isError ? (
+          planLoadFailure(streak.error) === 'wrong-date' ? (
+            <WrongDate />
+          ) : (
+            <LoadError
+              what={t('reading_plans.errors.whatYourStreak')}
+              onRetry={() => streak.refetch()}
+            />
+          )
+        ) : null}
+        {streak.data ? <StreakBody streak={streak.data} /> : null}
+      </Sheet>
+    </>
   );
 }
 
