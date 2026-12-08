@@ -155,7 +155,12 @@ export default function PlanSettingsScreen() {
             style: 'cancel',
             onPress: () => setConfirming(false),
           },
-          { text: t('reading_plans.stop.confirm'), style: 'destructive', onPress: stop },
+          {
+            text: t('reading_plans.stop.confirm'),
+            style: 'destructive',
+            onPress: stop,
+            testID: 'plan-stop-confirm',
+          },
         ]}
         onClose={() => setConfirming(false)}
       />

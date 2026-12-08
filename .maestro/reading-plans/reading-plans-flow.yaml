@@ -1,0 +1,152 @@
+appId: org.versemate.app
+name: Reading Plans Flow (Authenticated)
+tags:
+  - critical
+  - auth
+  - user-flow
+  - reading-plans
+---
+
+- runFlow: ../shared/setup-authenticated.yaml
+
+- tapOn:
+    id: "hamburger-menu-button"
+
+- extendedWaitUntil:
+    visible:
+      id: "hamburger-menu"
+    timeout: 15000
+
+- tapOn:
+    id: "menu-item-reading-plans"
+
+- extendedWaitUntil:
+    visible:
+      id: "plans-tab-find"
+    timeout: 15000
+
+- tapOn:
+    id: "plans-tab-find"
+
+- extendedWaitUntil:
+    visible:
+      id: "plans-search"
+    timeout: 15000
+
+- tapOn:
+    id: "plans-search"
+
+- inputText: "Holy Week"
+
+- pressKey: Enter
+
+- extendedWaitUntil:
+    visible:
+      id: "plans-result-holy-week"
+    timeout: 15000
+
+- tapOn:
+    id: "plans-result-holy-week"
+
+- extendedWaitUntil:
+    visible:
+      id: "plan-start"
+    timeout: 15000
+
+- tapOn:
+    id: "plan-start"
+
+- extendedWaitUntil:
+    visible:
+      id: "plan-day-read|plan-badge-moment"
+    timeout: 15000
+
+- runFlow:
+    when:
+      visible:
+        id: "plan-badge-moment"
+    commands:
+      - tapOn:
+          id: "plan-badge-continue"
+      - waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible:
+      id: "plan-day-read"
+    timeout: 15000
+
+- assertVisible:
+    text: "Start Reading"
+
+- tapOn:
+    id: "plan-day-read"
+
+- extendedWaitUntil:
+    visible:
+      id: "plan-bar"
+    timeout: 20000
+
+- assertVisible:
+    id: "chapter-header-text"
+    text: "Matthew 21"
+
+- assertVisible:
+    id: "plan-bar-next"
+    text: "Next, mark .*"
+
+- tapOn:
+    id: "plan-bar-next"
+
+- extendedWaitUntil:
+    visible:
+      id: "chapter-header-text"
+      text: "Zechariah 9"
+    timeout: 20000
+
+- assertVisible:
+    id: "plan-bar"
+
+- assertVisible:
+    id: "plan-bar-next"
+    text: "Done, finish .*"
+
+- tapOn:
+    id: "plan-bar-next"
+
+- extendedWaitUntil:
+    visible:
+      id: "plan-day-complete"
+    timeout: 20000
+
+- assertVisible:
+    text: "Day 1 complete"
+
+- tapOn:
+    id: "plan-day-complete-back"
+
+- extendedWaitUntil:
+    notVisible:
+      id: "plan-day-complete"
+    timeout: 10000
+
+- tapOn:
+    id: "plan-day-menu"
+
+- tapOn:
+    id: "plan-menu-settings"
+
+- scrollUntilVisible:
+    element:
+      id: "plan-stop"
+    direction: DOWN
+
+- tapOn:
+    id: "plan-stop"
+
+- tapOn:
+    id: "plan-stop-confirm"
+
+- extendedWaitUntil:
+    visible:
+      id: "plans-tab-my"
+    timeout: 15000

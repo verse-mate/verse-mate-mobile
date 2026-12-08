@@ -15,6 +15,7 @@ interface ConfirmationButton {
   text: string;
   onPress: () => void;
   style?: 'default' | 'cancel' | 'destructive';
+  testID?: string;
 }
 
 interface ConfirmationModalProps {
@@ -77,6 +78,7 @@ export function ConfirmationModal({
               <Pressable
                 key={button.text}
                 onPress={() => handleButtonPress(button)}
+                testID={button.testID}
                 style={[
                   styles.button,
                   button.style === 'destructive' && styles.destructiveButton,
