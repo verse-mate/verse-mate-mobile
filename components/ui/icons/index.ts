@@ -8,6 +8,7 @@ export * from './IconHelp';
 export * from './IconHighlight';
 export * from './IconInfo';
 export * from './IconProfile';
+export * from './IconReadingPlans';
 export * from './IconSettings';
 export * from './IconShare';
 export * from './IconTrash';

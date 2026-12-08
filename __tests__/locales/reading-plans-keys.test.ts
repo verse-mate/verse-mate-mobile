@@ -14,7 +14,17 @@ describe('locales — reading_plans.*', () => {
     await changeLanguage('en');
   });
 
-  it.each(['es', 'fr', 'de', 'pt'])(
+  it('shows the plans list chrome in Spanish, with the shelves named by slug', async () => {
+    const i18n = await initI18n();
+    await changeLanguage('es');
+
+    expect(i18n.t('reading_plans.home.myPlans')).toBe('Mis planes');
+    expect(i18n.t('reading_plans.common.days', { count: 30 })).toBe('30 días');
+    expect(i18n.t('reading_plans.shelves.by-theme', { defaultValue: 'By theme' })).toBe('Por tema');
+    expect(i18n.t('reading_plans.plan.startPlan')).toBe('Start Plan');
+  });
+
+  it.each(['fr', 'de', 'pt'])(
     'falls back to English in %s, since plans ship in English only',
     async (code) => {
       const i18n = await initI18n();

@@ -565,6 +565,12 @@ function RootLayoutInner() {
             }}
           />
           <Stack.Screen
+            name="plans"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="jesus"
             options={{
               headerShown: false,

@@ -408,14 +408,17 @@
       "startPlan": "Start Plan",
       "startPlanAgain": "Start Plan Again",
       "goToCurrentRun": "Go to your current run (Day {{day}})",
+      "goToToday": "Go to Today",
       "earlierRun": "This is an earlier run, kept for reference. You're reading this plan again: Day {{day}} of {{total}}.",
       "finishedRun": "This run is finished and can't be changed. Starting the plan again begins a new run from Day 1.",
       "readingThisPlan": "You’re reading this plan. {{percent}}% done.",
+      "credit": "Plan by {{publisher}}",
       "days": "Days",
       "daysHint": "Tap a day to see its readings",
       "dayLabel": "Day {{day}}, {{title}}",
       "dayNumber": "Day {{day}}",
       "showAllDays": "Show all {{count}} days",
+      "sampleNote": "A sample of this day. Looking at it doesn’t start the plan.",
       "signInToStart": "Sign in to start {{plan}}. Day 1 opens as soon as you’re in."
     },
     "day": {
