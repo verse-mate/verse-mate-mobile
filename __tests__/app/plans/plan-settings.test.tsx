@@ -18,6 +18,7 @@ const RUN = 'run-1';
 let mockParams: Record<string, string | undefined> = {};
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
   router: {
     push: jest.fn(),
     replace: jest.fn(),

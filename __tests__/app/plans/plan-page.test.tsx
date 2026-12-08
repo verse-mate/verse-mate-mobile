@@ -18,6 +18,7 @@ const SLUG = 'gospels-in-30-days';
 let mockParams: Record<string, string | undefined> = {};
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
   router: {
     push: jest.fn(),
     replace: jest.fn(),
@@ -93,7 +94,12 @@ describe('plan page', () => {
     renderPage();
     fireEvent.press(await screen.findByTestId('plan-start'));
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/plans/run/run-1'));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/plans/run/[subscriptionId]',
+        params: { subscriptionId: 'run-1', earned: 'plan_started:1' },
+      })
+    );
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_STARTED)).toEqual([
       [AnalyticsEvent.READING_PLAN_STARTED, { slug: SLUG, duration: 30 }],
     ]);
@@ -119,7 +125,12 @@ describe('plan page', () => {
     const starts = countStarts();
     const view = renderPage();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/plans/run/run-1'));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/plans/run/[subscriptionId]',
+        params: { subscriptionId: 'run-1', earned: 'plan_started:1' },
+      })
+    );
     view.rerender(<PlanPage />);
     expect(starts.count).toBe(1);
     expect(router.setParams).toHaveBeenCalledWith({ start: undefined });
@@ -135,7 +146,12 @@ describe('plan page', () => {
     mockParams = { slug: SLUG, start: '1' };
     renderPage();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/plans/run/run-1'));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/plans/run/[subscriptionId]',
+        params: { subscriptionId: 'run-1' },
+      })
+    );
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_STARTED)).toHaveLength(0);
   });
 

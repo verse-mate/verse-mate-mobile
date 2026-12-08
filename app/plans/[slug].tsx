@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatPlanDate } from '@/components/reading-plans/format';
+import { badgesParam } from '@/components/reading-plans/plan-flow';
 import {
   Card,
   Chevron,
@@ -48,8 +49,11 @@ type Params = { slug: string; source?: string; run?: string; start?: string };
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
 
-const openRun = (subscriptionId: string, replace: boolean) => {
-  const href = `/plans/run/${subscriptionId}` as const;
+const openRun = (subscriptionId: string, replace: boolean, earned?: string) => {
+  const href = {
+    pathname: '/plans/run/[subscriptionId]' as const,
+    params: { subscriptionId, ...(earned ? { earned } : {}) },
+  };
   if (replace) router.replace(href);
   else router.push(href);
 };
@@ -113,7 +117,7 @@ export default function PlanPage() {
       onSuccess: (result) => {
         if (result.kind === 'started') {
           trackReadingPlanStarted({ slug: plan.slug, duration: plan.durationDays });
-          openRun(result.run.subscriptionId, replace);
+          openRun(result.run.subscriptionId, replace, badgesParam(result.badgesEarned));
         } else {
           openRun(result.subscriptionId, replace);
         }

@@ -17,7 +17,7 @@
  * // Renders: 42% progress bar at bottom of screen
  */
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useReportBottomBarInset } from '@/contexts/BottomBarInsetContext';
@@ -27,9 +27,10 @@ import { animations, getProgressBarSpecs } from '@/theme/tokens';
 interface ProgressBarProps {
   /** Progress percentage (0-100) */
   percentage: number;
+  extraBottomInset?: number;
 }
 
-export function ProgressBar({ percentage }: ProgressBarProps) {
+export function ProgressBar({ percentage, extraBottomInset = 0 }: ProgressBarProps) {
   const { mode, colors } = useTheme();
   const progressBarSpecs = getProgressBarSpecs(mode);
   const styles = useMemo(
@@ -55,10 +56,17 @@ export function ProgressBar({ percentage }: ProgressBarProps) {
   // The audio dock sits directly on top of this bar; it needs the real height,
   // which comes from the 10px label rather than the 6px track.
   const reportInset = useReportBottomBarInset();
+  const ownHeight = useRef(0);
   const handleLayout = useCallback(
-    (event: LayoutChangeEvent) => reportInset(event.nativeEvent.layout.height),
-    [reportInset]
+    (event: LayoutChangeEvent) => {
+      ownHeight.current = event.nativeEvent.layout.height;
+      reportInset(ownHeight.current + extraBottomInset);
+    },
+    [reportInset, extraBottomInset]
   );
+  useEffect(() => {
+    if (ownHeight.current > 0) reportInset(ownHeight.current + extraBottomInset);
+  }, [reportInset, extraBottomInset]);
 
   return (
     <View style={styles.container} onLayout={handleLayout} testID="progress-bar">

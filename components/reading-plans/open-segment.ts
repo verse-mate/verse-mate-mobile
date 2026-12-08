@@ -1,10 +1,16 @@
 import { router } from 'expo-router';
 import type { PlanSegment } from '@/lib/reading-plans/types';
 
-export function openPlanSegment(subscriptionId: string, dayNumber: number, segment: PlanSegment) {
+export function openPlanSegment(
+  subscriptionId: string,
+  dayNumber: number,
+  segment: PlanSegment,
+  { replace = false }: { replace?: boolean } = {}
+) {
+  const navigate = replace ? router.replace : router.push;
   const plan = { plan: subscriptionId, day: String(dayNumber) };
   if (segment.kind === 'devotional') {
-    router.push({ pathname: '/plans/devotional', params: plan });
+    navigate({ pathname: '/plans/devotional', params: { ...plan, seg: String(segment.position) } });
     return;
   }
   const range =
@@ -16,7 +22,7 @@ export function openPlanSegment(subscriptionId: string, dayNumber: number, segme
             : {}),
         }
       : {};
-  router.push({
+  navigate({
     pathname: '/bible/[bookId]/[chapterNumber]',
     params: {
       bookId: String(segment.bookId),

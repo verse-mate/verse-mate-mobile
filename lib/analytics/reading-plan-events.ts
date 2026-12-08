@@ -51,3 +51,31 @@ export function trackReadingPlanReminderPermissionDenied(): void {
 export function trackReadingPlanReminderOpened(props: ReadingPlanReminderOpenedProperties): void {
   analytics.track(AnalyticsEvent.READING_PLAN_REMINDER_OPENED, props);
 }
+
+export function trackReadingPlanTick(
+  tick: {
+    slug: string;
+    day: number;
+    position: number;
+    how: ReadingPlanSegmentCompletedProperties['how'];
+    date: string;
+    today: string;
+  },
+  result: { dayCompleted: boolean; planCompleted: boolean }
+): void {
+  trackReadingPlanSegmentCompleted({
+    slug: tick.slug,
+    day: tick.day,
+    position: tick.position,
+    how: tick.how,
+  });
+  if (result.dayCompleted) {
+    trackReadingPlanDayCompleted({
+      slug: tick.slug,
+      day: tick.day,
+      late: tick.date < tick.today,
+      ahead: tick.date > tick.today,
+    });
+  }
+  if (result.planCompleted) trackReadingPlanCompleted({ slug: tick.slug });
+}

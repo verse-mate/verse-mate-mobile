@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
@@ -49,6 +49,10 @@ export default function PlansHome() {
   const params = useLocalSearchParams<{ tab?: string; notice?: string }>();
   const initial = TABS.find((key) => key === params.tab) ?? 'my';
   const [tab, setTab] = useState<HomeTab>(initial);
+  useEffect(() => {
+    const asked = TABS.find((key) => key === params.tab);
+    if (asked) setTab(asked);
+  }, [params.tab]);
   const [menuOpen, setMenuOpen] = useState(false);
   const list = usePlanList({ enabled: isAuthenticated });
   const active = !isAuthenticated && tab === 'completed' ? 'my' : tab;
@@ -65,7 +69,12 @@ export default function PlansHome() {
         title={t('reading_plans.common.title')}
         onMenu={() => setMenuOpen(true)}
         right={
-          isAuthenticated && list.data ? <StreakCounter count={list.data.currentStreak} /> : null
+          isAuthenticated && list.data ? (
+            <StreakCounter
+              count={list.data.currentStreak}
+              onPress={() => router.push('/plans/streak')}
+            />
+          ) : null
         }
       />
       <Tabs items={items} active={active} onChange={setTab} />

@@ -546,6 +546,8 @@ export interface ChapterPageProps {
   /** Callback when user scrolls - receives velocity (px/s) and isAtBottom flag */
   onScroll?: (velocity: number, isAtBottom: boolean, pane?: 'bible' | 'insight') => void;
   onChapterFitsScreen?: (bookId: number, chapterNumber: number, fits: boolean) => void;
+  passageEndVerse?: number;
+  onPassageEnd?: () => void;
   /** Callback when user taps the screen */
   onTap?: () => void;
   /** Hide the chapter title text (used in split view where parent has a header) */
@@ -601,6 +603,8 @@ export function ChapterPage({
   markTargetVerse = false,
   onScroll,
   onChapterFitsScreen,
+  passageEndVerse,
+  onPassageEnd,
   onTap,
   hideChapterTitle = false,
   fabVisible = true,
@@ -1337,6 +1341,7 @@ export function ChapterPage({
   const handleContentLayout = (positions: Record<number, number>) => {
     sectionPositionsRef.current = positions;
     attemptScrollToVerse();
+    checkPassageEndRef.current();
   };
 
   // Attempt scroll when targetVerse changes (if layouts are ready)
@@ -1415,6 +1420,17 @@ export function ChapterPage({
 
   const bibleViewportHeightRef = useRef(0);
   const bibleContentHeightRef = useRef(0);
+  const checkPassageEndRef = useRef(() => {});
+  checkPassageEndRef.current = () => {
+    if (!passageEndVerse || !onPassageEnd || isPreloading || activeView !== 'bible') return;
+    const viewport = bibleViewportHeightRef.current;
+    const after = Object.keys(sectionPositionsRef.current)
+      .map(Number)
+      .filter((verse) => verse > passageEndVerse)
+      .sort((a, b) => a - b)[0];
+    if (!viewport || after === undefined) return;
+    if (currentScrollYRef.current + viewport >= sectionPositionsRef.current[after]) onPassageEnd();
+  };
   const bibleHeightIsCompleteRef = useRef(false);
   const scrollHoldKeyRef = useRef(`bible-scroll-${bookId}-${chapterNumber}`);
   const setBibleScrollHold = useCallback((held: boolean) => {
@@ -1463,6 +1479,7 @@ export function ChapterPage({
       visibleYRangeRef.current = range;
       currentScrollYRef.current = scrollY;
       setVisibleYRange(range);
+      checkPassageEndRef.current();
     },
     []
   );

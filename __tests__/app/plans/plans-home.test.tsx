@@ -13,6 +13,7 @@ const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({}),
 }));

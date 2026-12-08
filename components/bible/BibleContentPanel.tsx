@@ -81,6 +81,9 @@ export interface BibleContentPanelProps {
 
   /** Whether navigation buttons should be visible (fades in/out based on user interaction) */
   visible?: boolean;
+  showChapterButtons?: boolean;
+  passageEndVerse?: number;
+  onPassageEnd?: () => void;
 
   /** Test ID for testing */
   testID?: string;
@@ -111,6 +114,9 @@ export function BibleContentPanel({
   targetKey,
   markTargetVerse = false,
   visible = true,
+  showChapterButtons = true,
+  passageEndVerse,
+  onPassageEnd,
   testID = 'bible-content-panel',
 }: BibleContentPanelProps) {
   const { mode, colors } = useTheme();
@@ -159,6 +165,8 @@ export function BibleContentPanel({
           onChapterFitsScreen={onChapterFitsScreen}
           onTap={onTap}
           isPreloading={!isCurrent}
+          passageEndVerse={isCurrent ? passageEndVerse : undefined}
+          onPassageEnd={onPassageEnd}
           targetVerse={isCurrent ? targetVerse : undefined}
           targetEndVerse={isCurrent ? targetEndVerse : undefined}
           targetKey={isCurrent ? targetKey : undefined}
@@ -171,6 +179,8 @@ export function BibleContentPanel({
       onScroll,
       onChapterFitsScreen,
       onTap,
+      passageEndVerse,
+      onPassageEnd,
       bookId,
       chapterNumber,
       targetVerse,
@@ -207,14 +217,15 @@ export function BibleContentPanel({
       {/* Progress Bar */}
       <ReadingProgressBar progress={progress.percentage} />
 
-      {/* Floating Navigation Buttons - Now aligned with Topic and Portrait pages */}
-      <FloatingActionButtons
-        onPrevious={handlePrevious}
-        onNext={handleNext}
-        showPrevious={canGoPrevious}
-        showNext={canGoNext}
-        visible={visible}
-      />
+      {showChapterButtons ? (
+        <FloatingActionButtons
+          onPrevious={handlePrevious}
+          onNext={handleNext}
+          showPrevious={canGoPrevious}
+          showNext={canGoNext}
+          visible={visible}
+        />
+      ) : null}
     </View>
   );
 }

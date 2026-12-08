@@ -549,7 +549,11 @@
       "earned": "You earned {{badge}}",
       "firstPlanUnderway": "Your first plan is underway. Day 1 is ready when you are.",
       "goToDay1": "Go to Day 1",
-      "finishedPlans": "You have finished {{count}} plans. {{remaining}} more reach level {{level}}."
+      "finishedPlans_one": "You have finished {{count}} plan. {{remaining}} more reach level {{level}}.",
+      "finishedPlans_other": "You have finished {{count}} plans. {{remaining}} more reach level {{level}}.",
+      "finishedPlansHighest": "You have finished {{count}} plans. That is the highest level.",
+      "startedPlans_one": "You have started {{count}} plan. Day 1 is ready when you are.",
+      "startedPlans_other": "You have started {{count}} plans. Day 1 is ready when you are."
     },
     "errors": {
       "loadTitle": "Couldn't load {{what}}",

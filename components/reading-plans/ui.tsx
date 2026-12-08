@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -56,6 +58,17 @@ const coverColors = (style: CoverStyle, mode: 'light' | 'dark', colors: Colors) 
   return { fill, text, border: colors.borderSecondary };
 };
 
+export function LightStatusBar() {
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, [])
+  );
+  return focused ? <StatusBar style="light" /> : null;
+}
+
 export function Header({
   title,
   onBack,
@@ -74,6 +87,7 @@ export function Header({
     <View
       style={[styles.header, { backgroundColor: header.backgroundColor, paddingTop: insets.top }]}
     >
+      <LightStatusBar />
       <View style={styles.headerSide}>
         {onBack ? (
           <Pressable
@@ -242,7 +256,7 @@ export function PlanCover({
   );
 }
 
-export function PlanProgress({ percent }: { percent: number }) {
+export function PlanProgress({ percent, label }: { percent: number; label?: string }) {
   const { t } = useTranslation();
   const { progress, colors, mode } = usePalette();
   const trackColor = mode === 'dark' ? colors.border : progress.backgroundColor;
@@ -250,7 +264,7 @@ export function PlanProgress({ percent }: { percent: number }) {
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={t('reading_plans.common.percentComplete', { percent })}
+      accessibilityLabel={label ?? t('reading_plans.common.percentComplete', { percent })}
       accessibilityValue={{ min: 0, max: 100, now: percent }}
       style={[
         styles.track,

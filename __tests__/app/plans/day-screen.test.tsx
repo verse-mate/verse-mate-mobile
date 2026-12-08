@@ -18,6 +18,7 @@ const RUN = 'run-1';
 let mockParams: Record<string, string | undefined> = {};
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
   router: {
     push: jest.fn(),
     replace: jest.fn(),
@@ -207,6 +208,55 @@ describe('ticking on the day screen', () => {
     fireEvent.press(screen.getByLabelText('Mark Luke 30 as read'));
     fireEvent.press(await screen.findByText('Finish plan'));
     await waitFor(() => expect(puts.count).toBe(1));
+    expect(await screen.findByText('Plan complete')).toBeTruthy();
+    expect(screen.getByText('Plan Completed, level 1')).toBeTruthy();
+    expect(screen.getByText('You have finished 1 plan. 2 more reach level 3.')).toBeTruthy();
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_COMPLETED)).toHaveLength(1);
+
+    fireEvent.press(screen.getByTestId('plan-complete-see-completed'));
+    expect(router.dismissTo).toHaveBeenCalledWith({
+      pathname: '/plans',
+      params: { tab: 'completed' },
+    });
+  });
+});
+
+describe('moments after reading', () => {
+  it('shows the Plan Started badge after a first start, then the day', async () => {
+    await startRun('2026-12-08');
+    mockParams = { subscriptionId: RUN, earned: 'plan_started:1' };
+    renderScreen();
+
+    expect(await screen.findByText('You earned Plan Started')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('plan-badge-continue'));
+    expect(router.setParams).toHaveBeenCalledWith({ earned: undefined });
+  });
+
+  it('says a day read to the end is complete and continues to the next open day', async () => {
+    await startRun('2026-12-08');
+    await completeDays(1, 3, 4);
+    await tick(2);
+    mockParams = { subscriptionId: RUN, day: '2', done: 'day' };
+    renderScreen();
+
+    expect(await screen.findByText('Day 2 complete')).toBeTruthy();
+    expect(screen.getByText('4 of 30 days read.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Continue to Day 5'));
+    expect(router.setParams).toHaveBeenCalledWith({
+      day: '5',
+      done: undefined,
+      earned: undefined,
+    });
+  });
+
+  it('sends the reader back to a missed day once no later day is open', async () => {
+    await startRun('2026-12-08');
+    await completeDays(...Array.from({ length: 29 }, (_, i) => i + 2));
+    mockParams = { subscriptionId: RUN, day: '30', done: 'day' };
+    renderScreen();
+
+    expect(await screen.findByText('You still have Day 1 to read. Pick it up next.')).toBeTruthy();
+    expect(screen.getByText('Continue to Day 1')).toBeTruthy();
   });
 });
 
@@ -241,7 +291,7 @@ describe('reading from the day screen', () => {
     fireEvent.press(await screen.findByText('Read Again'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/plans/devotional',
-      params: { plan: RUN, day: '1' },
+      params: { plan: RUN, day: '1', seg: '0' },
     });
     expect(
       screen.getByText('You finished this day. Reading it again changes nothing.')

@@ -4,7 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
+import {
+  BadgeMoment,
+  DayCompleteModal,
+  PlanCompleteModal,
+} from '@/components/reading-plans/moments';
 import { openPlanSegment } from '@/components/reading-plans/open-segment';
+import { parseBadgesParam } from '@/components/reading-plans/plan-flow';
 import {
   Card,
   Chevron,
@@ -33,11 +39,9 @@ import {
 } from '@/hooks/reading-plans/use-plan-progress';
 import {
   trackReadingPlanCaughtUp,
-  trackReadingPlanCompleted,
-  trackReadingPlanDayCompleted,
-  trackReadingPlanSegmentCompleted,
+  trackReadingPlanTick,
 } from '@/lib/analytics/reading-plan-events';
-import type { PlanDay, PlanSegment, Run, RunDay } from '@/lib/reading-plans/types';
+import type { BadgeEarned, PlanDay, PlanSegment, Run, RunDay } from '@/lib/reading-plans/types';
 import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
 
 type Overlay = 'missed' | 'menu' | 'catch-up' | 'finish' | null;
@@ -69,7 +73,12 @@ function finishesPlan(run: Run, day: PlanDay, position: number): boolean {
 export default function PlanDayScreen() {
   const { t, i18n } = useTranslation();
   const { colors, header } = usePalette();
-  const params = useLocalSearchParams<{ subscriptionId: string; day?: string }>();
+  const params = useLocalSearchParams<{
+    subscriptionId: string;
+    day?: string;
+    done?: string;
+    earned?: string;
+  }>();
   const subscriptionId = params.subscriptionId ?? '';
   const runQuery = usePlanRun(subscriptionId);
   const run = runQuery.data;
@@ -79,6 +88,7 @@ export default function PlanDayScreen() {
   const catchUp = useCatchUp();
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [pendingFinish, setPendingFinish] = useState<number | null>(null);
+  const [finishedByHand, setFinishedByHand] = useState<BadgeEarned[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
 
@@ -138,21 +148,18 @@ export default function PlanDayScreen() {
       {
         onSuccess: (result) => {
           if (!completed) return;
-          trackReadingPlanSegmentCompleted({
-            slug: run.slug,
-            day: dayNumber,
-            position,
-            how: 'checkbox',
-          });
-          if (result.dayCompleted) {
-            trackReadingPlanDayCompleted({
+          trackReadingPlanTick(
+            {
               slug: run.slug,
               day: dayNumber,
-              late: progress.date < run.today,
-              ahead: progress.date > run.today,
-            });
-          }
-          if (result.planCompleted) trackReadingPlanCompleted({ slug: run.slug });
+              position,
+              how: 'checkbox',
+              date: progress.date,
+              today: run.today,
+            },
+            result
+          );
+          if (result.planCompleted) setFinishedByHand(result.badgesEarned);
         },
         onError: (error) => setToast(t(planActionFailureMessage('tick', error))),
       }
@@ -181,6 +188,13 @@ export default function PlanDayScreen() {
       },
       onError: (error) => setToast(t(planActionFailureMessage('catchUp', error))),
     });
+  };
+
+  const earned = parseBadgesParam(params.earned);
+  const startedBadge = params.done ? undefined : earned.find((b) => b.kind === 'plan_started');
+  const clearMoment = () => {
+    setFinishedByHand(null);
+    router.setParams({ done: undefined, earned: undefined });
   };
 
   const dates = catchUpEndDates(run);
@@ -327,6 +341,33 @@ export default function PlanDayScreen() {
           setOverlay(null);
         }}
       />
+      {params.done === 'day' ? (
+        <DayCompleteModal
+          run={run}
+          dayNumber={dayNumber}
+          onContinue={(next) =>
+            router.setParams({ day: String(next), done: undefined, earned: undefined })
+          }
+          onBack={clearMoment}
+        />
+      ) : null}
+      {params.done === 'plan' || finishedByHand ? (
+        <PlanCompleteModal
+          run={run}
+          badges={finishedByHand ?? earned}
+          onSeeCompleted={() => {
+            setFinishedByHand(null);
+            router.dismissTo({ pathname: '/plans', params: { tab: 'completed' } });
+          }}
+          onClose={clearMoment}
+        />
+      ) : null}
+      {startedBadge ? (
+        <BadgeMoment
+          badge={startedBadge}
+          onContinue={() => router.setParams({ earned: undefined })}
+        />
+      ) : null}
       <Toast
         visible={toast !== null}
         message={toast ?? ''}
