@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
-import { resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
 const BASE = 'http://localhost:4000/reading-plans';
@@ -97,7 +97,7 @@ describe('plan page', () => {
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith({
         pathname: '/plans/run/[subscriptionId]',
-        params: { subscriptionId: 'run-1', earned: 'plan_started:1' },
+        params: { subscriptionId: mockRunId(1), earned: 'plan_started:1' },
       })
     );
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_STARTED)).toEqual([
@@ -128,7 +128,7 @@ describe('plan page', () => {
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith({
         pathname: '/plans/run/[subscriptionId]',
-        params: { subscriptionId: 'run-1', earned: 'plan_started:1' },
+        params: { subscriptionId: mockRunId(1), earned: 'plan_started:1' },
       })
     );
     view.rerender(<PlanPage />);
@@ -149,7 +149,7 @@ describe('plan page', () => {
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith({
         pathname: '/plans/run/[subscriptionId]',
-        params: { subscriptionId: 'run-1' },
+        params: { subscriptionId: mockRunId(1) },
       })
     );
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_STARTED)).toHaveLength(0);

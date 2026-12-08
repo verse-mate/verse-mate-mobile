@@ -5,11 +5,11 @@ import type { ReactElement, ReactNode } from 'react';
 import PlanDevotional from '@/app/plans/devotional';
 import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
-import { resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
-const RUN = 'run-1';
+const RUN = mockRunId(1);
 
 let mockParams: Record<string, string | undefined> = {};
 

@@ -16,6 +16,7 @@ type PlanCard = GetReadingPlansCatalogResponse['shelves'][number]['plans'][numbe
 type PlanDetail = GetReadingPlansPlansBySlugResponse;
 type PlanDay = PlanDetail['days'][number];
 type Run = GetReadingPlansMeBySubscriptionIdResponse;
+type BadgeKind = 'plan_started' | 'plan_completed';
 
 export const mockGospelsCard: PlanCard = {
   slug: 'gospels-in-30-days',
@@ -29,6 +30,11 @@ export const mockPsalmsCard: PlanCard = {
   title: 'Psalms in 30 Days',
   duration_days: 30,
   cover_style: 'soft',
+};
+
+const DESCRIPTIONS: Record<string, string> = {
+  [mockGospelsCard.slug]: 'Read the four Gospels in a month.',
+  [mockPsalmsCard.slug]: 'Pray through the songs of Israel, five a day.',
 };
 
 export const mockCatalog: GetReadingPlansCatalogResponse = {
@@ -63,7 +69,7 @@ function passageDay(dayNumber: number): PlanDay {
 export const mockGospelsPlan: PlanDetail = {
   slug: mockGospelsCard.slug,
   title: mockGospelsCard.title,
-  description: 'Read the four Gospels in a month.',
+  description: DESCRIPTIONS[mockGospelsCard.slug],
   duration_days: 30,
   cover_style: 'ink',
   language_code: 'en',
@@ -106,23 +112,50 @@ export const mockGospelsPlan: PlanDetail = {
 
 const PLANS: Record<string, PlanDetail> = { [mockGospelsPlan.slug]: mockGospelsPlan };
 
+const BADGE_LEVELS = [1, 3, 5, 10, 25];
+
+export const MOCK_ACCOUNT = 'user-1';
+
+export const mockRunId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
 type StoredRun = {
   subscriptionId: string;
+  owner: string;
   slug: string;
   startDate: string;
   status: 'active' | 'completed' | 'stopped';
   ticked: Map<number, Set<number>>;
+  createdSeq: number;
+  lastReadSeq: number | null;
+  completedSeq: number | null;
 };
+
+type ReadingDay = { owner: string; date: string; subscriptionId: string; dayNumber: number };
 
 let runs: StoredRun[] = [];
 let nextRunNumber = 1;
-let readingDates = new Set<string>();
+let clock = 0;
+let readingDays: ReadingDay[] = [];
+let account: string | null = MOCK_ACCOUNT;
 
 export function resetMockReadingPlans(): void {
   runs = [];
   nextRunNumber = 1;
-  readingDates = new Set();
+  clock = 0;
+  readingDays = [];
+  account = MOCK_ACCOUNT;
 }
+
+export function setMockReadingPlansAccount(next: string | null): void {
+  account = next;
+}
+
+const tickClock = () => {
+  clock += 1;
+  return clock;
+};
+
+const seqTime = (seq: number) => new Date(Date.UTC(2026, 0, 1) + seq * 1000).toISOString();
 
 function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
@@ -133,6 +166,43 @@ function addDays(date: string, days: number): string {
 function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
+
+function streaks(dates: string[], today: string) {
+  const sorted = [...new Set(dates)].sort();
+  let best = 0;
+  let run = 0;
+  let previous: string | undefined;
+  for (const date of sorted) {
+    run = previous !== undefined && daysBetween(previous, date) === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = date;
+  }
+  const read = new Set(sorted);
+  let cursor = read.has(today) ? today : addDays(today, -1);
+  let current = 0;
+  while (read.has(cursor)) {
+    current += 1;
+    cursor = addDays(cursor, -1);
+  }
+  return { current, best };
+}
+
+function badgeLevel(count: number) {
+  const reached = BADGE_LEVELS.filter((level) => level <= count);
+  const next = BADGE_LEVELS.find((level) => level > count) ?? null;
+  return {
+    count,
+    level: reached.at(-1) ?? null,
+    next_level: next,
+    remaining: next === null ? null : next - count,
+  };
+}
+
+const crossed = (kind: BadgeKind, before: number, after: number) =>
+  BADGE_LEVELS.filter((level) => level > before && level <= after).map((level) => ({
+    kind,
+    level,
+  }));
 
 function positionsOf(plan: PlanDetail, dayNumber: number): number[] {
   const day = plan.days.find((d) => Number(d.day_number) === dayNumber);
@@ -147,6 +217,7 @@ function isDayComplete(run: StoredRun, plan: PlanDetail, dayNumber: number): boo
 function toRun(run: StoredRun, today: string): Run {
   const plan = PLANS[run.slug];
   const duration = Number(plan.duration_days);
+  const active = run.status === 'active';
   const days = plan.days.map((d) => {
     const dayNumber = Number(d.day_number);
     return {
@@ -157,47 +228,79 @@ function toRun(run: StoredRun, today: string): Run {
       ticked: [...(run.ticked.get(dayNumber) ?? [])].sort((a, b) => a - b),
     };
   });
-  const missed = days.filter((d) => !d.complete && d.date < today);
+  const missed = active ? days.filter((d) => !d.complete && d.date < today) : [];
   const ahead = days.filter((d) => d.complete && d.date > today);
   const completedDays = days.filter((d) => d.complete).length;
-  const schedule: Run['schedule'] =
-    run.status === 'completed'
-      ? null
-      : missed.length > 0
-        ? { kind: 'behind', count: missed.length }
-        : ahead.length > 0
-          ? { kind: 'ahead', count: ahead.length }
-          : { kind: 'on_track' };
+  const schedule: Run['schedule'] = !active
+    ? null
+    : missed.length > 0
+      ? { kind: 'behind', count: missed.length }
+      : ahead.length > 0
+        ? { kind: 'ahead', count: ahead.length }
+        : { kind: 'on_track' };
   return {
     subscription_id: run.subscriptionId,
     slug: plan.slug,
     title: plan.title,
     duration_days: duration,
     cover_style: plan.cover_style,
-    status: run.status === 'completed' ? 'completed' : 'active',
+    status: active ? 'active' : 'completed',
     start_date: run.startDate,
     end_date: addDays(run.startDate, duration - 1),
     today,
-    day_due: Math.min(Math.max(daysBetween(run.startDate, today) + 1, 1), duration),
+    day_due: active
+      ? Math.min(Math.max(daysBetween(run.startDate, today) + 1, 1), duration)
+      : duration,
     completed_days: completedDays,
     progress_percent: Math.round((completedDays / duration) * 100),
     schedule,
     missed_days: missed.map((d) => ({ day_number: d.day_number, date: d.date, title: d.title })),
-    completed_at: run.status === 'completed' ? `${today}T12:00:00.000Z` : null,
+    completed_at: run.completedSeq === null ? null : seqTime(run.completedSeq),
     days,
   };
 }
 
-function apiError(status: number, error: string, details?: Record<string, unknown>) {
-  return HttpResponse.json({ error, message: error, ...(details ? { details } : {}) }, { status });
+function apiError(
+  status: number,
+  error: string,
+  message: string,
+  details?: Record<string, unknown>
+) {
+  return HttpResponse.json({ error, message, ...(details ? { details } : {}) }, { status });
 }
 
-function liveRun(subscriptionId: string | readonly string[] | undefined): StoredRun | undefined {
-  return runs.find((r) => r.subscriptionId === subscriptionId && r.status !== 'stopped');
+const invalidBearer = () =>
+  HttpResponse.json({ name: 'Error', message: 'Invalid bearer token' }, { status: 401 });
+
+const notFound = () => apiError(404, 'NOT_FOUND', 'Reading plan not found');
+const stopped = () => apiError(404, 'RUN_STOPPED', 'This plan was stopped');
+const finished = () =>
+  apiError(409, 'RUN_COMPLETED', 'This plan is finished and can no longer change');
+const noSuchPlan = () => apiError(404, 'NOT_FOUND', 'No reading plan has that name');
+
+function ownRun(
+  owner: string,
+  subscriptionId: string | readonly string[] | undefined
+): StoredRun | Response {
+  const run = runs.find((r) => r.subscriptionId === subscriptionId && r.owner === owner);
+  if (!run) return notFound();
+  if (run.status === 'stopped') return stopped();
+  return run;
 }
 
 function todayParam(request: Request): string {
   return new URL(request.url).searchParams.get('today') ?? '';
+}
+
+const ownedBy = (owner: string) => runs.filter((r) => r.owner === owner);
+const datesOf = (owner: string) => readingDays.filter((d) => d.owner === owner).map((d) => d.date);
+
+function badgeCounts(owner: string) {
+  const mine = ownedBy(owner);
+  return {
+    started: mine.length,
+    completed: mine.filter((r) => r.status === 'completed').length,
+  };
 }
 
 export const readingPlansHandlers = [
@@ -208,106 +311,136 @@ export const readingPlansHandlers = [
       .toLowerCase()
       .split(/\s+/)
       .filter(Boolean);
-    const cards = [mockGospelsCard, mockPsalmsCard].filter((card) =>
-      words.every((w) => card.title.toLowerCase().includes(w))
-    );
+    if (words.length === 0) return HttpResponse.json({ plans: [] });
+    const cards = [mockGospelsCard, mockPsalmsCard]
+      .filter((card) => {
+        const haystacks = [card.title, DESCRIPTIONS[card.slug] ?? ''].map((s) => s.toLowerCase());
+        return words.every((w) => haystacks.some((h) => h.includes(w)));
+      })
+      .sort((a, b) => a.title.localeCompare(b.title));
     return HttpResponse.json({ plans: cards });
   }),
 
   http.get(`${BASE}/plans/:slug`, ({ params }) => {
     const plan = PLANS[String(params.slug)];
-    return plan ? HttpResponse.json(plan) : apiError(404, 'PLAN_NOT_FOUND');
+    return plan ? HttpResponse.json(plan) : noSuchPlan();
   }),
 
   http.get(`${BASE}/me/streak`, ({ request }) => {
+    if (!account) return invalidBearer();
     const today = todayParam(request);
+    const dates = datesOf(account);
+    const read = new Set(dates);
     const body: GetReadingPlansMeStreakResponse = {
-      current: readingDates.has(today) ? 1 : 0,
-      best: readingDates.size > 0 ? 1 : 0,
+      ...streaks(dates, today),
       today,
       last_seven: Array.from({ length: 7 }, (_, i) => {
         const date = addDays(today, i - 6);
-        return { date, read: readingDates.has(date) };
+        return { date, read: read.has(date) };
       }),
     };
     return HttpResponse.json(body);
   }),
 
   http.get(`${BASE}/me/badges`, () => {
-    const started = runs.length;
-    const completed = runs.filter((r) => r.status === 'completed').length;
-    const badge = (kind: 'plan_started' | 'plan_completed', count: number) => ({
-      kind,
-      count,
-      level: count >= 1 ? 1 : null,
-      next_level: 3,
-      remaining: 3 - count,
-    });
+    if (!account) return invalidBearer();
+    const { started, completed } = badgeCounts(account);
     const body: GetReadingPlansMeBadgesResponse = {
-      badges: [badge('plan_started', started), badge('plan_completed', completed)],
+      badges: [
+        { kind: 'plan_started', ...badgeLevel(started) },
+        { kind: 'plan_completed', ...badgeLevel(completed) },
+      ],
     };
     return HttpResponse.json(body);
   }),
 
   http.get(`${BASE}/me`, ({ request }) => {
+    if (!account) return invalidBearer();
     const today = todayParam(request);
-    const listed = runs.filter((r) => r.status !== 'stopped').map((r) => toRun(r, today));
-    const card = ({
-      days: _days,
-      missed_days: _missed,
-      end_date: _end,
-      today: _today,
-      ...rest
-    }: Run) => ({
-      ...rest,
-      last_read_at: null,
-    });
+    const listed = ownedBy(account)
+      .filter((r) => r.status !== 'stopped')
+      .sort(
+        (a, b) =>
+          (b.lastReadSeq ?? Number.NEGATIVE_INFINITY) -
+            (a.lastReadSeq ?? Number.NEGATIVE_INFINITY) || b.createdSeq - a.createdSeq
+      );
+    const summary = (stored: StoredRun) => {
+      const {
+        days: _days,
+        missed_days: _missed,
+        end_date: _end,
+        today: _today,
+        ...rest
+      } = toRun(stored, today);
+      return {
+        ...rest,
+        last_read_at: stored.lastReadSeq === null ? null : seqTime(stored.lastReadSeq),
+      };
+    };
     const body: GetReadingPlansMeResponse = {
-      active: listed.filter((r) => r.status === 'active').map(card),
-      completed: listed.filter((r) => r.status === 'completed').map(card),
-      streak: { current: readingDates.has(today) ? 1 : 0 },
+      active: listed.filter((r) => r.status === 'active').map(summary),
+      completed: listed
+        .filter((r) => r.status === 'completed')
+        .sort((a, b) => (b.completedSeq ?? 0) - (a.completedSeq ?? 0))
+        .map(summary),
+      streak: { current: streaks(datesOf(account), today).current },
     };
     return HttpResponse.json(body);
   }),
 
   http.post(`${BASE}/me`, async ({ request }) => {
+    if (!account) return invalidBearer();
+    const owner = account;
     const { slug, today } = (await request.json()) as { slug: string; today: string };
-    if (!PLANS[slug]) return apiError(404, 'PLAN_NOT_FOUND');
-    const open = runs.find((r) => r.slug === slug && r.status === 'active');
-    if (open) return apiError(409, 'PLAN_ALREADY_ACTIVE', { subscription_id: open.subscriptionId });
+    if (!PLANS[slug]) return noSuchPlan();
+    const open = ownedBy(owner).find((r) => r.slug === slug && r.status === 'active');
+    if (open) {
+      return apiError(409, 'PLAN_ALREADY_ACTIVE', 'You are already following this plan', {
+        subscription_id: open.subscriptionId,
+      });
+    }
+    const { started } = badgeCounts(owner);
     const run: StoredRun = {
-      subscriptionId: `run-${nextRunNumber++}`,
+      subscriptionId: mockRunId(nextRunNumber++),
+      owner,
       slug,
       startDate: today,
       status: 'active',
       ticked: new Map(),
+      createdSeq: tickClock(),
+      lastReadSeq: null,
+      completedSeq: null,
     };
     runs.push(run);
     const body: PostReadingPlansMeResponse = {
       run: toRun(run, today),
-      badges_earned: runs.length === 1 ? [{ kind: 'plan_started', level: 1 }] : [],
+      badges_earned: crossed('plan_started', started, started + 1),
     };
     return HttpResponse.json(body);
   }),
 
   http.get(`${BASE}/me/:subscriptionId`, ({ params, request }) => {
-    const run = liveRun(params.subscriptionId);
-    return run ? HttpResponse.json(toRun(run, todayParam(request))) : apiError(404, 'RUN_STOPPED');
+    if (!account) return invalidBearer();
+    const run = ownRun(account, params.subscriptionId);
+    return run instanceof Response ? run : HttpResponse.json(toRun(run, todayParam(request)));
   }),
 
   http.delete(`${BASE}/me/:subscriptionId`, ({ params }) => {
-    const run = liveRun(params.subscriptionId);
-    if (!run) return apiError(404, 'RUN_STOPPED');
-    if (run.status === 'completed') return apiError(409, 'RUN_COMPLETED');
+    if (!account) return invalidBearer();
+    const run = ownRun(account, params.subscriptionId);
+    if (run instanceof Response) return run;
+    if (run.status === 'completed') return finished();
     run.status = 'stopped';
     run.ticked.clear();
     return HttpResponse.json(true);
   }),
 
   http.put(`${BASE}/me/:subscriptionId/progress`, async ({ params, request }) => {
-    const run = liveRun(params.subscriptionId);
-    if (!run) return apiError(404, 'RUN_STOPPED');
-    if (run.status === 'completed') return apiError(409, 'RUN_COMPLETED');
+    if (!account) return invalidBearer();
+    const owner = account;
+    const run = ownRun(owner, params.subscriptionId);
+    if (run instanceof Response) return run;
+    if (run.status === 'completed') return finished();
     const body = (await request.json()) as {
       day_number: number;
       position: number;
@@ -318,35 +451,74 @@ export const readingPlansHandlers = [
     const dayNumber = Number(body.day_number);
     const position = Number(body.position);
     if (!positionsOf(plan, dayNumber).includes(position)) {
-      return apiError(400, 'SEGMENT_NOT_IN_PLAN');
+      return apiError(400, 'SEGMENT_NOT_IN_PLAN', 'That plan day has no such segment');
     }
     const wasComplete = isDayComplete(run, plan, dayNumber);
     const ticked = run.ticked.get(dayNumber) ?? new Set<number>();
-    if (body.completed) ticked.add(position);
-    else ticked.delete(position);
+    if (body.completed) {
+      ticked.add(position);
+      run.lastReadSeq = tickClock();
+    } else {
+      ticked.delete(position);
+    }
     run.ticked.set(dayNumber, ticked);
     const dayComplete = isDayComplete(run, plan, dayNumber);
-    if (dayComplete && !wasComplete) readingDates.add(body.today);
-    const planCompleted = plan.days.every((d) => isDayComplete(run, plan, Number(d.day_number)));
-    if (planCompleted) run.status = 'completed';
+    const dayCompleted = dayComplete && !wasComplete;
+    if (dayCompleted) {
+      const already = readingDays.some(
+        (d) =>
+          d.subscriptionId === run.subscriptionId &&
+          d.dayNumber === dayNumber &&
+          d.date === body.today
+      );
+      if (!already) {
+        readingDays.push({
+          owner,
+          date: body.today,
+          subscriptionId: run.subscriptionId,
+          dayNumber,
+        });
+      }
+    } else if (wasComplete && !dayComplete) {
+      readingDays = readingDays.filter(
+        (d) =>
+          !(
+            d.subscriptionId === run.subscriptionId &&
+            d.dayNumber === dayNumber &&
+            d.date === body.today
+          )
+      );
+    }
+    let planCompleted = false;
+    const badgesEarned: { kind: BadgeKind; level: number }[] = [];
+    if (dayCompleted && plan.days.every((d) => isDayComplete(run, plan, Number(d.day_number)))) {
+      const before = badgeCounts(owner).completed;
+      run.status = 'completed';
+      run.completedSeq = tickClock();
+      planCompleted = true;
+      badgesEarned.push(...crossed('plan_completed', before, before + 1));
+    }
     const response: PutReadingPlansMeBySubscriptionIdProgressResponse = {
       day_number: dayNumber,
       ticked: [...ticked].sort((a, b) => a - b),
       day_complete: dayComplete,
-      day_completed: dayComplete && !wasComplete,
+      day_completed: dayCompleted,
       plan_completed: planCompleted,
-      badges_earned: planCompleted ? [{ kind: 'plan_completed', level: 1 }] : [],
+      badges_earned: badgesEarned,
     };
     return HttpResponse.json(response);
   }),
 
   http.post(`${BASE}/me/:subscriptionId/catch-up`, async ({ params, request }) => {
-    const run = liveRun(params.subscriptionId);
-    if (!run) return apiError(404, 'RUN_STOPPED');
-    if (run.status === 'completed') return apiError(409, 'RUN_COMPLETED');
+    if (!account) return invalidBearer();
+    const run = ownRun(account, params.subscriptionId);
+    if (run instanceof Response) return run;
+    if (run.status === 'completed') return finished();
     const { today } = (await request.json()) as { today: string };
     const current = toRun(run, today);
-    if (current.missed_days.length === 0) return apiError(409, 'NOTHING_MISSED');
+    if (current.missed_days.length === 0) {
+      return apiError(409, 'NOTHING_MISSED', 'No day of this plan is missed');
+    }
     const plan = PLANS[run.slug];
     let lastComplete = 0;
     while (lastComplete < plan.days.length && isDayComplete(run, plan, lastComplete + 1)) {

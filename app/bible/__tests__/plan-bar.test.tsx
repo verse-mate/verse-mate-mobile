@@ -20,7 +20,10 @@ import {
   useSaveLastRead,
   useTopicsSearch,
 } from '@/src/api';
-import { resetMockReadingPlans } from '../../../__tests__/mocks/handlers/reading-plans.handlers';
+import {
+  mockRunId,
+  resetMockReadingPlans,
+} from '../../../__tests__/mocks/handlers/reading-plans.handlers';
 import ChapterScreen from '../[bookId]/[chapterNumber]';
 
 const BASE = 'http://localhost:4000/reading-plans';
@@ -175,7 +178,7 @@ describe('the reader opened from a plan', () => {
   const planParams = {
     bookId: '42',
     chapterNumber: '1',
-    plan: 'run-1',
+    plan: mockRunId(1),
     day: '1',
     seg: '1',
     verse: '5',
@@ -201,7 +204,7 @@ describe('the reader opened from a plan', () => {
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith({
         pathname: '/bible/[bookId]/[chapterNumber]',
-        params: { bookId: '43', chapterNumber: '1', plan: 'run-1', day: '1', seg: '2' },
+        params: { bookId: '43', chapterNumber: '1', plan: mockRunId(1), day: '1', seg: '2' },
       })
     );
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toEqual([

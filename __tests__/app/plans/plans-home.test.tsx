@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import PlansHome from '@/app/plans/index';
 import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
-import { resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
 const BASE = 'http://localhost:4000/reading-plans';
@@ -94,7 +94,7 @@ describe('Reading Plans home', () => {
       body: JSON.stringify({ slug: 'gospels-in-30-days', today: '2026-12-03' }),
     });
     for (const day of [2, 3, 4, 5, 6, 7]) {
-      await fetch(`${BASE}/me/run-1/progress`, {
+      await fetch(`${BASE}/me/${mockRunId(1)}/progress`, {
         method: 'PUT',
         headers: json,
         body: JSON.stringify({ day_number: day, position: 1, completed: true, today: TODAY }),
