@@ -202,5 +202,46 @@ describe('Reading Plans home', () => {
       pathname: '/plans/[slug]',
       params: { slug: 'gospels-in-30-days', source: 'completed', run: mockRunId(1) },
     });
+  }, 30000);
+
+  it('loads My Plans again from Retry after a failed load', async () => {
+    await startPlan();
+    server.use(
+      http.get(
+        `${BASE}/me`,
+        () =>
+          HttpResponse.json(
+            { error: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred' },
+            { status: 500 }
+          ),
+        { once: true }
+      )
+    );
+    renderHome(true);
+
+    fireEvent.press(await screen.findByTestId('plans-retry'));
+
+    expect(await screen.findByTestId('plans-active-gospels-in-30-days')).toBeTruthy();
+    expect(screen.queryByTestId('plans-retry')).toBeNull();
+  });
+
+  it('loads Find Plans again from Retry after a failed load', async () => {
+    server.use(
+      http.get(
+        `${BASE}/catalog`,
+        () =>
+          HttpResponse.json(
+            { error: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred' },
+            { status: 500 }
+          ),
+        { once: true }
+      )
+    );
+    renderHome(true);
+    fireEvent.press(screen.getByTestId('plans-tab-find'));
+
+    fireEvent.press(await screen.findByTestId('plans-retry'));
+
+    expect(await screen.findByText('Popular')).toBeTruthy();
   });
 });

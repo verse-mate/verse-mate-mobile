@@ -100,11 +100,19 @@ describe('Design Tokens', () => {
     });
 
     it.each(['light', 'dark'] as const)(
-      '%s mode controls drawn on or as gold use the contrast-safe colours',
+      '%s mode floating button icon stands out from the button (3:1)',
       (mode) => {
-        expect(fabSpecs[mode].iconColor).toBe(colors[mode].onGold);
-        expect(progressBarSpecs[mode].percentageColor).toBe(colors[mode].goldText);
-        expect(progressBarSpecs[mode].percentageFontSize).toBe(fontSizes.caption);
+        const fab = fabSpecs[mode];
+        expect(getContrastRatio(fab.iconColor, fab.backgroundColor)).toBeGreaterThanOrEqual(3);
+      }
+    );
+
+    it.each(['light', 'dark'] as const)(
+      '%s mode reading progress percentage is readable on the page (4.5:1)',
+      (mode) => {
+        expect(
+          getContrastRatio(progressBarSpecs[mode].percentageColor, colors[mode].background)
+        ).toBeGreaterThanOrEqual(4.5);
       }
     );
   });

@@ -176,6 +176,32 @@ describe('ticking on the day screen', () => {
     ]);
   });
 
+  it('unticks a read passage from the checklist, saving it as not read and recording no reading', async () => {
+    await startRun('2026-12-08');
+    await tick(1, 0);
+    await tick(1, 1);
+    const bodies: unknown[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'PUT') bodies.push(await request.clone().json());
+    });
+    renderScreen();
+
+    const check = await screen.findByLabelText('Mark Luke 1:5-25 as read');
+    expect(check.props.accessibilityState.checked).toBe(true);
+    fireEvent.press(check);
+
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText('Mark Luke 1:5-25 as read').props.accessibilityState.checked
+      ).toBe(false)
+    );
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ day_number: 1, position: 1, completed: false });
+    const run = await (await fetch(`${BASE}/me/${RUN}?today=${TODAY}`)).json();
+    expect(run.days[0].ticked).toEqual([0]);
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toHaveLength(0);
+  });
+
   it('undoes a tick the server refuses and says so', async () => {
     await startRun('2026-12-08');
     server.use(
@@ -213,7 +239,9 @@ describe('ticking on the day screen', () => {
     expect(await screen.findByText('Plan complete')).toBeTruthy();
     expect(screen.getByText('Plan Completed, level 1')).toBeTruthy();
     expect(screen.getByText('You have finished 1 plan. 2 more reach level 3.')).toBeTruthy();
-    expect(eventsNamed(AnalyticsEvent.READING_PLAN_COMPLETED)).toHaveLength(1);
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_COMPLETED)).toEqual([
+      [AnalyticsEvent.READING_PLAN_COMPLETED, { slug: SLUG }],
+    ]);
 
     fireEvent.press(screen.getByTestId('plan-complete-see-completed'));
     expect(router.dismissTo).toHaveBeenCalledWith({

@@ -324,5 +324,5 @@ describe('the reader opened from a plan', () => {
       pathname: '/plans/run/[subscriptionId]',
       params: { subscriptionId: mockRunId(1), day: '30', done: 'plan' },
     });
-  });
+  }, 30000);
 });

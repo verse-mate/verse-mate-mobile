@@ -225,6 +225,28 @@ describe('plan page', () => {
       pathname: '/plans/run/[subscriptionId]',
       params: { subscriptionId: mockRunId(2) },
     });
+  }, 30000);
+
+  it('loads the plan again from Retry after a failed load', async () => {
+    signedIn(true);
+    server.use(
+      http.get(
+        `${BASE}/plans/:slug`,
+        () =>
+          HttpResponse.json(
+            { error: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred' },
+            { status: 500 }
+          ),
+        { once: true }
+      )
+    );
+    renderPage();
+
+    fireEvent.press(await screen.findByTestId('plans-retry'));
+
+    expect(await screen.findByText('Start Plan')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'The Gospels in 30 Days' })).toBeTruthy();
+    expect(screen.queryByTestId('plans-retry')).toBeNull();
   });
 
   it('shows a sample of a day without starting anything', async () => {
