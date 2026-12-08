@@ -169,6 +169,8 @@ export function bibleChapterQuery(
           sections: [
             {
               subtitle: null,
+              startVerse: verses[0].verse_number,
+              endVerse: verses[verses.length - 1].verse_number,
               verses: verses.map((v) => ({
                 number: v.verse_number,
                 text: v.text,
