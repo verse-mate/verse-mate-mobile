@@ -34,6 +34,7 @@ import {
   trackReadingPlanViewed,
 } from '@/lib/analytics/reading-plan-events';
 import type { ReadingPlanViewedProperties } from '@/lib/analytics/types';
+import { holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
 import type { PlanDetail, PlanSegment } from '@/lib/reading-plans/types';
 import { fontWeights, spacing } from '@/theme/tokens';
 
@@ -45,7 +46,7 @@ const SOURCES: ReadingPlanViewedProperties['source'][] = [
   'completed',
 ];
 
-type Params = { slug: string; source?: string; run?: string; start?: string };
+type Params = { slug: string; source?: string; run?: string };
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
 
@@ -93,7 +94,6 @@ export default function PlanPage() {
   const [sampleDay, setSampleDay] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
   const viewed = useRef<string | null>(null);
-  const pendingStart = useRef(false);
   const plan = planQuery.data;
 
   useEffect(() => {
@@ -106,10 +106,8 @@ export default function PlanPage() {
   const start = (replace: boolean) => {
     if (!plan) return;
     if (!isAuthenticated) {
-      router.push({
-        pathname: '/auth/login',
-        params: { returnTo: `/plans/${plan.slug}?start=1`, plan: plan.title },
-      });
+      holdPlanStart(plan.slug);
+      router.push({ pathname: '/auth/login', params: { returnTo: `/plans/${plan.slug}` } });
       return;
     }
     setFailure(null);
@@ -130,11 +128,9 @@ export default function PlanPage() {
   startRef.current = start;
 
   useEffect(() => {
-    if (params.start !== '1' || !isAuthenticated || !plan || pendingStart.current) return;
-    pendingStart.current = true;
-    router.setParams({ start: undefined });
+    if (!isAuthenticated || !plan || !takePlanStart(plan.slug)) return;
     startRef.current(true);
-  }, [params.start, isAuthenticated, plan]);
+  }, [isAuthenticated, plan]);
 
   const waitingForList = isAuthenticated && list.isPending;
   if (planQuery.isPending || (plan && waitingForList)) {

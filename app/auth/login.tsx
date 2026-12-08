@@ -9,7 +9,6 @@
  * @see Task Group 5: SSO Integration
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { PlanSignInTop } from '@/components/auth/PlanSignInTop';
 import { SSOButtons } from '@/components/auth/SSOButtons';
 import { Button } from '@/components/Button';
 import { TextInput } from '@/components/ui/TextInput';
@@ -50,7 +50,6 @@ export default function Login() {
   const params = useLocalSearchParams<{
     fromOnboarding?: string;
     returnTo?: string;
-    plan?: string;
   }>();
   const returnTo = safeReturnTo(params.returnTo);
   const [email, setEmail] = useState('');
@@ -138,10 +137,7 @@ export default function Login() {
   // Handle navigation to signup (replace instead of push to avoid modal stacking)
   const handleSignupPress = () => {
     if (returnTo) {
-      router.replace({
-        pathname: '/auth/signup',
-        params: { returnTo, ...(params.plan ? { plan: params.plan } : {}) },
-      });
+      router.replace({ pathname: '/auth/signup', params: { returnTo } });
     } else if (params.fromOnboarding === 'true') {
       router.replace('/auth/signup?fromOnboarding=true');
     } else {
@@ -165,27 +161,7 @@ export default function Login() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="always">
         <View style={styles.content}>
-          {returnTo ? (
-            <View style={styles.planTop}>
-              <TouchableOpacity
-                onPress={() => router.back()}
-                accessibilityRole="button"
-                accessibilityLabel={t('reading_plans.common.close')}
-                style={styles.planClose}
-                testID="login-close"
-              >
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
-              {params.plan ? (
-                <View style={styles.planNote}>
-                  <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
-                  <Text style={styles.planNoteText}>
-                    {t('reading_plans.plan.signInToStart', { plan: params.plan })}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
+          {returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
           <View style={styles.header}>
             <Text style={styles.heading}>{t('auth.login.welcome_back')}</Text>
             <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
@@ -274,33 +250,6 @@ export default function Login() {
 
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
-    planTop: {
-      gap: 12,
-      marginBottom: 16,
-    },
-    planClose: {
-      width: 44,
-      height: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginLeft: -10,
-    },
-    planNote: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: 12,
-      padding: 16,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.borderSecondary,
-      backgroundColor: colors.backgroundElevated,
-    },
-    planNoteText: {
-      flex: 1,
-      fontSize: 16,
-      lineHeight: 22,
-      color: colors.textPrimary,
-    },
     container: {
       flex: 1,
       backgroundColor: colors.background,

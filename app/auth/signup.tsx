@@ -22,6 +22,7 @@ import {
   View,
 } from 'react-native';
 import { PasswordRequirements } from '@/components/auth/PasswordRequirements';
+import { PlanSignInTop } from '@/components/auth/PlanSignInTop';
 import { SSOButtons } from '@/components/auth/SSOButtons';
 import { Button } from '@/components/Button';
 import { TextInput } from '@/components/ui/TextInput';
@@ -53,7 +54,6 @@ export default function Signup() {
   const params = useLocalSearchParams<{
     fromOnboarding?: string;
     returnTo?: string;
-    plan?: string;
   }>();
   const returnTo = safeReturnTo(params.returnTo);
   const [firstName, setFirstName] = useState('');
@@ -171,10 +171,7 @@ export default function Signup() {
   // Handle navigation to login (replace instead of push to avoid modal stacking)
   const handleLoginPress = () => {
     if (returnTo) {
-      router.replace({
-        pathname: '/auth/login',
-        params: { returnTo, ...(params.plan ? { plan: params.plan } : {}) },
-      });
+      router.replace({ pathname: '/auth/login', params: { returnTo } });
     } else if (params.fromOnboarding === 'true') {
       router.replace('/auth/login?fromOnboarding=true');
     } else {
@@ -198,7 +195,7 @@ export default function Signup() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="always">
         <View style={styles.content}>
-          {/* Header */}
+          {returnTo ? <PlanSignInTop returnTo={returnTo} testID="signup-close" /> : null}
           <View style={styles.header}>
             <Text style={styles.heading}>{t('auth.signup.title')}</Text>
             <Text style={styles.subtitle}>{t('auth.signup.subtitle')}</Text>
@@ -299,13 +296,14 @@ export default function Signup() {
               </TouchableOpacity>
             </View>
 
-            {/* Continue Without Account */}
-            <TouchableOpacity
-              onPress={handleContinueWithout}
-              testID="signup-continue-without-account"
-            >
-              <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
-            </TouchableOpacity>
+            {returnTo ? null : (
+              <TouchableOpacity
+                onPress={handleContinueWithout}
+                testID="signup-continue-without-account"
+              >
+                <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </ScrollView>

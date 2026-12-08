@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
+import { dropPlanStart } from '@/lib/reading-plans/pending-start';
 import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
@@ -72,6 +73,7 @@ const eventsNamed = (name: AnalyticsEvent) => track.mock.calls.filter(([event]) 
 
 beforeEach(() => {
   jest.clearAllMocks();
+  dropPlanStart();
   resetMockReadingPlans();
   server.events.removeAllListeners();
   mockParams = { slug: SLUG, source: 'search' };
@@ -105,25 +107,30 @@ describe('plan page', () => {
     ]);
   });
 
-  it('sends a signed-out reader to sign in with the pending start, starting nothing', async () => {
+  async function pressStartSignedOut() {
     signedIn(false);
-    const starts = countStarts();
-    renderPage();
+    const view = renderPage();
     fireEvent.press(await screen.findByTestId('plan-start'));
+    return view;
+  }
+
+  it('sends a signed-out reader to sign in with only the way back, starting nothing', async () => {
+    const starts = countStarts();
+    await pressStartSignedOut();
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/auth/login',
-      params: { returnTo: `/plans/${SLUG}?start=1`, plan: 'The Gospels in 30 Days' },
+      params: { returnTo: `/plans/${SLUG}` },
     });
     expect(starts.count).toBe(0);
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_STARTED)).toHaveLength(0);
   });
 
-  it('starts once after sign-in returns with the pending start, replacing the page with day 1', async () => {
-    signedIn(true);
-    mockParams = { slug: SLUG, start: '1' };
+  it('starts once after sign-in, replacing the page with day 1', async () => {
+    const view = await pressStartSignedOut();
     const starts = countStarts();
-    const view = renderPage();
+    signedIn(true);
+    view.rerender(<PlanPage />);
 
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith({
@@ -133,18 +140,28 @@ describe('plan page', () => {
     );
     view.rerender(<PlanPage />);
     expect(starts.count).toBe(1);
-    expect(router.setParams).toHaveBeenCalledWith({ start: undefined });
+  });
+
+  it('starts nothing when the page is opened with start=1 in its link', async () => {
+    signedIn(true);
+    mockParams = { slug: SLUG, start: '1' };
+    const starts = countStarts();
+    renderPage();
+
+    expect(await screen.findByTestId('plan-start')).toBeTruthy();
+    expect(starts.count).toBe(0);
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('opens the existing run when the account signed in to already follows the plan', async () => {
-    signedIn(true);
+    const view = await pressStartSignedOut();
     await fetch(`${BASE}/me`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ slug: SLUG, today: TODAY }),
     });
-    mockParams = { slug: SLUG, start: '1' };
-    renderPage();
+    signedIn(true);
+    view.rerender(<PlanPage />);
 
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith({
