@@ -55,6 +55,7 @@ export function Toast({
           bottom: insets.bottom + 120, // Floating at bottom
         },
         horizontalPosition,
+        { maxWidth: leftPanelWidth - spacing.lg * 2 },
       ]}
       entering={FadeIn}
       exiting={FadeOut}
@@ -84,6 +85,7 @@ const styles = StyleSheet.create({
     zIndex: 9999,
   },
   text: {
+    flexShrink: 1,
     fontSize: fontSizes.body,
     fontWeight: fontWeights.medium,
   },

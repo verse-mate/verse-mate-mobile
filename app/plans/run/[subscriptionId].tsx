@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
@@ -80,6 +80,7 @@ export default function PlanDayScreen() {
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [pendingFinish, setPendingFinish] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
 
   if (runQuery.isError || planQuery.isError) {
     const wrongDate = runQuery.isError && planLoadFailure(runQuery.error) === 'wrong-date';
@@ -331,7 +332,7 @@ export default function PlanDayScreen() {
         message={toast ?? ''}
         icon="alert-circle"
         duration={TOAST_MS}
-        onHide={() => setToast(null)}
+        onHide={hideToast}
       />
     </View>
   );
@@ -350,6 +351,10 @@ function DayStrip({
   const { colors, tabs } = usePalette();
   const scroller = useRef<ScrollView>(null);
   const offset = Math.max(0, (selected - 3) * (CELL + spacing.sm));
+  const laidOut = useRef(false);
+  useEffect(() => {
+    if (laidOut.current) scroller.current?.scrollTo({ x: offset, animated: true });
+  }, [offset]);
   return (
     <View
       style={[
@@ -361,7 +366,10 @@ function DayStrip({
         ref={scroller}
         horizontal
         showsHorizontalScrollIndicator={false}
-        onContentSizeChange={() => scroller.current?.scrollTo({ x: offset, animated: false })}
+        onContentSizeChange={() => {
+          laidOut.current = true;
+          scroller.current?.scrollTo({ x: offset, animated: false });
+        }}
         contentContainerStyle={styles.strip}
         testID="plan-day-strip"
       >

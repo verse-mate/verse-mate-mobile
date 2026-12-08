@@ -317,6 +317,7 @@ export function RowCard({
   const { colors } = usePalette();
   return (
     <Pressable
+      accessible={!!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={label}
       onPress={onPress}
