@@ -8,6 +8,7 @@ import {
   planLoadFailure,
   useCatchUp,
   usePlanCatalog,
+  usePlanDetail,
   usePlanList,
   usePlanRun,
   useSetSegment,
@@ -57,6 +58,7 @@ function renderPlanHooks() {
       start: useStartPlan(),
       stop: useStopPlan(),
       catchUp: useCatchUp(),
+      tick: useSetSegment(),
     }),
     { wrapper: wrapper() }
   );
@@ -137,6 +139,114 @@ describe('reading plan progress', () => {
     await waitFor(() => expect(failure).toBeDefined());
     await waitFor(() => expect(result.current.run.data?.days[0].ticked).toEqual([]));
     expect(planActionFailureMessage('tick', failure)).toBe('reading_plans.errors.tickFailed');
+  });
+
+  function slowProgress(
+    failing: (position: number) => boolean,
+    wait: (position: number) => number
+  ) {
+    server.use(
+      http.put(`${BASE}/me/:subscriptionId/progress`, async ({ request }) => {
+        const body = (await request.clone().json()) as { position: number };
+        await delay(wait(body.position));
+        if (failing(body.position)) return serverFailure();
+        return undefined;
+      })
+    );
+  }
+
+  async function runWithTicks(subscriptionId: string) {
+    const hook = renderHook(
+      () => ({
+        run: usePlanRun(subscriptionId),
+        plan: usePlanDetail(SLUG),
+        tick: useSetSegment(),
+      }),
+      { wrapper: wrapper() }
+    );
+    await waitFor(() => expect(hook.result.current.run.isSuccess).toBe(true));
+    await waitFor(() => expect(hook.result.current.plan.isSuccess).toBe(true));
+    return hook;
+  }
+
+  const tickDay1 = (
+    hook: Awaited<ReturnType<typeof runWithTicks>>,
+    subscriptionId: string,
+    position: number
+  ) =>
+    hook.result.current.tick
+      .mutateAsync({ subscriptionId, dayNumber: 1, position, completed: true })
+      .catch(() => null);
+
+  it.each([
+    ['the first fails after the second saved', 0, 80, 10],
+    ['the first saves and the second fails', 1, 10, 80],
+  ])(
+    'keeps the saved tick when two are in flight and %s',
+    async (_order, failed, waitFirst, waitSecond) => {
+      const { subscriptionId } = await startedRun();
+      slowProgress(
+        (position) => position === failed,
+        (position) => (position === 0 ? waitFirst : waitSecond)
+      );
+      const hook = await runWithTicks(subscriptionId);
+
+      let first: Promise<unknown> = Promise.resolve();
+      act(() => {
+        first = tickDay1(hook, subscriptionId, 0);
+      });
+      await waitFor(() => expect(hook.result.current.run.data?.days[0].ticked).toEqual([0]));
+      await act(async () => {
+        await Promise.all([tickDay1(hook, subscriptionId, 1), first]);
+      });
+
+      const saved = failed === 0 ? [1] : [0];
+      await waitFor(() => expect(hook.result.current.run.data?.days[0].ticked).toEqual(saved));
+      await waitFor(() => expect(hook.result.current.run.isFetching).toBe(false));
+      expect(hook.result.current.run.data?.days[0].ticked).toEqual(saved);
+    }
+  );
+
+  it('marks a day complete while its last tick is still being saved', async () => {
+    const { subscriptionId } = await startedRun();
+    slowProgress(
+      () => false,
+      (position) => (position === 2 ? 200 : 0)
+    );
+    const hook = await runWithTicks(subscriptionId);
+    await act(async () => {
+      await tickDay1(hook, subscriptionId, 0);
+      await tickDay1(hook, subscriptionId, 1);
+    });
+
+    let last: Promise<unknown> = Promise.resolve();
+    act(() => {
+      last = tickDay1(hook, subscriptionId, 2);
+    });
+
+    await waitFor(() => expect(hook.result.current.run.data?.days[0].complete).toBe(true));
+    expect(hook.result.current.tick.isPending).toBe(true);
+    await act(async () => {
+      await last;
+    });
+  });
+
+  it('refreshes My Plans after a tick that finishes no day, so the order follows the last read', async () => {
+    const { hooks, subscriptionId } = await startedRun();
+    expect(hooks.result.current.list.data?.active[0].lastReadAt).toBeNull();
+
+    await act(async () => {
+      await hooks.result.current.tick.mutateAsync({
+        subscriptionId,
+        dayNumber: 1,
+        position: 0,
+        completed: true,
+      });
+    });
+
+    await waitFor(() =>
+      expect(hooks.result.current.list.data?.active[0].lastReadAt).not.toBeNull()
+    );
   });
 
   it('keeps a saved tick and marks the day complete from the server answer', async () => {

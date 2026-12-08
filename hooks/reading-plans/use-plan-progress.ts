@@ -19,7 +19,7 @@ import {
   searchPlans,
 } from '@/lib/reading-plans/progress-store';
 import { planKeys } from '@/lib/reading-plans/query-keys';
-import type { Run, SegmentChange } from '@/lib/reading-plans/types';
+import type { PlanDetail, Run, SegmentChange } from '@/lib/reading-plans/types';
 
 export {
   planActionFailureMessage,
@@ -165,17 +165,31 @@ export function useStartPlan() {
   });
 }
 
-function withTick(run: Run, { dayNumber, position, completed }: SegmentChange): Run {
+function withTick(
+  run: Run,
+  { dayNumber, position, completed }: SegmentChange,
+  plan?: PlanDetail
+): Run {
+  const required = plan?.days
+    .find((d) => d.dayNumber === dayNumber)
+    ?.segments.map((s) => s.position);
   return {
     ...run,
     days: run.days.map((day) => {
       if (day.dayNumber !== dayNumber) return day;
       const others = day.ticked.filter((p) => p !== position);
       const ticked = completed ? [...others, position].sort((a, b) => a - b) : others;
-      return { ...day, ticked };
+      const complete = required
+        ? required.every((p) => ticked.includes(p))
+        : completed && day.complete;
+      return { ...day, ticked, complete };
     }),
   };
 }
+
+const TICK_MUTATION = ['reading-plans', 'tick'] as const;
+
+type TickContext = { key: readonly unknown[]; wasTicked: boolean; plan: PlanDetail | undefined };
 
 export function useSetSegment() {
   const { store, today, account } = useContext(PlanProgressContext);
@@ -184,18 +198,28 @@ export function useSetSegment() {
     Awaited<ReturnType<PlanProgressStore['setSegment']>>,
     PlanStoreError,
     SegmentChange,
-    { key: readonly unknown[]; previous: Run | undefined }
+    TickContext
   >({
+    mutationKey: TICK_MUTATION,
     mutationFn: (change) => store.setSegment(change, today()),
     onMutate: async (change) => {
       const key = planKeys.run(account, change.subscriptionId, today());
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<Run>(key);
-      if (previous) queryClient.setQueryData<Run>(key, withTick(previous, change));
-      return { key, previous };
+      const plan = previous
+        ? queryClient.getQueryData<PlanDetail>(planKeys.plan(previous.slug))
+        : undefined;
+      const wasTicked = !!previous?.days
+        .find((d) => d.dayNumber === change.dayNumber)
+        ?.ticked.includes(change.position);
+      if (previous) queryClient.setQueryData<Run>(key, withTick(previous, change, plan));
+      return { key, wasTicked, plan };
     },
-    onError: (_error, _change, context) => {
-      if (context?.previous) queryClient.setQueryData(context.key, context.previous);
+    onError: (_error, change, context) => {
+      if (!context) return;
+      queryClient.setQueryData<Run>(context.key, (run) =>
+        run ? withTick(run, { ...change, completed: context.wasTicked }, context.plan) : run
+      );
     },
     onSuccess: (result, change, context) => {
       queryClient.setQueryData<Run>(context.key, (run) =>
@@ -210,15 +234,17 @@ export function useSetSegment() {
             }
           : run
       );
-      if (result.dayCompleted || result.planCompleted || !change.completed) {
-        queryClient.invalidateQueries({ queryKey: planKeys.me });
-      }
+      void refreshPlansExcept(queryClient, change.subscriptionId);
       if (result.planCompleted) {
         void removePlanReminder(change.subscriptionId).catch(() => {});
       } else if (result.dayCompleted || !change.completed) {
         const run = queryClient.getQueryData<Run>(context.key);
         if (run) void syncPlanReminder(run).catch(() => {});
       }
+    },
+    onSettled: (_result, _error, _change, context) => {
+      if (!context || queryClient.isMutating({ mutationKey: TICK_MUTATION }) > 1) return;
+      void queryClient.invalidateQueries({ queryKey: context.key });
     },
   });
 }
