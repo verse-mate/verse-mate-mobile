@@ -83,6 +83,13 @@ describe('ByLineSection + useByLineExpansion', () => {
     expect(screen.getByText('Collapse All')).toBeTruthy();
   });
 
+  it('names each verse row by its reference for screen readers', () => {
+    render(<Harness chapter="30:2" />);
+    const toggle = screen.getByTestId('section-1-toggle');
+    expect(toggle.props.accessibilityLabel).toBe('Amos 2:1');
+    expect(toggle.props.accessibilityState).toEqual({ expanded: true });
+  });
+
   it('folds and unfolds everything from the control', () => {
     render(<Harness chapter="30:2" />);
     fireEvent.press(screen.getByTestId('toggle-all'));
