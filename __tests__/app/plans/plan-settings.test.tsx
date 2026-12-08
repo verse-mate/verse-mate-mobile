@@ -1,8 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
+import { Linking } from 'react-native';
 import PlanSettingsScreen from '@/app/plans/run/[subscriptionId]/settings';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
@@ -33,6 +36,32 @@ jest.mock('expo-router', () => ({
 jest.mock('@/lib/analytics/analytics', () => ({
   analytics: { track: jest.fn() },
 }));
+
+jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  AndroidImportance: { DEFAULT: 3 },
+  IosAuthorizationStatus: { AUTHORIZED: 2, PROVISIONAL: 3, EPHEMERAL: 4 },
+  getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  setNotificationChannelAsync: jest.fn(),
+  scheduleNotificationAsync: jest.fn(async () => 'id'),
+  getAllScheduledNotificationsAsync: jest.fn(async () => []),
+  cancelScheduledNotificationAsync: jest.fn(),
+}));
+
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { Pressable: Press } = jest.requireActual('react-native');
+  const { createElement } = jest.requireActual('react');
+  return {
+    __esModule: true,
+    default: ({ onChange }: { onChange: (event: { type: string }, date: Date) => void }) =>
+      createElement(Press, {
+        testID: 'reminder-time-picker',
+        onPress: () => onChange({ type: 'set' }, new Date(2026, 11, 8, 7, 30)),
+      }),
+    DateTimePickerAndroid: { open: jest.fn() },
+  };
+});
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -69,8 +98,9 @@ function renderScreen() {
   return render(<PlanSettingsScreen />, { wrapper: Wrapper });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
+  await AsyncStorage.clear();
   resetMockReadingPlans();
   mockParams = { subscriptionId: RUN };
 });
@@ -145,5 +175,114 @@ describe('plan settings', () => {
     ).toBeTruthy();
     expect(router.dismissTo).not.toHaveBeenCalled();
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_STOPPED)).toHaveLength(0);
+  });
+});
+
+describe('plan settings, the reminder', () => {
+  const reminderSwitch = () => screen.getByRole('switch', { name: 'Daily reminder' });
+  const isOn = () => reminderSwitch().props.accessibilityState?.checked === true;
+  const permission = Notifications.requestPermissionsAsync as jest.Mock;
+  const current = Notifications.getPermissionsAsync as jest.Mock;
+
+  async function savedReminders(ids: string[]) {
+    const settings = Object.fromEntries(ids.map((id) => [id, { hour: 7, minute: 30 }]));
+    await AsyncStorage.setItem('plan-reminders:settings', JSON.stringify(settings));
+  }
+
+  it('is off on a phone where it was never set', async () => {
+    await startRun('2026-12-06');
+    renderScreen();
+
+    await screen.findByText('Daily reminder');
+    expect(isOn()).toBe(false);
+    expect(screen.queryByText('Time')).toBeNull();
+  });
+
+  it('turns on with notifications allowed, takes the picked time, and records it once', async () => {
+    await startRun('2026-12-06');
+    renderScreen();
+
+    fireEvent.press(await screen.findByRole('switch', { name: 'Daily reminder' }));
+
+    await waitFor(() => expect(isOn()).toBe(true));
+    expect(
+      screen.getByText('Reminders keep coming while you open the app at least once a week.')
+    ).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: /^Reminder time, / }));
+    fireEvent.press(screen.getByTestId('reminder-time-picker'));
+    expect(await screen.findByText(/^7:30\sAM$/)).toBeTruthy();
+    expect(JSON.parse((await AsyncStorage.getItem('plan-reminders:settings')) ?? '{}')).toEqual({
+      [RUN]: { hour: 7, minute: 30 },
+    });
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_REMINDER_SET)).toEqual([
+      [AnalyticsEvent.READING_PLAN_REMINDER_SET, { slug: SLUG, enabled: true }],
+    ]);
+  });
+
+  it('turns off and records it once', async () => {
+    await startRun('2026-12-06');
+    await savedReminders([RUN]);
+    renderScreen();
+
+    await waitFor(() => expect(isOn()).toBe(true));
+    fireEvent.press(reminderSwitch());
+
+    await waitFor(() => expect(isOn()).toBe(false));
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_REMINDER_SET)).toEqual([
+      [AnalyticsEvent.READING_PLAN_REMINDER_SET, { slug: SLUG, enabled: false }],
+    ]);
+  });
+
+  it('stays off when notifications are refused, with the message and Open Settings, recorded once', async () => {
+    permission.mockResolvedValueOnce({ granted: false, ios: { status: 1 } });
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await startRun('2026-12-06');
+    renderScreen();
+
+    fireEvent.press(await screen.findByRole('switch', { name: 'Daily reminder' }));
+
+    expect(
+      await screen.findByText(
+        'Notifications are off for VerseMate, so reminders can’t be sent. Turn them on in your phone’s settings.'
+      )
+    ).toBeTruthy();
+    expect(isOn()).toBe(false);
+    fireEvent.press(screen.getByText('Open Settings'));
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_REMINDER_PERMISSION_DENIED)).toEqual([
+      [AnalyticsEvent.READING_PLAN_REMINDER_PERMISSION_DENIED, {}],
+    ]);
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_REMINDER_SET)).toHaveLength(0);
+  });
+
+  it('shows the reminder off with the message once notifications were turned off later', async () => {
+    current.mockResolvedValueOnce({ granted: false, ios: { status: 1 } });
+    await startRun('2026-12-06');
+    await savedReminders([RUN]);
+    renderScreen();
+
+    expect(
+      await screen.findByText(
+        'Notifications are off for VerseMate, so reminders can’t be sent. Turn them on in your phone’s settings.'
+      )
+    ).toBeTruthy();
+    expect(isOn()).toBe(false);
+  });
+
+  it('refuses a ninth reminder without asking for permission', async () => {
+    await startRun('2026-12-06');
+    await savedReminders(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+    renderScreen();
+
+    fireEvent.press(await screen.findByRole('switch', { name: 'Daily reminder' }));
+
+    expect(
+      await screen.findByText(
+        'You can have reminders for up to 8 plans. Turn one off in another plan’s settings to add this one.'
+      )
+    ).toBeTruthy();
+    expect(isOn()).toBe(false);
+    expect(permission).not.toHaveBeenCalled();
+    expect(eventsNamed(AnalyticsEvent.READING_PLAN_REMINDER_SET)).toHaveLength(0);
   });
 });

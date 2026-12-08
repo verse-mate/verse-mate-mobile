@@ -19,6 +19,7 @@ import { clearTokenCache } from '@/lib/api/client-interceptors';
 import { analytics, AnalyticsEvent } from '@/lib/analytics';
 import { backfillPreferredBibleVersion } from '@/hooks/use-bible-version';
 import { syncWidgetStrings, syncWidgetUserId } from '@/hooks/use-shared-widget-prefs';
+import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { unregisterPushOnLogout } from '@/lib/notifications/push-registration';
 import {
   getAuthSession,
@@ -435,6 +436,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await clearTokens();
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
+    await clearPlanReminders().catch(() => {});
 
     // Reset PostHog identity
     posthog?.reset();
@@ -453,6 +455,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await clearTokens();
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
+    await clearPlanReminders().catch(() => {});
     setUser(null);
   };
 

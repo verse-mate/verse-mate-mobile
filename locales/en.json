@@ -479,6 +479,7 @@
     "reminder": {
       "dailyReminder": "Daily reminder",
       "dailyReminderHint": "A notification on this phone with the day’s reading",
+      "time": "Time",
       "timeLabel": "Reminder time, {{time}}",
       "refused": "Notifications are off for VerseMate, so reminders can’t be sent. Turn them on in your phone’s settings.",
       "openSettings": "Open Settings",

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, createElement, type ReactNode, useContext, useMemo } from 'react';
+import { removePlanReminder, syncPlanReminder } from '@/lib/notifications/plan-reminders';
 import type { PlanStoreError } from '@/lib/reading-plans/errors';
 import {
   apiPlanProgressStore,
@@ -128,6 +129,7 @@ export function useStartPlan() {
           planKeys.run(result.run.subscriptionId, result.run.today),
           result.run
         );
+        void syncPlanReminder(result.run).catch(() => {});
       }
       queryClient.invalidateQueries({ queryKey: planKeys.me });
     },
@@ -182,6 +184,12 @@ export function useSetSegment() {
       if (result.dayCompleted || result.planCompleted || !change.completed) {
         queryClient.invalidateQueries({ queryKey: planKeys.me });
       }
+      if (result.planCompleted) {
+        void removePlanReminder(change.subscriptionId).catch(() => {});
+      } else if (result.dayCompleted || !change.completed) {
+        const run = queryClient.getQueryData<Run>(context.key);
+        if (run) void syncPlanReminder(run).catch(() => {});
+      }
     },
   });
 }
@@ -194,6 +202,7 @@ export function useCatchUp() {
     onSuccess: (run) => {
       queryClient.setQueryData(planKeys.run(run.subscriptionId, run.today), run);
       queryClient.invalidateQueries({ queryKey: planKeys.me });
+      void syncPlanReminder(run).catch(() => {});
     },
   });
 }
@@ -205,6 +214,7 @@ export function useStopPlan() {
     mutationFn: (subscriptionId) => store.stop(subscriptionId, today()),
     onSuccess: (_result, subscriptionId) => {
       queryClient.removeQueries({ queryKey: [ROOT, 'me', 'run', subscriptionId] });
+      void removePlanReminder(subscriptionId).catch(() => {});
       queryClient.invalidateQueries({ queryKey: planKeys.me });
     },
   });

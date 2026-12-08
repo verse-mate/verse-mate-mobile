@@ -18,6 +18,7 @@ import {
   NOTIFICATION_FALLBACK_ROUTE,
   resolveNotificationRoute,
 } from '@/lib/notifications/notification-routing';
+import { planReminderData, routeForPlanReminder } from '@/lib/notifications/plan-reminders';
 import { maybeRegisterOnLogin } from '@/lib/notifications/push-registration';
 
 // Foreground presentation (SDK 52+ keys). Show the daily verse even when the
@@ -60,6 +61,13 @@ export function usePushNotifications(): void {
     const id = lastResponse.notification.request.identifier;
     if (handledIdRef.current === id) return;
     handledIdRef.current = id;
+
+    const reminder = planReminderData(lastResponse.notification.request.content.data);
+    if (reminder) {
+      Notifications.clearLastNotificationResponse();
+      void routeForPlanReminder(reminder).then((route) => router.push(route));
+      return;
+    }
 
     const data = lastResponse.notification.request.content.data as {
       deepLink?: unknown;

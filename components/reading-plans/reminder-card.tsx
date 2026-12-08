@@ -1,0 +1,245 @@
+import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker, {
+  DateTimePickerAndroid,
+  type DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
+import * as Notifications from 'expo-notifications';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Card,
+  Chevron,
+  RowCard,
+  SecondaryButton,
+  text,
+  usePalette,
+} from '@/components/reading-plans/ui';
+import {
+  trackReadingPlanReminderPermissionDenied,
+  trackReadingPlanReminderSet,
+} from '@/lib/analytics/reading-plan-events';
+import {
+  isGranted,
+  requestNotificationPermission,
+} from '@/lib/notifications/notification-permission';
+import {
+  canAddPlanReminder,
+  loadPlanReminder,
+  nextQuarterHour,
+  type ReminderTime,
+  removePlanReminder,
+  setPlanReminder,
+} from '@/lib/notifications/plan-reminders';
+import type { Run } from '@/lib/reading-plans/types';
+import { spacing } from '@/theme/tokens';
+
+type Notice = 'refused' | 'limit' | null;
+
+const asDate = ({ hour, minute }: ReminderTime) => {
+  const date = new Date();
+  date.setHours(hour, minute, 0, 0);
+  return date;
+};
+
+export function ReminderCard({ run }: { run: Run }) {
+  const { t, i18n } = useTranslation();
+  const { colors, mode } = usePalette();
+  const id = run.subscriptionId;
+  const [time, setTime] = useState<ReminderTime | null>(null);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    loadPlanReminder(id).then((saved) => {
+      if (!live) return;
+      if (saved === 'permission-off') setNotice('refused');
+      else setTime(saved);
+    });
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (notice !== 'refused') return;
+    const subscription = AppState.addEventListener('change', async (state) => {
+      if (state !== 'active') return;
+      if (isGranted(await Notifications.getPermissionsAsync())) setNotice(null);
+    });
+    return () => subscription.remove();
+  }, [notice]);
+
+  const turnOn = async () => {
+    if (!(await canAddPlanReminder(id))) {
+      setNotice('limit');
+      return;
+    }
+    if (!(await requestNotificationPermission())) {
+      setNotice('refused');
+      trackReadingPlanReminderPermissionDenied();
+      return;
+    }
+    const next = nextQuarterHour(new Date());
+    if ((await setPlanReminder(run, next)) === 'limit') {
+      setNotice('limit');
+      return;
+    }
+    setNotice(null);
+    setTime(next);
+    trackReadingPlanReminderSet({ slug: run.slug, enabled: true });
+  };
+
+  const turnOff = async () => {
+    await removePlanReminder(id);
+    setTime(null);
+    setPicking(false);
+    trackReadingPlanReminderSet({ slug: run.slug, enabled: false });
+  };
+
+  const toggle = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await (time ? turnOff() : turnOn());
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const pick = async (date: Date) => {
+    const next = { hour: date.getHours(), minute: date.getMinutes() };
+    setTime(next);
+    await setPlanReminder(run, next);
+  };
+
+  const onPicked = (event: DateTimePickerEvent, date?: Date) => {
+    if (event.type === 'set' && date) void pick(date);
+  };
+
+  const openPicker = () => {
+    if (!time) return;
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({ value: asDate(time), mode: 'time', onChange: onPicked });
+    } else {
+      setPicking((open) => !open);
+    }
+  };
+
+  const on = time !== null;
+  const label = time
+    ? asDate(time).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' })
+    : '';
+
+  return (
+    <View style={styles.section}>
+      <Card>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel={t('reading_plans.reminder.dailyReminder')}
+          accessibilityState={{ checked: on, busy }}
+          onPress={toggle}
+          testID="plan-reminder-row"
+          style={[
+            styles.switchRow,
+            {
+              borderBottomColor: colors.borderSecondary,
+              borderBottomWidth: on ? StyleSheet.hairlineWidth : 0,
+            },
+          ]}
+        >
+          <View style={[styles.flex, styles.switchText]}>
+            <Text style={[text.body, { color: colors.textPrimary }]}>
+              {t('reading_plans.reminder.dailyReminder')}
+            </Text>
+            <Text style={[text.caption, { color: colors.textSecondary }]}>
+              {t('reading_plans.reminder.dailyReminderHint')}
+            </Text>
+          </View>
+          <View style={[styles.track, { backgroundColor: on ? colors.gold : colors.borderStrong }]}>
+            <View
+              style={[
+                styles.thumb,
+                { backgroundColor: colors.white, alignSelf: on ? 'flex-end' : 'flex-start' },
+              ]}
+            />
+          </View>
+        </Pressable>
+        {on ? (
+          <RowCard
+            last={!picking}
+            label={t('reading_plans.reminder.timeLabel', { time: label })}
+            onPress={openPicker}
+            testID="plan-reminder-time"
+          >
+            <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
+              {t('reading_plans.reminder.time')}
+            </Text>
+            <Text style={[text.body, { color: colors.textSecondary }]}>{label}</Text>
+            <Chevron />
+          </RowCard>
+        ) : null}
+        {on && picking && time ? (
+          <DateTimePicker
+            value={asDate(time)}
+            mode="time"
+            display="spinner"
+            themeVariant={mode}
+            onChange={onPicked}
+          />
+        ) : null}
+      </Card>
+      {notice === 'refused' ? (
+        <Card style={styles.messageBlock}>
+          <View style={styles.message}>
+            <Ionicons name="notifications-off-outline" size={20} color={colors.textSecondary} />
+            <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
+              {t('reading_plans.reminder.refused')}
+            </Text>
+          </View>
+          <View style={styles.messageAction}>
+            <SecondaryButton
+              title={t('reading_plans.reminder.openSettings')}
+              onPress={() => void Linking.openSettings()}
+              testID="plan-reminder-open-settings"
+            />
+          </View>
+        </Card>
+      ) : null}
+      {notice === 'limit' ? (
+        <Card style={styles.message}>
+          <Ionicons name="information-circle-outline" size={20} color={colors.textSecondary} />
+          <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
+            {t('reading_plans.reminder.limit')}
+          </Text>
+        </Card>
+      ) : null}
+      {on ? (
+        <Text style={[text.caption, { color: colors.textSecondary }]}>
+          {t('reading_plans.reminder.keepOpening')}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  section: { gap: spacing.sm },
+  switchText: { paddingVertical: spacing.md, gap: 2 },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 64,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  track: { width: 51, height: 31, borderRadius: 16, padding: 2, justifyContent: 'center' },
+  thumb: { width: 27, height: 27, borderRadius: 14 },
+  message: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg, alignItems: 'flex-start' },
+  messageBlock: { paddingBottom: spacing.lg },
+  messageAction: { paddingHorizontal: spacing.lg },
+});

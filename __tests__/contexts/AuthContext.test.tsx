@@ -13,6 +13,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import * as tokenStorage from '@/lib/auth/token-storage';
+import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import {
   getAuthSession,
   postAuthLogin,
@@ -23,6 +24,9 @@ import {
 // Mock dependencies
 jest.mock('@/lib/auth/token-storage');
 jest.mock('@/src/api/generated/sdk.gen');
+jest.mock('@/lib/notifications/plan-reminders', () => ({
+  clearPlanReminders: jest.fn().mockResolvedValue(undefined),
+}));
 
 const mockTokenStorage = tokenStorage as jest.Mocked<typeof tokenStorage>;
 const mockGetAuthSession = getAuthSession as jest.MockedFunction<typeof getAuthSession>;
@@ -230,6 +234,7 @@ describe('AuthContext', () => {
       mockTokenStorage.clearTokens.mock.invocationCallOrder[0]
     );
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
+    expect(clearPlanReminders).toHaveBeenCalledTimes(1);
 
     // Verify state was reset
     await waitFor(() => {
@@ -404,6 +409,7 @@ describe('AuthContext', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(await AsyncStorage.getItem('versemate_cached_user')).toBeNull();
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
+    expect(clearPlanReminders).toHaveBeenCalledTimes(1);
   });
 
   it('signs out a signed-in user whose session is refused at a later load', async () => {

@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatPlanDate } from '@/components/reading-plans/format';
+import { ReminderCard } from '@/components/reading-plans/reminder-card';
 import {
   Card,
   DangerButton,
@@ -116,9 +117,11 @@ export default function PlanSettingsScreen() {
             ) : null}
           </Card>
         </Section>
-        <Section title={t('reading_plans.settings.reminderSection')}>
-          <ReminderRow />
-        </Section>
+        {run.status === 'active' ? (
+          <Section title={t('reading_plans.settings.reminderSection')}>
+            <ReminderCard run={run} />
+          </Section>
+        ) : null}
         {run.status === 'active' ? (
           <View style={styles.stop}>
             {failure ? <FailureLine message={failure} /> : null}
@@ -184,51 +187,11 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
   );
 }
 
-function ReminderRow() {
-  const { t } = useTranslation();
-  const { colors } = usePalette();
-  return (
-    <Card>
-      <View
-        accessible
-        accessibilityRole="switch"
-        accessibilityLabel={t('reading_plans.reminder.dailyReminder')}
-        accessibilityState={{ checked: false, disabled: true }}
-        style={styles.switchRow}
-        testID="plan-reminder-row"
-      >
-        <View style={[styles.flex, styles.switchText]}>
-          <Text style={[text.body, { color: colors.textPrimary }]}>
-            {t('reading_plans.reminder.dailyReminder')}
-          </Text>
-          <Text style={[text.caption, { color: colors.textSecondary }]}>
-            {t('reading_plans.reminder.dailyReminderHint')}
-          </Text>
-        </View>
-        <View style={[styles.track, { backgroundColor: colors.borderStrong }]}>
-          <View style={[styles.thumb, { backgroundColor: colors.white }]} />
-        </View>
-      </View>
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   section: { gap: spacing.sm },
   progress: { padding: spacing.lg, gap: spacing.sm },
   value: { flex: 1, textAlign: 'right', paddingVertical: spacing.md },
-  switchText: { paddingVertical: spacing.md, gap: 2 },
   stop: { gap: spacing.sm, marginTop: spacing.sm },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 64,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  track: { width: 51, height: 31, borderRadius: 16, padding: 2, justifyContent: 'center' },
-  thumb: { width: 27, height: 27, borderRadius: 14, alignSelf: 'flex-start' },
 });
