@@ -15,6 +15,15 @@ const EDGE_PUNCT = /^[.,;:!?"'’()]+|[.,;:!?"'’()]+$/g;
 /** Characters that may appear inside a word without breaking it. */
 const WORD_CHAR = /[\p{L}\p{M}\p{N}'’-]/u;
 
+const LETTER_OR_DIGIT = /[\p{L}\p{M}\p{N}]/u;
+
+function endsWordAt(text: string, i: number): boolean {
+  const ch = text[i];
+  if (!WORD_CHAR.test(ch)) return false;
+  if (ch !== "'" && ch !== '’') return true;
+  return i > 0 && LETTER_OR_DIGIT.test(text[i - 1]);
+}
+
 /** One whitespace-delimited token, with the offsets of its punctuation-free core. */
 export interface WordToken {
   /** The token exactly as it appears, punctuation included. */
@@ -48,7 +57,7 @@ export function tokenize(text: string): WordToken[] {
     let coreStart = start;
     let coreEnd = start + raw.length;
     while (coreStart < coreEnd && !WORD_CHAR.test(text[coreStart])) coreStart++;
-    while (coreEnd > coreStart && !WORD_CHAR.test(text[coreEnd - 1])) coreEnd--;
+    while (coreEnd > coreStart && !endsWordAt(text, coreEnd - 1)) coreEnd--;
 
     tokens.push({
       raw,
