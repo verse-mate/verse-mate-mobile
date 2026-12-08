@@ -186,6 +186,47 @@ describe('plan page', () => {
     expect(screen.queryByTestId('plan-start')).toBeNull();
   });
 
+  it('shows a finished run as kept for reference, with a button to the run in progress', async () => {
+    signedIn(true);
+    const json = { 'Content-Type': 'application/json' };
+    const start = () =>
+      fetch(`${BASE}/me`, {
+        method: 'POST',
+        headers: json,
+        body: JSON.stringify({ slug: SLUG, today: TODAY }),
+      });
+    await start();
+    const ticks: [number, number][] = [
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      ...Array.from({ length: 29 }, (_, i): [number, number] => [i + 2, 1]),
+    ];
+    for (const [day, position] of ticks) {
+      await fetch(`${BASE}/me/${mockRunId(1)}/progress`, {
+        method: 'PUT',
+        headers: json,
+        body: JSON.stringify({ day_number: day, position, completed: true, today: TODAY }),
+      });
+    }
+    await start();
+    mockParams = { slug: SLUG, source: 'completed', run: mockRunId(1) };
+    renderPage();
+
+    expect(await screen.findByText(/^Finished \S/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "This is an earlier run, kept for reference. You're reading this plan again: Day 1 of 30."
+      )
+    ).toBeTruthy();
+    expect(screen.queryByTestId('plan-start')).toBeNull();
+    fireEvent.press(screen.getByText('Go to your current run (Day 1)'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/plans/run/[subscriptionId]',
+      params: { subscriptionId: mockRunId(2) },
+    });
+  });
+
   it('shows a sample of a day without starting anything', async () => {
     signedIn(true);
     const starts = countStarts();

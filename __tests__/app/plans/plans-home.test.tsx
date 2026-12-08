@@ -15,11 +15,14 @@ import { server } from '../../mocks/server';
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+let mockParams: Record<string, string | undefined> = {};
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
 }));
 
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: jest.fn() }));
@@ -50,9 +53,34 @@ async function search(query: string) {
   fireEvent(screen.getByTestId('plans-search'), 'submitEditing');
 }
 
+async function startPlan() {
+  await fetch(`${BASE}/me`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ slug: 'gospels-in-30-days', today: TODAY }),
+  });
+}
+
+async function finishRun(run: string) {
+  const ticks: [number, number][] = [
+    [1, 0],
+    [1, 1],
+    [1, 2],
+    ...Array.from({ length: 29 }, (_, i): [number, number] => [i + 2, 1]),
+  ];
+  for (const [day, position] of ticks) {
+    await fetch(`${BASE}/me/${run}/progress`, {
+      method: 'PUT',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ day_number: day, position, completed: true, today: TODAY }),
+    });
+  }
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   resetMockReadingPlans();
+  mockParams = {};
 });
 
 describe('Reading Plans home', () => {
@@ -139,5 +167,40 @@ describe('Reading Plans home', () => {
 
     expect(await screen.findByText("Check your device's date")).toBeTruthy();
     expect(screen.queryByTestId('plans-retry')).toBeNull();
+  });
+
+  it('says a plan stopped elsewhere is no longer followed, above the reader’s plans', async () => {
+    mockParams = { notice: 'no-longer-followed' };
+    renderHome(true);
+
+    expect(await screen.findByText('You no longer follow that plan')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'It was stopped on another device, so its reminder has been turned off here.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('lists each finished run with its finish date, the same plan finished twice listed twice', async () => {
+    await startPlan();
+    await finishRun(mockRunId(1));
+    await startPlan();
+    await finishRun(mockRunId(2));
+    renderHome(true);
+
+    fireEvent.press(await screen.findByTestId('plans-tab-completed'));
+
+    const latest = await screen.findByTestId(`plans-completed-${mockRunId(2)}`);
+    const earlier = screen.getByTestId(`plans-completed-${mockRunId(1)}`);
+    for (const row of [latest, earlier]) {
+      expect(within(row).getByText('The Gospels in 30 Days')).toBeTruthy();
+      expect(within(row).getByText(/^Finished \S/)).toBeTruthy();
+    }
+    expect(screen.getAllByText('The Gospels in 30 Days')).toHaveLength(2);
+    fireEvent.press(earlier);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/plans/[slug]',
+      params: { slug: 'gospels-in-30-days', source: 'completed', run: mockRunId(1) },
+    });
   });
 });
