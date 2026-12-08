@@ -82,6 +82,17 @@ export enum AnalyticsEvent {
   BIBLE_SEARCH_NO_RESULTS = 'bible_search_no_results',
   BIBLE_SEARCH_RESULT_CLICK = 'bible_search_result_click',
   BIBLE_SEARCH_GO_TO = 'bible_search_go_to',
+
+  READING_PLAN_VIEWED = 'READING_PLAN_VIEWED',
+  READING_PLAN_STARTED = 'READING_PLAN_STARTED',
+  READING_PLAN_SEGMENT_COMPLETED = 'READING_PLAN_SEGMENT_COMPLETED',
+  READING_PLAN_DAY_COMPLETED = 'READING_PLAN_DAY_COMPLETED',
+  READING_PLAN_COMPLETED = 'READING_PLAN_COMPLETED',
+  READING_PLAN_STOPPED = 'READING_PLAN_STOPPED',
+  READING_PLAN_CAUGHT_UP = 'READING_PLAN_CAUGHT_UP',
+  READING_PLAN_REMINDER_SET = 'READING_PLAN_REMINDER_SET',
+  READING_PLAN_REMINDER_PERMISSION_DENIED = 'READING_PLAN_REMINDER_PERMISSION_DENIED',
+  READING_PLAN_REMINDER_OPENED = 'READING_PLAN_REMINDER_OPENED',
 }
 
 // ============================================================================
@@ -438,6 +449,46 @@ export interface BibleSearchGoToProperties {
   kind: 'verse' | 'chapter';
 }
 
+export interface ReadingPlanViewedProperties {
+  slug: string;
+  source: 'catalog' | 'search' | 'my_plans' | 'completed';
+}
+export interface ReadingPlanStartedProperties {
+  slug: string;
+  duration: number;
+}
+export interface ReadingPlanSegmentCompletedProperties {
+  slug: string;
+  day: number;
+  position: number;
+  how: 'read' | 'checkbox';
+}
+export interface ReadingPlanDayCompletedProperties {
+  slug: string;
+  day: number;
+  late: boolean;
+  ahead: boolean;
+}
+export interface ReadingPlanCompletedProperties {
+  slug: string;
+}
+export interface ReadingPlanStoppedProperties {
+  slug: string;
+  day: number;
+}
+export interface ReadingPlanCaughtUpProperties {
+  slug: string;
+  missed_days: number;
+}
+export interface ReadingPlanReminderSetProperties {
+  slug: string;
+  enabled: boolean;
+}
+export type ReadingPlanReminderPermissionDeniedProperties = Record<string, never>;
+export interface ReadingPlanReminderOpenedProperties {
+  slug: string;
+}
+
 /**
  * Maps each AnalyticsEvent to its corresponding properties type
  * Enables type-safe tracking calls
@@ -496,6 +547,16 @@ export interface EventProperties {
   [AnalyticsEvent.BIBLE_SEARCH_NO_RESULTS]: BibleSearchProperties;
   [AnalyticsEvent.BIBLE_SEARCH_RESULT_CLICK]: BibleSearchResultClickProperties;
   [AnalyticsEvent.BIBLE_SEARCH_GO_TO]: BibleSearchGoToProperties;
+  [AnalyticsEvent.READING_PLAN_VIEWED]: ReadingPlanViewedProperties;
+  [AnalyticsEvent.READING_PLAN_STARTED]: ReadingPlanStartedProperties;
+  [AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED]: ReadingPlanSegmentCompletedProperties;
+  [AnalyticsEvent.READING_PLAN_DAY_COMPLETED]: ReadingPlanDayCompletedProperties;
+  [AnalyticsEvent.READING_PLAN_COMPLETED]: ReadingPlanCompletedProperties;
+  [AnalyticsEvent.READING_PLAN_STOPPED]: ReadingPlanStoppedProperties;
+  [AnalyticsEvent.READING_PLAN_CAUGHT_UP]: ReadingPlanCaughtUpProperties;
+  [AnalyticsEvent.READING_PLAN_REMINDER_SET]: ReadingPlanReminderSetProperties;
+  [AnalyticsEvent.READING_PLAN_REMINDER_PERMISSION_DENIED]: ReadingPlanReminderPermissionDeniedProperties;
+  [AnalyticsEvent.READING_PLAN_REMINDER_OPENED]: ReadingPlanReminderOpenedProperties;
 }
 
 // ============================================================================
