@@ -20,7 +20,7 @@
         "@types/semver": "^7.7.1",
         "@versemate/bible-search": "github:verse-mate/verse-mate-bible-search#077f4e61bb92324c693b5de03ed30e90d35ed77a",
         "@versemate/dotted-underline-text": "file:./modules/dotted-underline-text",
-        "@versemate/lexicon": "github:verse-mate/verse-mate-lexicon#5c97c9a",
+        "@versemate/lexicon": "github:verse-mate/verse-mate-lexicon#0f1d32b",
         "@versemate/red-letter": "github:verse-mate/verse-mate-red-letter#650d08c",
         "@versemate/studies": "github:verse-mate/verse-mate-studies#b91fa3ca9bbdaf0ccf27d290ebba2b7ff68f593f",
         "@versemate/visuals": "github:verse-mate/verse-mate-visuals#6e8a427",
@@ -853,7 +853,7 @@
 
     "@versemate/dotted-underline-text": ["@versemate/dotted-underline-text@file:modules/dotted-underline-text", {}],
 
-    "@versemate/lexicon": ["@versemate/lexicon@github:verse-mate/verse-mate-lexicon#5c97c9a", {}, "verse-mate-verse-mate-lexicon-5c97c9a", "sha512-znMtou7IyKIY5lBwaeCopvRVp6R4LSJ3cqQpm1G11meLR3Ja70u0MH795OBQfUDMip/MNzutXLNuhwdlc4q/zw=="],
+    "@versemate/lexicon": ["@versemate/lexicon@github:verse-mate/verse-mate-lexicon#0f1d32b", {}, "verse-mate-verse-mate-lexicon-0f1d32b", "sha512-tJXEMzejfDuLQ8802KP7sC2vDc4dMYyO1E85sWrnHc8jabQDzWhB/mTijqkTbMqnT0FeSzJIY7AKfBjNsIZM6g=="],
 
     "@versemate/red-letter": ["@versemate/red-letter@github:verse-mate/verse-mate-red-letter#650d08c", {}, "verse-mate-verse-mate-red-letter-650d08c"],
 
