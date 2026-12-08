@@ -66,9 +66,10 @@ describe('GestureChapterPager external jumps', () => {
     const { rerender } = render(pager(null, { bookId: 40, chapterNumber: 2 }));
     rerender(pager({ seq: 1, bookId: 30, chapterNumber: 2 }, { bookId: 30, chapterNumber: 2 }));
 
-    expect(screen.getByTestId('page-30-1')).toBeTruthy();
-    expect(screen.getByTestId('page-30-3')).toBeTruthy();
-    expect(screen.queryByTestId('page-40-1')).toBeNull();
-    expect(screen.queryByTestId('page-40-3')).toBeNull();
+    const mounted = { includeHiddenElements: true };
+    expect(screen.getByTestId('page-30-1', mounted)).toBeTruthy();
+    expect(screen.getByTestId('page-30-3', mounted)).toBeTruthy();
+    expect(screen.queryByTestId('page-40-1', mounted)).toBeNull();
+    expect(screen.queryByTestId('page-40-3', mounted)).toBeNull();
   });
 });
