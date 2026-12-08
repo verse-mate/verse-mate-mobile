@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import * as tokenStorage from '@/lib/auth/token-storage';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
+import { planKeys } from '@/lib/reading-plans/query-keys';
 import {
   getAuthSession,
   postAuthLogin,
@@ -241,6 +242,43 @@ describe('AuthContext', () => {
       expect(result.current.isAuthenticated).toBe(false);
       expect(result.current.user).toBeNull();
     });
+  });
+
+  it('drops the cached reading plans when an account signs in and when it signs out', async () => {
+    const user = {
+      id: '123',
+      email: 'test@example.com',
+      firstName: 'Test',
+      lastName: 'User',
+      is_admin: false,
+      preferred_language: 'en',
+      imageSrc: null,
+      hasPassword: true,
+      pendingEmail: null,
+    };
+    mockPostAuthLogin.mockResolvedValue({
+      data: { accessToken: 'token', verified: true },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    });
+    mockGetAuthSession.mockResolvedValue({
+      data: user,
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    });
+    const earlier = planKeys.list('someone-else', '2026-12-08');
+    queryClient.setQueryData(earlier, { active: [] });
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+
+    await act(() => result.current.login('test@example.com', 'password123'));
+    expect(queryClient.getQueryData(earlier)).toBeUndefined();
+
+    const mine = planKeys.list(user.id, '2026-12-08');
+    queryClient.setQueryData(mine, { active: [] });
+    await act(() => result.current.logout());
+    expect(queryClient.getQueryData(mine)).toBeUndefined();
   });
 
   it('signs out locally even when the server logout fails', async () => {

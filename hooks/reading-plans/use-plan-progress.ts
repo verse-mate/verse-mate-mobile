@@ -18,6 +18,7 @@ import {
   type PlanProgressStore,
   searchPlans,
 } from '@/lib/reading-plans/progress-store';
+import { planKeys } from '@/lib/reading-plans/query-keys';
 import type { Run, SegmentChange } from '@/lib/reading-plans/types';
 
 export {
@@ -25,40 +26,36 @@ export {
   planLoadFailure,
 } from '@/lib/reading-plans/errors';
 
-type PlanProgressContextValue = { store: PlanProgressStore; today: () => string };
+type PlanProgressContextValue = {
+  store: PlanProgressStore;
+  today: () => string;
+  account: string | null;
+};
+
+const defaultToday = () => localToday();
 
 const PlanProgressContext = createContext<PlanProgressContextValue>({
   store: apiPlanProgressStore,
-  today: () => localToday(),
+  today: defaultToday,
+  account: null,
 });
 
 export function PlanProgressProvider({
   store = apiPlanProgressStore,
-  today = () => localToday(),
+  today = defaultToday,
+  account = null,
   children,
 }: {
   store?: PlanProgressStore;
   today?: () => string;
+  account?: string | null;
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ store, today }), [store, today]);
+  const value = useMemo(() => ({ store, today, account }), [store, today, account]);
   return createElement(PlanProgressContext.Provider, { value }, children);
 }
 
-const ROOT = 'reading-plans';
-
-export const planKeys = {
-  all: [ROOT] as const,
-  catalog: (lang?: string) => [ROOT, 'catalog', lang ?? null] as const,
-  search: (q: string, lang?: string) => [ROOT, 'search', q, lang ?? null] as const,
-  plan: (slug: string) => [ROOT, 'plan', slug] as const,
-  me: [ROOT, 'me'] as const,
-  list: (today: string) => [ROOT, 'me', 'list', today] as const,
-  run: (subscriptionId: string, today: string) =>
-    [ROOT, 'me', 'run', subscriptionId, today] as const,
-  streak: (today: string) => [ROOT, 'me', 'streak', today] as const,
-  badges: (today: string) => [ROOT, 'me', 'badges', today] as const,
-};
+export { planKeys } from '@/lib/reading-plans/query-keys';
 
 type Enabled = { enabled?: boolean };
 
@@ -111,54 +108,54 @@ export function usePlanDetail(slug: string) {
 }
 
 export function usePlanList({ enabled = true }: Enabled = {}) {
-  const { store, today } = useContext(PlanProgressContext);
+  const { store, today, account } = useContext(PlanProgressContext);
   const date = today();
   return useQuery<Awaited<ReturnType<PlanProgressStore['list']>>, PlanStoreError>({
-    queryKey: planKeys.list(date),
+    queryKey: planKeys.list(account, date),
     queryFn: () => store.list(date),
     enabled,
   });
 }
 
 export function usePlanRun(subscriptionId: string, { enabled = true }: Enabled = {}) {
-  const { store, today } = useContext(PlanProgressContext);
+  const { store, today, account } = useContext(PlanProgressContext);
   const date = today();
   return useQuery<Run, PlanStoreError>({
-    queryKey: planKeys.run(subscriptionId, date),
+    queryKey: planKeys.run(account, subscriptionId, date),
     queryFn: () => store.get(subscriptionId, date),
     enabled: enabled && subscriptionId.length > 0,
   });
 }
 
 export function usePlanStreak({ enabled = true }: Enabled = {}) {
-  const { store, today } = useContext(PlanProgressContext);
+  const { store, today, account } = useContext(PlanProgressContext);
   const date = today();
   return useQuery<Awaited<ReturnType<PlanProgressStore['streak']>>, PlanStoreError>({
-    queryKey: planKeys.streak(date),
+    queryKey: planKeys.streak(account, date),
     queryFn: () => store.streak(date),
     enabled,
   });
 }
 
 export function usePlanBadges({ enabled = true }: Enabled = {}) {
-  const { store, today } = useContext(PlanProgressContext);
+  const { store, today, account } = useContext(PlanProgressContext);
   const date = today();
   return useQuery<Awaited<ReturnType<PlanProgressStore['badges']>>, PlanStoreError>({
-    queryKey: planKeys.badges(date),
+    queryKey: planKeys.badges(account, date),
     queryFn: () => store.badges(date),
     enabled,
   });
 }
 
 export function useStartPlan() {
-  const { store, today } = useContext(PlanProgressContext);
+  const { store, today, account } = useContext(PlanProgressContext);
   const queryClient = useQueryClient();
   return useMutation<Awaited<ReturnType<PlanProgressStore['start']>>, PlanStoreError, string>({
     mutationFn: (slug) => store.start(slug, today()),
     onSuccess: (result) => {
       if (result.kind === 'started') {
         queryClient.setQueryData(
-          planKeys.run(result.run.subscriptionId, result.run.today),
+          planKeys.run(account, result.run.subscriptionId, result.run.today),
           result.run
         );
         void syncPlanReminder(result.run).catch(() => {});
@@ -181,7 +178,7 @@ function withTick(run: Run, { dayNumber, position, completed }: SegmentChange): 
 }
 
 export function useSetSegment() {
-  const { store, today } = useContext(PlanProgressContext);
+  const { store, today, account } = useContext(PlanProgressContext);
   const queryClient = useQueryClient();
   return useMutation<
     Awaited<ReturnType<PlanProgressStore['setSegment']>>,
@@ -191,7 +188,7 @@ export function useSetSegment() {
   >({
     mutationFn: (change) => store.setSegment(change, today()),
     onMutate: async (change) => {
-      const key = planKeys.run(change.subscriptionId, today());
+      const key = planKeys.run(account, change.subscriptionId, today());
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<Run>(key);
       if (previous) queryClient.setQueryData<Run>(key, withTick(previous, change));
@@ -227,12 +224,12 @@ export function useSetSegment() {
 }
 
 export function useCatchUp() {
-  const { store, today } = useContext(PlanProgressContext);
+  const { store, today, account } = useContext(PlanProgressContext);
   const queryClient = useQueryClient();
   return useMutation<Run, PlanStoreError, string>({
     mutationFn: (subscriptionId) => store.catchUp(subscriptionId, today()),
     onSuccess: (run) => {
-      queryClient.setQueryData(planKeys.run(run.subscriptionId, run.today), run);
+      queryClient.setQueryData(planKeys.run(account, run.subscriptionId, run.today), run);
       queryClient.invalidateQueries({ queryKey: planKeys.me });
       void syncPlanReminder(run).catch(() => {});
     },

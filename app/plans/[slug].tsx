@@ -157,9 +157,10 @@ export default function PlanPage() {
     );
   }
 
-  const running = list.data?.active.find((r) => r.slug === plan.slug);
+  const mine = isAuthenticated ? list.data : undefined;
+  const running = mine?.active.find((r) => r.slug === plan.slug);
   const finished = params.run
-    ? list.data?.completed.find((r) => r.subscriptionId === params.run)
+    ? mine?.completed.find((r) => r.subscriptionId === params.run)
     : undefined;
   const busy = startPlan.isPending;
   let footer: ReactNode;

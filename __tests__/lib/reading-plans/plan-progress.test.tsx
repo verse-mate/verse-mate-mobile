@@ -14,7 +14,12 @@ import {
   useStartPlan,
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
-import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import {
+  MOCK_ACCOUNT,
+  mockRunId,
+  resetMockReadingPlans,
+  setMockReadingPlansAccount,
+} from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
 const BASE = 'http://localhost:4000/reading-plans';
@@ -218,6 +223,30 @@ describe('reading plan progress', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.code).toBe('run_not_found');
+  });
+
+  it("never shows one account's plans to the next account on this phone", async () => {
+    await startedRun();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Number.POSITIVE_INFINITY } },
+    });
+    let account = MOCK_ACCOUNT;
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <PlanProgressProvider today={() => TODAY} account={account}>
+          {children}
+        </PlanProgressProvider>
+      </QueryClientProvider>
+    );
+    const hook = renderHook(() => usePlanList(), { wrapper: Wrapper });
+    await waitFor(() => expect(hook.result.current.data?.active).toHaveLength(1));
+
+    account = 'user-2';
+    setMockReadingPlansAccount('user-2');
+    hook.rerender({});
+
+    expect(hook.result.current.data?.active ?? []).toEqual([]);
+    await waitFor(() => expect(hook.result.current.data?.active).toEqual([]));
   });
 
   it('offers Retry when the catalog cannot load, and loads once the connection is back', async () => {

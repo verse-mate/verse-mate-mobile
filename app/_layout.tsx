@@ -19,7 +19,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, InteractionManager, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
@@ -29,12 +29,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { MobileAudioPlayerRoot } from '@/components/bible/MobileAudioPlayerRoot';
 import { AudioPlayerProvider } from '@/contexts/AudioPlayerContext';
-import { AuthProvider } from '@/contexts/AuthContext';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { BottomBarInsetProvider } from '@/contexts/BottomBarInsetContext';
 import { DeviceInfoProvider } from '@/contexts/DeviceInfoContext';
 import { OfflineProvider } from '@/contexts/OfflineContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { ToastProvider } from '@/contexts/ToastContext';
+import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { preloadAllTopicsCache } from '@/hooks/topics/use-cached-topics';
 import { usePlanReminders } from '@/hooks/use-plan-reminders';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
@@ -599,6 +600,11 @@ function RootLayoutInner() {
   );
 }
 
+function PlansOfSignedInAccount({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  return <PlanProgressProvider account={user?.id ?? null}>{children}</PlanProgressProvider>;
+}
+
 /**
  * Root Layout Component
  *
@@ -618,59 +624,61 @@ export default function RootLayout() {
           <AppPostHogProvider>
             <QueryClientProvider client={queryClient}>
               <AuthProvider>
-                <CustomThemeProvider>
-                  <DeviceInfoProvider>
-                    <OfflineProvider>
-                      <ToastProvider>
-                        <AudioPlayerProvider
-                          engine={audioEngine}
-                          // These analytics events are keyed on an
-                          // explanation id, which scripture narration (Bible
-                          // Brain) does not have. Emitting them only for
-                          // explanation tracks keeps the existing funnels
-                          // clean; scripture playback needs its own events
-                          // before it can be reported.
-                          onPlaybackStarted={(track, args) => {
-                            if (track.kind !== 'explanation') return;
-                            trackAudioPlaybackStarted({
-                              explanationId: track.explanation_id,
-                              explanationType: track.explanation_type,
-                              bookId: track.book_id,
-                              chapterNumber: track.chapter_number,
-                              voice: track.voice,
-                              languageCode: track.language_code,
-                              isResume: args.isResume,
-                              resumePositionSeconds: args.resumePositionSeconds,
-                              ttsProvider: track.tts_provider,
-                            });
-                          }}
-                          onPlaybackPaused={(track, positionSeconds, reason) => {
-                            if (track.kind !== 'explanation') return;
-                            trackAudioPlaybackPaused({
-                              explanationId: track.explanation_id,
-                              positionSeconds,
-                              durationSeconds: track.duration_seconds,
-                              reason,
-                            });
-                          }}
-                          onPlaybackCompleted={(track) => {
-                            if (track.kind !== 'explanation') return;
-                            trackAudioPlaybackCompleted({
-                              explanationId: track.explanation_id,
-                              durationSeconds: track.duration_seconds,
-                              completedBy: 'natural',
-                            });
-                          }}
-                        >
-                          <BottomBarInsetProvider>
-                            <RootLayoutInner />
-                            <MobileAudioPlayerRoot />
-                          </BottomBarInsetProvider>
-                        </AudioPlayerProvider>
-                      </ToastProvider>
-                    </OfflineProvider>
-                  </DeviceInfoProvider>
-                </CustomThemeProvider>
+                <PlansOfSignedInAccount>
+                  <CustomThemeProvider>
+                    <DeviceInfoProvider>
+                      <OfflineProvider>
+                        <ToastProvider>
+                          <AudioPlayerProvider
+                            engine={audioEngine}
+                            // These analytics events are keyed on an
+                            // explanation id, which scripture narration (Bible
+                            // Brain) does not have. Emitting them only for
+                            // explanation tracks keeps the existing funnels
+                            // clean; scripture playback needs its own events
+                            // before it can be reported.
+                            onPlaybackStarted={(track, args) => {
+                              if (track.kind !== 'explanation') return;
+                              trackAudioPlaybackStarted({
+                                explanationId: track.explanation_id,
+                                explanationType: track.explanation_type,
+                                bookId: track.book_id,
+                                chapterNumber: track.chapter_number,
+                                voice: track.voice,
+                                languageCode: track.language_code,
+                                isResume: args.isResume,
+                                resumePositionSeconds: args.resumePositionSeconds,
+                                ttsProvider: track.tts_provider,
+                              });
+                            }}
+                            onPlaybackPaused={(track, positionSeconds, reason) => {
+                              if (track.kind !== 'explanation') return;
+                              trackAudioPlaybackPaused({
+                                explanationId: track.explanation_id,
+                                positionSeconds,
+                                durationSeconds: track.duration_seconds,
+                                reason,
+                              });
+                            }}
+                            onPlaybackCompleted={(track) => {
+                              if (track.kind !== 'explanation') return;
+                              trackAudioPlaybackCompleted({
+                                explanationId: track.explanation_id,
+                                durationSeconds: track.duration_seconds,
+                                completedBy: 'natural',
+                              });
+                            }}
+                          >
+                            <BottomBarInsetProvider>
+                              <RootLayoutInner />
+                              <MobileAudioPlayerRoot />
+                            </BottomBarInsetProvider>
+                          </AudioPlayerProvider>
+                        </ToastProvider>
+                      </OfflineProvider>
+                    </DeviceInfoProvider>
+                  </CustomThemeProvider>
+                </PlansOfSignedInAccount>
               </AuthProvider>
             </QueryClientProvider>
           </AppPostHogProvider>
