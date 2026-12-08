@@ -25,6 +25,39 @@ tags:
       id: "plans-tab-find"
     timeout: 15000
 
+- extendedWaitUntil:
+    visible:
+      id: "plans-active-.*|plans-find-a-plan"
+    timeout: 15000
+
+- runFlow:
+    when:
+      visible:
+        id: "plans-active-holy-week"
+    commands:
+      - tapOn:
+          id: "plans-active-holy-week"
+      - extendedWaitUntil:
+          visible:
+            id: "plan-day-menu"
+          timeout: 15000
+      - tapOn:
+          id: "plan-day-menu"
+      - tapOn:
+          id: "plan-menu-settings"
+      - scrollUntilVisible:
+          element:
+            id: "plan-stop"
+          direction: DOWN
+      - tapOn:
+          id: "plan-stop"
+      - tapOn:
+          id: "plan-stop-confirm"
+      - extendedWaitUntil:
+          visible:
+            id: "plans-tab-find"
+          timeout: 15000
+
 - tapOn:
     id: "plans-tab-find"
 
