@@ -6,7 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlanBar } from '@/components/reading-plans/plan-bar';
 import { Header, LoadError, Loading, text, usePalette } from '@/components/reading-plans/ui';
 import { Toast } from '@/components/ui/Toast';
-import { usePlanDetail, usePlanRun } from '@/hooks/reading-plans/use-plan-progress';
+import {
+  useLeaveGoneRun,
+  usePlanDetail,
+  usePlanRun,
+} from '@/hooks/reading-plans/use-plan-progress';
 import { type PlanReadingParams, usePlanReading } from '@/hooks/reading-plans/use-plan-reading';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
@@ -26,13 +30,14 @@ export default function PlanDevotional() {
   const onFailure = useCallback((key: string) => setToast(t(key)), [t]);
   const reading = usePlanReading(params, onFailure);
   const runQuery = usePlanRun(params.plan ?? '');
+  const gone = useLeaveGoneRun(params.plan ?? '', runQuery.error);
   const planQuery = usePlanDetail(runQuery.data?.slug ?? '');
   const run = runQuery.data;
   const day = planQuery.data?.days.find((d) => d.dayNumber === Number(params.day));
   const devotional = day?.devotional;
 
   if (!run || !day || !devotional) {
-    const failed = runQuery.isError || planQuery.isError;
+    const failed = !gone && (runQuery.isError || planQuery.isError);
     return (
       <View style={[styles.flex, { backgroundColor: colors.background }]}>
         <Header title={t('reading_plans.devotional.title')} onBack={goBack} />

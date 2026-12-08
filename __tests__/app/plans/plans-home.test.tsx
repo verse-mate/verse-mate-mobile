@@ -6,7 +6,11 @@ import type { ReactNode } from 'react';
 import PlansHome from '@/app/plans/index';
 import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
-import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import {
+  mockRunId,
+  resetMockReadingPlans,
+  setMockReadingPlansAccount,
+} from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
 const BASE = 'http://localhost:4000/reading-plans';
@@ -84,6 +88,15 @@ describe('Reading Plans home', () => {
     expect(screen.queryByTestId('plans-tab-completed')).toBeNull();
     fireEvent.press(screen.getByTestId('plans-sign-in'));
     expect(router.push).toHaveBeenCalledWith('/auth/login');
+  });
+
+  it('invites the reader to sign in again once the server refuses the session', async () => {
+    setMockReadingPlansAccount(null);
+    renderHome(true);
+
+    expect(await screen.findByText('Sign in to start a plan')).toBeTruthy();
+    expect(screen.queryByTestId('plans-retry')).toBeNull();
+    expect(screen.queryByTestId('plans-tab-completed')).toBeNull();
   });
 
   it('shows an active plan with 6 of 30 days read at 20 percent', async () => {

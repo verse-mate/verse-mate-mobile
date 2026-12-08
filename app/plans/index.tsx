@@ -55,13 +55,12 @@ export default function PlansHome() {
   }, [params.tab]);
   const [menuOpen, setMenuOpen] = useState(false);
   const list = usePlanList({ enabled: isAuthenticated });
-  const active = !isAuthenticated && tab === 'completed' ? 'my' : tab;
+  const signedIn = isAuthenticated && list.error?.code !== 'unauthorized';
+  const active = !signedIn && tab === 'completed' ? 'my' : tab;
   const items: { key: HomeTab; label: string }[] = [
     { key: 'my', label: t('reading_plans.home.myPlans') },
     { key: 'find', label: t('reading_plans.home.findPlans') },
-    ...(isAuthenticated
-      ? [{ key: 'completed' as const, label: t('reading_plans.home.completed') }]
-      : []),
+    ...(signedIn ? [{ key: 'completed' as const, label: t('reading_plans.home.completed') }] : []),
   ];
   return (
     <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
@@ -69,7 +68,7 @@ export default function PlansHome() {
         title={t('reading_plans.common.title')}
         onMenu={() => setMenuOpen(true)}
         right={
-          isAuthenticated && list.data ? (
+          signedIn && list.data ? (
             <StreakCounter
               count={list.data.currentStreak}
               onPress={() => router.push('/plans/streak')}
@@ -81,7 +80,7 @@ export default function PlansHome() {
       {active === 'my' ? (
         <MyPlans
           list={list}
-          signedIn={isAuthenticated}
+          signedIn={signedIn}
           noLongerFollowed={params.notice === 'no-longer-followed'}
           onFind={() => setTab('find')}
         />

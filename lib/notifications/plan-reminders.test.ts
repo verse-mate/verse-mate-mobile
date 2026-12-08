@@ -1,5 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { HttpResponse, http } from 'msw';
+import {
+  mockRunId,
+  resetMockReadingPlans,
+  setMockReadingPlansAccount,
+} from '@/__tests__/mocks/handlers/reading-plans.handlers';
+import { server } from '@/__tests__/mocks/server';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
 import { PlanStoreError } from '@/lib/reading-plans/errors';
@@ -93,12 +100,10 @@ const pending = () => [...mockPending.values()].sort((a, b) => a.trigger.date.ge
 const pendingFor = (id: string) => pending().filter((r) => r.content.data.subscriptionId === id);
 const datesFor = (id: string) => pendingFor(id).map((r) => iso(r.trigger.date));
 
-function fakeStore(runs: Run[], { signedOut = false }: { signedOut?: boolean } = {}): PlanProgressStore {
+function fakeStore(runs: Run[]): PlanProgressStore {
   const byId = new Map(runs.map((run) => [run.subscriptionId, run]));
-  const refuse = () => new PlanStoreError('unauthorized', 'Unauthorized');
   return {
     async list() {
-      if (signedOut) throw refuse();
       const all = [...byId.values()];
       return {
         active: all.filter((r) => r.status === 'active').map(({ days, missedDays, endDate, today, ...r }) => ({ ...r, lastReadAt: null })),
@@ -107,7 +112,6 @@ function fakeStore(runs: Run[], { signedOut = false }: { signedOut?: boolean } =
       };
     },
     async get(id) {
-      if (signedOut) throw refuse();
       const run = byId.get(id);
       if (!run) throw new PlanStoreError('run_stopped', 'Stopped');
       return run;
@@ -123,9 +127,28 @@ function fakeStore(runs: Run[], { signedOut = false }: { signedOut?: boolean } =
 
 const track = analytics.track as jest.Mock;
 
+const API = 'http://localhost:4000/reading-plans';
+
+const signedOutAnswers: [string, () => void][] = [
+  ['the session guard refuses the token', () => setMockReadingPlansAccount(null)],
+  [
+    'the handler finds no signed-in user',
+    () =>
+      server.use(
+        http.get(`${API}/me*`, () =>
+          HttpResponse.json(
+            { error: 'UNAUTHORIZED', message: 'Authentication required' },
+            { status: 401 }
+          )
+        )
+      ),
+  ],
+];
+
 beforeEach(async () => {
   jest.clearAllMocks();
   mockPending.clear();
+  resetMockReadingPlans();
   await AsyncStorage.clear();
 });
 
@@ -275,10 +298,11 @@ describe('keeping the window current', () => {
     expect(await loadPlanReminder('run-1')).toBeNull();
   });
 
-  it('cancels every plan reminder when the session is refused', async () => {
+  it.each(signedOutAnswers)('cancels every plan reminder when %s', async (_why, signOut) => {
     await setPlanReminder(makeRun('run-1', '2026-12-06'), AT_7_30, NOW);
+    signOut();
 
-    await refreshPlanReminders({ store: fakeStore([], { signedOut: true }), now: NOW });
+    await refreshPlanReminders({ now: NOW });
 
     expect(pending()).toHaveLength(0);
     expect(await loadPlanReminder('run-1')).toBeNull();
@@ -339,6 +363,17 @@ describe('a tap on a reminder', () => {
     expect(await loadPlanReminder('run-1')).toBeNull();
   });
 
+  it('opens My Plans with the message for a run this account does not have, and drops its reminder', async () => {
+    const unknown = mockRunId(99);
+    await setPlanReminder(makeRun(unknown, '2026-12-06'), AT_7_30, NOW);
+
+    const route = await routeForPlanReminder({ subscriptionId: unknown, slug: SLUG }, { now: NOW });
+
+    expect(route).toBe('/plans?notice=no-longer-followed');
+    expect(pendingFor(unknown)).toHaveLength(0);
+    expect(await loadPlanReminder(unknown)).toBeNull();
+  });
+
   it('opens a completed plan’s read-only page and drops its reminder', async () => {
     await setPlanReminder(makeRun('run-1', '2026-12-06'), AT_7_30, NOW);
     const done = makeRun('run-1', '2026-12-06', { status: 'completed' });
@@ -349,14 +384,12 @@ describe('a tap on a reminder', () => {
     expect(await loadPlanReminder('run-1')).toBeNull();
   });
 
-  it('opens Reading Plans to sign in after the session expired or the account was deleted, cancelling every reminder', async () => {
+  it.each(signedOutAnswers)('opens Reading Plans to sign in when %s, cancelling every reminder', async (_why, signOut) => {
     await setPlanReminder(makeRun('run-1', '2026-12-06'), AT_7_30, NOW);
     await setPlanReminder(makeRun('run-2', '2026-12-06'), AT_7_30, NOW);
+    signOut();
 
-    const route = await routeForPlanReminder(
-      { subscriptionId: 'run-1', slug: SLUG },
-      { store: fakeStore([], { signedOut: true }), now: NOW }
-    );
+    const route = await routeForPlanReminder({ subscriptionId: 'run-1', slug: SLUG }, { now: NOW });
 
     expect(route).toBe('/plans');
     expect(pending()).toHaveLength(0);

@@ -95,3 +95,23 @@ describe('a devotional day', () => {
     );
   });
 });
+
+describe('the devotional of a run that is no longer followed', () => {
+  it.each([
+    [
+      'stopped on another phone',
+      RUN,
+      () => fetch(`${BASE}/me/${RUN}?today=${TODAY}`, { method: 'DELETE' }),
+    ],
+    ['not on this account', mockRunId(99), async () => {}],
+  ])('opens My Plans with the notice for a run %s', async (_why, id, arrange) => {
+    await arrange();
+    mockParams = { plan: id, day: '1', seg: '0' };
+    renderWithPlans(<PlanDevotional />);
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
+    );
+    expect(screen.queryByTestId('plans-retry')).toBeNull();
+  });
+});

@@ -368,3 +368,24 @@ describe('Catch Me Up', () => {
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_CAUGHT_UP)).toHaveLength(0);
   });
 });
+
+describe('a run that is no longer followed', () => {
+  async function stopRun() {
+    await startRun('2026-12-06');
+    await fetch(`${BASE}/me/${RUN}?today=${TODAY}`, { method: 'DELETE' });
+  }
+
+  it.each([
+    ['stopped on another phone', RUN, stopRun],
+    ['not on this account', mockRunId(99), async () => {}],
+  ])('opens My Plans with the notice for a run %s, with no Retry', async (_why, id, arrange) => {
+    await arrange();
+    mockParams = { subscriptionId: id };
+    renderScreen();
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
+    );
+    expect(screen.queryByTestId('plans-retry')).toBeNull();
+  });
+});

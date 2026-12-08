@@ -281,11 +281,11 @@ const noSuchPlan = () => apiError(404, 'NOT_FOUND', 'No reading plan has that na
 function ownRun(
   owner: string,
   subscriptionId: string | readonly string[] | undefined
-): StoredRun | Response {
+): { run: StoredRun } | { refusal: Response } {
   const run = runs.find((r) => r.subscriptionId === subscriptionId && r.owner === owner);
-  if (!run) return notFound();
-  if (run.status === 'stopped') return stopped();
-  return run;
+  if (!run) return { refusal: notFound() };
+  if (run.status === 'stopped') return { refusal: stopped() };
+  return { run };
 }
 
 function todayParam(request: Request): string {
@@ -421,14 +421,16 @@ export const readingPlansHandlers = [
 
   http.get(`${BASE}/me/:subscriptionId`, ({ params, request }) => {
     if (!account) return invalidBearer();
-    const run = ownRun(account, params.subscriptionId);
-    return run instanceof Response ? run : HttpResponse.json(toRun(run, todayParam(request)));
+    const found = ownRun(account, params.subscriptionId);
+    if ('refusal' in found) return found.refusal;
+    return HttpResponse.json(toRun(found.run, todayParam(request)));
   }),
 
   http.delete(`${BASE}/me/:subscriptionId`, ({ params }) => {
     if (!account) return invalidBearer();
-    const run = ownRun(account, params.subscriptionId);
-    if (run instanceof Response) return run;
+    const found = ownRun(account, params.subscriptionId);
+    if ('refusal' in found) return found.refusal;
+    const { run } = found;
     if (run.status === 'completed') return finished();
     run.status = 'stopped';
     run.ticked.clear();
@@ -438,8 +440,9 @@ export const readingPlansHandlers = [
   http.put(`${BASE}/me/:subscriptionId/progress`, async ({ params, request }) => {
     if (!account) return invalidBearer();
     const owner = account;
-    const run = ownRun(owner, params.subscriptionId);
-    if (run instanceof Response) return run;
+    const found = ownRun(owner, params.subscriptionId);
+    if ('refusal' in found) return found.refusal;
+    const { run } = found;
     if (run.status === 'completed') return finished();
     const body = (await request.json()) as {
       day_number: number;
@@ -511,8 +514,9 @@ export const readingPlansHandlers = [
 
   http.post(`${BASE}/me/:subscriptionId/catch-up`, async ({ params, request }) => {
     if (!account) return invalidBearer();
-    const run = ownRun(account, params.subscriptionId);
-    if (run instanceof Response) return run;
+    const found = ownRun(account, params.subscriptionId);
+    if ('refusal' in found) return found.refusal;
+    const { run } = found;
     if (run.status === 'completed') return finished();
     const { today } = (await request.json()) as { today: string };
     const current = toRun(run, today);

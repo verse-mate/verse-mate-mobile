@@ -14,7 +14,7 @@ import {
   useStartPlan,
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
-import { resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
 const BASE = 'http://localhost:4000/reading-plans';
@@ -200,6 +200,24 @@ describe('reading plan progress', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(planLoadFailure(result.current.error)).toBe('wrong-date');
+  });
+
+  it.each([
+    ['the session guard', { name: 'Error', message: 'Invalid bearer token' }],
+    ['the handler', { error: 'UNAUTHORIZED', message: 'Authentication required' }],
+  ])('reads a 401 from %s as signed out', async (_from, body) => {
+    server.use(http.get(`${BASE}/me`, () => HttpResponse.json(body, { status: 401 })));
+    const { result } = renderHook(() => usePlanList(), { wrapper: wrapper() });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.code).toBe('unauthorized');
+  });
+
+  it('reads an unknown run as one this account does not have', async () => {
+    const { result } = renderHook(() => usePlanRun(mockRunId(99)), { wrapper: wrapper() });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.code).toBe('run_not_found');
   });
 
   it('offers Retry when the catalog cannot load, and loads once the connection is back', async () => {

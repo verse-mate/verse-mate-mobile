@@ -1,7 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, createElement, type ReactNode, useContext, useMemo } from 'react';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+} from 'react';
 import { removePlanReminder, syncPlanReminder } from '@/lib/notifications/plan-reminders';
-import type { PlanStoreError } from '@/lib/reading-plans/errors';
+import { isRunGone, type PlanStoreError } from '@/lib/reading-plans/errors';
 import {
   apiPlanProgressStore,
   fetchPlanCatalog,
@@ -53,6 +61,30 @@ export const planKeys = {
 };
 
 type Enabled = { enabled?: boolean };
+
+const isQueryOfRun = (queryKey: readonly unknown[], subscriptionId: string) =>
+  queryKey.includes('run') && queryKey.includes(subscriptionId);
+
+function refreshPlansExcept(queryClient: QueryClient, subscriptionId: string) {
+  return queryClient.invalidateQueries({
+    queryKey: planKeys.me,
+    predicate: (query) => !isQueryOfRun(query.queryKey, subscriptionId),
+  });
+}
+
+export const NO_LONGER_FOLLOWED_ROUTE = '/plans?notice=no-longer-followed';
+
+export function useLeaveGoneRun(subscriptionId: string, error: unknown): boolean {
+  const queryClient = useQueryClient();
+  const gone = isRunGone(error);
+  useEffect(() => {
+    if (!gone) return;
+    void removePlanReminder(subscriptionId).catch(() => {});
+    void refreshPlansExcept(queryClient, subscriptionId);
+    router.replace(NO_LONGER_FOLLOWED_ROUTE);
+  }, [gone, queryClient, subscriptionId]);
+  return gone;
+}
 
 export function usePlanCatalog(lang?: string) {
   return useQuery<Awaited<ReturnType<typeof fetchPlanCatalog>>, PlanStoreError>({
@@ -212,10 +244,13 @@ export function useStopPlan() {
   const queryClient = useQueryClient();
   return useMutation<void, PlanStoreError, string>({
     mutationFn: (subscriptionId) => store.stop(subscriptionId, today()),
-    onSuccess: (_result, subscriptionId) => {
-      queryClient.removeQueries({ queryKey: [ROOT, 'me', 'run', subscriptionId] });
+    onSuccess: async (_result, subscriptionId) => {
+      await queryClient.cancelQueries({
+        queryKey: planKeys.me,
+        predicate: (query) => isQueryOfRun(query.queryKey, subscriptionId),
+      });
       void removePlanReminder(subscriptionId).catch(() => {});
-      queryClient.invalidateQueries({ queryKey: planKeys.me });
+      void refreshPlansExcept(queryClient, subscriptionId);
     },
   });
 }

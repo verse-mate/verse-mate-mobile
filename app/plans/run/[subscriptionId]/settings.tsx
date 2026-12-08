@@ -23,6 +23,7 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import {
   planActionFailureMessage,
   planLoadFailure,
+  useLeaveGoneRun,
   usePlanRun,
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
@@ -48,6 +49,7 @@ export default function PlanSettingsScreen() {
   const stopPlan = useStopPlan();
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const gone = useLeaveGoneRun(subscriptionId, runQuery.error);
 
   useEffect(() => {
     if (params.stop !== '1') return;
@@ -69,7 +71,9 @@ export default function PlanSettingsScreen() {
   };
 
   let body: ReactNode = <Loading />;
-  if (runQuery.isError) {
+  if (gone) {
+    body = <Loading />;
+  } else if (runQuery.isError) {
     body =
       planLoadFailure(runQuery.error) === 'wrong-date' ? (
         <WrongDate />

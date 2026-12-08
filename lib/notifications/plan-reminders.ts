@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { trackReadingPlanReminderOpened } from '@/lib/analytics/reading-plan-events';
 import { ensurePlanReminderChannel, isGranted } from '@/lib/notifications/notification-permission';
-import { toPlanStoreError } from '@/lib/reading-plans/errors';
+import { isRunGone, toPlanStoreError } from '@/lib/reading-plans/errors';
 import {
   apiPlanProgressStore,
   localToday,
@@ -188,12 +188,11 @@ export async function routeForPlanReminder(
     await syncPlanReminder(await store.get(subscriptionId, localToday(now)), now);
     return route;
   } catch (error) {
-    const code = toPlanStoreError(error).code;
-    if (code === 'run_stopped') {
+    if (isRunGone(error)) {
       await removePlanReminder(subscriptionId);
       return '/plans?notice=no-longer-followed';
     }
-    if (code === 'unauthorized') {
+    if (toPlanStoreError(error).code === 'unauthorized') {
       await clearPlanReminders();
       return '/plans';
     }

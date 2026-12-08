@@ -33,6 +33,7 @@ import {
   planActionFailureMessage,
   planLoadFailure,
   useCatchUp,
+  useLeaveGoneRun,
   usePlanDetail,
   usePlanRun,
   useSetSegment,
@@ -91,8 +92,9 @@ export default function PlanDayScreen() {
   const [finishedByHand, setFinishedByHand] = useState<BadgeEarned[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
+  const gone = useLeaveGoneRun(subscriptionId, runQuery.error);
 
-  if (runQuery.isError || planQuery.isError) {
+  if (!gone && (runQuery.isError || planQuery.isError)) {
     const wrongDate = runQuery.isError && planLoadFailure(runQuery.error) === 'wrong-date';
     return (
       <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>

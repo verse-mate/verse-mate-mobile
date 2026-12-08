@@ -154,18 +154,25 @@ function toPlanDetail(plan: GetReadingPlansPlansBySlugResponse): PlanDetail {
 const toBadgesEarned = (earned: ApiBadgeEarned[]): BadgeEarned[] =>
   earned.map((b) => ({ kind: b.kind, level: num(b.level) }));
 
-async function call<T>(request: () => Promise<{ data?: T }>): Promise<T> {
+type Answer<T> = { data?: T; error?: unknown; response?: Response };
+
+async function call<T>(request: () => Promise<Answer<T>>): Promise<T> {
+  let answer: Answer<T>;
   try {
-    const { data } = await request();
-    return data as T;
+    answer = await request();
   } catch (error) {
     throw toPlanStoreError(error);
   }
+  if (answer.response && !answer.response.ok) {
+    throw toPlanStoreError(answer.error, answer.response.status);
+  }
+  if (answer.error !== undefined) throw toPlanStoreError(answer.error);
+  return answer.data as T;
 }
 
 export async function fetchPlanCatalog(lang?: string): Promise<PlanCatalog> {
   const data = await call(() =>
-    getReadingPlansCatalog({ query: lang ? { lang } : undefined, throwOnError: true })
+    getReadingPlansCatalog({ query: lang ? { lang } : undefined})
   );
   return {
     languageCode: data.language_code,
@@ -175,19 +182,19 @@ export async function fetchPlanCatalog(lang?: string): Promise<PlanCatalog> {
 
 export async function searchPlans(q: string, lang?: string): Promise<PlanCard[]> {
   const data = await call(() =>
-    getReadingPlansSearch({ query: { q, ...(lang ? { lang } : {}) }, throwOnError: true })
+    getReadingPlansSearch({ query: { q, ...(lang ? { lang } : {}) }})
   );
   return data.plans.map(toCard);
 }
 
 export async function fetchPlanDetail(slug: string): Promise<PlanDetail> {
-  const data = await call(() => getReadingPlansPlansBySlug({ path: { slug }, throwOnError: true }));
+  const data = await call(() => getReadingPlansPlansBySlug({ path: { slug }}));
   return toPlanDetail(data);
 }
 
 export const apiPlanProgressStore: PlanProgressStore = {
   async list(today) {
-    const data = await call(() => getReadingPlansMe({ query: { today }, throwOnError: true }));
+    const data = await call(() => getReadingPlansMe({ query: { today }}));
     return {
       active: data.active.map(toSummary),
       completed: data.completed.map(toSummary),
@@ -199,8 +206,7 @@ export const apiPlanProgressStore: PlanProgressStore = {
     const data = await call(() =>
       getReadingPlansMeBySubscriptionId({
         path: { subscriptionId },
-        query: { today },
-        throwOnError: true,
+        query: { today }
       })
     );
     return toRun(data);
@@ -208,7 +214,7 @@ export const apiPlanProgressStore: PlanProgressStore = {
 
   async start(slug, today) {
     try {
-      const data = await call(() => postReadingPlansMe({ body: { slug, today }, throwOnError: true }));
+      const data = await call(() => postReadingPlansMe({ body: { slug, today }}));
       return { kind: 'started', run: toRun(data.run), badgesEarned: toBadgesEarned(data.badges_earned) };
     } catch (error) {
       const failure = toPlanStoreError(error);
@@ -224,8 +230,7 @@ export const apiPlanProgressStore: PlanProgressStore = {
     const data = await call(() =>
       putReadingPlansMeBySubscriptionIdProgress({
         path: { subscriptionId },
-        body: { day_number: dayNumber, position, completed, today },
-        throwOnError: true,
+        body: { day_number: dayNumber, position, completed, today }
       })
     );
     return {
@@ -242,8 +247,7 @@ export const apiPlanProgressStore: PlanProgressStore = {
     const data = await call(() =>
       postReadingPlansMeBySubscriptionIdCatchUp({
         path: { subscriptionId },
-        body: { today },
-        throwOnError: true,
+        body: { today }
       })
     );
     return toRun(data);
@@ -253,14 +257,13 @@ export const apiPlanProgressStore: PlanProgressStore = {
     await call(() =>
       deleteReadingPlansMeBySubscriptionId({
         path: { subscriptionId },
-        query: { today },
-        throwOnError: true,
+        query: { today }
       })
     );
   },
 
   async streak(today) {
-    const data = await call(() => getReadingPlansMeStreak({ query: { today }, throwOnError: true }));
+    const data = await call(() => getReadingPlansMeStreak({ query: { today }}));
     return {
       current: num(data.current),
       best: num(data.best),
@@ -270,7 +273,7 @@ export const apiPlanProgressStore: PlanProgressStore = {
   },
 
   async badges(today) {
-    const data = await call(() => getReadingPlansMeBadges({ query: { today }, throwOnError: true }));
+    const data = await call(() => getReadingPlansMeBadges({ query: { today }}));
     return data.badges.map((b) => ({
       kind: b.kind,
       count: num(b.count),

@@ -128,9 +128,19 @@ describe('plan settings', () => {
         'Your progress in The Gospels in 30 Days will be lost, and its reminder turned off. Your badges and streak stay.'
       )
     ).toBeTruthy();
+    const runReads: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'GET' && new URL(request.url).pathname.endsWith(RUN)) {
+        runReads.push(request.url);
+      }
+    });
     fireEvent.press(screen.getByText('Stop plan'));
 
     await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith('/plans'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    server.events.removeAllListeners();
+    expect(runReads).toEqual([]);
+    expect(router.replace).not.toHaveBeenCalled();
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_STOPPED)).toEqual([
       [AnalyticsEvent.READING_PLAN_STOPPED, { slug: SLUG, day: 3 }],
     ]);
@@ -284,5 +294,28 @@ describe('plan settings, the reminder', () => {
     expect(isOn()).toBe(false);
     expect(permission).not.toHaveBeenCalled();
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_REMINDER_SET)).toHaveLength(0);
+  });
+});
+
+describe('settings of a run that is no longer followed', () => {
+  it.each([
+    [
+      'stopped on another phone',
+      RUN,
+      async () => {
+        await startRun('2026-12-06');
+        await fetch(`${BASE}/me/${RUN}?today=${TODAY}`, { method: 'DELETE' });
+      },
+    ],
+    ['not on this account', mockRunId(99), async () => {}],
+  ])('opens My Plans with the notice for a run %s', async (_why, id, arrange) => {
+    await arrange();
+    mockParams = { subscriptionId: id };
+    renderScreen();
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
+    );
+    expect(screen.queryByTestId('plans-retry')).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ export type PlanErrorCode =
   | 'run_completed'
   | 'nothing_missed'
   | 'run_stopped'
+  | 'run_not_found'
   | 'segment_not_in_plan'
   | 'unauthorized'
   | 'network'
@@ -16,8 +17,11 @@ const SERVER_CODES: Record<string, PlanErrorCode> = {
   NOTHING_MISSED: 'nothing_missed',
   RUN_STOPPED: 'run_stopped',
   SEGMENT_NOT_IN_PLAN: 'segment_not_in_plan',
-  Unauthorized: 'unauthorized',
+  NOT_FOUND: 'run_not_found',
+  UNAUTHORIZED: 'unauthorized',
 };
+
+const UNAUTHORIZED_STATUS = 401;
 
 export class PlanStoreError extends Error {
   constructor(
@@ -30,9 +34,15 @@ export class PlanStoreError extends Error {
   }
 }
 
-export function toPlanStoreError(error: unknown): PlanStoreError {
+function messageOf(error: unknown): string {
+  if (error && typeof error === 'object' && 'message' in error) return String(error.message);
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function toPlanStoreError(error: unknown, status?: number): PlanStoreError {
   if (error instanceof PlanStoreError) return error;
   if (error instanceof TypeError) return new PlanStoreError('network', error.message);
+  if (status === UNAUTHORIZED_STATUS) return new PlanStoreError('unauthorized', messageOf(error));
   if (error && typeof error === 'object' && 'error' in error) {
     const body = error as { error: unknown; message?: unknown; details?: unknown };
     const code = typeof body.error === 'string' ? SERVER_CODES[body.error] : undefined;
@@ -42,7 +52,13 @@ export function toPlanStoreError(error: unknown): PlanStoreError {
         : {};
     return new PlanStoreError(code ?? 'unknown', String(body.message ?? body.error), details);
   }
-  return new PlanStoreError('unknown', error instanceof Error ? error.message : String(error));
+  return new PlanStoreError('unknown', messageOf(error));
+}
+
+export function isRunGone(error: unknown): boolean {
+  if (!error) return false;
+  const { code } = toPlanStoreError(error);
+  return code === 'run_stopped' || code === 'run_not_found';
 }
 
 export type PlanLoadFailure = 'wrong-date' | 'retry';
