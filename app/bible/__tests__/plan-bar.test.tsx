@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw';
 import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AudioPlayerProvider } from '@/contexts/AudioPlayerContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { useActiveTab, useBookProgress, useLastReadPosition, useRecentBooks } from '@/hooks/bible';
@@ -132,9 +133,29 @@ async function startRun() {
   });
 }
 
+async function tickDirect(dayNumber: number, position: number) {
+  await fetch(`${BASE}/me/${mockRunId(1)}/progress`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ day_number: dayNumber, position, completed: true, today: TODAY }),
+  });
+}
+
+function planWrites() {
+  const writes: string[] = [];
+  const listener = ({ request }: { request: Request }) => {
+    if (request.method !== 'GET' && request.url.includes('/reading-plans/')) {
+      writes.push(`${request.method} ${new URL(request.url).pathname}`);
+    }
+  };
+  server.events.on('request:start', listener);
+  return { writes, stop: () => server.events.removeListener('request:start', listener) };
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   resetMockReadingPlans();
+  (useAuth as jest.Mock).mockReturnValue({ isAuthenticated: true, user: null, isLoading: false });
   (useActiveTab as jest.Mock).mockReturnValue({ activeTab: 'summary', setActiveTab: jest.fn() });
   (useSaveLastRead as jest.Mock).mockReturnValue({ mutate: jest.fn() });
   (useBibleTestaments as jest.Mock).mockReturnValue({
@@ -175,6 +196,18 @@ describe('the reader outside a plan', () => {
 
     expect(await screen.findByTestId('next-chapter-button')).toBeTruthy();
     expect(screen.queryByTestId('plan-bar')).toBeNull();
+  });
+
+  it('saves no plan progress while a chapter is read', async () => {
+    await startRun();
+    const watch = planWrites();
+    renderReader({ bookId: '42', chapterNumber: '1' });
+
+    fireEvent.press(await screen.findByTestId('next-chapter-button'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    watch.stop();
+
+    expect(watch.writes).toEqual([]);
   });
 });
 
@@ -239,5 +272,57 @@ describe('the reader opened from a plan', () => {
         { slug: 'gospels-in-30-days', day: 1, position: 1, how: 'read' },
       ],
     ]);
+  });
+
+  it('counts reading in a plan as reading, saving the chapter as the last one read', async () => {
+    const saveLastRead = jest.fn();
+    (useSaveLastRead as jest.Mock).mockReturnValue({ mutate: saveLastRead });
+    (useAuth as jest.Mock).mockReturnValue({
+      isAuthenticated: true,
+      user: { id: 'user-1' },
+      isLoading: false,
+    });
+    await startRun();
+    renderReader(planParams);
+
+    expect(await screen.findByText('Luke 1:5-25')).toBeTruthy();
+    expect(saveLastRead).toHaveBeenCalledWith({
+      user_id: 'user-1',
+      book_id: 42,
+      chapter_number: 1,
+    });
+  });
+
+  it('goes back to the day with Day complete when Done finishes the day', async () => {
+    await startRun();
+    renderReader({ bookId: '42', chapterNumber: '2', plan: mockRunId(1), day: '2', seg: '1' });
+
+    fireEvent.press(await screen.findByTestId('plan-bar-next'));
+
+    await waitFor(() =>
+      expect(router.dismissTo).toHaveBeenCalledWith({
+        pathname: '/plans/run/[subscriptionId]',
+        params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
+      })
+    );
+  });
+
+  it('goes back to the day with Plan complete when Done finishes the plan', async () => {
+    await startRun();
+    for (const position of [0, 1, 2]) await tickDirect(1, position);
+    for (let day = 2; day <= 29; day++) await tickDirect(day, 1);
+    (useBibleTestaments as jest.Mock).mockReturnValue({
+      data: [{ id: 42, name: 'Luke', chapterCount: 30, testament: 'NT' }],
+      isLoading: false,
+    });
+    renderReader({ bookId: '42', chapterNumber: '30', plan: mockRunId(1), day: '30', seg: '1' });
+
+    fireEvent.press(await screen.findByTestId('plan-bar-next'));
+
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalled());
+    expect((router.dismissTo as jest.Mock).mock.calls[0][0]).toMatchObject({
+      pathname: '/plans/run/[subscriptionId]',
+      params: { subscriptionId: mockRunId(1), day: '30', done: 'plan' },
+    });
   });
 });

@@ -618,6 +618,7 @@ export function ChapterPage({
   const animatedScrollRef = useAnimatedRef<Animated.ScrollView>();
 
   const sectionPositionsRef = useRef<Record<number, number>>({});
+  const sectionLayoutsRef = useRef<Record<number, { y: number; height: number }>>({});
 
   // Track if we have scrolled to target verse
   const hasScrolledRef = useRef(false);
@@ -1012,6 +1013,7 @@ export function ChapterPage({
   useEffect(() => {
     hasScrolledRef.current = false;
     sectionPositionsRef.current = {};
+    sectionLayoutsRef.current = {};
     currentScrollYRef.current = 0;
     // VER-74: clear cross-view scroll state so a fraction or pending scroll
     // from the previous chapter can't fire on the new one's first tab switch.
@@ -1338,8 +1340,12 @@ export function ChapterPage({
   /**
    * Handle content layout report from ChapterReader
    */
-  const handleContentLayout = (positions: Record<number, number>) => {
+  const handleContentLayout = (
+    positions: Record<number, number>,
+    layouts: Record<number, { y: number; height: number }>
+  ) => {
     sectionPositionsRef.current = positions;
+    sectionLayoutsRef.current = layouts;
     attemptScrollToVerse();
     checkPassageEndRef.current();
   };
@@ -1424,12 +1430,13 @@ export function ChapterPage({
   checkPassageEndRef.current = () => {
     if (!passageEndVerse || !onPassageEnd || isPreloading || activeView !== 'bible') return;
     const viewport = bibleViewportHeightRef.current;
-    const after = Object.keys(sectionPositionsRef.current)
+    const containing = Object.keys(sectionLayoutsRef.current)
       .map(Number)
-      .filter((verse) => verse > passageEndVerse)
-      .sort((a, b) => a - b)[0];
-    if (!viewport || after === undefined) return;
-    if (currentScrollYRef.current + viewport >= sectionPositionsRef.current[after]) onPassageEnd();
+      .filter((verse) => verse <= passageEndVerse)
+      .sort((a, b) => b - a)[0];
+    if (!viewport || containing === undefined) return;
+    const block = sectionLayoutsRef.current[containing];
+    if (currentScrollYRef.current + viewport >= block.y + block.height) onPassageEnd();
   };
   const bibleHeightIsCompleteRef = useRef(false);
   const scrollHoldKeyRef = useRef(`bible-scroll-${bookId}-${chapterNumber}`);
@@ -1510,6 +1517,10 @@ export function ChapterPage({
   const lastVisibilityPushSv = useSharedValue(0);
   const atBottomSv = useSharedValue(false);
   const bibleDraggingSv = useSharedValue(false);
+  const watchesPassageEndSv = useSharedValue(!!passageEndVerse);
+  useEffect(() => {
+    watchesPassageEndSv.value = !!passageEndVerse;
+  }, [passageEndVerse, watchesPassageEndSv]);
 
   const animatedScrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -1569,11 +1580,13 @@ export function ChapterPage({
       'worklet';
       bibleDraggingSv.value = false;
       runOnJS(setBibleScrollHold)(false);
-      runOnJS(pushVisibleRange)(
-        event.contentOffset.y,
-        event.layoutMeasurement.height,
-        event.contentSize.height
-      );
+      if (watchesPassageEndSv.value) {
+        runOnJS(pushVisibleRange)(
+          event.contentOffset.y,
+          event.layoutMeasurement.height,
+          event.contentSize.height
+        );
+      }
     },
     onMomentumBegin: () => {
       'worklet';
@@ -1584,11 +1597,13 @@ export function ChapterPage({
       'worklet';
       bibleDraggingSv.value = false;
       runOnJS(setBibleScrollHold)(false);
-      runOnJS(pushVisibleRange)(
-        event.contentOffset.y,
-        event.layoutMeasurement.height,
-        event.contentSize.height
-      );
+      if (watchesPassageEndSv.value) {
+        runOnJS(pushVisibleRange)(
+          event.contentOffset.y,
+          event.layoutMeasurement.height,
+          event.contentSize.height
+        );
+      }
     },
   });
 

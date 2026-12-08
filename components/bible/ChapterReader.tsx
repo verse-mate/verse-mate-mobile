@@ -151,7 +151,10 @@ interface ChapterReaderProps {
   /** Hide the chapter title text (used when parent already shows a header) */
   hideChapterTitle?: boolean;
   /** Callback to report Y-position of verse sections for scrolling */
-  onContentLayout?: (sectionPositions: Record<number, number>) => void;
+  onContentLayout?: (
+    sectionPositions: Record<number, number>,
+    sectionLayouts: Record<number, { y: number; height: number }>
+  ) => void;
   /**
    * Register the rendered React Native View for a verse section in the By Line
    * explanation tab. The parent uses `measureLayout` against its ScrollView ref
@@ -810,7 +813,7 @@ export function ChapterReader({
     }
 
     layoutTimeoutRef.current = setTimeout(() => {
-      onContentLayout?.(sectionPositions.current);
+      onContentLayout?.(sectionPositions.current, sectionLayouts.current);
     }, 100);
   };
 

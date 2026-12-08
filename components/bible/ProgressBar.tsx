@@ -5,8 +5,6 @@
  *
  * Features:
  * - Light gray track (#e0e0e0)
- * - Gold fill (#b09a6d) with animated width
- * - Percentage text (10px, gold, right-aligned)
  * - Animates fill width on percentage change (200ms ease-in-out)
  *
  * @see Spec lines 283-294, 1480-1504 (ProgressBar specs)
