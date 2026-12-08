@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
@@ -79,8 +79,10 @@ function countRequests(method: string, path: string) {
   return calls;
 }
 
+let client: QueryClient;
+
 function renderScreen() {
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const Wrapper = ({ children }: { children: ReactNode }) => (
@@ -386,6 +388,31 @@ describe('a run that is no longer followed', () => {
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
     );
+    expect(screen.queryByTestId('plans-retry')).toBeNull();
+  });
+});
+
+describe('a failed refresh', () => {
+  it('keeps the day on screen when a background refresh fails', async () => {
+    await startRun('2026-12-06');
+    await completeDays(1, 2);
+    renderScreen();
+    expect(await screen.findByText('Day 3 of 30 · Tuesday, Dec 8')).toBeTruthy();
+
+    server.use(
+      http.get(`${BASE}/me/:subscriptionId`, () =>
+        HttpResponse.json(
+          { error: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred' },
+          { status: 500 }
+        )
+      )
+    );
+    await act(async () => {
+      await client.refetchQueries();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+
+    expect(screen.getByText('Day 3 of 30 · Tuesday, Dec 8')).toBeTruthy();
     expect(screen.queryByTestId('plans-retry')).toBeNull();
   });
 });

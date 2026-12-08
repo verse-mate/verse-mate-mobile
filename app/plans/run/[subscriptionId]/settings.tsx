@@ -73,7 +73,7 @@ export default function PlanSettingsScreen() {
   let body: ReactNode = <Loading />;
   if (gone) {
     body = <Loading />;
-  } else if (runQuery.isError) {
+  } else if (runQuery.isError && !run) {
     body =
       planLoadFailure(runQuery.error) === 'wrong-date' ? (
         <WrongDate />

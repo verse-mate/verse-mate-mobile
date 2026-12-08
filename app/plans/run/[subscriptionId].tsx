@@ -94,8 +94,10 @@ export default function PlanDayScreen() {
   const hideToast = useCallback(() => setToast(null), []);
   const gone = useLeaveGoneRun(subscriptionId, runQuery.error);
 
-  if (!gone && (runQuery.isError || planQuery.isError)) {
-    const wrongDate = runQuery.isError && planLoadFailure(runQuery.error) === 'wrong-date';
+  const runFailed = runQuery.isError && !run;
+  const planFailed = planQuery.isError && !plan;
+  if (!gone && (runFailed || planFailed)) {
+    const wrongDate = runFailed && planLoadFailure(runQuery.error) === 'wrong-date';
     return (
       <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
         <Header title={t('reading_plans.common.title')} onBack={goBack} />
@@ -104,7 +106,7 @@ export default function PlanDayScreen() {
         ) : (
           <LoadError
             what={t('reading_plans.errors.whatThisPlan')}
-            onRetry={() => (runQuery.isError ? runQuery.refetch() : planQuery.refetch())}
+            onRetry={() => (runFailed ? runQuery.refetch() : planQuery.refetch())}
           />
         )}
       </View>
