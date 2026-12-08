@@ -1015,7 +1015,7 @@ export function ChapterReader({
     // Already has the prose (a HAND_LEXICON entry, or the full path) — nothing to fetch.
     if (entry.notes || entry.semanticRange || entry.related) return;
 
-    lookupLemma(token.lemma)
+    lookupLemma(token.lemma, chapter.bookId)
       .then((full) => {
         if (!full) return;
         setLexiconActive((current) =>
@@ -1470,6 +1470,7 @@ export function ChapterReader({
           surface={lexiconActive.surface}
           entry={lexiconActive.entry}
           token={lexiconActive.token}
+          bookId={chapter.bookId}
           isTheme={lexiconActive.isTheme}
           apiLang={lemmaApiLang}
           {...wordChoices.sheetProps}

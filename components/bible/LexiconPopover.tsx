@@ -59,6 +59,8 @@ export interface LexiconPopoverProps {
   entry: LexEntry;
   /** Token data including optional per-verse contextual gloss. */
   token: AlignedToken;
+  /** The book being read, so a note written for another book stays hidden. */
+  bookId: number;
   /** Whether this lemma is in the chapter's themeLemmas list. */
   isTheme?: boolean;
   /**
@@ -82,6 +84,7 @@ export function LexiconPopover({
   surface,
   entry: stubEntry,
   token,
+  bookId,
   isTheme: _isTheme,
   apiLang,
   wordChoices,
@@ -111,7 +114,8 @@ export function LexiconPopover({
   const { bundled, isPending: isBundledPending } = useBundledLexEntry(
     enableApi ? stubEntry.strongs : null,
     card,
-    isApiLoading
+    isApiLoading,
+    bookId
   );
 
   // Resolve the entry the body renders: the API card over the bundled entry
