@@ -54,14 +54,14 @@ export function planLoadFailure(error: unknown): PlanLoadFailure {
 export type PlanAction = 'start' | 'tick' | 'catchUp' | 'stop';
 
 const ACTION_FAILED: Record<PlanAction, string> = {
-  start: 'readingPlans.errors.startFailed',
-  tick: 'readingPlans.errors.tickFailed',
-  catchUp: 'readingPlans.errors.catchUpFailed',
-  stop: 'readingPlans.errors.stopFailed',
+  start: 'reading_plans.errors.startFailed',
+  tick: 'reading_plans.errors.tickFailed',
+  catchUp: 'reading_plans.errors.catchUpFailed',
+  stop: 'reading_plans.errors.stopFailed',
 };
 
 export function planActionFailureMessage(action: PlanAction, error: unknown): string {
   return toPlanStoreError(error).code === 'date_out_of_range'
-    ? 'readingPlans.errors.wrongDateAction'
+    ? 'reading_plans.errors.wrongDateAction'
     : ACTION_FAILED[action];
 }

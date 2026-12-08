@@ -131,7 +131,7 @@ describe('reading plan progress', () => {
     await waitFor(() => expect(result.current.run.data?.days[0].ticked).toEqual([1]));
     await waitFor(() => expect(failure).toBeDefined());
     await waitFor(() => expect(result.current.run.data?.days[0].ticked).toEqual([]));
-    expect(planActionFailureMessage('tick', failure)).toBe('readingPlans.errors.tickFailed');
+    expect(planActionFailureMessage('tick', failure)).toBe('reading_plans.errors.tickFailed');
   });
 
   it('keeps a saved tick and marks the day complete from the server answer', async () => {
@@ -176,7 +176,7 @@ describe('reading plan progress', () => {
       failure = await hooks.result.current.start.mutateAsync(SLUG).catch((error) => error);
     });
 
-    expect(planActionFailureMessage('start', failure)).toBe('readingPlans.errors.startFailed');
+    expect(planActionFailureMessage('start', failure)).toBe('reading_plans.errors.startFailed');
     expect(hooks.result.current.list.data?.active).toEqual([]);
   });
 
@@ -190,7 +190,7 @@ describe('reading plan progress', () => {
       failure = await hooks.result.current.start.mutateAsync(SLUG).catch((error) => error);
     });
 
-    expect(planActionFailureMessage('start', failure)).toBe('readingPlans.errors.wrongDateAction');
+    expect(planActionFailureMessage('start', failure)).toBe('reading_plans.errors.wrongDateAction');
     expect(hooks.result.current.list.data?.active).toEqual([]);
   });
 
@@ -225,7 +225,7 @@ describe('reading plan progress', () => {
       failure = await hooks.result.current.stop.mutateAsync(subscriptionId).catch((e) => e);
     });
 
-    expect(planActionFailureMessage('stop', failure)).toBe('readingPlans.errors.stopFailed');
+    expect(planActionFailureMessage('stop', failure)).toBe('reading_plans.errors.stopFailed');
     expect(hooks.result.current.list.data?.active.map((r) => r.subscriptionId)).toEqual([
       subscriptionId,
     ]);
@@ -255,7 +255,7 @@ describe('reading plan progress', () => {
       failure = await result.current.catchUp.mutateAsync(subscriptionId).catch((e) => e);
     });
 
-    expect(planActionFailureMessage('catchUp', failure)).toBe('readingPlans.errors.catchUpFailed');
+    expect(planActionFailureMessage('catchUp', failure)).toBe('reading_plans.errors.catchUpFailed');
     expect(result.current.run.data?.startDate).toBe(TODAY);
   });
 });
