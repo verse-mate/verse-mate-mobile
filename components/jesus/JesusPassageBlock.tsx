@@ -94,7 +94,7 @@ export function JesusPassageBlock({
   }) => {
     setLexiconActive(args);
     if (args.entry.notes || args.entry.semanticRange || args.entry.related) return;
-    lookupLemma(args.token.lemma)
+    lookupLemma(args.token.lemma, passage.book_id)
       .then((full) => {
         if (!full) return;
         setLexiconActive((current) =>
@@ -267,6 +267,7 @@ export function JesusPassageBlock({
           surface={lexiconActive.surface}
           entry={lexiconActive.entry}
           token={lexiconActive.token}
+          bookId={passage.book_id}
           isTheme={lexiconActive.isTheme}
           apiLang={lemmaApiLang}
           {...wordChoices.sheetProps}

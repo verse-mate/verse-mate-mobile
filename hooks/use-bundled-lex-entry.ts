@@ -12,7 +12,7 @@
  * pays for it.
  */
 
-import { type LexEntry, loadStrongsIndex } from '@versemate/lexicon';
+import { entryForBook, type LexEntry, loadStrongsIndex } from '@versemate/lexicon';
 import { useEffect, useState } from 'react';
 import type { LemmaCard } from '@/hooks/use-lemma';
 import { canonicalStrongs, cardLacksText } from '@/lib/lexicon/lemma-card';
@@ -29,33 +29,41 @@ export interface BundledLexEntry {
  *   resolving an API card (English, or closed).
  * @param card The API card, once it has arrived.
  * @param isCardLoading True while the API request is still in flight.
+ * @param bookId The book being read: a note written for another book is dropped.
  */
 export function useBundledLexEntry(
   strongs: string | null,
   card: LemmaCard | undefined,
-  isCardLoading: boolean
+  isCardLoading: boolean,
+  bookId: number
 ): BundledLexEntry {
   const needed = Boolean(strongs) && !isCardLoading && (!card || cardLacksText(card));
   const key = needed && strongs ? canonicalStrongs(strongs) : null;
-  const [loaded, setLoaded] = useState<{ key: string; entry: LexEntry | null } | null>(null);
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    bookId: number;
+    entry: LexEntry | null;
+  } | null>(null);
 
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
     loadStrongsIndex()
       .then((index) => {
-        if (!cancelled) setLoaded({ key, entry: index[key] ?? null });
+        const entry = index[key];
+        if (!cancelled)
+          setLoaded({ key, bookId, entry: entry ? entryForBook(entry, bookId) : null });
       })
       .catch(() => {
         // No bundled entry: the API card (or the stub) still renders.
-        if (!cancelled) setLoaded({ key, entry: null });
+        if (!cancelled) setLoaded({ key, bookId, entry: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, bookId]);
 
-  const isCurrent = key !== null && loaded?.key === key;
+  const isCurrent = key !== null && loaded?.key === key && loaded.bookId === bookId;
   return {
     bundled: isCurrent ? loaded.entry : null,
     isPending: key !== null && !isCurrent,
