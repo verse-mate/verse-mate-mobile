@@ -9,11 +9,17 @@
 
 import type { AlignedToken, ChapterAlignment, LexEntry } from '@versemate/lexicon';
 
-/** Punctuation stripped from a word's edges before lexicon lookup. */
-const EDGE_PUNCT = /^[.,;:!?"'’()]+|[.,;:!?"'’()]+$/g;
+const EDGE_CHAR = /[\p{L}\p{M}\p{N}-]/u;
 
-/** Characters that may appear inside a word without breaking it. */
-const WORD_CHAR = /[\p{L}\p{M}\p{N}'’-]/u;
+const EDGE_QUOTES = /^['’‘"“”]+|['’‘"“”]+$/g;
+
+function coreBounds(text: string, start: number, end: number): [number, number] {
+  let coreStart = start;
+  let coreEnd = end;
+  while (coreStart < coreEnd && !EDGE_CHAR.test(text[coreStart])) coreStart++;
+  while (coreEnd > coreStart && !EDGE_CHAR.test(text[coreEnd - 1])) coreEnd--;
+  return [coreStart, coreEnd];
+}
 
 /** One whitespace-delimited token, with the offsets of its punctuation-free core. */
 export interface WordToken {
@@ -45,10 +51,7 @@ export function tokenize(text: string): WordToken[] {
   while (match !== null) {
     const raw = match[1];
     const start = match.index;
-    let coreStart = start;
-    let coreEnd = start + raw.length;
-    while (coreStart < coreEnd && !WORD_CHAR.test(text[coreStart])) coreStart++;
-    while (coreEnd > coreStart && !WORD_CHAR.test(text[coreEnd - 1])) coreEnd--;
+    const [coreStart, coreEnd] = coreBounds(text, start, start + raw.length);
 
     tokens.push({
       raw,
@@ -63,9 +66,20 @@ export function tokenize(text: string): WordToken[] {
   return tokens;
 }
 
+/** A word split into its leading punctuation, punctuation-free core and trailing punctuation. */
+export function splitWordEdges(word: string): { leading: string; core: string; trailing: string } {
+  const [coreStart, coreEnd] = coreBounds(word, 0, word.length);
+  return {
+    leading: word.slice(0, coreStart),
+    core: word.slice(coreStart, coreEnd),
+    trailing: word.slice(coreEnd),
+  };
+}
+
 /** Lowercase and strip edge punctuation, for lexicon key lookup. */
 export function normalizeWord(word: string): string {
-  return word.toLowerCase().replace(EDGE_PUNCT, '');
+  const [coreStart, coreEnd] = coreBounds(word, 0, word.length);
+  return word.slice(coreStart, coreEnd).toLowerCase();
 }
 
 /** A lexicon entry matched to a surface form. */
@@ -123,6 +137,7 @@ export function buildLexIndex(
       const parts = surface
         .toLowerCase()
         .split(/[\s-]+/)
+        .map((part: string) => part.replace(EDGE_QUOTES, ''))
         .filter(Boolean);
       if (parts.length === 0) continue;
 
@@ -215,7 +230,7 @@ export function expandToMatchUnits(text: string, tokens: WordToken[]): MatchUnit
 }
 
 /** True when the given inter-word text contains punctuation that ends a phrase. */
-function hasPhraseBreakingPunct(between: string): boolean {
+export function hasPhraseBreakingPunct(between: string): boolean {
   // Hyphens are allowed through: lexicon parts are hyphen-split too, so a hyphen
   // joins rather than separates.
   return /[^\p{L}\p{M}\p{N}'’\-\s]/u.test(between);

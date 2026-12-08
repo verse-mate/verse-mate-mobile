@@ -160,10 +160,11 @@ function renderAndFlatten(props: {
   highlights?: CompileHighlight[];
   autoHighlights?: AutoHighlight[];
   alignment?: ChapterAlignment | null;
+  text?: string;
 }): Flattened {
   const tree = render(
     <HighlightedText
-      text={VERSE}
+      text={props.text ?? VERSE}
       verseNumber={1}
       highlights={(props.highlights ?? []) as never}
       autoHighlights={props.autoHighlights ?? []}
@@ -185,9 +186,10 @@ function compileSame(props: {
   highlights?: CompileHighlight[];
   autoHighlights?: AutoHighlight[];
   alignment?: ChapterAlignment | null;
+  text?: string;
 }): Flattened {
   const compiled = compileParagraph({
-    verses: [{ verseNumber: 1, text: VERSE }],
+    verses: [{ verseNumber: 1, text: props.text ?? VERSE }],
     highlights: props.highlights,
     autoHighlights: props.autoHighlights,
     alignment: props.alignment,
@@ -332,6 +334,22 @@ describe('compiler / renderer parity', () => {
   it('agrees on a multi-word lexicon phrase', () => {
     const alignment = alignmentFor({ G1: 'the heavens' });
     expect(diff(renderAndFlatten({ alignment }), compileSame({ alignment }))).toEqual([]);
+  });
+
+  it('agrees on lexicon words inside quotation marks', () => {
+    const text = '‘And lead us not into temptation.’” He said, “Come! Follow His sons’ ways.”';
+    const alignment = alignmentFor({ G1: 'And', G2: 'temptation', G3: 'Come', G4: 'sons' });
+    expect(diff(renderAndFlatten({ alignment, text }), compileSame({ alignment, text }))).toEqual(
+      []
+    );
+  });
+
+  it('agrees on a lexicon phrase that opens a quotation', () => {
+    const text = 'He said, “the heavens are His.”';
+    const alignment = alignmentFor({ G1: 'the heavens' });
+    expect(diff(renderAndFlatten({ alignment, text }), compileSame({ alignment, text }))).toEqual(
+      []
+    );
   });
 
   it('agrees when a lexicon word sits inside a highlight', () => {

@@ -8,6 +8,7 @@
  */
 
 import { fireEvent, render } from '@testing-library/react-native';
+import type { ChapterAlignment } from '@versemate/lexicon';
 import * as Haptics from 'expo-haptics';
 import { Text } from 'react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
@@ -573,5 +574,47 @@ describe('HighlightedText without a verse-tap callback', () => {
       .find((el: ReactTestInstance) => el.props.onPress !== undefined);
 
     expect(pressable).toBeUndefined();
+  });
+});
+
+describe('HighlightedText lexicon words', () => {
+  it('opens the original-language card for a word that closes a nested quotation (Luke 11:4 NASB1995)', () => {
+    mockUseTheme.mockReturnValue({
+      mode: 'dark',
+      preference: 'dark',
+      colors: {},
+      isLoading: false,
+    });
+    const entry = { translit: 'peirasmos', basicGloss: 'temptation' };
+    const token = { lemma: 'peirasmos', surface: 'temptation', strongs: 'G3986' };
+    const alignment = {
+      verses: { 4: [token] },
+      lexicon: { peirasmos: entry },
+      themeLemmas: [],
+    } as unknown as ChapterAlignment;
+    const onLexiconWordPress = jest.fn();
+
+    const { root } = render(
+      <HighlightedText
+        text="‘And forgive us our sins, For we ourselves also forgive everyone who is indebted to us. And lead us not into temptation.’”"
+        verseNumber={4}
+        highlights={[]}
+        alignment={alignment}
+        onLexiconWordPress={onLexiconWordPress}
+        isVisible={true}
+      />
+    );
+
+    const word = root
+      .findAllByType(Text)
+      .find(
+        (el: ReactTestInstance) =>
+          el.props.onPress && extractText(el.props.children) === 'temptation'
+      );
+    if (!word) throw new Error('temptation is not a lexicon word');
+    fireEvent.press(word);
+    expect(onLexiconWordPress).toHaveBeenCalledWith(
+      expect.objectContaining({ surface: 'temptation', entry })
+    );
   });
 });
