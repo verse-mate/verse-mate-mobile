@@ -100,6 +100,16 @@ export function encodeRangesForTest(ranges: TextRange[] | undefined): string {
   return encodeRanges(ranges);
 }
 
+const HEX_WITH_ALPHA = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+
+function nativeColor(value: string | undefined): string | undefined {
+  const match = value?.trim().match(HEX_WITH_ALPHA);
+  if (!match) return value;
+  const [r, g, b, a] = match.slice(1).map((byte) => Number.parseInt(byte, 16));
+  const alpha = Math.ceil((a / 255) * 10000) / 10000;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 function encodeRanges(ranges: TextRange[] | undefined): string {
   if (!ranges || ranges.length === 0) return '';
   const parts: string[] = [];
@@ -109,10 +119,10 @@ function encodeRanges(ranges: TextRange[] | undefined): string {
         range.start,
         range.end,
         range.underline?.style ?? '',
-        range.underline?.color ?? '',
+        nativeColor(range.underline?.color) ?? '',
         range.underline?.thickness ?? '',
-        range.backgroundColor ?? '',
-        range.color ?? '',
+        nativeColor(range.backgroundColor) ?? '',
+        nativeColor(range.color) ?? '',
         range.fontWeight ?? '',
         range.fontScale ?? '',
         range.baselineShift ?? '',
@@ -243,7 +253,7 @@ export function VMText(props: VMTextProps) {
     lineHeight: numberOr(flat?.lineHeight),
     letterSpacing: numberOr(flat?.letterSpacing),
     textAlign: flat?.textAlign,
-    color: typeof flat?.color === 'string' ? flat.color : undefined,
+    color: typeof flat?.color === 'string' ? nativeColor(flat.color) : undefined,
     style: buildLayoutStyle(flat, width, height),
     testID,
     // The NATIVE event is onTextPress; the public prop stays onPress. Naming
