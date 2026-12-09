@@ -488,13 +488,8 @@ async function writeInsertBibleVerses(versionKey: string, verses: BibleVerseData
     );
   }
 
-  // If no verses, just delete and return
   if (insertStatements.length === 0) {
-    execSafe(
-      database,
-      `BEGIN;\nDELETE FROM offline_verses WHERE version_key = ${escapeSQL(versionKey)};\nCOMMIT`,
-      'verses-delete-only'
-    );
+    clearBibleVersion(database, versionKey);
     return;
   }
 
@@ -701,11 +696,7 @@ async function writeInsertCommentaries(
   }
 
   if (insertStatements.length === 0) {
-    execSafe(
-      database,
-      `BEGIN;\nDELETE FROM offline_explanations WHERE language_code = ${escapeSQL(languageCode)};\nCOMMIT`,
-      'commentaries-delete-only'
-    );
+    clearCommentaries(database, languageCode);
     return;
   }
 
@@ -908,9 +899,8 @@ async function writeInsertTopics(
     );
   }
 
-  // If no topics to insert, just execute the deletes and return
   if (topicInserts.length === 0) {
-    execSafe(database, ['BEGIN', ...deleteStatements, 'COMMIT'].join(';\n'), 'topics-delete-only');
+    clearTopics(database, languageCode);
     return;
   }
 

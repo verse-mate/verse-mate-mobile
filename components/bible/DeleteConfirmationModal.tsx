@@ -60,6 +60,7 @@ export function DeleteConfirmationModal({
           <View style={styles.actions}>
             <Pressable
               onPress={handleCancel}
+              accessibilityRole="button"
               style={[styles.button, styles.cancelButton]}
               disabled={isDeleting}
             >
@@ -68,6 +69,7 @@ export function DeleteConfirmationModal({
 
             <Pressable
               onPress={handleConfirm}
+              accessibilityRole="button"
               style={[styles.button, styles.deleteButton]}
               disabled={isDeleting}
             >

@@ -98,7 +98,7 @@ export async function downloadBibleVersion(
   manifest: OfflineManifest,
   onProgress?: ProgressCallback,
   origin: OfflineDownloadOrigin = 'explicit'
-): Promise<void> {
+): Promise<boolean> {
   onProgress?.({ current: 0, total: 100, message: `Downloading ${versionKey}...` });
 
   onProgress?.({ current: 30, total: 100, message: 'Processing data...' });
@@ -106,6 +106,12 @@ export async function downloadBibleVersion(
   const verses = await fetchOfflineJSON<BibleVerseData[]>(`${API_URL}/offline/bible/${versionKey}`);
 
   onProgress?.({ current: 50, total: 100, message: 'Storing locally...' });
+
+  if (verses.length === 0) {
+    await deleteBibleVersion(versionKey);
+    onProgress?.({ current: 100, total: 100, message: 'Complete!' });
+    return false;
+  }
 
   await insertBibleVerses(versionKey, verses);
 
@@ -123,6 +129,7 @@ export async function downloadBibleVersion(
   });
 
   onProgress?.({ current: 100, total: 100, message: 'Complete!' });
+  return true;
 }
 
 /**
@@ -138,7 +145,7 @@ export async function downloadBibleBook(
   manifest: OfflineManifest,
   onProgress?: ProgressCallback,
   origin: OfflineDownloadOrigin = 'explicit'
-): Promise<void> {
+): Promise<boolean> {
   onProgress?.({ current: 0, total: 100, message: 'Fetching version data...' });
 
   const allVerses = await fetchOfflineJSON<BibleVerseData[]>(
@@ -150,6 +157,12 @@ export async function downloadBibleBook(
   const bookVerses = allVerses.filter((v) => v.book_id === bookId);
 
   onProgress?.({ current: 70, total: 100, message: 'Storing locally...' });
+
+  if (bookVerses.length === 0) {
+    await deleteBibleBook(versionKey, bookId);
+    onProgress?.({ current: 100, total: 100, message: 'Complete!' });
+    return false;
+  }
 
   await insertBibleVersesForBook(versionKey, bookId, bookVerses);
 
@@ -169,6 +182,7 @@ export async function downloadBibleBook(
   });
 
   onProgress?.({ current: 100, total: 100, message: 'Complete!' });
+  return true;
 }
 
 /**
@@ -184,7 +198,7 @@ export async function downloadCommentaries(
   manifest: OfflineManifest,
   onProgress?: ProgressCallback,
   origin: OfflineDownloadOrigin = 'explicit'
-): Promise<void> {
+): Promise<boolean> {
   onProgress?.({
     current: 0,
     total: 100,
@@ -198,6 +212,12 @@ export async function downloadCommentaries(
   );
 
   onProgress?.({ current: 50, total: 100, message: 'Storing locally...' });
+
+  if (commentaries.length === 0) {
+    await deleteCommentaries(languageCode);
+    onProgress?.({ current: 100, total: 100, message: 'Complete!' });
+    return false;
+  }
 
   await insertCommentaries(languageCode, commentaries);
 
@@ -215,6 +235,7 @@ export async function downloadCommentaries(
   });
 
   onProgress?.({ current: 100, total: 100, message: 'Complete!' });
+  return true;
 }
 
 /**
@@ -226,7 +247,7 @@ export async function downloadTopics(
   manifest: OfflineManifest,
   onProgress?: ProgressCallback,
   origin: OfflineDownloadOrigin = 'explicit'
-): Promise<void> {
+): Promise<boolean> {
   onProgress?.({ current: 0, total: 100, message: `Downloading topics (${languageCode})...` });
 
   onProgress?.({ current: 30, total: 100, message: 'Processing data...' });
@@ -236,6 +257,12 @@ export async function downloadTopics(
   );
 
   onProgress?.({ current: 50, total: 100, message: 'Storing locally...' });
+
+  if (data.topics.length === 0) {
+    await deleteTopics(languageCode);
+    onProgress?.({ current: 100, total: 100, message: 'Complete!' });
+    return false;
+  }
 
   await insertTopics(languageCode, data.topics, data.references, data.explanations);
 
@@ -253,6 +280,7 @@ export async function downloadTopics(
   });
 
   onProgress?.({ current: 100, total: 100, message: 'Complete!' });
+  return true;
 }
 
 /**
@@ -505,15 +533,16 @@ export async function checkAndSyncUpdates(onProgress?: ProgressCallback): Promis
       // a prior build pulled in without the user knowing.
       const preservedOrigin: OfflineDownloadOrigin = meta.origin ?? 'auto-sync';
 
+      let stored = false;
       if (type === 'bible') {
-        await downloadBibleVersion(key, manifest, undefined, preservedOrigin);
+        stored = await downloadBibleVersion(key, manifest, undefined, preservedOrigin);
       } else if (type === 'commentary') {
-        await downloadCommentaries(key, manifest, undefined, preservedOrigin);
+        stored = await downloadCommentaries(key, manifest, undefined, preservedOrigin);
       } else if (type === 'topics') {
-        await downloadTopics(key, manifest, undefined, preservedOrigin);
+        stored = await downloadTopics(key, manifest, undefined, preservedOrigin);
       }
 
-      updated++;
+      if (stored) updated++;
     }
   }
 
@@ -542,8 +571,7 @@ export async function checkAndSyncUpdates(onProgress?: ProgressCallback): Promis
 
       // Pass 2 cross-population — user never asked for this. Tag as
       // auto-sync so the badge stays off.
-      await downloadTopics(langCode, manifest, undefined, 'auto-sync');
-      updated++;
+      if (await downloadTopics(langCode, manifest, undefined, 'auto-sync')) updated++;
     }
   }
 
@@ -559,8 +587,7 @@ export async function checkAndSyncUpdates(onProgress?: ProgressCallback): Promis
         message: `Downloading new commentaries (${langCode})...`,
       });
 
-      await downloadCommentaries(langCode, manifest, undefined, 'auto-sync');
-      updated++;
+      if (await downloadCommentaries(langCode, manifest, undefined, 'auto-sync')) updated++;
     }
   }
 
@@ -749,7 +776,7 @@ export async function downloadLanguageBundle(
   const hasCommentary = manifest.commentary_languages.some((c) => c.code === languageCode);
   const hasTopics = manifest.topic_languages.some((t) => t.code === languageCode);
 
-  const steps: { label: string; fn: () => Promise<void> }[] = [];
+  const steps: { label: string; fn: () => Promise<unknown> }[] = [];
 
   for (const version of bibleVersions) {
     steps.push({

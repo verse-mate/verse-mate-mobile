@@ -79,16 +79,36 @@ describe('SQLite Manager', () => {
     );
   });
 
-  it('should only DELETE (no inserts) when verses array is empty', async () => {
-    await insertBibleVerses('NASB1995', []);
+  describe('an empty download leaves nothing reported as downloaded', () => {
+    const deletedFrom = (table: string) =>
+      mockRunSync.mock.calls
+        .filter((call: any[]) => String(call[0]).includes(`DELETE FROM ${table} `))
+        .map((call: any[]) => call[1]?.[0]);
+    const inserted = () =>
+      [...mockExecSync.mock.calls, ...mockRunSync.mock.calls].some((call: any[]) =>
+        /INSERT INTO offline_(verses|explanations|topics)\b/.test(String(call[0]))
+      );
 
-    const deleteOnlyCall = mockExecSync.mock.calls.find(
-      (call: any[]) =>
-        typeof call[0] === 'string' &&
-        call[0].includes('DELETE FROM offline_verses') &&
-        !call[0].includes('INSERT')
-    );
-    expect(deleteOnlyCall).toBeDefined();
+    it('removes the version rows and its metadata when the verses are empty', async () => {
+      await insertBibleVerses('NASB1995', []);
+      expect(deletedFrom('offline_verses')).toContain('NASB1995');
+      expect(deletedFrom('offline_metadata')).toContain('bible:NASB1995');
+      expect(inserted()).toBe(false);
+    });
+
+    it('removes the commentary rows and metadata when the commentaries are empty', async () => {
+      await insertCommentaries('en', []);
+      expect(deletedFrom('offline_explanations')).toContain('en');
+      expect(deletedFrom('offline_metadata')).toContain('commentary:en');
+      expect(inserted()).toBe(false);
+    });
+
+    it('removes the topic rows and metadata when the topics are empty', async () => {
+      await insertTopics('en', [], [], []);
+      expect(deletedFrom('offline_topics')).toContain('en');
+      expect(deletedFrom('offline_metadata')).toContain('topics:en');
+      expect(inserted()).toBe(false);
+    });
   });
 
   it('should retrieve bible verses', async () => {
@@ -146,18 +166,6 @@ describe('SQLite Manager', () => {
       );
       expect(firstChunkCall).toBeDefined();
     });
-
-    it('only deletes when commentaries array is empty', async () => {
-      await insertCommentaries('en', []);
-
-      const deleteOnlyCall = mockExecSync.mock.calls.find(
-        (call: any[]) =>
-          typeof call[0] === 'string' &&
-          call[0].includes('DELETE FROM offline_explanations') &&
-          !call[0].includes('INSERT')
-      );
-      expect(deleteOnlyCall).toBeDefined();
-    });
   });
 
   describe('insertTopics', () => {
@@ -182,18 +190,6 @@ describe('SQLite Manager', () => {
           call[0].includes('INSERT INTO offline_topics')
       );
       expect(firstChunkCall).toBeDefined();
-    });
-
-    it('only deletes when topics array is empty', async () => {
-      await insertTopics('en', [], [], []);
-
-      const deleteOnlyCall = mockExecSync.mock.calls.find(
-        (call: any[]) =>
-          typeof call[0] === 'string' &&
-          call[0].includes('DELETE FROM offline_topics') &&
-          !call[0].includes('INSERT INTO offline_topics')
-      );
-      expect(deleteOnlyCall).toBeDefined();
     });
   });
 

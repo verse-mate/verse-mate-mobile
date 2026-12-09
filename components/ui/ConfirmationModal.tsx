@@ -79,6 +79,7 @@ export function ConfirmationModal({
                 key={button.text}
                 onPress={() => handleButtonPress(button)}
                 testID={button.testID}
+                accessibilityRole="button"
                 style={[
                   styles.button,
                   button.style === 'destructive' && styles.destructiveButton,
