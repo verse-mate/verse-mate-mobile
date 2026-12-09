@@ -95,16 +95,19 @@ function refreshPlansExcept(queryClient: QueryClient, subscriptionId: string) {
 
 export const NO_LONGER_FOLLOWED_ROUTE = '/plans?notice=no-longer-followed';
 
-function useAccountSwitched(): boolean {
+function useAccountSwitched(subscriptionId: string): boolean {
   const { account } = useContext(PlanProgressContext);
-  const openedFor = useRef(account);
-  if (openedFor.current === null) openedFor.current = account;
-  return openedFor.current !== null && account !== null && account !== openedFor.current;
+  const openedFor = useRef({ subscriptionId, account });
+  if (openedFor.current.subscriptionId !== subscriptionId || openedFor.current.account === null) {
+    openedFor.current = { subscriptionId, account };
+  }
+  const owner = openedFor.current.account;
+  return owner !== null && account !== null && account !== owner;
 }
 
 export function useLeaveGoneRun(subscriptionId: string, error: unknown): boolean {
   const queryClient = useQueryClient();
-  const switched = useAccountSwitched();
+  const switched = useAccountSwitched(subscriptionId);
   const gone = !switched && isRunGone(error);
   useEffect(() => {
     if (!gone) return;
@@ -161,7 +164,7 @@ export function usePlanList({ enabled = true }: Enabled = {}) {
 
 export function usePlanRun(subscriptionId: string, { enabled = true }: Enabled = {}) {
   const { store, date, account } = useContext(PlanProgressContext);
-  const switched = useAccountSwitched();
+  const switched = useAccountSwitched(subscriptionId);
   return useQuery<Run, PlanStoreError>({
     ...PLAN_NETWORK,
     queryKey: planKeys.run(account, subscriptionId, date),

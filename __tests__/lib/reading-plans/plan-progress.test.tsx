@@ -593,6 +593,30 @@ describe('switching accounts on this phone', () => {
     expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
+  it('opens the next account’s run on a screen that stayed open from the last account', async () => {
+    const { subscriptionId } = await startedRun();
+    let account: string | null = 'user-2';
+    const reader = renderHook(
+      ({ id }: { id: string }) => usePlanRun(id, { enabled: id.length > 0 }),
+      {
+        wrapper: clientWith(
+          () => TODAY,
+          () => account
+        ),
+        initialProps: { id: '' },
+      }
+    );
+
+    account = null;
+    reader.rerender({ id: '' });
+    account = MOCK_ACCOUNT;
+    reader.rerender({ id: '' });
+    expect(reader.result.current.fetchStatus).toBe('idle');
+    reader.rerender({ id: subscriptionId });
+
+    await waitFor(() => expect(reader.result.current.data?.subscriptionId).toBe(subscriptionId));
+  });
+
   it('opens the run once a restored session names its account', async () => {
     const { subscriptionId } = await startedRun();
     let account: string | null = null;
