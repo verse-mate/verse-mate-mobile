@@ -20,12 +20,14 @@ const mockConnection = {
   afterCommit: null as null | Hook,
   holdAsyncTransaction: null as null | Promise<void>,
   pendingDownloads: new Set<string>(),
-  runSync: jest.fn((sql: string, params: unknown[] = []) => {
-    if (sql.includes('DELETE FROM offline_pending_downloads WHERE resource_key = ?')) {
-      mockConnection.pendingDownloads.delete(String(params[0]));
-    }
-  }),
+  runSync: jest.fn(),
 };
+
+function mockRunSyncDefault(sql: string, params: unknown[] = []) {
+  if (sql.includes('DELETE FROM offline_pending_downloads WHERE resource_key = ?')) {
+    mockConnection.pendingDownloads.delete(String(params[0]));
+  }
+}
 
 const pendingKeyPattern = /offline_pending_downloads.*'([^']+)'/;
 
@@ -85,8 +87,11 @@ async function withTransactionAsync(work: () => Promise<void>) {
 
 function withTransactionSync(work: () => void) {
   begin('sync');
-  work();
-  mockConnection.open = null;
+  try {
+    work();
+  } finally {
+    mockConnection.open = null;
+  }
 }
 
 const mockDatabase = {
@@ -175,7 +180,8 @@ describe('offline database writes on one shared connection', () => {
     mockConnection.afterCommit = null;
     mockConnection.holdAsyncTransaction = null;
     mockConnection.pendingDownloads = new Set();
-    mockConnection.runSync.mockClear();
+    mockConnection.runSync.mockReset();
+    mockConnection.runSync.mockImplementation(mockRunSyncDefault);
     mockPerfTrace.mockClear();
     await getDatabase();
   });
@@ -252,6 +258,17 @@ describe('offline database writes on one shared connection', () => {
       expect.stringContaining('DELETE FROM offline_metadata WHERE resource_key = ?'),
       ['bible:NASB1995']
     );
+  });
+
+  it('reports the failed chunk, not the cleanup, when the cleanup fails too', async () => {
+    mockConnection.failOn = (statement) =>
+      statement.includes('INSERT INTO offline_verses') && statement.includes("'verse 5000'");
+    mockConnection.runSync.mockImplementation((sql: string) => {
+      if (sql.includes('DELETE FROM offline_verses')) throw new Error('database is full');
+    });
+
+    await expect(insertBibleVerses('NASB1995', wholeBible(6000))).rejects.toThrow('disk I/O error');
+    expect(mockConnection.open).toBeNull();
   });
 
   it('keeps the search index build out from between two Bible chunks', async () => {
