@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import {
   closeDatabase,
   deleteBibleVersion,
+  deleteTopics,
   getDatabase,
   getLocalBibleChapter,
   insertBibleVerses,
@@ -108,6 +109,67 @@ describe('SQLite Manager', () => {
       expect(deletedFrom('offline_topics')).toContain('en');
       expect(deletedFrom('offline_metadata')).toContain('topics:en');
       expect(inserted()).toBe(false);
+    });
+  });
+
+  describe('removing one language of topics keeps references another language uses', () => {
+    beforeEach(() => {
+      mockGetAllSync.mockImplementation((sql: unknown) => {
+        const query = String(sql);
+        if (query.includes('FROM offline_pending_downloads'))
+          return [{ resource_key: 'topics:es' }];
+        if (!query.includes('FROM offline_topics')) return [];
+        if (query.includes('language_code <> ?')) return [{ topic_id: 'faith' }];
+        if (query.includes('language_code = ?'))
+          return [{ topic_id: 'faith' }, { topic_id: 'hope' }];
+        return [];
+      });
+    });
+
+    const deletedReferenceSql = () =>
+      [...mockExecSync.mock.calls, ...mockRunSync.mock.calls]
+        .flatMap((call: any[]) => String(call[0]).split(';'))
+        .filter((sql) => sql.includes('DELETE FROM offline_topic_references'));
+
+    const faithAndHope = [
+      {
+        topic_id: 'faith',
+        language_code: 'es',
+        name: 'Fe',
+        content: '',
+        category: '',
+        sort_order: 1,
+      },
+      {
+        topic_id: 'hope',
+        language_code: 'es',
+        name: 'Esperanza',
+        content: '',
+        category: '',
+        sort_order: 2,
+      },
+    ];
+
+    it.each([
+      ['an empty topics download', () => insertTopics('es', [], [], [])],
+      ['an explicit delete', () => deleteTopics('es')],
+      [
+        'a re-download, before its references are written back',
+        () => insertTopics('es', faithAndHope, [], []),
+      ],
+      [
+        'the next launch after a killed download',
+        async () => {
+          await closeDatabase();
+          await getDatabase();
+        },
+      ],
+    ])('on %s', async (_label, remove) => {
+      await remove();
+
+      const deletes = deletedReferenceSql();
+      expect(deletes.some((sql) => sql.includes("'hope'"))).toBe(true);
+      expect(deletes.some((sql) => sql.includes("'faith'"))).toBe(false);
     });
   });
 

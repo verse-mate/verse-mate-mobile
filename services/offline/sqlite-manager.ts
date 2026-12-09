@@ -870,15 +870,20 @@ async function writeInsertTopics(
 
   const topicIds = topics.map((t) => t.topic_id);
   const topicIdList = topicIds.map((id) => escapeSQL(id)).join(', ');
+  const usedElsewhere = topicsHeldByOtherLanguages(database, languageCode);
+  const unsharedIdList = topicIds
+    .filter((id) => !usedElsewhere.has(id))
+    .map((id) => escapeSQL(id))
+    .join(', ');
 
   // Build the DELETE statements that will be included atomically with the first insert chunk
   const deleteStatements = [
     `DELETE FROM offline_topics WHERE language_code = ${escapeSQL(languageCode)}`,
+    ...(unsharedIdList
+      ? [`DELETE FROM offline_topic_references WHERE topic_id IN (${unsharedIdList})`]
+      : []),
     ...(topicIdList
-      ? [
-          `DELETE FROM offline_topic_references WHERE topic_id IN (${topicIdList})`,
-          `DELETE FROM offline_topic_explanations WHERE language_code = ${escapeSQL(languageCode)}`,
-        ]
+      ? [`DELETE FROM offline_topic_explanations WHERE language_code = ${escapeSQL(languageCode)}`]
       : []),
   ];
 
@@ -1008,15 +1013,31 @@ export function deleteTopics(languageCode: string): Promise<void> {
   return lockedWrite((database) => clearTopics(database, languageCode));
 }
 
+function topicsHeldByOtherLanguages(
+  database: SQLite.SQLiteDatabase,
+  languageCode: string
+): Set<string> {
+  return new Set(
+    database
+      .getAllSync<{ topic_id: string }>(
+        'SELECT DISTINCT topic_id FROM offline_topics WHERE language_code <> ?',
+        [languageCode]
+      )
+      .map((t) => t.topic_id)
+  );
+}
+
 function clearTopics(database: SQLite.SQLiteDatabase, languageCode: string): void {
   database.withTransactionSync(() => {
     const topics = database.getAllSync<{ topic_id: string }>(
       'SELECT topic_id FROM offline_topics WHERE language_code = ?',
       [languageCode]
     );
+    const usedElsewhere = topicsHeldByOtherLanguages(database, languageCode);
+    const unshared = topics.filter((t) => !usedElsewhere.has(t.topic_id));
     database.runSync('DELETE FROM offline_topics WHERE language_code = ?', [languageCode]);
-    if (topics.length > 0) {
-      const ids = topics.map((t) => `'${t.topic_id.replaceAll("'", "''")}'`).join(', ');
+    if (unshared.length > 0) {
+      const ids = unshared.map((t) => escapeSQL(t.topic_id)).join(', ');
       database.execSync(`DELETE FROM offline_topic_references WHERE topic_id IN (${ids})`);
     }
     database.runSync('DELETE FROM offline_topic_explanations WHERE language_code = ?', [
