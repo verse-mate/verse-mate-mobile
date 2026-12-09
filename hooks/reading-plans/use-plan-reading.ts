@@ -137,6 +137,7 @@ export function usePlanReading(
           label: segment.label,
           position: index + 1,
           total: day.segments.length,
+          otherDay: !!progress && !!run && progress.date !== run.today,
           busy,
           onNext: advance,
           onBack: () => backToDay(completion.current),

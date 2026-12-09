@@ -8,6 +8,7 @@ export type PlanBarProps = {
   label: string;
   position: number;
   total: number;
+  otherDay?: boolean;
   busy?: boolean;
   onNext: () => void;
   onBack: () => void;
@@ -17,6 +18,7 @@ export function PlanBar({
   label,
   position,
   total,
+  otherDay,
   busy,
   onNext,
   onBack,
@@ -30,7 +32,7 @@ export function PlanBar({
   return (
     <View
       role="region"
-      aria-label={t('reading_plans.bar.region')}
+      aria-label={t(otherDay ? 'reading_plans.bar.regionOtherDay' : 'reading_plans.bar.region')}
       pointerEvents="box-none"
       onLayout={onLayout}
       style={
@@ -71,7 +73,10 @@ export function PlanBar({
             {label}
           </Text>
           <Text style={[text.caption, { color: colors.textSecondary }]}>
-            {t('reading_plans.bar.position', { position, total })}
+            {t(otherDay ? 'reading_plans.bar.positionOtherDay' : 'reading_plans.bar.position', {
+              position,
+              total,
+            })}
           </Text>
         </Pressable>
         <Pressable

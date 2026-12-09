@@ -1,12 +1,16 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { delay, HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
+import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
 import {
+  NO_LONGER_FOLLOWED_ROUTE,
   PlanProgressProvider,
   planActionFailureMessage,
   planLoadFailure,
   useCatchUp,
+  useLeaveGoneRun,
   usePlanCatalog,
   usePlanDetail,
   usePlanList,
@@ -22,6 +26,12 @@ import {
   setMockReadingPlansAccount,
 } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
+
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => undefined | (() => void)) =>
+    require('react').useEffect(effect, [effect]),
+  router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
+}));
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
@@ -414,5 +424,187 @@ describe('reading plan progress', () => {
 
     expect(planActionFailureMessage('catchUp', failure)).toBe('reading_plans.errors.catchUpFailed');
     expect(result.current.run.data?.startDate).toBe(TODAY);
+  });
+});
+
+function clientWith(today: () => string, account: () => string | null = () => MOCK_ACCOUNT) {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Number.POSITIVE_INFINITY },
+      mutations: { retry: false },
+    },
+  });
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={client}>
+        <PlanProgressProvider today={today} account={account()}>
+          {children}
+        </PlanProgressProvider>
+      </QueryClientProvider>
+    );
+  };
+}
+
+describe('when the local date changes while the app is open', () => {
+  const TOMORROW = '2026-12-09';
+  let listeners: ((state: AppStateStatus) => void)[] = [];
+
+  beforeEach(() => {
+    listeners = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+      listeners.push(listener as (state: AppStateStatus) => void);
+      return { remove: jest.fn() } as unknown as NativeEventSubscription;
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('moves the open plan to the new date on resume, and shows a tick made after it', async () => {
+    const { subscriptionId } = await startedRun();
+    let date = TODAY;
+    const { result } = renderHook(
+      () => ({ run: usePlanRun(subscriptionId), tick: useSetSegment() }),
+      { wrapper: clientWith(() => date) }
+    );
+    await waitFor(() => expect(result.current.run.data?.today).toBe(TODAY));
+
+    date = TOMORROW;
+    act(() => {
+      for (const listener of listeners) listener('active');
+    });
+    await waitFor(() => expect(result.current.run.data?.today).toBe(TOMORROW));
+
+    await act(async () => {
+      await result.current.tick.mutateAsync({
+        subscriptionId,
+        dayNumber: 2,
+        position: 1,
+        completed: true,
+      });
+    });
+    expect(result.current.run.data?.days.find((d) => d.dayNumber === 2)?.ticked).toContain(1);
+  });
+});
+
+describe('with the device offline', () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  it('undoes a tick and reports it instead of waiting for the connection', async () => {
+    const { subscriptionId } = await startedRun();
+    const { result } = renderHook(
+      () => ({ run: usePlanRun(subscriptionId), tick: useSetSegment() }),
+      { wrapper: wrapper() }
+    );
+    await waitFor(() => expect(result.current.run.isSuccess).toBe(true));
+    onlineManager.setOnline(false);
+    server.use(http.put(`${BASE}/me/:subscriptionId/progress`, () => HttpResponse.error()));
+
+    let failure: unknown;
+    act(() => {
+      result.current.tick
+        .mutateAsync({ subscriptionId, dayNumber: 1, position: 1, completed: true })
+        .catch((error: unknown) => {
+          failure = error;
+        });
+    });
+
+    await waitFor(() => expect(failure).toBeDefined());
+    expect(planActionFailureMessage('tick', failure)).toBe('reading_plans.errors.tickFailed');
+    await waitFor(() => expect(result.current.run.data?.days[0].ticked).toEqual([]));
+  });
+
+  it('reports a failed Stop instead of stopping later on its own', async () => {
+    const { hooks, subscriptionId } = await startedRun();
+    onlineManager.setOnline(false);
+    server.use(http.delete(`${BASE}/me/:subscriptionId`, () => HttpResponse.error()));
+
+    let failure: unknown;
+    act(() => {
+      hooks.result.current.stop.mutateAsync(subscriptionId).catch((error: unknown) => {
+        failure = error;
+      });
+    });
+
+    await waitFor(() => expect(failure).toBeDefined());
+    expect(planActionFailureMessage('stop', failure)).toBe('reading_plans.errors.stopFailed');
+  });
+
+  it('offers Retry on Find Plans instead of loading forever', async () => {
+    onlineManager.setOnline(false);
+    server.use(http.get(`${BASE}/catalog`, () => HttpResponse.error()));
+    const { result } = renderHook(() => usePlanCatalog(), { wrapper: wrapper() });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(planLoadFailure(result.current.error)).toBe('retry');
+  });
+});
+
+describe('switching accounts on this phone', () => {
+  beforeEach(() => {
+    jest.mocked(router.replace).mockClear();
+    jest.mocked(router.dismissTo).mockClear();
+  });
+
+  function renderRunScreen(subscriptionId: string, account: () => string | null) {
+    return renderHook(
+      () => {
+        const run = usePlanRun(subscriptionId);
+        return { run, gone: useLeaveGoneRun(subscriptionId, run.error) };
+      },
+      { wrapper: clientWith(() => TODAY, account) }
+    );
+  }
+
+  it("does not tell the next account that the last account's plan was stopped", async () => {
+    const { subscriptionId } = await startedRun();
+    let account: string | null = MOCK_ACCOUNT;
+    const screen = renderRunScreen(subscriptionId, () => account);
+    await waitFor(() => expect(screen.result.current.run.isSuccess).toBe(true));
+
+    account = null;
+    setMockReadingPlansAccount(null);
+    screen.rerender({});
+    account = 'user-2';
+    setMockReadingPlansAccount('user-2');
+    screen.rerender({});
+
+    await waitFor(() => expect(screen.result.current.run.fetchStatus).toBe('idle'));
+    expect(router.replace).not.toHaveBeenCalledWith(NO_LONGER_FOLLOWED_ROUTE);
+    expect(router.dismissTo).toHaveBeenCalledWith('/plans');
+  });
+
+  it('keeps the run open when the same account signs back in', async () => {
+    const { subscriptionId } = await startedRun();
+    let account: string | null = MOCK_ACCOUNT;
+    const screen = renderRunScreen(subscriptionId, () => account);
+    await waitFor(() => expect(screen.result.current.run.isSuccess).toBe(true));
+
+    account = null;
+    screen.rerender({});
+    account = MOCK_ACCOUNT;
+    screen.rerender({});
+
+    await waitFor(() => expect(screen.result.current.run.isSuccess).toBe(true));
+    expect(screen.result.current.gone).toBe(false);
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('opens the run once a restored session names its account', async () => {
+    const { subscriptionId } = await startedRun();
+    let account: string | null = null;
+    const screen = renderRunScreen(subscriptionId, () => account);
+
+    account = MOCK_ACCOUNT;
+    screen.rerender({});
+
+    await waitFor(() =>
+      expect(screen.result.current.run.data?.subscriptionId).toBe(subscriptionId)
+    );
+    expect(screen.result.current.gone).toBe(false);
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 });

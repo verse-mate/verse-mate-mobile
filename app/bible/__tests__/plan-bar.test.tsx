@@ -31,6 +31,7 @@ import ChapterScreen from '../[bookId]/[chapterNumber]';
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
+const TWO_DAYS_AGO = '2026-12-06';
 
 jest.unmock('@/contexts/ToastContext');
 
@@ -125,11 +126,11 @@ function renderReader(params: Record<string, string>) {
   });
 }
 
-async function startRun() {
+async function startRun(on = TODAY) {
   await fetch(`${BASE}/me`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ slug: 'gospels-in-30-days', today: TODAY }),
+    body: JSON.stringify({ slug: 'gospels-in-30-days', today: on }),
   });
 }
 
@@ -230,6 +231,15 @@ describe('the reader opened from a plan', () => {
     expect(screen.getByText('2 of 3 in today’s reading')).toBeTruthy();
     expect(screen.queryByTestId('next-chapter-button')).toBeNull();
     expect(screen.queryByTestId('previous-chapter-button')).toBeNull();
+  });
+
+  it("names a missed day's reading as this day's, not today's", async () => {
+    await startRun(TWO_DAYS_AGO);
+    renderReader(planParams);
+
+    expect(await screen.findByText('Luke 1:5-25')).toBeTruthy();
+    expect(screen.getByText('2 of 3 in this day’s reading')).toBeTruthy();
+    expect(screen.getByLabelText("This day's reading")).toBeTruthy();
   });
 
   it('says a failed Next was not saved, with the alert icon, and stays on the passage', async () => {

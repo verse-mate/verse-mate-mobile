@@ -132,7 +132,7 @@ function MyPlans({
     );
   }
   if (list.isPending) return <Loading />;
-  if (list.isError) return <ListFailure list={list} />;
+  if (list.isError && !list.data) return <ListFailure list={list} />;
   const active = list.data.active;
   return (
     <ScrollView contentContainerStyle={styles.list}>
@@ -278,7 +278,7 @@ function FindPlans() {
         />
       </View>
       {shown.isPending ? <Loading /> : null}
-      {shown.isError ? (
+      {shown.isError && !shown.data ? (
         <LoadError what={t('reading_plans.errors.whatPlans')} onRetry={() => shown.refetch()} />
       ) : null}
       {searching && search.data ? (
@@ -403,7 +403,7 @@ function Completed({ list, onFind }: { list: ListQuery; onFind: () => void }) {
   const { t, i18n } = useTranslation();
   const { colors } = usePalette();
   if (list.isPending) return <Loading />;
-  if (list.isError) return <ListFailure list={list} />;
+  if (list.isError && !list.data) return <ListFailure list={list} />;
   const done: PlanList['completed'] = list.data.completed;
   if (done.length === 0)
     return (

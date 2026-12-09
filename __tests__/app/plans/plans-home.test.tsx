@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
@@ -43,7 +43,7 @@ function renderHome(isAuthenticated: boolean) {
       <PlanProgressProvider today={() => TODAY}>{children}</PlanProgressProvider>
     </QueryClientProvider>
   );
-  return render(<PlansHome />, { wrapper: Wrapper });
+  return { ...render(<PlansHome />, { wrapper: Wrapper }), client };
 }
 
 async function search(query: string) {
@@ -243,5 +243,43 @@ describe('Reading Plans home', () => {
     fireEvent.press(await screen.findByTestId('plans-retry'));
 
     expect(await screen.findByText('Popular')).toBeTruthy();
+  });
+
+  describe('offline, with plans already loaded', () => {
+    afterEach(() => {
+      onlineManager.setOnline(true);
+    });
+
+    it('keeps My Plans on screen when a refresh fails', async () => {
+      await startPlan();
+      const { client } = renderHome(true);
+      await screen.findByTestId('plans-active-gospels-in-30-days');
+      onlineManager.setOnline(false);
+      server.use(http.get(`${BASE}/me`, () => HttpResponse.error()));
+
+      await act(async () => {
+        await client.refetchQueries();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+
+      expect(screen.getByTestId('plans-active-gospels-in-30-days')).toBeTruthy();
+      expect(screen.queryByTestId('plans-retry')).toBeNull();
+    });
+
+    it('keeps the Find Plans shelves on screen when a refresh fails', async () => {
+      const { client } = renderHome(true);
+      fireEvent.press(screen.getByTestId('plans-tab-find'));
+      await screen.findByText('Popular');
+      onlineManager.setOnline(false);
+      server.use(http.get(`${BASE}/catalog`, () => HttpResponse.error()));
+
+      await act(async () => {
+        await client.refetchQueries();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+
+      expect(screen.getByText('Popular')).toBeTruthy();
+      expect(screen.queryByTestId('plans-retry')).toBeNull();
+    });
   });
 });

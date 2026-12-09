@@ -27,7 +27,7 @@ export default function StreakView() {
       <LightStatusBar />
       <Sheet title={t('reading_plans.streak.title')} onClose={close}>
         {streak.isPending ? <Loading /> : null}
-        {streak.isError ? (
+        {streak.isError && !streak.data ? (
           planLoadFailure(streak.error) === 'wrong-date' ? (
             <WrongDate />
           ) : (

@@ -29,7 +29,7 @@ export default function BadgesView() {
     <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
       <Header title={t('reading_plans.badges.title')} onBack={goBack} />
       {badges.isPending ? <Loading /> : null}
-      {badges.isError ? (
+      {badges.isError && !badges.data ? (
         planLoadFailure(badges.error) === 'wrong-date' ? (
           <WrongDate />
         ) : (

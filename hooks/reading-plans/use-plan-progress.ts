@@ -1,13 +1,17 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
   createContext,
   createElement,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
+  useState,
 } from 'react';
+import { AppState } from 'react-native';
 import { removePlanReminder, syncPlanReminder } from '@/lib/notifications/plan-reminders';
 import { isRunGone, type PlanStoreError } from '@/lib/reading-plans/errors';
 import {
@@ -28,17 +32,36 @@ export {
 
 type PlanProgressContextValue = {
   store: PlanProgressStore;
-  today: () => string;
+  date: string;
   account: string | null;
 };
 
 const defaultToday = () => localToday();
 
+const DATE_CHECK_MS = 60_000;
+
 const PlanProgressContext = createContext<PlanProgressContextValue>({
   store: apiPlanProgressStore,
-  today: defaultToday,
+  date: defaultToday(),
   account: null,
 });
+
+function useCurrentDate(today: () => string): string {
+  const [date, setDate] = useState(today);
+  useEffect(() => {
+    const refresh = () => setDate(today());
+    refresh();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    const timer = setInterval(refresh, DATE_CHECK_MS);
+    return () => {
+      subscription.remove();
+      clearInterval(timer);
+    };
+  }, [today]);
+  return date;
+}
 
 export function PlanProgressProvider({
   store = apiPlanProgressStore,
@@ -51,7 +74,8 @@ export function PlanProgressProvider({
   account?: string | null;
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ store, today, account }), [store, today, account]);
+  const date = useCurrentDate(today);
+  const value = useMemo(() => ({ store, date, account }), [store, date, account]);
   return createElement(PlanProgressContext.Provider, { value }, children);
 }
 
@@ -71,20 +95,36 @@ function refreshPlansExcept(queryClient: QueryClient, subscriptionId: string) {
 
 export const NO_LONGER_FOLLOWED_ROUTE = '/plans?notice=no-longer-followed';
 
+function useAccountSwitched(): boolean {
+  const { account } = useContext(PlanProgressContext);
+  const openedFor = useRef(account);
+  if (openedFor.current === null) openedFor.current = account;
+  return openedFor.current !== null && account !== null && account !== openedFor.current;
+}
+
 export function useLeaveGoneRun(subscriptionId: string, error: unknown): boolean {
   const queryClient = useQueryClient();
-  const gone = isRunGone(error);
+  const switched = useAccountSwitched();
+  const gone = !switched && isRunGone(error);
   useEffect(() => {
     if (!gone) return;
     void removePlanReminder(subscriptionId).catch(() => {});
     void refreshPlansExcept(queryClient, subscriptionId);
     router.replace(NO_LONGER_FOLLOWED_ROUTE);
   }, [gone, queryClient, subscriptionId]);
-  return gone;
+  useFocusEffect(
+    useCallback(() => {
+      if (switched) router.dismissTo('/plans');
+    }, [switched])
+  );
+  return gone || switched;
 }
+
+const PLAN_NETWORK = { networkMode: 'always' } as const;
 
 export function usePlanCatalog(lang?: string) {
   return useQuery<Awaited<ReturnType<typeof fetchPlanCatalog>>, PlanStoreError>({
+    ...PLAN_NETWORK,
     queryKey: planKeys.catalog(lang),
     queryFn: () => fetchPlanCatalog(lang),
   });
@@ -93,6 +133,7 @@ export function usePlanCatalog(lang?: string) {
 export function usePlanSearch(q: string, lang?: string) {
   const query = q.trim();
   return useQuery<Awaited<ReturnType<typeof searchPlans>>, PlanStoreError>({
+    ...PLAN_NETWORK,
     queryKey: planKeys.search(query, lang),
     queryFn: () => searchPlans(query, lang),
     enabled: query.length > 0,
@@ -101,6 +142,7 @@ export function usePlanSearch(q: string, lang?: string) {
 
 export function usePlanDetail(slug: string) {
   return useQuery<Awaited<ReturnType<typeof fetchPlanDetail>>, PlanStoreError>({
+    ...PLAN_NETWORK,
     queryKey: planKeys.plan(slug),
     queryFn: () => fetchPlanDetail(slug),
     enabled: slug.length > 0,
@@ -108,9 +150,9 @@ export function usePlanDetail(slug: string) {
 }
 
 export function usePlanList({ enabled = true }: Enabled = {}) {
-  const { store, today, account } = useContext(PlanProgressContext);
-  const date = today();
+  const { store, date, account } = useContext(PlanProgressContext);
   return useQuery<Awaited<ReturnType<PlanProgressStore['list']>>, PlanStoreError>({
+    ...PLAN_NETWORK,
     queryKey: planKeys.list(account, date),
     queryFn: () => store.list(date),
     enabled,
@@ -118,19 +160,20 @@ export function usePlanList({ enabled = true }: Enabled = {}) {
 }
 
 export function usePlanRun(subscriptionId: string, { enabled = true }: Enabled = {}) {
-  const { store, today, account } = useContext(PlanProgressContext);
-  const date = today();
+  const { store, date, account } = useContext(PlanProgressContext);
+  const switched = useAccountSwitched();
   return useQuery<Run, PlanStoreError>({
+    ...PLAN_NETWORK,
     queryKey: planKeys.run(account, subscriptionId, date),
     queryFn: () => store.get(subscriptionId, date),
-    enabled: enabled && subscriptionId.length > 0,
+    enabled: enabled && !switched && subscriptionId.length > 0,
   });
 }
 
 export function usePlanStreak({ enabled = true }: Enabled = {}) {
-  const { store, today, account } = useContext(PlanProgressContext);
-  const date = today();
+  const { store, date, account } = useContext(PlanProgressContext);
   return useQuery<Awaited<ReturnType<PlanProgressStore['streak']>>, PlanStoreError>({
+    ...PLAN_NETWORK,
     queryKey: planKeys.streak(account, date),
     queryFn: () => store.streak(date),
     enabled,
@@ -138,9 +181,9 @@ export function usePlanStreak({ enabled = true }: Enabled = {}) {
 }
 
 export function usePlanBadges({ enabled = true }: Enabled = {}) {
-  const { store, today, account } = useContext(PlanProgressContext);
-  const date = today();
+  const { store, date, account } = useContext(PlanProgressContext);
   return useQuery<Awaited<ReturnType<PlanProgressStore['badges']>>, PlanStoreError>({
+    ...PLAN_NETWORK,
     queryKey: planKeys.badges(account, date),
     queryFn: () => store.badges(date),
     enabled,
@@ -148,10 +191,11 @@ export function usePlanBadges({ enabled = true }: Enabled = {}) {
 }
 
 export function useStartPlan() {
-  const { store, today, account } = useContext(PlanProgressContext);
+  const { store, date, account } = useContext(PlanProgressContext);
   const queryClient = useQueryClient();
   return useMutation<Awaited<ReturnType<PlanProgressStore['start']>>, PlanStoreError, string>({
-    mutationFn: (slug) => store.start(slug, today()),
+    ...PLAN_NETWORK,
+    mutationFn: (slug) => store.start(slug, date),
     onSuccess: (result) => {
       if (result.kind === 'started') {
         queryClient.setQueryData(
@@ -192,7 +236,7 @@ const TICK_MUTATION = ['reading-plans', 'tick'] as const;
 type TickContext = { key: readonly unknown[]; wasTicked: boolean; plan: PlanDetail | undefined };
 
 export function useSetSegment() {
-  const { store, today, account } = useContext(PlanProgressContext);
+  const { store, date, account } = useContext(PlanProgressContext);
   const queryClient = useQueryClient();
   return useMutation<
     Awaited<ReturnType<PlanProgressStore['setSegment']>>,
@@ -200,10 +244,11 @@ export function useSetSegment() {
     SegmentChange,
     TickContext
   >({
+    ...PLAN_NETWORK,
     mutationKey: TICK_MUTATION,
-    mutationFn: (change) => store.setSegment(change, today()),
+    mutationFn: (change) => store.setSegment(change, date),
     onMutate: async (change) => {
-      const key = planKeys.run(account, change.subscriptionId, today());
+      const key = planKeys.run(account, change.subscriptionId, date);
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<Run>(key);
       const plan = previous
@@ -242,18 +287,22 @@ export function useSetSegment() {
         if (run) void syncPlanReminder(run).catch(() => {});
       }
     },
-    onSettled: (_result, _error, _change, context) => {
-      if (!context || queryClient.isMutating({ mutationKey: TICK_MUTATION }) > 1) return;
-      void queryClient.invalidateQueries({ queryKey: context.key });
+    onSettled: (_result, _error, change) => {
+      if (queryClient.isMutating({ mutationKey: TICK_MUTATION }) > 1) return;
+      void queryClient.invalidateQueries({
+        queryKey: planKeys.me,
+        predicate: (query) => isQueryOfRun(query.queryKey, change.subscriptionId),
+      });
     },
   });
 }
 
 export function useCatchUp() {
-  const { store, today, account } = useContext(PlanProgressContext);
+  const { store, date, account } = useContext(PlanProgressContext);
   const queryClient = useQueryClient();
   return useMutation<Run, PlanStoreError, string>({
-    mutationFn: (subscriptionId) => store.catchUp(subscriptionId, today()),
+    ...PLAN_NETWORK,
+    mutationFn: (subscriptionId) => store.catchUp(subscriptionId, date),
     onSuccess: (run) => {
       queryClient.setQueryData(planKeys.run(account, run.subscriptionId, run.today), run);
       queryClient.invalidateQueries({ queryKey: planKeys.me });
@@ -263,10 +312,11 @@ export function useCatchUp() {
 }
 
 export function useStopPlan() {
-  const { store, today } = useContext(PlanProgressContext);
+  const { store, date } = useContext(PlanProgressContext);
   const queryClient = useQueryClient();
   return useMutation<void, PlanStoreError, string>({
-    mutationFn: (subscriptionId) => store.stop(subscriptionId, today()),
+    ...PLAN_NETWORK,
+    mutationFn: (subscriptionId) => store.stop(subscriptionId, date),
     onSuccess: async (_result, subscriptionId) => {
       await queryClient.cancelQueries({
         queryKey: planKeys.me,

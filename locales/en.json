@@ -507,8 +507,10 @@
     },
     "bar": {
       "region": "Today's reading",
+      "regionOtherDay": "This day's reading",
       "backToDay": "Back to the plan day",
       "position": "{{position}} of {{total}} in today’s reading",
+      "positionOtherDay": "{{position}} of {{total}} in this day’s reading",
       "next": "Next",
       "done": "Done",
       "nextLabel": "Next, mark {{segment}} as read",
