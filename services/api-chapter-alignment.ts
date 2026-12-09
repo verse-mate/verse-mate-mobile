@@ -25,7 +25,15 @@
  * Strong's number.
  */
 
-import type { AlignedToken, ChapterAlignment, LemmaKey, LexEntry } from '@versemate/lexicon';
+import {
+  type AlignedToken,
+  type ChapterAlignment,
+  type LemmaKey,
+  type LexEntry,
+  loadVerseGlosses,
+  strongsGlossKey,
+  type VerseGlosses,
+} from '@versemate/lexicon';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 
 interface ApiVerseToken {
@@ -88,7 +96,8 @@ export function strongsLemmaKey(strongs: string): LemmaKey {
  */
 export function adaptApiChapterToAlignment(
   response: TaggedChapterResponse,
-  versionKey: string
+  versionKey: string,
+  glosses: VerseGlosses = {}
 ): ChapterAlignment | null {
   const book = response.book;
   if (!book?.chapters?.length) return null;
@@ -104,7 +113,12 @@ export function adaptApiChapterToAlignment(
     for (const token of verse.tokens) {
       if (!token.strongs) continue;
       const key = strongsLemmaKey(token.strongs);
-      aligned.push({ surface: token.text, lemma: key });
+      const contextual = glosses[verse.verseNumber]?.[strongsGlossKey(token.strongs) ?? ''];
+      aligned.push(
+        contextual
+          ? { surface: token.text, lemma: key, contextual }
+          : { surface: token.text, lemma: key }
+      );
       if (!lexicon[key]) {
         // Stub — the popover overrides these on tap via useLemma(). We still
         // populate `strongs` and a placeholder `lemma`/`translit` so any
@@ -149,6 +163,9 @@ export async function fetchTaggedChapterAlignment(
       `Failed to fetch tagged chapter ${bookId}/${chapterNumber} (${versionKey}): HTTP ${response.status}`
     );
   }
-  const body = (await response.json()) as TaggedChapterResponse;
-  return adaptApiChapterToAlignment(body, versionKey);
+  const [body, glosses] = await Promise.all([
+    response.json() as Promise<TaggedChapterResponse>,
+    loadVerseGlosses(bookId, chapterNumber).catch((): VerseGlosses => ({})),
+  ]);
+  return adaptApiChapterToAlignment(body, versionKey, glosses);
 }
