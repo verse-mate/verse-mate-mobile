@@ -23,6 +23,7 @@ jest.mock('expo-sqlite', () => ({
   openDatabaseSync: jest.fn(() => ({
     execSync: mockExecSync,
     runSync: mockRunSync,
+    withTransactionSync: (work: () => void) => work(),
     getAllSync: mockGetAllSync,
     getFirstSync: mockGetFirstSync,
     closeSync: mockCloseSync,
@@ -73,8 +74,9 @@ describe('SQLite Manager', () => {
     const sql = firstChunkCall?.[0] as string;
     expect(sql).toContain('In the beginning');
     expect(sql).toContain('God created');
-    // DELETE must appear before INSERT
-    expect(sql.indexOf('DELETE')).toBeLessThan(sql.indexOf('INSERT'));
+    expect(sql.indexOf('DELETE FROM offline_verses')).toBeLessThan(
+      sql.indexOf('INSERT INTO offline_verses')
+    );
   });
 
   it('should only DELETE (no inserts) when verses array is empty', async () => {

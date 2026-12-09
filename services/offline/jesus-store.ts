@@ -21,6 +21,7 @@
 import { Asset } from 'expo-asset';
 import { perfTimer, perfTrace } from '@/lib/perf';
 import { getLocalBibleChapter, initDatabase } from './sqlite-manager';
+import { withOfflineWriteLock } from './write-lock';
 
 export interface JesusLocalRow {
   payload: unknown;
@@ -118,56 +119,52 @@ async function runImport(): Promise<void> {
   if (!asset.localUri) throw new Error('jesus seed: no local URI');
   const path = decodeURI(asset.localUri.replace(/^file:\/\//, ''));
 
-  // The async API throughout: the copy is ~9MB and must not block the JS
-  // thread on the first launch after an install or update.
-  await database.execAsync(`ATTACH DATABASE '${path.replace(/'/g, "''")}' AS jesus_seed`);
-  try {
-    const seed = await database.getFirstAsync<{ v: string }>(
-      "SELECT v FROM jesus_seed.jesus_meta WHERE k = 'generated_at'"
-    );
-    const seedLanguage = await database.getFirstAsync<{ v: string }>(
-      "SELECT v FROM jesus_seed.jesus_meta WHERE k = 'language'"
-    );
-    if (!seed?.v) throw new Error('jesus seed: missing generated_at');
-    const marker = `${seed.v}|${KEY_FORMAT}`;
-    const held = await database.getFirstAsync<{ v: string }>(
-      "SELECT v FROM jesus_meta WHERE k = 'seed_import'"
-    );
-    if (held?.v && held.v >= marker) {
-      perfTrace('jesus.import', { outcome: 'current', seed: seed.v, ms: total() });
-      return;
+  await withOfflineWriteLock(async () => {
+    await database.execAsync(`ATTACH DATABASE '${path.replace(/'/g, "''")}' AS jesus_seed`);
+    try {
+      const seed = await database.getFirstAsync<{ v: string }>(
+        "SELECT v FROM jesus_seed.jesus_meta WHERE k = 'generated_at'"
+      );
+      const seedLanguage = await database.getFirstAsync<{ v: string }>(
+        "SELECT v FROM jesus_seed.jesus_meta WHERE k = 'language'"
+      );
+      if (!seed?.v) throw new Error('jesus seed: missing generated_at');
+      const marker = `${seed.v}|${KEY_FORMAT}`;
+      const held = await database.getFirstAsync<{ v: string }>(
+        "SELECT v FROM jesus_meta WHERE k = 'seed_import'"
+      );
+      if (held?.v && held.v >= marker) {
+        perfTrace('jesus.import', { outcome: 'current', seed: seed.v, ms: total() });
+        return;
+      }
+      const prefix = `${jesusContentLanguage(seedLanguage?.v)}:`;
+      await database.withTransactionAsync(async () => {
+        await database.runAsync(
+          "DELETE FROM offline_jesus WHERE key LIKE '/%' OR key LIKE 'local:%'"
+        );
+        await database.runAsync(
+          `INSERT OR REPLACE INTO offline_jesus (key, payload, bible_version, updated_at)
+           SELECT ? || s.key, s.payload, s.bible_version, substr(s.updated_at, 1, 23) || 'Z'
+           FROM jesus_seed.offline_jesus s
+           WHERE NOT EXISTS (
+             SELECT 1 FROM offline_jesus m
+             WHERE m.key = ? || s.key AND m.updated_at > substr(s.updated_at, 1, 23) || 'Z'
+           )`,
+          [prefix, prefix]
+        );
+        await database.runAsync(
+          "INSERT OR REPLACE INTO jesus_meta (k, v) VALUES ('seed_import', ?)",
+          [marker]
+        );
+      });
+      const count = await database.getFirstAsync<{ n: number }>(
+        'SELECT COUNT(*) AS n FROM offline_jesus'
+      );
+      perfTrace('jesus.import', { outcome: 'imported', seed: seed.v, rows: count?.n, ms: total() });
+    } finally {
+      await database.execAsync('DETACH DATABASE jesus_seed');
     }
-    const prefix = `${jesusContentLanguage(seedLanguage?.v)}:`;
-    await database.withTransactionAsync(async () => {
-      // Rows stored before keys carried a language (they start with the path
-      // itself). They are unreachable now; drop them rather than keep a copy.
-      await database.runAsync(
-        "DELETE FROM offline_jesus WHERE key LIKE '/%' OR key LIKE 'local:%'"
-      );
-      // Keep a row the network refreshed after this bundle was generated.
-      // Stamps are normalised to milliseconds + Z (see parseStoredTime).
-      await database.runAsync(
-        `INSERT OR REPLACE INTO offline_jesus (key, payload, bible_version, updated_at)
-         SELECT ? || s.key, s.payload, s.bible_version, substr(s.updated_at, 1, 23) || 'Z'
-         FROM jesus_seed.offline_jesus s
-         WHERE NOT EXISTS (
-           SELECT 1 FROM offline_jesus m
-           WHERE m.key = ? || s.key AND m.updated_at > substr(s.updated_at, 1, 23) || 'Z'
-         )`,
-        [prefix, prefix]
-      );
-      await database.runAsync(
-        "INSERT OR REPLACE INTO jesus_meta (k, v) VALUES ('seed_import', ?)",
-        [marker]
-      );
-    });
-    const count = await database.getFirstAsync<{ n: number }>(
-      'SELECT COUNT(*) AS n FROM offline_jesus'
-    );
-    perfTrace('jesus.import', { outcome: 'imported', seed: seed.v, rows: count?.n, ms: total() });
-  } finally {
-    await database.execAsync('DETACH DATABASE jesus_seed');
-  }
+  });
 }
 
 /**
@@ -195,16 +192,18 @@ export async function getJesusLocal(key: string): Promise<JesusLocalRow | null> 
   }
 }
 
-export async function putJesusLocal(
+export function putJesusLocal(
   key: string,
   payload: unknown,
   bibleVersion: string | null
 ): Promise<void> {
-  const database = await initDatabase();
-  database.runSync(
-    'INSERT OR REPLACE INTO offline_jesus (key, payload, bible_version, updated_at) VALUES (?, ?, ?, ?)',
-    [key, JSON.stringify(payload), bibleVersion, new Date().toISOString()]
-  );
+  return withOfflineWriteLock(async () => {
+    const database = await initDatabase();
+    database.runSync(
+      'INSERT OR REPLACE INTO offline_jesus (key, payload, bible_version, updated_at) VALUES (?, ?, ?, ?)',
+      [key, JSON.stringify(payload), bibleVersion, new Date().toISOString()]
+    );
+  });
 }
 
 interface PassageLike {
