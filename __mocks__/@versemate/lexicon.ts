@@ -73,6 +73,17 @@ export async function loadStrongsIndex(): Promise<Readonly<Record<string, LexEnt
   return {};
 }
 
+export type VerseGlosses = Readonly<Record<number, Readonly<Record<string, string>>>>;
+
+export async function loadVerseGlosses(_bookId: number, _chapter: number): Promise<VerseGlosses> {
+  return {};
+}
+
+export function strongsGlossKey(strongs: string): string | null {
+  const m = /^([GH])(\d+)([A-Za-z]?)$/.exec(strongs.trim());
+  return m ? `${m[1]}${m[2].padStart(4, '0')}` : null;
+}
+
 export async function lookupLemma(_slug: LemmaKey, _bookId: number): Promise<LexEntry | null> {
   return null;
 }
