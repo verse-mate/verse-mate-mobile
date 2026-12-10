@@ -493,25 +493,33 @@ export function NoteOptionsModal({
             style={[styles.dialogCenterOverlay, { opacity: backdropOpacity }]}
             pointerEvents="auto"
           >
-            <Pressable style={styles.dialog} onPress={(e) => e?.stopPropagation?.()}>
+            <View style={styles.dialog}>
               {isConfirmDeleteVisible && (
                 <>
-                  <View style={styles.dialogIconContainer}>
+                  <View
+                    style={styles.dialogIconContainer}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
                     <Ionicons name="trash-outline" size={48} color={colors.error} />
                   </View>
-                  <Text style={styles.dialogTitle}>Delete Note</Text>
+                  <Text style={styles.dialogTitle} accessibilityRole="header">
+                    Delete Note
+                  </Text>
                   <Text style={styles.dialogMessage}>
                     Are you sure you want to delete this note?
                   </Text>
                   <View style={styles.dialogActions}>
                     <Pressable
                       onPress={() => setIsConfirmDeleteVisible(false)}
+                      accessibilityRole="button"
                       style={[styles.dialogButton, styles.dialogCancelButton]}
                     >
                       <Text style={styles.dialogCancelButtonText}>Cancel</Text>
                     </Pressable>
                     <Pressable
                       onPress={handleDeleteConfirm}
+                      accessibilityRole="button"
                       style={[styles.dialogButton, styles.dialogDestructiveButton]}
                     >
                       <Text style={styles.dialogDestructiveButtonText}>Delete</Text>
@@ -522,14 +530,21 @@ export function NoteOptionsModal({
 
               {isSuccessVisible && (
                 <>
-                  <View style={styles.dialogIconContainer}>
+                  <View
+                    style={styles.dialogIconContainer}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
                     <Ionicons name="checkmark-circle-outline" size={64} color={colors.success} />
                   </View>
-                  <Text style={styles.dialogTitle}>Success</Text>
+                  <Text style={styles.dialogTitle} accessibilityRole="header">
+                    Success
+                  </Text>
                   <Text style={styles.dialogMessage}>{statusMessage}</Text>
                   <View style={styles.dialogActions}>
                     <Pressable
                       onPress={handleStatusModalClose}
+                      accessibilityRole="button"
                       style={[styles.dialogButton, styles.dialogSuccessButton]}
                     >
                       <Text style={styles.dialogSuccessButtonText}>OK</Text>
@@ -540,14 +555,21 @@ export function NoteOptionsModal({
 
               {isErrorVisible && (
                 <>
-                  <View style={styles.dialogIconContainer}>
+                  <View
+                    style={styles.dialogIconContainer}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
                     <Ionicons name="alert-circle-outline" size={64} color={colors.error} />
                   </View>
-                  <Text style={styles.dialogTitle}>Error</Text>
+                  <Text style={styles.dialogTitle} accessibilityRole="header">
+                    Error
+                  </Text>
                   <Text style={styles.dialogMessage}>{statusMessage}</Text>
                   <View style={styles.dialogActions}>
                     <Pressable
                       onPress={handleStatusModalClose}
+                      accessibilityRole="button"
                       style={[styles.dialogButton, styles.dialogErrorButton]}
                     >
                       <Text style={styles.dialogErrorButtonText}>OK</Text>
@@ -555,7 +577,7 @@ export function NoteOptionsModal({
                   </View>
                 </>
               )}
-            </Pressable>
+            </View>
           </Animated.View>
         )}
       </View>
