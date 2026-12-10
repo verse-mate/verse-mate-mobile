@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatPlanDate } from '@/components/reading-plans/format';
@@ -34,7 +34,7 @@ import {
   trackReadingPlanViewed,
 } from '@/lib/analytics/reading-plan-events';
 import type { ReadingPlanViewedProperties } from '@/lib/analytics/types';
-import { holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
+import { dropPlanStart, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
 import type { PlanDetail, PlanSegment } from '@/lib/reading-plans/types';
 import { fontWeights, spacing } from '@/theme/tokens';
 
@@ -131,6 +131,14 @@ export default function PlanPage() {
     if (!isAuthenticated || !plan || !takePlanStart(plan.slug)) return;
     startRef.current(true);
   }, [isAuthenticated, plan]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAuthenticated) dropPlanStart();
+    }, [isAuthenticated])
+  );
+
+  useEffect(() => dropPlanStart, []);
 
   const waitingForList = isAuthenticated && list.isPending;
   if (planQuery.isPending || (plan && waitingForList)) {

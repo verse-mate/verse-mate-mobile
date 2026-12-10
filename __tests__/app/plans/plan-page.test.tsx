@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
-import { dropPlanStart } from '@/lib/reading-plans/pending-start';
+import { dropPlanStart, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
 import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
@@ -17,9 +17,22 @@ const TODAY = '2026-12-08';
 const SLUG = 'gospels-in-30-days';
 
 let mockParams: Record<string, string | undefined> = {};
+const mockFocused = new Set<() => void>();
 
 jest.mock('expo-router', () => ({
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect, useRef } = jest.requireActual<typeof import('react')>('react');
+    const latest = useRef(effect);
+    latest.current = effect;
+    useEffect(() => {
+      const focus = () => latest.current();
+      focus();
+      mockFocused.add(focus);
+      return () => {
+        mockFocused.delete(focus);
+      };
+    }, []);
+  },
   router: {
     push: jest.fn(),
     replace: jest.fn(),
@@ -126,11 +139,18 @@ describe('plan page', () => {
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_STARTED)).toHaveLength(0);
   });
 
+  function pageFocusedAgain() {
+    act(() => {
+      for (const focus of mockFocused) focus();
+    });
+  }
+
   it('starts once after sign-in, replacing the page with day 1', async () => {
     const view = await pressStartSignedOut();
     const starts = countStarts();
     signedIn(true);
     view.rerender(<PlanPage />);
+    pageFocusedAgain();
 
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith({
@@ -140,6 +160,40 @@ describe('plan page', () => {
     );
     view.rerender(<PlanPage />);
     expect(starts.count).toBe(1);
+  });
+
+  it('starts nothing once the sign-in is closed without signing in, even after a later sign-in', async () => {
+    const view = await pressStartSignedOut();
+    const starts = countStarts();
+    pageFocusedAgain();
+    signedIn(true);
+    view.rerender(<PlanPage />);
+
+    await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    expect(starts.count).toBe(0);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('starts a held plan on a page that opens signed in while the plan is still loading', async () => {
+    holdPlanStart(SLUG);
+    signedIn(true);
+    const starts = countStarts();
+    renderPage();
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/plans/run/[subscriptionId]',
+        params: { subscriptionId: mockRunId(1), earned: 'plan_started:1' },
+      })
+    );
+    expect(starts.count).toBe(1);
+  });
+
+  it('forgets the start once the page waiting on the sign-in is gone', async () => {
+    const view = await pressStartSignedOut();
+    view.unmount();
+
+    expect(takePlanStart(SLUG)).toBe(false);
   });
 
   it('starts nothing when the page is opened with start=1 in its link', async () => {
