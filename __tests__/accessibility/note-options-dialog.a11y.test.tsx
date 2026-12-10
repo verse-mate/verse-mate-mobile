@@ -44,6 +44,22 @@ function touchTargetAncestor(element: ReactTestInstance): ReactTestInstance | nu
   return null;
 }
 
+function groupingAncestor(element: ReactTestInstance): ReactTestInstance | null {
+  let node = element.parent;
+  while (node) {
+    if (
+      typeof node.type === 'string' &&
+      (node.props.accessible === true ||
+        node.props.accessibilityElementsHidden === true ||
+        node.props.importantForAccessibility === 'no-hide-descendants')
+    ) {
+      return node;
+    }
+    node = node.parent;
+  }
+  return null;
+}
+
 function renderSheet(deleteNote: (noteId: string) => Promise<void>) {
   render(
     <NoteOptionsModal
@@ -85,8 +101,26 @@ describe('note options dialogs read line by line with a screen reader', () => {
     });
 
     const title = screen.getByRole('header', { name: 'Error' });
+    const message = screen.getByText('Failed to delete note.');
     expect(touchTargetAncestor(title)).toBeNull();
-    expect(touchTargetAncestor(screen.getByText('Failed to delete note.'))).toBeNull();
+    expect(touchTargetAncestor(message)).toBeNull();
+    expect(groupingAncestor(title)).toBeNull();
+    expect(groupingAncestor(message)).toBeNull();
     expect(screen.getByRole('button', { name: 'OK' })).toBeTruthy();
+  });
+
+  it("closes the delete confirmation on VoiceOver's escape gesture without deleting", async () => {
+    const deleteNote = jest.fn().mockResolvedValue(undefined);
+    renderSheet(deleteNote);
+
+    await act(async () => {
+      fireEvent.press(screen.getByText('Delete'));
+    });
+    await act(async () => {
+      fireEvent(screen.getByTestId('note-options-dialog'), 'accessibilityEscape');
+    });
+
+    expect(screen.queryByRole('header', { name: 'Delete Note' })).toBeNull();
+    expect(deleteNote).not.toHaveBeenCalled();
   });
 });

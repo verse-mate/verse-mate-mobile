@@ -411,6 +411,14 @@ export function NoteOptionsModal({
     handleModalClose();
   };
 
+  const handleDialogEscape = () => {
+    if (isConfirmDeleteVisible) {
+      setIsConfirmDeleteVisible(false);
+    } else {
+      handleStatusModalClose();
+    }
+  };
+
   const isDialogActive = isConfirmDeleteVisible || isSuccessVisible || isErrorVisible;
 
   if (!internalVisible) return null;
@@ -492,6 +500,8 @@ export function NoteOptionsModal({
           <Animated.View
             style={[styles.dialogCenterOverlay, { opacity: backdropOpacity }]}
             pointerEvents="auto"
+            onAccessibilityEscape={handleDialogEscape}
+            testID="note-options-dialog"
           >
             <View style={styles.dialog}>
               {isConfirmDeleteVisible && (
