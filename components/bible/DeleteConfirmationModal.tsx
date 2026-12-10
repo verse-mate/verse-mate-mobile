@@ -43,15 +43,24 @@ export function DeleteConfirmationModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
-      <Pressable style={styles.backdrop} onPress={handleCancel}>
-        <Pressable style={styles.dialog} onPress={(e) => e.stopPropagation()}>
-          {/* Icon */}
-          <View style={styles.iconContainer}>
+      <Pressable
+        accessible={false}
+        style={styles.backdrop}
+        onPress={handleCancel}
+        onAccessibilityEscape={handleCancel}
+      >
+        <Pressable accessible={false} style={styles.dialog} onPress={(e) => e.stopPropagation()}>
+          <View
+            style={styles.iconContainer}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
             <Ionicons name="trash-outline" size={48} color={colors.error} />
           </View>
 
-          {/* Title */}
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
 
           {/* Message */}
           <Text style={styles.message}>{message}</Text>
