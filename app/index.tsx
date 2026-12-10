@@ -18,7 +18,7 @@ export default function Index() {
           backgroundColor: colors.background,
         }}
       >
-        <ActivityIndicator size="large" color={colors.gold} />
+        <ActivityIndicator size="large" color={colors.goldText} />
       </View>
     );
   }

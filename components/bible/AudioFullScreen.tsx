@@ -319,7 +319,7 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       fontSize: 14,
     },
     speedTextActive: {
-      color: colors.background,
+      color: colors.onGold,
       fontWeight: '700',
     },
     resumeRow: {
@@ -346,7 +346,7 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       borderColor: colors.gold,
     },
     buttonPrimaryText: {
-      color: colors.background,
+      color: colors.onGold,
       fontSize: 14,
       fontWeight: '700',
     },

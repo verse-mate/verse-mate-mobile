@@ -19,6 +19,8 @@ import { clearTokenCache } from '@/lib/api/client-interceptors';
 import { analytics, AnalyticsEvent } from '@/lib/analytics';
 import { backfillPreferredBibleVersion } from '@/hooks/use-bible-version';
 import { syncWidgetStrings, syncWidgetUserId } from '@/hooks/use-shared-widget-prefs';
+import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
+import { forgetPlanCaches } from '@/lib/reading-plans/query-keys';
 import { unregisterPushOnLogout } from '@/lib/notifications/push-registration';
 import {
   getAuthSession,
@@ -31,6 +33,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { usePostHog } from 'posthog-react-native';
 
 const SERVER_SIGN_OUT_LIMIT_MS = 5000;
@@ -218,6 +221,7 @@ async function postAuthSso(body: {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useContext(QueryClientContext);
 
   // Get PostHog instance for analytics
   const posthog = usePostHog();
@@ -285,6 +289,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await setAccessToken(data.accessToken);
     // Fetch and update user session
     const userSession = await fetchUserSession();
+    forgetPlanCaches(queryClient);
     setUser(userSession);
 
     // Identify user in PostHog
@@ -329,6 +334,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await setAccessToken(data.accessToken);
     // Fetch and update user session
     const userSession = await fetchUserSession();
+    forgetPlanCaches(queryClient);
     setUser(userSession);
 
     // Identify user in PostHog
@@ -380,6 +386,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await setAccessToken(data.accessToken);
     // Fetch and update user session
     const userSession = await fetchUserSession();
+    forgetPlanCaches(queryClient);
     setUser(userSession);
 
     // Identify user in PostHog with SSO provider info
@@ -435,6 +442,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await clearTokens();
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
+    await clearPlanReminders().catch(() => {});
+    forgetPlanCaches(queryClient);
 
     // Reset PostHog identity
     posthog?.reset();
@@ -453,6 +462,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await clearTokens();
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
+    await clearPlanReminders().catch(() => {});
+    forgetPlanCaches(queryClient);
     setUser(null);
   };
 

@@ -118,7 +118,7 @@ export function VerseJumpButton({
         >
           {({ pressed }) => (
             <Animated.View style={[styles.fab, pressed && styles.fabPressed, animatedStyle]}>
-              <Ionicons name="list" size={22} color="#ffffff" />
+              <Ionicons name="list" size={22} color={colors.onGold} />
               <Text style={styles.fabLabel} accessibilityElementsHidden>
                 Verse
               </Text>
@@ -220,7 +220,7 @@ const createStyles = (
       position: 'absolute',
       bottom: 4,
       fontSize: 9,
-      color: '#ffffff',
+      color: colors.onGold,
       fontWeight: fontWeights.semibold,
     },
     backdrop: {

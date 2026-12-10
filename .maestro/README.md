@@ -107,6 +107,8 @@ Tests are organized into feature-based subfolders for easier navigation and sele
 ├── notes/
 │   ├── notes-flow.yaml                          # Notes (unauthenticated)
 │   └── notes-authenticated-flow.yaml            # Notes CRUD (authenticated)
+├── reading-plans/
+│   └── reading-plans-flow.yaml                  # Start a plan, read day 1 with the plan bar (authenticated)
 ├── recents/
 │   └── recents-flow.yaml                        # Recents/history navigation
 ├── regression/
@@ -213,6 +215,7 @@ E2E_TEST_PASSWORD=secret
 | `navigation/` | `tab-switching-flow.yaml` | User Flow | Content tab switching (Summary/By-Line/Detailed) | `navigation` |
 | `notes/` | `notes-flow.yaml` | User Flow | Notes feature for unauthenticated users | `user-flow` |
 | `notes/` | `notes-authenticated-flow.yaml` | User Flow | Notes CRUD for authenticated users | `critical`, `auth`, `user-flow` |
+| `reading-plans/` | `reading-plans-flow.yaml` | User Flow | Start Holy Week, read day 1 through the plan bar to Day complete, then stop the plan (requires `E2E_TEST_EMAIL`/`E2E_TEST_PASSWORD`) | `critical`, `auth`, `user-flow`, `reading-plans` |
 | `recents/` | `recents-flow.yaml` | User Flow | Recents/history navigation flow | `critical`, `user-flow`, `navigation` |
 | `regression/` | `content-rendering-assertions.yaml` | Regression | No placeholder/TODO text on any screen | `critical`, `regression`, `content-rendering` |
 | `regression/` | `cross-chapter-count-navigation-test.yaml` | Regression | Verse count differential sync (Psalm 119→120) | `critical`, `regression`, `navigation` |

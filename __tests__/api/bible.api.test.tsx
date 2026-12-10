@@ -219,6 +219,7 @@ describe('Bible API Hooks', () => {
       expect(data.bookName).toBe('Genesis');
       expect(data.sections.length).toBeGreaterThan(0);
       expect(data.sections[0].verses[0].text).toBe('In the beginning');
+      expect(data.sections[0]).toMatchObject({ startVerse: 1, endVerse: 2 });
     });
 
     it('should not fetch when bookId is 0', () => {

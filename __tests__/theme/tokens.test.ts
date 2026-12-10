@@ -12,11 +12,13 @@
 
 import {
   colors,
+  fabSpecs,
   fontSizes,
   getColor,
   getFontSize,
   getRadius,
   getSpacing,
+  progressBarSpecs,
   radii,
   spacing,
   typography,
@@ -82,6 +84,37 @@ describe('Design Tokens', () => {
       const ratio = getContrastRatio(colors.light.gray500, colors.light.white);
       expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
+
+    describe.each(['light', 'dark'] as const)('%s mode text pairs', (mode) => {
+      const palette = colors[mode];
+
+      it.each([
+        ['onGold on gold', palette.onGold, palette.gold],
+        ['goldText on background', palette.goldText, palette.background],
+        ['goldText on grouped background', palette.goldText, palette.backgroundSecondary],
+        ['onError on error', palette.onError, palette.error],
+        ['error on background', palette.error, palette.background],
+      ])('%s reaches WCAG AA (4.5:1)', (_pair, foreground, background) => {
+        expect(getContrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+      });
+    });
+
+    it.each(['light', 'dark'] as const)(
+      '%s mode floating button icon stands out from the button (3:1)',
+      (mode) => {
+        const fab = fabSpecs[mode];
+        expect(getContrastRatio(fab.iconColor, fab.backgroundColor)).toBeGreaterThanOrEqual(3);
+      }
+    );
+
+    it.each(['light', 'dark'] as const)(
+      '%s mode reading progress percentage is readable on the page (4.5:1)',
+      (mode) => {
+        expect(
+          getContrastRatio(progressBarSpecs[mode].percentageColor, colors[mode].background)
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    );
   });
 
   describe('Spacing Scale', () => {

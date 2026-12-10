@@ -1204,7 +1204,7 @@ function BibleNavigationModalComponent({
             <Ionicons
               name="chevron-forward"
               size={20}
-              color={isHighlighted ? colors.gold : colors.textTertiary}
+              color={isHighlighted ? colors.goldText : colors.textTertiary}
             />
           )}
         </View>
@@ -1243,7 +1243,7 @@ function BibleNavigationModalComponent({
             testID={row._listKey}
           >
             <View style={styles.goToContent}>
-              <Ionicons name="return-down-forward" size={20} color={colors.gold} />
+              <Ionicons name="return-down-forward" size={20} color={colors.goldText} />
               <Text style={styles.bookItemText}>
                 {t('search.goTo', 'Go to')}{' '}
                 <Text style={styles.goToReference}>{row.ref.display}</Text>
@@ -1756,7 +1756,7 @@ const createStyles = (
     breadcrumbText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.medium,
-      color: colors.gold,
+      color: colors.goldText,
       lineHeight: fontSizes.body * lineHeights.ui,
     },
     testamentTabsContainer: {
@@ -1898,7 +1898,7 @@ const createStyles = (
       paddingHorizontal: spacing.lg,
     },
     scopeLink: {
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: '600',
     },
     verseGroupLabel: {
@@ -1918,7 +1918,7 @@ const createStyles = (
     verseReference: {
       fontSize: 13,
       fontWeight: fontWeights.medium,
-      color: colors.gold,
+      color: colors.goldText,
     },
     verseText: {
       fontSize: fontSizes.body,
@@ -1942,7 +1942,7 @@ const createStyles = (
     },
     loadMoreText: {
       fontSize: fontSizes.body,
-      color: colors.gold,
+      color: colors.goldText,
     },
     filterInputWrapper: {
       backgroundColor: mode === 'dark' ? colors.gray200 : colors.gray50,
@@ -2011,7 +2011,7 @@ const createStyles = (
       lineHeight: fontSizes.body * lineHeights.ui,
     },
     bookItemTextSelected: {
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: fontWeights.medium,
     },
     bookItemRight: {
@@ -2067,7 +2067,7 @@ const createStyles = (
       textAlign: 'center',
     },
     chapterButtonTextCurrent: {
-      color: colors.gray900,
+      color: colors.onGold,
       fontWeight: fontWeights.semibold,
     },
     // Topics styles
@@ -2135,7 +2135,7 @@ const createStyles = (
     currentChapterText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: colors.gold,
+      color: colors.goldText,
     },
   });
 };

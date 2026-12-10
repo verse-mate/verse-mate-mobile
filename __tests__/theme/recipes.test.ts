@@ -80,8 +80,8 @@ describe('createButtonStyles', () => {
       expect(styles.primaryText.color).toBe(lightTheme.colors.white);
       expect(styles.secondaryText.color).toBe(lightTheme.colors.white);
       expect(styles.outlineText.color).toBe(lightTheme.colors.info);
-      expect(styles.outlineGoldText.color).toBe(lightTheme.colors.gold);
-      expect(styles.authText.color).toBe(lightTheme.colors.background);
+      expect(styles.outlineGoldText.color).toBe(lightTheme.colors.goldText);
+      expect(styles.authText.color).toBe(lightTheme.colors.onGold);
       expect(styles.textDisabled.color).toBe(lightTheme.colors.gray500);
     });
   });
@@ -99,8 +99,8 @@ describe('createButtonStyles', () => {
       expect(styles.auth.borderRadius).toBe(radii.md);
     });
 
-    it('authText uses dark background color (black on gold)', () => {
-      expect(styles.authText.color).toBe(darkTheme.colors.background);
+    it('authText uses the dark text-on-gold colour', () => {
+      expect(styles.authText.color).toBe(darkTheme.colors.onGold);
     });
   });
 });

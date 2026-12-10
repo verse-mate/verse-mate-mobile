@@ -62,6 +62,7 @@ import {
   IconHighlight,
   IconInfo,
   IconProfile,
+  IconReadingPlans,
   IconSettings,
   IconShare,
 } from '@/components/ui/icons';
@@ -94,10 +95,12 @@ interface MenuItem {
     | 'share'
     | 'about'
     | 'giving'
-    | 'help';
+    | 'help'
+    | 'reading-plans';
 }
 
 const regularMenuItems: MenuItem[] = [
+  { id: 'reading-plans', label: 'Reading Plans', icon: IconReadingPlans, action: 'reading-plans' },
   { id: 'bookmarks', label: 'Bookmarks', icon: IconBookmarkFilled, action: 'bookmarks' },
   { id: 'notes', label: 'Notes', icon: IconDocument, action: 'notes' },
   { id: 'highlights', label: 'Highlights', icon: IconHighlight, action: 'highlights' },
@@ -193,7 +196,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const handleItemPress = async (item: MenuItem) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    if (item.action === 'bookmarks') {
+    if (item.action === 'reading-plans') {
+      onClose();
+      router.push('/plans');
+    } else if (item.action === 'bookmarks') {
       onClose();
       router.push('/bookmarks');
     } else if (item.action === 'notes') {
@@ -395,13 +401,13 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                         <IconProfile
                           width={24}
                           height={24}
-                          color={isAuthenticated ? colors.error : colors.gold}
+                          color={isAuthenticated ? colors.error : colors.goldText}
                         />
                       </View>
                       <Text
                         style={[
                           styles.menuItemText,
-                          { color: isAuthenticated ? colors.error : colors.gold },
+                          { color: isAuthenticated ? colors.error : colors.goldText },
                         ]}
                       >
                         {isAuthenticated ? 'Log Out' : 'Log In'}
@@ -480,8 +486,8 @@ const createStyles = (
       fontFamily: 'Roboto', // If available, otherwise system font
     },
     closeButton: {
-      width: 24,
-      height: 24,
+      width: 44,
+      height: 44,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -518,7 +524,7 @@ const createStyles = (
     userName: {
       fontSize: 15,
       fontWeight: '400',
-      color: colors.gold, // Using the brownish gold from Figma
+      color: colors.goldText,
       marginBottom: 2,
     },
     userEmail: {

@@ -29,6 +29,7 @@ import {
   useState,
   useTransition,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { LayoutChangeEvent } from 'react-native';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -59,6 +60,8 @@ import { SkeletonLoader } from '@/components/bible/SkeletonLoader';
 import { bookHasVisuals } from '@/components/bible/VisualsPanel';
 import { ScriptureAudioButton } from '@/components/bible-brain/ScriptureAudioButton';
 import { OfflineContentUnavailable } from '@/components/offline/OfflineContentUnavailable';
+import { PlanBar } from '@/components/reading-plans/plan-bar';
+import { LightStatusBar } from '@/components/reading-plans/ui';
 import { SplitView } from '@/components/ui/SplitView';
 import { useAuth } from '@/contexts/AuthContext';
 import { BibleInteractionProvider } from '@/contexts/BibleInteractionContext';
@@ -80,6 +83,7 @@ import { useGesturePager } from '@/hooks/bible/use-gesture-pager';
 import { useOfflineStatus } from '@/hooks/bible/use-offline-status';
 import { type ReaderPane, useRatingPrompt } from '@/hooks/bible/use-rating-prompt';
 import { useRecentBooks } from '@/hooks/bible/use-recent-books';
+import { passageHere, usePlanReading } from '@/hooks/reading-plans/use-plan-reading';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
@@ -109,6 +113,9 @@ const CHAPTER_HAPTIC_MIN_GAP_MS = 900;
 
 /** How long the reader must settle before the position is persisted, in ms. */
 const SAVE_LAST_READ_DEBOUNCE_MS = 900;
+
+const THROUGH_CHAPTER_END = 999;
+const PLAN_TOAST_MS = 4000;
 
 /**
  * View mode type for Bible reading interface
@@ -163,7 +170,19 @@ export default function ChapterScreen() {
     src?: string;
     /** "1" when the verse came from a typed search reference: mark, no tooltip. */
     mark?: string;
+    plan?: string;
+    day?: string;
+    seg?: string;
   }>();
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const reportPlanFailure = useCallback(
+    (messageKey: string) => showToast(t(messageKey), PLAN_TOAST_MS, 'alert-circle'),
+    [showToast, t]
+  );
+  const planReading = usePlanReading(params, reportPlanFailure);
+  const planHere = passageHere(planReading.segment, bookId, chapterNumber);
+  const planMark = planHere?.mark ?? null;
   // A verse picked in Search. Kept here, not in the URL: the URL sync clears
   // ?verse= after a chapter jump, and the pager only follows
   // navigateExternally. It applies while the reader is on its chapter, and
@@ -181,11 +200,18 @@ export default function ChapterScreen() {
     searchTarget && searchTarget.bookId === bookId && searchTarget.chapterNumber === chapterNumber
       ? searchTarget
       : null;
-  const targetVerse = params.verse ? Number(params.verse) : searchTargetHere?.verse;
-  const targetEndVerse = params.endVerse ? Number(params.endVerse) : searchTargetHere?.endVerse;
-  const targetKey = params.verse ? undefined : searchTargetHere?.key;
-  /** The target came from a typed reference ("John 3:16"): mark it instead of opening Insight. */
-  const markTargetVerse = params.verse ? params.mark === '1' : !!searchTargetHere?.mark;
+  const routeTargetVerse = params.verse ? Number(params.verse) : searchTargetHere?.verse;
+  const routeTargetEndVerse = params.endVerse
+    ? Number(params.endVerse)
+    : searchTargetHere?.endVerse;
+  const targetVerse = planMark ? planMark.start : routeTargetVerse;
+  const targetEndVerse = planMark ? (planMark.end ?? THROUGH_CHAPTER_END) : routeTargetEndVerse;
+  const targetKey = planMark ? chapterNumber : params.verse ? undefined : searchTargetHere?.key;
+  const markTargetVerse = planMark
+    ? true
+    : params.verse
+      ? params.mark === '1'
+      : !!searchTargetHere?.mark;
   // Leaving that chapter drops the target, so coming back doesn't jump again.
   useEffect(() => {
     if (searchTarget && !searchTargetHere) setSearchTarget(null);
@@ -208,7 +234,6 @@ export default function ChapterScreen() {
   // Offline status for error states
   const { isOffline } = useOfflineStatus();
   const { downloadBibleBook, isInitialized: isOfflineInitialized } = useOfflineContext();
-  const { showToast } = useToast();
 
   const handleDownloadThisBook = async () => {
     try {
@@ -482,13 +507,34 @@ export default function ChapterScreen() {
 
   const { onReaderScroll, onChapterFitsScreen } = useRatingPrompt(bookId, chapterNumber);
   useRatingPromptBlocker(isNavigationModalOpen || isMenuOpen);
+  const planPassageLast = !!planHere?.last;
+  const { tickRead } = planReading;
   const handleReaderScroll = useCallback(
     (velocity: number, isAtBottom: boolean, pane?: ReaderPane) => {
       handleScroll(velocity, isAtBottom);
       onReaderScroll(isAtBottom, pane);
+      if (isAtBottom && pane !== 'insight' && planPassageLast) tickRead();
     },
-    [handleScroll, onReaderScroll]
+    [handleScroll, onReaderScroll, planPassageLast, tickRead]
   );
+  const handleChapterFitsScreen = useCallback(
+    (fitsBookId: number, fitsChapter: number, fits: boolean) => {
+      onChapterFitsScreen(fitsBookId, fitsChapter, fits);
+      if (fits && planPassageLast && fitsBookId === bookId && fitsChapter === chapterNumber) {
+        tickRead();
+      }
+    },
+    [onChapterFitsScreen, planPassageLast, tickRead, bookId, chapterNumber]
+  );
+  const planPassageEndVerse = planHere?.endVerse ?? undefined;
+  const [planBarHeight, setPlanBarHeight] = useState(0);
+  const planBar =
+    planReading.bar && planHere ? (
+      <PlanBar
+        {...planReading.bar}
+        onLayout={(event) => setPlanBarHeight(event.nativeEvent.layout.height)}
+      />
+    ) : null;
 
   // Calculate progress percentage
   const { progress } = useBookProgress(bookId, chapterNumber, totalChapters);
@@ -778,9 +824,11 @@ export default function ChapterScreen() {
           toggleProgress={toggleProgress}
           activeTabProgress={activeTabProgress}
           onScroll={handleReaderScroll}
-          onChapterFitsScreen={onChapterFitsScreen}
+          onChapterFitsScreen={handleChapterFitsScreen}
           onTap={handleTap}
           isPreloading={!isCurrent}
+          passageEndVerse={isUrgentCurrent ? planPassageEndVerse : undefined}
+          onPassageEnd={tickRead}
           targetVerse={isUrgentCurrent ? targetVerse : undefined}
           targetEndVerse={isUrgentCurrent ? targetEndVerse : undefined}
           targetKey={isUrgentCurrent ? targetKey : undefined}
@@ -796,8 +844,10 @@ export default function ChapterScreen() {
       toggleProgress,
       activeTabProgress,
       handleReaderScroll,
-      onChapterFitsScreen,
+      handleChapterFitsScreen,
       handleTap,
+      planPassageEndVerse,
+      tickRead,
       bookId,
       chapterNumber,
       deferredBookId,
@@ -817,6 +867,7 @@ export default function ChapterScreen() {
   if ((isLoading || isFetching || !isOfflineInitialized) && !chapter) {
     return (
       <View style={styles.container}>
+        {planReading.inPlan ? <LightStatusBar /> : null}
         <ChapterHeader
           bookName={bookName}
           chapterNumber={chapterNumber}
@@ -855,6 +906,7 @@ export default function ChapterScreen() {
   if (!chapter) {
     return (
       <View style={styles.container}>
+        {planReading.inPlan ? <LightStatusBar /> : null}
         <ChapterHeader
           bookName={bookName}
           chapterNumber={chapterNumber}
@@ -906,6 +958,7 @@ export default function ChapterScreen() {
       bookName={chapter.bookName}
     >
       <View style={styles.container}>
+        {planReading.inPlan ? <LightStatusBar /> : null}
         {/* Split View Layout for Landscape/Tablet */}
         {useSplitView ? (
           <>
@@ -928,8 +981,11 @@ export default function ChapterScreen() {
                   onNavigatePrev={handlePrevious}
                   onNavigateNext={handleNext}
                   onScroll={handleReaderScroll}
-                  onChapterFitsScreen={onChapterFitsScreen}
+                  onChapterFitsScreen={handleChapterFitsScreen}
                   onTap={handleTap}
+                  passageEndVerse={planPassageEndVerse}
+                  onPassageEnd={tickRead}
+                  showChapterButtons={!planReading.inPlan}
                   targetVerse={targetVerse}
                   targetEndVerse={targetEndVerse}
                   targetKey={targetKey}
@@ -953,6 +1009,7 @@ export default function ChapterScreen() {
                 />
               }
             />
+            {planBar}
 
             {/* Hamburger Menu */}
             <HamburgerMenu visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
@@ -1040,17 +1097,22 @@ export default function ChapterScreen() {
                   overlay is needed during transitions. */}
             </View>
 
-            {/* Floating Action Buttons - V3: Disabled at boundaries */}
-            <FloatingActionButtons
-              onPrevious={handlePrevious}
-              onNext={handleNext}
-              showPrevious={canGoPrevious}
-              showNext={canGoNext}
-              visible={fabVisible}
-            />
+            {planReading.inPlan ? null : (
+              <FloatingActionButtons
+                onPrevious={handlePrevious}
+                onNext={handleNext}
+                showPrevious={canGoPrevious}
+                showNext={canGoNext}
+                visible={fabVisible}
+              />
+            )}
 
             {/* Progress Bar */}
-            <ProgressBar percentage={progress.percentage} />
+            <ProgressBar
+              percentage={progress.percentage}
+              extraBottomInset={planBar ? planBarHeight : 0}
+            />
+            {planBar}
 
             {/* Hamburger Menu */}
             <HamburgerMenu visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
@@ -1299,6 +1361,8 @@ const createHeaderStyles = (
     },
     chapterButton: {
       padding: spacing.xs,
+      minHeight: 44,
+      justifyContent: 'center',
     },
     chapterButtonColumn: {
       flexDirection: 'column',
@@ -1329,6 +1393,8 @@ const createHeaderStyles = (
     },
     iconButton: {
       padding: spacing.xs,
+      minWidth: 44,
+      minHeight: 44,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -1336,14 +1402,14 @@ const createHeaderStyles = (
     toggleContainer: {
       backgroundColor: '#323232',
       borderRadius: 100,
-      padding: 4,
+      paddingHorizontal: 4,
       flexDirection: 'row',
       gap: 4,
       position: 'relative',
     },
     toggleIndicator: {
       position: 'absolute',
-      height: 28,
+      height: 36,
       backgroundColor: themeColors.gold,
       borderRadius: 100,
       top: 4,
@@ -1353,7 +1419,7 @@ const createHeaderStyles = (
       paddingHorizontal: 10,
       paddingVertical: 2,
       borderRadius: 100,
-      minHeight: 28,
+      minHeight: 44,
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: 'transparent',

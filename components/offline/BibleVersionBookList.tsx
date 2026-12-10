@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { BIBLE_BOOKS } from '@/constants/bible-books';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -20,6 +21,13 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
   // instead of maintaining a parallel SQLite query here.
   const downloadedBooks = downloadedBibleBooks[versionKey] ?? [];
   const [actionBookId, setActionBookId] = useState<number | null>(null);
+  const [bookToDelete, setBookToDelete] = useState<{ id: number; name: string } | null>(null);
+  const [isDeleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
+
+  const askToDelete = (book: { id: number; name: string }) => {
+    setBookToDelete(book);
+    setDeleteConfirmVisible(true);
+  };
 
   const handleDownload = async (bookId: number) => {
     setActionBookId(bookId);
@@ -46,6 +54,14 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
     }
   };
 
+  const closeDeleteConfirm = () => setDeleteConfirmVisible(false);
+
+  const confirmDelete = () => {
+    if (!isDeleteConfirmVisible || !bookToDelete) return;
+    setDeleteConfirmVisible(false);
+    handleDelete(bookToDelete.id);
+  };
+
   return (
     <View style={styles.container}>
       <Text style={[styles.sectionHeader, { color: colors.textSecondary }]}>
@@ -64,10 +80,10 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
               </Text>
             </View>
             {isActive ? (
-              <ActivityIndicator size="small" color={colors.gold} />
+              <ActivityIndicator size="small" color={colors.goldText} />
             ) : isDownloaded ? (
               <Pressable
-                onPress={() => handleDelete(book.id)}
+                onPress={() => askToDelete({ id: book.id, name: book.name })}
                 style={styles.actionButton}
                 testID={`book-delete-${book.id}`}
               >
@@ -79,12 +95,23 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
                 style={styles.actionButton}
                 testID={`book-download-${book.id}`}
               >
-                <Ionicons name="download-outline" size={18} color={colors.gold} />
+                <Ionicons name="download-outline" size={18} color={colors.goldText} />
               </Pressable>
             )}
           </View>
         );
       })}
+      <ConfirmationModal
+        visible={isDeleteConfirmVisible}
+        title="Delete Download"
+        message={`Are you sure you want to delete ${bookToDelete?.name ?? ''}? You can always download it again.`}
+        icon="trash-outline"
+        onClose={closeDeleteConfirm}
+        buttons={[
+          { text: 'Cancel', style: 'cancel', onPress: closeDeleteConfirm },
+          { text: 'Delete', style: 'destructive', onPress: confirmDelete },
+        ]}
+      />
     </View>
   );
 }

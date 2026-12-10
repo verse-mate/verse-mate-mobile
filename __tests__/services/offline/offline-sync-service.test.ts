@@ -3,6 +3,7 @@ import { authenticatedFetch } from '@/lib/api/authenticated-fetch';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import * as syncService from '@/services/offline/offline-sync-service';
 import * as sqliteManager from '@/services/offline/sqlite-manager';
+import type { SyncProgress } from '@/services/offline/types';
 import { server } from '../../mocks/server';
 
 const API_URL = resolveApiBaseUrl();
@@ -34,6 +35,8 @@ jest.mock('@/services/offline/sqlite-manager', () => ({
   deleteCommentaries: jest.fn(),
   deleteTopics: jest.fn(),
   deleteBibleVersion: jest.fn(),
+  deleteBibleBook: jest.fn(),
+  insertBibleVersesForBook: jest.fn(),
   getAllMetadata: jest.fn(),
   getMetadata: jest.fn(),
   settleSyncedLocalHighlight: jest.fn(),
@@ -446,6 +449,60 @@ describe('OfflineSyncService', () => {
     });
   });
 
+  describe('an empty download payload', () => {
+    beforeEach(() => {
+      server.use(
+        http.get(`${API_URL}/offline/bible/:versionKey`, () => HttpResponse.json([])),
+        http.get(`${API_URL}/offline/commentaries/:lang`, () => HttpResponse.json([])),
+        http.get(`${API_URL}/offline/topics/:lang`, () =>
+          HttpResponse.json({ topics: [], references: [], explanations: [] })
+        )
+      );
+    });
+
+    it('stores no metadata and removes what an earlier download left', async () => {
+      await syncService.downloadLanguageBundle('en', mockManifest);
+
+      expect(sqliteManager.saveMetadata).not.toHaveBeenCalled();
+      expect(sqliteManager.deleteBibleVersion).toHaveBeenCalledWith('en-KJV');
+      expect(sqliteManager.deleteCommentaries).toHaveBeenCalledWith('en');
+      expect(sqliteManager.deleteTopics).toHaveBeenCalledWith('en');
+    });
+
+    it('stores no metadata for a book with no verses and removes that book', async () => {
+      await syncService.downloadBibleBook('en-KJV', 1, mockManifest);
+
+      expect(sqliteManager.saveMetadata).not.toHaveBeenCalled();
+      expect(sqliteManager.deleteBibleBook).toHaveBeenCalledWith('en-KJV', 1);
+    });
+  });
+
+  describe('an auto-sync that finds only empty content', () => {
+    it('reports nothing updated and stores no metadata', async () => {
+      server.use(
+        http.get(`${API_URL}/offline/manifest`, () => HttpResponse.json(mockManifest)),
+        http.get(`${API_URL}/offline/topics/:lang`, () =>
+          HttpResponse.json({ topics: [], references: [], explanations: [] })
+        )
+      );
+      (sqliteManager.getAllMetadata as jest.Mock).mockResolvedValue([
+        {
+          resource_key: 'commentary:en',
+          last_updated_at: '2024-01-01',
+          downloaded_at: '2024-01-01',
+          size_bytes: 500,
+          origin: 'explicit',
+        },
+      ]);
+      const progress: SyncProgress[] = [];
+
+      await syncService.checkAndSyncUpdates((p) => progress.push(p));
+
+      expect(sqliteManager.saveMetadata).not.toHaveBeenCalled();
+      expect(progress[progress.length - 1].message).toBe('Everything is up to date');
+    });
+  });
+
   describe('deleteLanguageBundle', () => {
     it('removes all content for a language bundle', async () => {
       await syncService.deleteLanguageBundle('en', mockManifest);
@@ -611,7 +668,18 @@ describe('OfflineSyncService', () => {
     beforeEach(() => {
       server.use(
         http.get(`${API_URL}/offline/commentaries/:lang`, () => {
-          return HttpResponse.json([]);
+          return HttpResponse.json([
+            {
+              explanation_id: 1,
+              language_code: 'en',
+              book_id: 1,
+              chapter_number: 1,
+              verse_start: 1,
+              verse_end: 5,
+              type: 'summary',
+              explanation: 'Test commentary',
+            },
+          ]);
         })
       );
     });

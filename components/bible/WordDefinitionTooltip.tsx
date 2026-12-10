@@ -427,7 +427,7 @@ export function WordDefinitionTooltip({
             {/* Loading State */}
             {state.loading && (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color={colors.gold} />
+                <ActivityIndicator size="large" color={colors.goldText} />
                 <Text style={styles.loadingText}>Looking up definition...</Text>
               </View>
             )}
@@ -702,7 +702,7 @@ const createStyles = (
     headerTitle: {
       fontSize: fontSizes.heading3,
       fontWeight: fontWeights.medium,
-      color: colors.gold,
+      color: colors.goldText,
       letterSpacing: 0.5,
       marginTop: spacing.sm,
     },
@@ -723,7 +723,7 @@ const createStyles = (
     strongsBadgeText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
-      color: colors.white,
+      color: colors.onGold,
     },
     sourceBadge: {
       alignSelf: 'flex-start',

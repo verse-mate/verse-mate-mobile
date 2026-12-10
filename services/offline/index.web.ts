@@ -212,26 +212,34 @@ export async function downloadBibleVersion(
   _manifest: OfflineManifest,
   _onProgress?: ProgressCallback,
   _origin?: OfflineDownloadOrigin
-): Promise<void> {}
+): Promise<boolean> {
+  return false;
+}
 export async function downloadCommentaries(
   _languageCode: string,
   _manifest: OfflineManifest,
   _onProgress?: ProgressCallback,
   _origin?: OfflineDownloadOrigin
-): Promise<void> {}
+): Promise<boolean> {
+  return false;
+}
 export async function downloadTopics(
   _languageCode: string,
   _manifest: OfflineManifest,
   _onProgress?: ProgressCallback,
   _origin?: OfflineDownloadOrigin
-): Promise<void> {}
+): Promise<boolean> {
+  return false;
+}
 export async function downloadBibleBook(
   _versionKey: string,
   _bookId: number,
   _manifest: OfflineManifest,
   _onProgress?: ProgressCallback,
   _origin?: OfflineDownloadOrigin
-): Promise<void> {}
+): Promise<boolean> {
+  return false;
+}
 export async function removeBibleVersion(_versionKey: string): Promise<void> {}
 export async function removeBibleBook(_versionKey: string, _bookId: number): Promise<void> {}
 export async function removeCommentaries(_languageCode: string): Promise<void> {}

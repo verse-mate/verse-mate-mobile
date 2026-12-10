@@ -28,6 +28,7 @@ import type {
   TopicExplanationData,
   TopicReferenceData,
 } from './types';
+import { withOfflineWriteLock } from './write-lock';
 
 const DB_NAME = 'versemate_offline.db';
 
@@ -170,6 +171,10 @@ const CREATE_TABLES_SQL = `
   );
   CREATE INDEX IF NOT EXISTS idx_bookmarks_chapter ON offline_bookmarks(book_id, chapter_number);
 
+  CREATE TABLE IF NOT EXISTS offline_pending_downloads (
+    resource_key TEXT PRIMARY KEY
+  );
+
   CREATE TABLE IF NOT EXISTS offline_metadata (
     resource_key TEXT PRIMARY KEY,
     last_updated_at TEXT NOT NULL,
@@ -289,6 +294,8 @@ function performInitSync(): SQLite.SQLiteDatabase {
       /* ignore */
     }
 
+    clearUnfinishedDownloads(database);
+
     // Test write  if this fails the DB is unusable (stale lock from another
 
     // native connection). Let it throw so initDatabase can delete & retry.
@@ -373,6 +380,58 @@ export function initDatabase(): Promise<SQLite.SQLiteDatabase> {
   return initPromise;
 }
 
+function lockedWrite<T>(work: (database: SQLite.SQLiteDatabase) => T): Promise<T> {
+  return withOfflineWriteLock(async () => work(await initDatabase()));
+}
+
+function pendingMark(resourceKey: string): string {
+  return `INSERT OR REPLACE INTO offline_pending_downloads (resource_key) VALUES (${escapeSQL(resourceKey)})`;
+}
+
+function pendingClear(resourceKey: string): string {
+  return `DELETE FROM offline_pending_downloads WHERE resource_key = ${escapeSQL(resourceKey)}`;
+}
+
+function isPending(database: SQLite.SQLiteDatabase, resourceKey: string): boolean {
+  return (
+    database.getFirstSync<{ resource_key: string }>(
+      'SELECT resource_key FROM offline_pending_downloads WHERE resource_key = ?',
+      [resourceKey]
+    ) != null
+  );
+}
+
+function clearUnfinishedDownloads(database: SQLite.SQLiteDatabase): void {
+  try {
+    const pending = database.getAllSync<{ resource_key: string }>(
+      'SELECT resource_key FROM offline_pending_downloads'
+    );
+    for (const { resource_key } of pending) {
+      const separator = resource_key.indexOf(':');
+      const kind = resource_key.slice(0, separator);
+      const key = resource_key.slice(separator + 1);
+      if (kind === 'bible') clearBibleVersion(database, key);
+      else if (kind === 'commentary') clearCommentaries(database, key);
+      else if (kind === 'topics') clearTopics(database, key);
+      else
+        database.runSync('DELETE FROM offline_pending_downloads WHERE resource_key = ?', [
+          resource_key,
+        ]);
+    }
+  } catch (error) {
+    if (__DEV__) console.error('[Offline DB] clearing unfinished downloads failed', error);
+  }
+}
+
+function clearAfterFailedChunk(clear: () => void, error: unknown): never {
+  try {
+    clear();
+  } catch (cleanupError) {
+    if (__DEV__) console.error('[Offline DB] cleanup after a failed chunk failed', cleanupError);
+  }
+  throw error;
+}
+
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   return initDatabase();
 }
@@ -404,10 +463,11 @@ export async function closeDatabase(): Promise<void> {
 // Bible Verses
 // ============================================================================
 
-export async function insertBibleVerses(
-  versionKey: string,
-  verses: BibleVerseData[]
-): Promise<void> {
+export function insertBibleVerses(versionKey: string, verses: BibleVerseData[]): Promise<void> {
+  return withOfflineWriteLock(() => writeInsertBibleVerses(versionKey, verses));
+}
+
+async function writeInsertBibleVerses(versionKey: string, verses: BibleVerseData[]): Promise<void> {
   const database = await initDatabase();
   if (__DEV__) console.log(`[Offline DB] Inserting ${verses.length} verses for ${versionKey}`);
   const start = Date.now();
@@ -428,13 +488,8 @@ export async function insertBibleVerses(
     );
   }
 
-  // If no verses, just delete and return
   if (insertStatements.length === 0) {
-    execSafe(
-      database,
-      `BEGIN;\nDELETE FROM offline_verses WHERE version_key = ${escapeSQL(versionKey)};\nCOMMIT`,
-      'verses-delete-only'
-    );
+    clearBibleVersion(database, versionKey);
     return;
   }
 
@@ -448,15 +503,15 @@ export async function insertBibleVerses(
     const chunkNum = Math.floor(i / statementsPerChunk) + 1;
     const chunk = insertStatements.slice(i, i + statementsPerChunk);
 
-    const statements =
+    const first =
       i === 0
         ? [
-            'BEGIN',
+            pendingMark(`bible:${versionKey}`),
             `DELETE FROM offline_verses WHERE version_key = ${escapeSQL(versionKey)}`,
-            ...chunk,
-            'COMMIT',
           ]
-        : ['BEGIN', ...chunk, 'COMMIT'];
+        : [];
+    const last = chunkNum === totalChunks ? [pendingClear(`bible:${versionKey}`)] : [];
+    const statements = ['BEGIN', ...first, ...chunk, ...last, 'COMMIT'];
     const chunkSQL = statements.join(';\n');
 
     if (__DEV__) {
@@ -465,7 +520,12 @@ export async function insertBibleVerses(
       );
     }
 
-    execSafe(database, chunkSQL, `verses-chunk-${chunkNum}`);
+    try {
+      execSafe(database, chunkSQL, `verses-chunk-${chunkNum}`);
+    } catch (error) {
+      if (i > 0) clearAfterFailedChunk(() => clearBibleVersion(database, versionKey), error);
+      throw error;
+    }
 
     // Yield to event loop between chunks so UI stays responsive
     if (chunkNum < totalChunks) {
@@ -495,13 +555,23 @@ export async function isBibleVersionDownloaded(versionKey: string): Promise<bool
     'SELECT COUNT(*) as count FROM offline_verses WHERE version_key = ?',
     [versionKey]
   );
-  return (result?.count ?? 0) > 0;
+  return (result?.count ?? 0) > 0 && !isPending(database, `bible:${versionKey}`);
 }
 
-export async function deleteBibleVersion(versionKey: string): Promise<void> {
-  const database = await initDatabase();
-  database.runSync('DELETE FROM offline_verses WHERE version_key = ?', [versionKey]);
-  database.runSync('DELETE FROM offline_metadata WHERE resource_key = ?', [`bible:${versionKey}`]);
+export function deleteBibleVersion(versionKey: string): Promise<void> {
+  return lockedWrite((database) => clearBibleVersion(database, versionKey));
+}
+
+function clearBibleVersion(database: SQLite.SQLiteDatabase, versionKey: string): void {
+  database.withTransactionSync(() => {
+    database.runSync('DELETE FROM offline_verses WHERE version_key = ?', [versionKey]);
+    database.runSync('DELETE FROM offline_metadata WHERE resource_key = ?', [
+      `bible:${versionKey}`,
+    ]);
+    database.runSync('DELETE FROM offline_pending_downloads WHERE resource_key = ?', [
+      `bible:${versionKey}`,
+    ]);
+  });
 }
 
 export async function getDownloadedBooksForVersion(versionKey: string): Promise<number[]> {
@@ -513,18 +583,27 @@ export async function getDownloadedBooksForVersion(versionKey: string): Promise<
   return rows.map((r) => r.book_id);
 }
 
-export async function deleteBibleBook(versionKey: string, bookId: number): Promise<void> {
-  const database = await initDatabase();
-  database.runSync('DELETE FROM offline_verses WHERE version_key = ? AND book_id = ?', [
-    versionKey,
-    bookId,
-  ]);
-  database.runSync('DELETE FROM offline_metadata WHERE resource_key = ?', [
-    `bible:${versionKey}:book:${bookId}`,
-  ]);
+export function deleteBibleBook(versionKey: string, bookId: number): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync('DELETE FROM offline_verses WHERE version_key = ? AND book_id = ?', [
+      versionKey,
+      bookId,
+    ]);
+    database.runSync('DELETE FROM offline_metadata WHERE resource_key = ?', [
+      `bible:${versionKey}:book:${bookId}`,
+    ]);
+  });
 }
 
-export async function insertBibleVersesForBook(
+export function insertBibleVersesForBook(
+  versionKey: string,
+  bookId: number,
+  verses: BibleVerseData[]
+): Promise<void> {
+  return withOfflineWriteLock(() => writeInsertBibleVersesForBook(versionKey, bookId, verses));
+}
+
+async function writeInsertBibleVersesForBook(
   versionKey: string,
   bookId: number,
   verses: BibleVerseData[]
@@ -585,7 +664,14 @@ export async function getSpecificVerses(
 // Commentaries
 // ============================================================================
 
-export async function insertCommentaries(
+export function insertCommentaries(
+  languageCode: string,
+  commentaries: CommentaryData[]
+): Promise<void> {
+  return withOfflineWriteLock(() => writeInsertCommentaries(languageCode, commentaries));
+}
+
+async function writeInsertCommentaries(
   languageCode: string,
   commentaries: CommentaryData[]
 ): Promise<void> {
@@ -610,11 +696,7 @@ export async function insertCommentaries(
   }
 
   if (insertStatements.length === 0) {
-    execSafe(
-      database,
-      `BEGIN;\nDELETE FROM offline_explanations WHERE language_code = ${escapeSQL(languageCode)};\nCOMMIT`,
-      'commentaries-delete-only'
-    );
+    clearCommentaries(database, languageCode);
     return;
   }
 
@@ -626,15 +708,15 @@ export async function insertCommentaries(
     const chunkNum = Math.floor(i / statementsPerChunk) + 1;
     const chunk = insertStatements.slice(i, i + statementsPerChunk);
 
-    const statements =
+    const first =
       i === 0
         ? [
-            'BEGIN',
+            pendingMark(`commentary:${languageCode}`),
             `DELETE FROM offline_explanations WHERE language_code = ${escapeSQL(languageCode)}`,
-            ...chunk,
-            'COMMIT',
           ]
-        : ['BEGIN', ...chunk, 'COMMIT'];
+        : [];
+    const last = chunkNum === totalChunks ? [pendingClear(`commentary:${languageCode}`)] : [];
+    const statements = ['BEGIN', ...first, ...chunk, ...last, 'COMMIT'];
     const chunkSQL = statements.join(';\n');
 
     if (__DEV__) {
@@ -643,7 +725,12 @@ export async function insertCommentaries(
       );
     }
 
-    execSafe(database, chunkSQL, `commentaries-chunk-${chunkNum}`);
+    try {
+      execSafe(database, chunkSQL, `commentaries-chunk-${chunkNum}`);
+    } catch (error) {
+      if (i > 0) clearAfterFailedChunk(() => clearCommentaries(database, languageCode), error);
+      throw error;
+    }
 
     // Yield between chunks
     if (chunkNum < totalChunks) {
@@ -717,13 +804,14 @@ export async function hasLocalCommentary(
   return row !== null && row !== undefined;
 }
 
-export async function upsertSingleCommentary(
+export function upsertSingleCommentary(
   languageCode: string,
   commentary: CommentaryData
 ): Promise<void> {
-  const database = await initDatabase();
-  const sql = `INSERT OR REPLACE INTO offline_explanations (language_code, explanation_id, book_id, chapter_number, verse_start, verse_end, type, explanation) VALUES (${escapeSQL(languageCode)}, ${escapeSQL(commentary.explanation_id)}, ${escapeSQL(commentary.book_id)}, ${escapeSQL(commentary.chapter_number)}, ${escapeSQL(commentary.verse_start)}, ${escapeSQL(commentary.verse_end)}, ${escapeSQL(commentary.type)}, ${escapeSQL(commentary.explanation)})`;
-  execSafe(database, sql, 'upsert-single-commentary');
+  return lockedWrite((database) => {
+    const sql = `INSERT OR REPLACE INTO offline_explanations (language_code, explanation_id, book_id, chapter_number, verse_start, verse_end, type, explanation) VALUES (${escapeSQL(languageCode)}, ${escapeSQL(commentary.explanation_id)}, ${escapeSQL(commentary.book_id)}, ${escapeSQL(commentary.chapter_number)}, ${escapeSQL(commentary.verse_start)}, ${escapeSQL(commentary.verse_end)}, ${escapeSQL(commentary.type)}, ${escapeSQL(commentary.explanation)})`;
+    execSafe(database, sql, 'upsert-single-commentary');
+  });
 }
 
 export async function isCommentaryDownloaded(languageCode: string): Promise<boolean> {
@@ -732,22 +820,41 @@ export async function isCommentaryDownloaded(languageCode: string): Promise<bool
     'SELECT COUNT(*) as count FROM offline_explanations WHERE language_code = ?',
     [languageCode]
   );
-  return (result?.count ?? 0) > 0;
+  return (result?.count ?? 0) > 0 && !isPending(database, `commentary:${languageCode}`);
 }
 
-export async function deleteCommentaries(languageCode: string): Promise<void> {
-  const database = await initDatabase();
-  database.runSync('DELETE FROM offline_explanations WHERE language_code = ?', [languageCode]);
-  database.runSync('DELETE FROM offline_metadata WHERE resource_key = ?', [
-    `commentary:${languageCode}`,
-  ]);
+export function deleteCommentaries(languageCode: string): Promise<void> {
+  return lockedWrite((database) => clearCommentaries(database, languageCode));
+}
+
+function clearCommentaries(database: SQLite.SQLiteDatabase, languageCode: string): void {
+  database.withTransactionSync(() => {
+    database.runSync('DELETE FROM offline_explanations WHERE language_code = ?', [languageCode]);
+    database.runSync('DELETE FROM offline_metadata WHERE resource_key = ?', [
+      `commentary:${languageCode}`,
+    ]);
+    database.runSync('DELETE FROM offline_pending_downloads WHERE resource_key = ?', [
+      `commentary:${languageCode}`,
+    ]);
+  });
 }
 
 // ============================================================================
 // Topics
 // ============================================================================
 
-export async function insertTopics(
+export function insertTopics(
+  languageCode: string,
+  topics: TopicData[],
+  references: TopicReferenceData[],
+  explanations: TopicExplanationData[]
+): Promise<void> {
+  return withOfflineWriteLock(() =>
+    writeInsertTopics(languageCode, topics, references, explanations)
+  );
+}
+
+async function writeInsertTopics(
   languageCode: string,
   topics: TopicData[],
   references: TopicReferenceData[],
@@ -763,15 +870,20 @@ export async function insertTopics(
 
   const topicIds = topics.map((t) => t.topic_id);
   const topicIdList = topicIds.map((id) => escapeSQL(id)).join(', ');
+  const usedElsewhere = topicsHeldByOtherLanguages(database, languageCode);
+  const unsharedIdList = topicIds
+    .filter((id) => !usedElsewhere.has(id))
+    .map((id) => escapeSQL(id))
+    .join(', ');
 
   // Build the DELETE statements that will be included atomically with the first insert chunk
   const deleteStatements = [
     `DELETE FROM offline_topics WHERE language_code = ${escapeSQL(languageCode)}`,
+    ...(unsharedIdList
+      ? [`DELETE FROM offline_topic_references WHERE topic_id IN (${unsharedIdList})`]
+      : []),
     ...(topicIdList
-      ? [
-          `DELETE FROM offline_topic_references WHERE topic_id IN (${topicIdList})`,
-          `DELETE FROM offline_topic_explanations WHERE language_code = ${escapeSQL(languageCode)}`,
-        ]
+      ? [`DELETE FROM offline_topic_explanations WHERE language_code = ${escapeSQL(languageCode)}`]
       : []),
   ];
 
@@ -792,72 +904,89 @@ export async function insertTopics(
     );
   }
 
-  // If no topics to insert, just execute the deletes and return
   if (topicInserts.length === 0) {
-    execSafe(database, ['BEGIN', ...deleteStatements, 'COMMIT'].join(';\n'), 'topics-delete-only');
+    clearTopics(database, languageCode);
     return;
   }
 
-  // Step 2: Insert topics in chunks; DELETE is included in the first chunk for atomicity
-  for (let c = 0; c < topicInserts.length; c += CHUNK_SIZE) {
-    const chunk = topicInserts.slice(c, c + CHUNK_SIZE);
-    const statements =
-      c === 0 ? ['BEGIN', ...deleteStatements, ...chunk, 'COMMIT'] : ['BEGIN', ...chunk, 'COMMIT'];
-    execSafe(database, statements.join(';\n'), `topics-insert-chunk-${c / CHUNK_SIZE}`);
-    if (c + CHUNK_SIZE < topicInserts.length) {
-      await new Promise((r) => setTimeout(r, 0));
-    }
-  }
-
-  // Step 3: Insert references in chunks
-  if (references.length > 0) {
-    const refBatchSize = 100;
-    const refInserts: string[] = [];
-    for (let i = 0; i < references.length; i += refBatchSize) {
-      const batch = references.slice(i, i + refBatchSize);
-      const values = batch
-        .map((r) => `(${escapeSQL(r.topic_id)}, ${escapeSQL(r.reference_content)})`)
-        .join(', ');
-      refInserts.push(
-        `INSERT OR REPLACE INTO offline_topic_references (topic_id, reference_content) VALUES ${values}`
-      );
-    }
-
-    for (let c = 0; c < refInserts.length; c += CHUNK_SIZE) {
-      const chunk = refInserts.slice(c, c + CHUNK_SIZE);
-      const chunkSQL = ['BEGIN', ...chunk, 'COMMIT'].join(';\n');
-      execSafe(database, chunkSQL, `topic-refs-insert-chunk-${c / CHUNK_SIZE}`);
-      if (c + CHUNK_SIZE < refInserts.length) {
+  let firstChunkCommitted = false;
+  try {
+    for (let c = 0; c < topicInserts.length; c += CHUNK_SIZE) {
+      const chunk = topicInserts.slice(c, c + CHUNK_SIZE);
+      const statements =
+        c === 0
+          ? [
+              'BEGIN',
+              pendingMark(`topics:${languageCode}`),
+              ...deleteStatements,
+              ...chunk,
+              'COMMIT',
+            ]
+          : ['BEGIN', ...chunk, 'COMMIT'];
+      execSafe(database, statements.join(';\n'), `topics-insert-chunk-${c / CHUNK_SIZE}`);
+      firstChunkCommitted = true;
+      if (c + CHUNK_SIZE < topicInserts.length) {
         await new Promise((r) => setTimeout(r, 0));
       }
     }
-  }
 
-  // Step 4: Insert explanations in chunks
-  if (explanations.length > 0) {
-    const explBatchSize = 50;
-    const explInserts: string[] = [];
-    for (let i = 0; i < explanations.length; i += explBatchSize) {
-      const batch = explanations.slice(i, i + explBatchSize);
-      const values = batch
-        .map(
-          (e) =>
-            `(${escapeSQL(e.language_code)}, ${escapeSQL(e.topic_id)}, ${escapeSQL(e.type)}, ${escapeSQL(e.explanation)})`
-        )
-        .join(', ');
-      explInserts.push(
-        `INSERT OR REPLACE INTO offline_topic_explanations (language_code, topic_id, type, explanation) VALUES ${values}`
-      );
-    }
+    if (references.length > 0) {
+      const refBatchSize = 100;
+      const refInserts: string[] = [];
+      for (let i = 0; i < references.length; i += refBatchSize) {
+        const batch = references.slice(i, i + refBatchSize);
+        const values = batch
+          .map((r) => `(${escapeSQL(r.topic_id)}, ${escapeSQL(r.reference_content)})`)
+          .join(', ');
+        refInserts.push(
+          `INSERT OR REPLACE INTO offline_topic_references (topic_id, reference_content) VALUES ${values}`
+        );
+      }
 
-    for (let c = 0; c < explInserts.length; c += CHUNK_SIZE) {
-      const chunk = explInserts.slice(c, c + CHUNK_SIZE);
-      const chunkSQL = ['BEGIN', ...chunk, 'COMMIT'].join(';\n');
-      execSafe(database, chunkSQL, `topic-expl-insert-chunk-${c / CHUNK_SIZE}`);
-      if (c + CHUNK_SIZE < explInserts.length) {
-        await new Promise((r) => setTimeout(r, 0));
+      for (let c = 0; c < refInserts.length; c += CHUNK_SIZE) {
+        const chunk = refInserts.slice(c, c + CHUNK_SIZE);
+        const chunkSQL = ['BEGIN', ...chunk, 'COMMIT'].join(';\n');
+        execSafe(database, chunkSQL, `topic-refs-insert-chunk-${c / CHUNK_SIZE}`);
+        if (c + CHUNK_SIZE < refInserts.length) {
+          await new Promise((r) => setTimeout(r, 0));
+        }
       }
     }
+
+    if (explanations.length > 0) {
+      const explBatchSize = 50;
+      const explInserts: string[] = [];
+      for (let i = 0; i < explanations.length; i += explBatchSize) {
+        const batch = explanations.slice(i, i + explBatchSize);
+        const values = batch
+          .map(
+            (e) =>
+              `(${escapeSQL(e.language_code)}, ${escapeSQL(e.topic_id)}, ${escapeSQL(e.type)}, ${escapeSQL(e.explanation)})`
+          )
+          .join(', ');
+        explInserts.push(
+          `INSERT OR REPLACE INTO offline_topic_explanations (language_code, topic_id, type, explanation) VALUES ${values}`
+        );
+      }
+
+      for (let c = 0; c < explInserts.length; c += CHUNK_SIZE) {
+        const chunk = explInserts.slice(c, c + CHUNK_SIZE);
+        const chunkSQL = ['BEGIN', ...chunk, 'COMMIT'].join(';\n');
+        execSafe(database, chunkSQL, `topic-expl-insert-chunk-${c / CHUNK_SIZE}`);
+        if (c + CHUNK_SIZE < explInserts.length) {
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+    }
+    execSafe(
+      database,
+      ['BEGIN', pendingClear(`topics:${languageCode}`), 'COMMIT'].join(';\n'),
+      'topics-finish'
+    );
+  } catch (error) {
+    if (firstChunkCommitted)
+      clearAfterFailedChunk(() => clearTopics(database, languageCode), error);
+    throw error;
   }
 
   if (__DEV__) console.log(`[Offline DB] Topics inserted in ${Date.now() - start}ms`);
@@ -877,27 +1006,50 @@ export async function isTopicsDownloaded(languageCode: string): Promise<boolean>
     'SELECT COUNT(*) as count FROM offline_topics WHERE language_code = ?',
     [languageCode]
   );
-  return (result?.count ?? 0) > 0;
+  return (result?.count ?? 0) > 0 && !isPending(database, `topics:${languageCode}`);
 }
 
-export async function deleteTopics(languageCode: string): Promise<void> {
-  const database = await initDatabase();
-  // Get topic IDs for this language to clean up references (which are keyed by topic_id, not language)
-  const topics = database.getAllSync<{ topic_id: string }>(
-    'SELECT topic_id FROM offline_topics WHERE language_code = ?',
-    [languageCode]
+export function deleteTopics(languageCode: string): Promise<void> {
+  return lockedWrite((database) => clearTopics(database, languageCode));
+}
+
+function topicsHeldByOtherLanguages(
+  database: SQLite.SQLiteDatabase,
+  languageCode: string
+): Set<string> {
+  return new Set(
+    database
+      .getAllSync<{ topic_id: string }>(
+        'SELECT DISTINCT topic_id FROM offline_topics WHERE language_code <> ?',
+        [languageCode]
+      )
+      .map((t) => t.topic_id)
   );
-  database.runSync('DELETE FROM offline_topics WHERE language_code = ?', [languageCode]);
-  if (topics.length > 0) {
-    const ids = topics.map((t) => `'${t.topic_id.replaceAll("'", "''")}'`).join(', ');
-    database.execSync(`DELETE FROM offline_topic_references WHERE topic_id IN (${ids})`);
-  }
-  database.runSync('DELETE FROM offline_topic_explanations WHERE language_code = ?', [
-    languageCode,
-  ]);
-  database.runSync('DELETE FROM offline_metadata WHERE resource_key = ?', [
-    `topics:${languageCode}`,
-  ]);
+}
+
+function clearTopics(database: SQLite.SQLiteDatabase, languageCode: string): void {
+  database.withTransactionSync(() => {
+    const topics = database.getAllSync<{ topic_id: string }>(
+      'SELECT topic_id FROM offline_topics WHERE language_code = ?',
+      [languageCode]
+    );
+    const usedElsewhere = topicsHeldByOtherLanguages(database, languageCode);
+    const unshared = topics.filter((t) => !usedElsewhere.has(t.topic_id));
+    database.runSync('DELETE FROM offline_topics WHERE language_code = ?', [languageCode]);
+    if (unshared.length > 0) {
+      const ids = unshared.map((t) => escapeSQL(t.topic_id)).join(', ');
+      database.execSync(`DELETE FROM offline_topic_references WHERE topic_id IN (${ids})`);
+    }
+    database.runSync('DELETE FROM offline_topic_explanations WHERE language_code = ?', [
+      languageCode,
+    ]);
+    database.runSync('DELETE FROM offline_metadata WHERE resource_key = ?', [
+      `topics:${languageCode}`,
+    ]);
+    database.runSync('DELETE FROM offline_pending_downloads WHERE resource_key = ?', [
+      `topics:${languageCode}`,
+    ]);
+  });
 }
 
 export async function getLocalTopic(
@@ -1015,7 +1167,11 @@ export async function getLocalTopicExplanations(
 // User Data
 // ============================================================================
 
-export async function insertUserNotes(notes: OfflineNote[]): Promise<void> {
+export function insertUserNotes(notes: OfflineNote[]): Promise<void> {
+  return withOfflineWriteLock(() => writeInsertUserNotes(notes));
+}
+
+async function writeInsertUserNotes(notes: OfflineNote[]): Promise<void> {
   const database = await initDatabase();
   if (__DEV__) console.log(`[Offline DB] Merging ${notes.length} notes`);
 
@@ -1046,7 +1202,11 @@ export async function insertUserNotes(notes: OfflineNote[]): Promise<void> {
   execSafe(database, ['BEGIN', ...inserts, 'COMMIT'].join(';\n'), 'notes-merge');
 }
 
-export async function insertUserHighlights(highlights: OfflineHighlight[]): Promise<void> {
+export function insertUserHighlights(highlights: OfflineHighlight[]): Promise<void> {
+  return withOfflineWriteLock(() => writeInsertUserHighlights(highlights));
+}
+
+async function writeInsertUserHighlights(highlights: OfflineHighlight[]): Promise<void> {
   const database = await initDatabase();
   if (__DEV__) console.log(`[Offline DB] Merging ${highlights.length} highlights`);
 
@@ -1072,7 +1232,11 @@ export async function insertUserHighlights(highlights: OfflineHighlight[]): Prom
   execSafe(database, ['BEGIN', ...inserts, 'COMMIT'].join(';\n'), 'highlights-merge');
 }
 
-export async function insertUserBookmarks(bookmarks: OfflineBookmark[]): Promise<void> {
+export function insertUserBookmarks(bookmarks: OfflineBookmark[]): Promise<void> {
+  return withOfflineWriteLock(() => writeInsertUserBookmarks(bookmarks));
+}
+
+async function writeInsertUserBookmarks(bookmarks: OfflineBookmark[]): Promise<void> {
   const database = await initDatabase();
   if (__DEV__) console.log(`[Offline DB] Merging ${bookmarks.length} bookmarks`);
 
@@ -1158,30 +1322,32 @@ export async function isUserDataDownloaded(): Promise<boolean> {
   return (result?.count ?? 0) > 0;
 }
 
-export async function deleteAllUserData(): Promise<void> {
-  const database = await initDatabase();
-  database.execSync(
-    'DELETE FROM offline_notes; DELETE FROM offline_highlights; DELETE FROM offline_bookmarks'
-  );
-  database.runSync("DELETE FROM offline_metadata WHERE resource_key = 'user-data'");
+export function deleteAllUserData(): Promise<void> {
+  return lockedWrite((database) => {
+    database.execSync(
+      'DELETE FROM offline_notes; DELETE FROM offline_highlights; DELETE FROM offline_bookmarks'
+    );
+    database.runSync("DELETE FROM offline_metadata WHERE resource_key = 'user-data'");
+  });
 }
 
 // ============================================================================
 // Metadata
 // ============================================================================
 
-export async function saveMetadata(metadata: OfflineMetadata): Promise<void> {
-  const database = await initDatabase();
-  database.runSync(
-    'INSERT OR REPLACE INTO offline_metadata (resource_key, last_updated_at, downloaded_at, size_bytes, origin) VALUES (?, ?, ?, ?, ?)',
-    [
-      metadata.resource_key,
-      metadata.last_updated_at,
-      metadata.downloaded_at,
-      metadata.size_bytes,
-      metadata.origin ?? null,
-    ]
-  );
+export function saveMetadata(metadata: OfflineMetadata): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync(
+      'INSERT OR REPLACE INTO offline_metadata (resource_key, last_updated_at, downloaded_at, size_bytes, origin) VALUES (?, ?, ?, ?, ?)',
+      [
+        metadata.resource_key,
+        metadata.last_updated_at,
+        metadata.downloaded_at,
+        metadata.size_bytes,
+        metadata.origin ?? null,
+      ]
+    );
+  });
 }
 
 export async function getMetadata(resourceKey: string): Promise<OfflineMetadata | null> {
@@ -1204,23 +1370,24 @@ export async function getAllMetadata(): Promise<OfflineMetadata[]> {
 // Sync Queue
 // ============================================================================
 
-export async function addSyncAction(
+export function addSyncAction(
   type: SyncActionType,
   action: SyncActionOperation,
   payload: object
 ): Promise<void> {
-  const database = await initDatabase();
-  database.runSync(
-    'INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count) VALUES (?, ?, ?, ?, ?, ?)',
-    [
-      type,
-      action,
-      JSON.stringify(payload),
-      new Date().toISOString(),
-      'PENDING' as SyncActionStatus,
-      0,
-    ]
-  );
+  return lockedWrite((database) => {
+    database.runSync(
+      'INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count) VALUES (?, ?, ?, ?, ?, ?)',
+      [
+        type,
+        action,
+        JSON.stringify(payload),
+        new Date().toISOString(),
+        'PENDING' as SyncActionStatus,
+        0,
+      ]
+    );
+  });
 }
 
 export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {
@@ -1230,90 +1397,98 @@ export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {
   );
 }
 
-export async function updateSyncActionStatus(
+export function updateSyncActionStatus(
   id: number,
   status: SyncActionStatus,
   retryCount?: number
 ): Promise<void> {
-  const database = await initDatabase();
-  if (retryCount !== undefined) {
-    database.runSync('UPDATE offline_sync_queue SET status = ?, retry_count = ? WHERE id = ?', [
-      status,
-      retryCount,
-      id,
-    ]);
-  } else {
-    database.runSync('UPDATE offline_sync_queue SET status = ? WHERE id = ?', [status, id]);
-  }
+  return lockedWrite((database) => {
+    if (retryCount !== undefined) {
+      database.runSync('UPDATE offline_sync_queue SET status = ?, retry_count = ? WHERE id = ?', [
+        status,
+        retryCount,
+        id,
+      ]);
+    } else {
+      database.runSync('UPDATE offline_sync_queue SET status = ? WHERE id = ?', [status, id]);
+    }
+  });
 }
 
-export async function deleteSyncAction(id: number): Promise<void> {
-  const database = await initDatabase();
-  database.runSync('DELETE FROM offline_sync_queue WHERE id = ?', [id]);
+export function deleteSyncAction(id: number): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync('DELETE FROM offline_sync_queue WHERE id = ?', [id]);
+  });
 }
 
 // ============================================================================
 // User Data - Granular Write (Offline)
 // ============================================================================
 
-export async function addLocalNote(note: OfflineNote): Promise<void> {
-  const database = await initDatabase();
-  database.runSync(
-    'INSERT INTO offline_notes (note_id, book_id, chapter_number, verse_number, content, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-    [
-      note.note_id,
-      note.book_id,
-      note.chapter_number,
-      note.verse_number ?? null,
-      note.content,
-      note.updated_at,
-    ]
-  );
+export function addLocalNote(note: OfflineNote): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync(
+      'INSERT INTO offline_notes (note_id, book_id, chapter_number, verse_number, content, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [
+        note.note_id,
+        note.book_id,
+        note.chapter_number,
+        note.verse_number ?? null,
+        note.content,
+        note.updated_at,
+      ]
+    );
+  });
 }
 
-export async function updateLocalNote(noteId: string, content: string): Promise<void> {
-  const database = await initDatabase();
-  database.runSync('UPDATE offline_notes SET content = ?, updated_at = ? WHERE note_id = ?', [
-    content,
-    new Date().toISOString(),
-    noteId,
-  ]);
+export function updateLocalNote(noteId: string, content: string): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync('UPDATE offline_notes SET content = ?, updated_at = ? WHERE note_id = ?', [
+      content,
+      new Date().toISOString(),
+      noteId,
+    ]);
+  });
 }
 
-export async function deleteLocalNote(noteId: string): Promise<void> {
-  const database = await initDatabase();
-  database.runSync('DELETE FROM offline_notes WHERE note_id = ?', [noteId]);
+export function deleteLocalNote(noteId: string): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync('DELETE FROM offline_notes WHERE note_id = ?', [noteId]);
+  });
 }
 
-export async function addLocalHighlight(highlight: OfflineHighlight): Promise<void> {
-  const database = await initDatabase();
-  database.runSync(
-    'INSERT INTO offline_highlights (highlight_id, book_id, chapter_number, start_verse, end_verse, color, start_char, end_char, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [
-      highlight.highlight_id,
-      highlight.book_id,
-      highlight.chapter_number,
-      highlight.start_verse,
-      highlight.end_verse,
-      highlight.color,
-      highlight.start_char ?? null,
-      highlight.end_char ?? null,
-      highlight.updated_at,
-    ]
-  );
+export function addLocalHighlight(highlight: OfflineHighlight): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync(
+      'INSERT INTO offline_highlights (highlight_id, book_id, chapter_number, start_verse, end_verse, color, start_char, end_char, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        highlight.highlight_id,
+        highlight.book_id,
+        highlight.chapter_number,
+        highlight.start_verse,
+        highlight.end_verse,
+        highlight.color,
+        highlight.start_char ?? null,
+        highlight.end_char ?? null,
+        highlight.updated_at,
+      ]
+    );
+  });
 }
 
-export async function updateLocalHighlightColor(highlightId: number, color: string): Promise<void> {
-  const database = await initDatabase();
-  database.runSync(
-    'UPDATE offline_highlights SET color = ?, updated_at = ? WHERE highlight_id = ?',
-    [color, new Date().toISOString(), highlightId]
-  );
+export function updateLocalHighlightColor(highlightId: number, color: string): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync(
+      'UPDATE offline_highlights SET color = ?, updated_at = ? WHERE highlight_id = ?',
+      [color, new Date().toISOString(), highlightId]
+    );
+  });
 }
 
-export async function deleteLocalHighlight(highlightId: number): Promise<void> {
-  const database = await initDatabase();
-  database.runSync('DELETE FROM offline_highlights WHERE highlight_id = ?', [highlightId]);
+export function deleteLocalHighlight(highlightId: number): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync('DELETE FROM offline_highlights WHERE highlight_id = ?', [highlightId]);
+  });
 }
 
 /**
@@ -1330,7 +1505,14 @@ export const LOCAL_TEMP_HIGHLIGHT_ID_MIN = 1_000_000_000_000;
  * merged it with overlapping highlights, kept those too. In one transaction: drop the temporary row
  * for this exact range, drop the merged ids, store the server's row.
  */
-export async function settleSyncedLocalHighlight(
+export function settleSyncedLocalHighlight(
+  server: OfflineHighlight,
+  mergedIds: number[]
+): Promise<void> {
+  return withOfflineWriteLock(() => writeSettleSyncedLocalHighlight(server, mergedIds));
+}
+
+async function writeSettleSyncedLocalHighlight(
   server: OfflineHighlight,
   mergedIds: number[]
 ): Promise<void> {
@@ -1370,57 +1552,62 @@ export async function settleSyncedLocalHighlight(
   });
 }
 
-export async function addLocalBookmark(bookmark: OfflineBookmark): Promise<void> {
-  const database = await initDatabase();
-  database.runSync(
-    'INSERT INTO offline_bookmarks (favorite_id, book_id, chapter_number, created_at, insight_type) VALUES (?, ?, ?, ?, ?)',
-    [
-      bookmark.favorite_id,
-      bookmark.book_id,
-      bookmark.chapter_number,
-      bookmark.created_at,
-      bookmark.insight_type ?? null,
-    ]
-  );
+export function addLocalBookmark(bookmark: OfflineBookmark): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync(
+      'INSERT INTO offline_bookmarks (favorite_id, book_id, chapter_number, created_at, insight_type) VALUES (?, ?, ?, ?, ?)',
+      [
+        bookmark.favorite_id,
+        bookmark.book_id,
+        bookmark.chapter_number,
+        bookmark.created_at,
+        bookmark.insight_type ?? null,
+      ]
+    );
+  });
 }
 
-export async function deleteLocalBookmark(bookmarkId: number): Promise<void> {
-  const database = await initDatabase();
-  database.runSync('DELETE FROM offline_bookmarks WHERE favorite_id = ?', [bookmarkId]);
+export function deleteLocalBookmark(bookmarkId: number): Promise<void> {
+  return lockedWrite((database) => {
+    database.runSync('DELETE FROM offline_bookmarks WHERE favorite_id = ?', [bookmarkId]);
+  });
 }
 
-export async function deleteLocalBookmarkByChapter(
+export function deleteLocalBookmarkByChapter(
   bookId: number,
   chapterNumber: number,
   insightType?: string
 ): Promise<void> {
-  const database = await initDatabase();
-  if (insightType) {
-    database.runSync(
-      'DELETE FROM offline_bookmarks WHERE book_id = ? AND chapter_number = ? AND insight_type = ?',
-      [bookId, chapterNumber, insightType]
-    );
-  } else {
-    database.runSync(
-      "DELETE FROM offline_bookmarks WHERE book_id = ? AND chapter_number = ? AND (insight_type IS NULL OR insight_type = '')",
-      [bookId, chapterNumber]
-    );
-  }
+  return lockedWrite((database) => {
+    if (insightType) {
+      database.runSync(
+        'DELETE FROM offline_bookmarks WHERE book_id = ? AND chapter_number = ? AND insight_type = ?',
+        [bookId, chapterNumber, insightType]
+      );
+    } else {
+      database.runSync(
+        "DELETE FROM offline_bookmarks WHERE book_id = ? AND chapter_number = ? AND (insight_type IS NULL OR insight_type = '')",
+        [bookId, chapterNumber]
+      );
+    }
+  });
 }
 
-export async function deleteAllOfflineData(): Promise<void> {
-  const database = await initDatabase();
-  database.execSync(`
-    DELETE FROM offline_verses;
-    DELETE FROM offline_explanations;
-    DELETE FROM offline_topics;
-    DELETE FROM offline_topic_references;
-    DELETE FROM offline_topic_explanations;
-    DELETE FROM offline_notes;
-    DELETE FROM offline_highlights;
-    DELETE FROM offline_bookmarks;
-    DELETE FROM offline_metadata;
-  `);
+export function deleteAllOfflineData(): Promise<void> {
+  return lockedWrite((database) => {
+    database.execSync(`
+      DELETE FROM offline_verses;
+      DELETE FROM offline_explanations;
+      DELETE FROM offline_topics;
+      DELETE FROM offline_topic_references;
+      DELETE FROM offline_topic_explanations;
+      DELETE FROM offline_notes;
+      DELETE FROM offline_highlights;
+      DELETE FROM offline_bookmarks;
+      DELETE FROM offline_metadata;
+      DELETE FROM offline_pending_downloads;
+    `);
+  });
 }
 
 export async function getTotalStorageUsed(): Promise<number> {
