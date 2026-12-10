@@ -19,6 +19,7 @@ import {
   useStartPlan,
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
+import type { Run } from '@/lib/reading-plans/types';
 import {
   MOCK_ACCOUNT,
   mockRunId,
@@ -37,13 +38,16 @@ const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
 const SLUG = 'gospels-in-30-days';
 
-function wrapper() {
-  const client = new QueryClient({
+function testClient() {
+  return new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Number.POSITIVE_INFINITY },
       mutations: { retry: false },
     },
   });
+}
+
+function wrapper(client = testClient()) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>
@@ -165,14 +169,60 @@ describe('reading plan progress', () => {
     );
   }
 
-  async function runWithTicks(subscriptionId: string) {
+  function heldProgress(failing: (position: number) => boolean) {
+    const gates = new Map<number, { gate: Promise<void>; release: () => void }>();
+    const gateFor = (position: number) => {
+      let entry = gates.get(position);
+      if (!entry) {
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        entry = { gate, release };
+        gates.set(position, entry);
+      }
+      return entry;
+    };
+    server.use(
+      http.put(`${BASE}/me/:subscriptionId/progress`, async ({ request }) => {
+        const body = (await request.clone().json()) as { position: number };
+        await gateFor(body.position).gate;
+        if (failing(body.position)) return serverFailure();
+        return undefined;
+      })
+    );
+    return (position: number) => gateFor(position).release();
+  }
+
+  function holdRunGet(subscriptionId: string) {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = 0;
+    server.use(
+      http.get(`${BASE}/me/:subscriptionId`, async ({ params }) => {
+        if (params.subscriptionId !== subscriptionId) return undefined;
+        held += 1;
+        await gate;
+        return undefined;
+      })
+    );
+    return { release: () => release(), held: () => held };
+  }
+
+  const isRunOf = (data: unknown, subscriptionId: string) =>
+    (data as Run | undefined)?.subscriptionId === subscriptionId &&
+    Array.isArray((data as Run).days);
+
+  async function runWithTicks(subscriptionId: string, client = testClient()) {
     const hook = renderHook(
       () => ({
         run: usePlanRun(subscriptionId),
         plan: usePlanDetail(SLUG),
         tick: useSetSegment(),
       }),
-      { wrapper: wrapper() }
+      { wrapper: wrapper(client) }
     );
     await waitFor(() => expect(hook.result.current.run.isSuccess).toBe(true));
     await waitFor(() => expect(hook.result.current.plan.isSuccess).toBe(true));
@@ -189,33 +239,50 @@ describe('reading plan progress', () => {
       .catch(() => null);
 
   it.each([
-    ['the first fails after the second saved', 0, 80, 10],
-    ['the first saves and the second fails', 1, 10, 80],
-  ])(
-    'keeps the saved tick when two are in flight and %s',
-    async (_order, failed, waitFirst, waitSecond) => {
-      const { subscriptionId } = await startedRun();
-      slowProgress(
-        (position) => position === failed,
-        (position) => (position === 0 ? waitFirst : waitSecond)
-      );
-      const hook = await runWithTicks(subscriptionId);
+    ['the first fails after the second saved', 0, [1, 0]],
+    ['the first saves and the second fails', 1, [0, 1]],
+  ])('keeps the saved tick when two are in flight and %s', async (_order, failed, settleOrder) => {
+    const { subscriptionId } = await startedRun();
+    const releaseTick = heldProgress((position) => position === failed);
+    const client = testClient();
+    const hook = await runWithTicks(subscriptionId, client);
+    const holdRunReload = holdRunGet(subscriptionId);
+    const cachedTicks = () =>
+      client
+        .getQueryCache()
+        .findAll({ predicate: (query) => isRunOf(query.state.data, subscriptionId) })
+        .map((query) => (query.state.data as Run).days[0].ticked);
 
-      let first: Promise<unknown> = Promise.resolve();
-      act(() => {
-        first = tickDay1(hook, subscriptionId, 0);
-      });
-      await waitFor(() => expect(hook.result.current.run.data?.days[0].ticked).toEqual([0]));
+    const ticks: Promise<unknown>[] = [];
+    act(() => {
+      ticks[0] = tickDay1(hook, subscriptionId, 0);
+    });
+    await waitFor(() => expect(hook.result.current.run.data?.days[0].ticked).toEqual([0]));
+    act(() => {
+      ticks[1] = tickDay1(hook, subscriptionId, 1);
+    });
+    for (const position of settleOrder) {
       await act(async () => {
-        await Promise.all([tickDay1(hook, subscriptionId, 1), first]);
+        releaseTick(position);
+        await ticks[position];
       });
-
-      const saved = failed === 0 ? [1] : [0];
-      await waitFor(() => expect(hook.result.current.run.data?.days[0].ticked).toEqual(saved));
-      await waitFor(() => expect(hook.result.current.run.isFetching).toBe(false));
-      expect(hook.result.current.run.data?.days[0].ticked).toEqual(saved);
     }
-  );
+
+    const saved = failed === 0 ? [1] : [0];
+    expect(cachedTicks()).toEqual([saved]);
+
+    holdRunReload.release();
+    await act(() =>
+      client.refetchQueries(
+        { predicate: (query) => query.state.fetchStatus === 'fetching' },
+        { cancelRefetch: false }
+      )
+    );
+    expect(holdRunReload.held()).toBeGreaterThan(0);
+    expect(client.isFetching()).toBe(0);
+    expect(cachedTicks()).toEqual([saved]);
+    await waitFor(() => expect(hook.result.current.run.data?.days[0].ticked).toEqual(saved));
+  });
 
   it('marks a day complete while its last tick is still being saved', async () => {
     const { subscriptionId } = await startedRun();
