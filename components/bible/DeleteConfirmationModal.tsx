@@ -43,13 +43,16 @@ export function DeleteConfirmationModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
-      <Pressable
-        accessible={false}
-        style={styles.backdrop}
-        onPress={handleCancel}
-        onAccessibilityEscape={handleCancel}
-      >
-        <Pressable accessible={false} style={styles.dialog} onPress={(e) => e.stopPropagation()}>
+      <View style={styles.backdrop} onAccessibilityEscape={handleCancel}>
+        <Pressable
+          accessible={false}
+          focusable={false}
+          importantForAccessibility="no"
+          style={StyleSheet.absoluteFill}
+          onPress={handleCancel}
+          testID="delete-confirmation-backdrop"
+        />
+        <View style={styles.dialog}>
           <View
             style={styles.iconContainer}
             accessibilityElementsHidden
@@ -62,10 +65,8 @@ export function DeleteConfirmationModal({
             {title}
           </Text>
 
-          {/* Message */}
           <Text style={styles.message}>{message}</Text>
 
-          {/* Actions */}
           <View style={styles.actions}>
             <Pressable
               onPress={handleCancel}
@@ -85,8 +86,8 @@ export function DeleteConfirmationModal({
               <Text style={styles.deleteButtonText}>{isDeleting ? 'Deleting...' : 'Delete'}</Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

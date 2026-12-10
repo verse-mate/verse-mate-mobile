@@ -33,6 +33,21 @@ function groupingAncestor(element: ReactTestInstance): ReactTestInstance | null 
   return null;
 }
 
+function touchTargetAncestor(element: ReactTestInstance): ReactTestInstance | null {
+  let node = element.parent;
+  while (node) {
+    if (
+      typeof node.type === 'string' &&
+      (typeof node.props.onClick === 'function' ||
+        typeof node.props.onStartShouldSetResponder === 'function')
+    ) {
+      return node;
+    }
+    node = node.parent;
+  }
+  return null;
+}
+
 describe('confirmation dialogs announce their actions as buttons', () => {
   it('gives every ConfirmationModal action the button role and its text as the name', () => {
     const onShift = jest.fn();
@@ -107,5 +122,46 @@ describe('confirmation dialogs announce their actions as buttons', () => {
     expect(screen.getByRole('header', { name: 'Delete note?' })).toBeTruthy();
     expect(groupingAncestor(screen.getByRole('button', { name: 'Cancel' }))).toBeNull();
     expect(groupingAncestor(screen.getByRole('button', { name: 'Delete' }))).toBeNull();
+  });
+
+  it('keeps the ConfirmationModal title and message out of any clickable element, so TalkBack reads each on its own', () => {
+    const onClose = jest.fn();
+    render(
+      <ConfirmationModal
+        visible
+        title="Stop this plan?"
+        message="Your progress will be lost."
+        onClose={onClose}
+        buttons={[
+          { text: 'Keep reading', style: 'cancel', onPress: jest.fn() },
+          { text: 'Stop plan', style: 'destructive', onPress: jest.fn() },
+        ]}
+      />
+    );
+
+    expect(touchTargetAncestor(screen.getByRole('header', { name: 'Stop this plan?' }))).toBeNull();
+    expect(touchTargetAncestor(screen.getByText('Your progress will be lost.'))).toBeNull();
+
+    fireEvent.press(screen.getByTestId('confirmation-modal-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the delete dialog title and message out of any clickable element, so TalkBack reads each on its own', () => {
+    const onCancel = jest.fn();
+    render(
+      <DeleteConfirmationModal
+        visible
+        title="Delete note?"
+        message="This cannot be undone."
+        onCancel={onCancel}
+        onConfirm={jest.fn()}
+      />
+    );
+
+    expect(touchTargetAncestor(screen.getByRole('header', { name: 'Delete note?' }))).toBeNull();
+    expect(touchTargetAncestor(screen.getByText('This cannot be undone.'))).toBeNull();
+
+    fireEvent.press(screen.getByTestId('delete-confirmation-backdrop'));
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });

@@ -59,13 +59,16 @@ export function ConfirmationModal({
       presentationStyle="overFullScreen"
       hardwareAccelerated
     >
-      <Pressable
-        accessible={false}
-        style={styles.backdrop}
-        onPress={handleBackdropPress}
-        onAccessibilityEscape={handleBackdropPress}
-      >
-        <Pressable accessible={false} style={styles.dialog} onPress={(e) => e?.stopPropagation?.()}>
+      <View style={styles.backdrop} onAccessibilityEscape={handleBackdropPress}>
+        <Pressable
+          accessible={false}
+          focusable={false}
+          importantForAccessibility="no"
+          style={StyleSheet.absoluteFill}
+          onPress={handleBackdropPress}
+          testID="confirmation-modal-backdrop"
+        />
+        <View style={styles.dialog}>
           <View
             style={styles.iconContainer}
             accessibilityElementsHidden
@@ -78,10 +81,8 @@ export function ConfirmationModal({
             {title}
           </Text>
 
-          {/* Message */}
           <Text style={styles.message}>{message}</Text>
 
-          {/* Actions */}
           <View style={buttons.length > 2 ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
               <Pressable
@@ -109,8 +110,8 @@ export function ConfirmationModal({
               </Pressable>
             ))}
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
