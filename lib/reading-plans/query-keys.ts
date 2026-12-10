@@ -1,0 +1,22 @@
+import type { QueryClient } from '@tanstack/react-query';
+
+const ROOT = 'reading-plans';
+
+type Account = string | null;
+
+export const planKeys = {
+  all: [ROOT] as const,
+  catalog: (lang?: string) => [ROOT, 'catalog', lang ?? null] as const,
+  search: (q: string, lang?: string) => [ROOT, 'search', q, lang ?? null] as const,
+  plan: (slug: string) => [ROOT, 'plan', slug] as const,
+  me: [ROOT, 'me'] as const,
+  list: (account: Account, today: string) => [ROOT, 'me', account, 'list', today] as const,
+  run: (account: Account, subscriptionId: string, today: string) =>
+    [ROOT, 'me', account, 'run', subscriptionId, today] as const,
+  streak: (account: Account, today: string) => [ROOT, 'me', account, 'streak', today] as const,
+  badges: (account: Account, today: string) => [ROOT, 'me', account, 'badges', today] as const,
+};
+
+export function forgetPlanCaches(queryClient: QueryClient | undefined): void {
+  queryClient?.removeQueries({ queryKey: planKeys.me });
+}

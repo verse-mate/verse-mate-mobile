@@ -361,5 +361,43 @@
     "inBook": "Buscando «{{query}}» en {{book}}",
     "allBooks": "Buscar en todos los libros",
     "noVersesInBook": "Ningún versículo de {{book}} coincide con «{{query}}»."
+  },
+  "reading_plans": {
+    "common": {
+      "title": "Planes de lectura",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días",
+      "dayOf": "Día {{day}} de {{total}}",
+      "findAPlan": "Buscar un plan"
+    },
+    "home": {
+      "myPlans": "Mis planes",
+      "findPlans": "Buscar planes",
+      "completed": "Terminados",
+      "signedOutTitle": "Inicia sesión para empezar un plan",
+      "signedOutBody": "Tus planes, tu progreso y tu racha se guardan en tu cuenta. Puedes ver todos los planes sin iniciar sesión.",
+      "signIn": "Iniciar sesión",
+      "browsePlans": "Ver planes",
+      "emptyTitle": "Aún no tienes planes",
+      "emptyBody": "Un plan te da una lectura corta cada día. Elige uno para empezar hoy.",
+      "noLongerFollowedTitle": "Ya no sigues ese plan",
+      "noLongerFollowedBody": "Se detuvo en otro dispositivo, así que su recordatorio se desactivó aquí.",
+      "searchPlans": "Buscar planes",
+      "clearSearch": "Borrar búsqueda",
+      "noMatchTitle": "Ningún plan coincide con \"{{query}}\"",
+      "noMatchBody": "Prueba con un libro de la Biblia, un tema como esperanza o una duración como 30 días.",
+      "resultCount_one": "{{count}} plan",
+      "resultCount_other": "{{count}} planes",
+      "completedEmptyTitle": "Aún no has terminado ningún plan",
+      "completedEmptyBody": "Los planes que termines se guardan aquí, con la fecha en que los terminaste.",
+      "finishedOn": "Terminado el {{date}}"
+    },
+    "shelves": {
+      "featured": "Destacados",
+      "by-theme": "Por tema",
+      "by-book": "Por libro",
+      "short-plans": "Planes cortos",
+      "bible-in-a-year": "La Biblia en un año"
+    }
   }
 }

@@ -99,7 +99,7 @@ describe('encodeRanges', () => {
       underlineStyle: 'dotted',
       underlineColor: 'rgba(176,154,109,0.55)',
       underlineThickness: 1,
-      backgroundColor: '#ffcc0059',
+      backgroundColor: 'rgba(255, 204, 0, 0.3491)',
       color: '#c1121f',
       fontWeight: 'bold',
       fontStyle: 'italic',
@@ -227,5 +227,53 @@ describe('advanceScale', () => {
       expect(decoded.interactive).toBe(true);
       expect(decoded.advanceScale).toBeNull();
     }
+  });
+});
+
+function parseLikeAndroid(value: string | null) {
+  if (!value) return null;
+  const rgba = value.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/);
+  if (rgba) {
+    const alpha = rgba[4] === undefined ? 1 : Number.parseFloat(rgba[4]);
+    return {
+      a: Math.trunc(Math.fround(Math.fround(Math.min(Math.max(alpha, 0), 1)) * 255)),
+      r: Number(rgba[1]),
+      g: Number(rgba[2]),
+      b: Number(rgba[3]),
+    };
+  }
+  const hex = value.match(/^#([0-9a-f]{6}|[0-9a-f]{8})$/i)?.[1];
+  if (!hex) return null;
+  const argb = hex.length === 6 ? `ff${hex}` : hex;
+  const byte = (i: number) => Number.parseInt(argb.slice(i * 2, i * 2 + 2), 16);
+  return { a: byte(0), r: byte(1), g: byte(2), b: byte(3) };
+}
+
+describe('colours with an alpha channel', () => {
+  it('reach Android as the colour the app meant, not with the alpha read as red', () => {
+    const encoded = encodeRangesForTest([
+      {
+        start: 0,
+        end: 10,
+        backgroundColor: '#FFEB3B59',
+        color: '#c1121f80',
+        underline: { style: 'solid', color: '#b09a6dcc', thickness: 1 },
+      },
+    ]);
+    const decoded = decodeLikeKotlin(encoded)[0];
+
+    expect(parseLikeAndroid(decoded.backgroundColor)).toEqual({ a: 89, r: 255, g: 235, b: 59 });
+    expect(parseLikeAndroid(decoded.color)).toEqual({ a: 128, r: 193, g: 18, b: 31 });
+    expect(parseLikeAndroid(decoded.underlineColor)).toEqual({ a: 204, r: 176, g: 154, b: 109 });
+  });
+
+  it('leaves colours without alpha untouched', () => {
+    const encoded = encodeRangesForTest([
+      { start: 0, end: 4, backgroundColor: '#FFEB3B', color: 'rgba(1, 2, 3, 0.5)' },
+    ]);
+    const decoded = decodeLikeKotlin(encoded)[0];
+
+    expect(decoded.backgroundColor).toBe('#FFEB3B');
+    expect(decoded.color).toBe('rgba(1, 2, 3, 0.5)');
   });
 });

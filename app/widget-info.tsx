@@ -43,7 +43,7 @@ export default function WidgetInfoScreen() {
         testID="widget-info-screen"
       >
         <View style={styles.hero}>
-          <Ionicons name="calendar-outline" size={40} color={colors.gold} />
+          <Ionicons name="calendar-outline" size={40} color={colors.goldText} />
           <Text style={[styles.title, { color: colors.textPrimary }]}>Verse of the Day</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             A fresh verse on your home screen each day. Tap it to open the passage in VerseMate.
@@ -54,7 +54,7 @@ export default function WidgetInfoScreen() {
         {steps.map((step, i) => (
           <View key={step} style={styles.step}>
             <View style={[styles.stepNumber, { backgroundColor: colors.gold }]}>
-              <Text style={styles.stepNumberText}>{i + 1}</Text>
+              <Text style={[styles.stepNumberText, { color: colors.onGold }]}>{i + 1}</Text>
             </View>
             <Text style={[styles.stepText, { color: colors.textPrimary }]}>{step}</Text>
           </View>
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumberText: { color: '#fff', fontWeight: '700' },
+  stepNumberText: { fontWeight: '700' },
   stepText: { flex: 1, fontSize: 15, lineHeight: 21 },
   footnote: { fontSize: 13, marginTop: 16, lineHeight: 19 },
 });

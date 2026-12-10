@@ -17208,3 +17208,1275 @@ export type PostApiVersionPolicyData = {
     query?: never;
     url: '/api/version-policy';
 };
+
+export type GetReadingPlansCatalogData = {
+    body?: never;
+    path?: never;
+    query?: {
+        lang?: string;
+    };
+    url: '/reading-plans/catalog';
+};
+
+export type GetReadingPlansCatalogErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetReadingPlansCatalogError = GetReadingPlansCatalogErrors[keyof GetReadingPlansCatalogErrors];
+
+export type GetReadingPlansCatalogResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        language_code: string;
+        shelves: {
+            slug: string;
+            title: string;
+            plans: {
+                slug: string;
+                title: string;
+                duration_days: string | number;
+                cover_style: string;
+            }[];
+        }[];
+    };
+};
+
+export type GetReadingPlansCatalogResponse = GetReadingPlansCatalogResponses[keyof GetReadingPlansCatalogResponses];
+
+export type GetReadingPlansSearchData = {
+    body?: never;
+    path?: never;
+    query: {
+        q: string;
+        lang?: string;
+    };
+    url: '/reading-plans/search';
+};
+
+export type GetReadingPlansSearchErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetReadingPlansSearchError = GetReadingPlansSearchErrors[keyof GetReadingPlansSearchErrors];
+
+export type GetReadingPlansSearchResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        plans: {
+            slug: string;
+            title: string;
+            duration_days: string | number;
+            cover_style: string;
+        }[];
+    };
+};
+
+export type GetReadingPlansSearchResponse = GetReadingPlansSearchResponses[keyof GetReadingPlansSearchResponses];
+
+export type GetReadingPlansPlansBySlugData = {
+    body?: never;
+    path: {
+        slug: string;
+    };
+    query?: never;
+    url: '/reading-plans/plans/{slug}';
+};
+
+export type GetReadingPlansPlansBySlugErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetReadingPlansPlansBySlugError = GetReadingPlansPlansBySlugErrors[keyof GetReadingPlansPlansBySlugErrors];
+
+export type GetReadingPlansPlansBySlugResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        slug: string;
+        title: string;
+        description: string;
+        duration_days: string | number;
+        cover_style: string;
+        language_code: string;
+        publisher_name: string;
+        publisher_url: string | null;
+        days: {
+            day_number: string | number;
+            title: string;
+            devotional: {
+                text: string;
+                credit: string;
+            } | null;
+            segments: ({
+                position: 0;
+                kind: 'devotional';
+                label: string;
+            } | {
+                position: string | number;
+                kind: 'passage';
+                label: string;
+                book_id: string | number;
+                book_name: string;
+                chapter_start: string | number;
+                verse_start: string | number | null;
+                chapter_end: string | number;
+                verse_end: string | number | null;
+            })[];
+        }[];
+    };
+};
+
+export type GetReadingPlansPlansBySlugResponse = GetReadingPlansPlansBySlugResponses[keyof GetReadingPlansPlansBySlugResponses];
+
+export type GetReadingPlansMeData = {
+    body?: never;
+    path?: never;
+    query: {
+        today: string;
+    };
+    url: '/reading-plans/me';
+};
+
+export type GetReadingPlansMeErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetReadingPlansMeError = GetReadingPlansMeErrors[keyof GetReadingPlansMeErrors];
+
+export type GetReadingPlansMeResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        active: {
+            subscription_id: string;
+            slug: string;
+            title: string;
+            duration_days: string | number;
+            cover_style: string;
+            status: 'active' | 'completed';
+            start_date: string;
+            day_due: string | number;
+            completed_days: string | number;
+            progress_percent: string | number;
+            schedule: {
+                kind: 'on_track';
+            } | {
+                kind: 'behind';
+                count: string | number;
+            } | {
+                kind: 'ahead';
+                count: string | number;
+            } | null;
+            last_read_at: string | null;
+            completed_at: string | null;
+        }[];
+        completed: {
+            subscription_id: string;
+            slug: string;
+            title: string;
+            duration_days: string | number;
+            cover_style: string;
+            status: 'active' | 'completed';
+            start_date: string;
+            day_due: string | number;
+            completed_days: string | number;
+            progress_percent: string | number;
+            schedule: {
+                kind: 'on_track';
+            } | {
+                kind: 'behind';
+                count: string | number;
+            } | {
+                kind: 'ahead';
+                count: string | number;
+            } | null;
+            last_read_at: string | null;
+            completed_at: string | null;
+        }[];
+        streak: {
+            current: string | number;
+        };
+    };
+};
+
+export type GetReadingPlansMeResponse = GetReadingPlansMeResponses[keyof GetReadingPlansMeResponses];
+
+export type PostReadingPlansMeData = {
+    body: {
+        slug: string;
+        today: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/reading-plans/me';
+};
+
+export type PostReadingPlansMeErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostReadingPlansMeError = PostReadingPlansMeErrors[keyof PostReadingPlansMeErrors];
+
+export type PostReadingPlansMeResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        run: {
+            subscription_id: string;
+            slug: string;
+            title: string;
+            duration_days: string | number;
+            cover_style: string;
+            status: 'active' | 'completed';
+            start_date: string;
+            end_date: string;
+            today: string;
+            day_due: string | number;
+            completed_days: string | number;
+            progress_percent: string | number;
+            schedule: {
+                kind: 'on_track';
+            } | {
+                kind: 'behind';
+                count: string | number;
+            } | {
+                kind: 'ahead';
+                count: string | number;
+            } | null;
+            missed_days: {
+                day_number: string | number;
+                date: string;
+                title: string;
+            }[];
+            completed_at: string | null;
+            days: {
+                day_number: string | number;
+                date: string;
+                title: string;
+                complete: boolean;
+                ticked: (string | number)[];
+            }[];
+        };
+        badges_earned: {
+            kind: 'plan_started' | 'plan_completed';
+            level: string | number;
+        }[];
+    };
+};
+
+export type PostReadingPlansMeResponse = PostReadingPlansMeResponses[keyof PostReadingPlansMeResponses];
+
+export type GetReadingPlansMeStreakData = {
+    body?: never;
+    path?: never;
+    query: {
+        today: string;
+    };
+    url: '/reading-plans/me/streak';
+};
+
+export type GetReadingPlansMeStreakErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetReadingPlansMeStreakError = GetReadingPlansMeStreakErrors[keyof GetReadingPlansMeStreakErrors];
+
+export type GetReadingPlansMeStreakResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        current: string | number;
+        best: string | number;
+        today: string;
+        last_seven: {
+            date: string;
+            read: boolean;
+        }[];
+    };
+};
+
+export type GetReadingPlansMeStreakResponse = GetReadingPlansMeStreakResponses[keyof GetReadingPlansMeStreakResponses];
+
+export type GetReadingPlansMeBadgesData = {
+    body?: never;
+    path?: never;
+    query: {
+        today: string;
+    };
+    url: '/reading-plans/me/badges';
+};
+
+export type GetReadingPlansMeBadgesErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetReadingPlansMeBadgesError = GetReadingPlansMeBadgesErrors[keyof GetReadingPlansMeBadgesErrors];
+
+export type GetReadingPlansMeBadgesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        badges: {
+            kind: 'plan_started' | 'plan_completed';
+            count: string | number;
+            level: string | number | null;
+            next_level: string | number | null;
+            remaining: string | number | null;
+        }[];
+    };
+};
+
+export type GetReadingPlansMeBadgesResponse = GetReadingPlansMeBadgesResponses[keyof GetReadingPlansMeBadgesResponses];
+
+export type DeleteReadingPlansMeBySubscriptionIdData = {
+    body?: never;
+    path: {
+        subscriptionId: string;
+    };
+    query: {
+        today: string;
+    };
+    url: '/reading-plans/me/{subscriptionId}';
+};
+
+export type DeleteReadingPlansMeBySubscriptionIdErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type DeleteReadingPlansMeBySubscriptionIdError = DeleteReadingPlansMeBySubscriptionIdErrors[keyof DeleteReadingPlansMeBySubscriptionIdErrors];
+
+export type DeleteReadingPlansMeBySubscriptionIdResponses = {
+    /**
+     * Response for status 200
+     */
+    200: boolean;
+};
+
+export type DeleteReadingPlansMeBySubscriptionIdResponse = DeleteReadingPlansMeBySubscriptionIdResponses[keyof DeleteReadingPlansMeBySubscriptionIdResponses];
+
+export type GetReadingPlansMeBySubscriptionIdData = {
+    body?: never;
+    path: {
+        subscriptionId: string;
+    };
+    query: {
+        today: string;
+    };
+    url: '/reading-plans/me/{subscriptionId}';
+};
+
+export type GetReadingPlansMeBySubscriptionIdErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetReadingPlansMeBySubscriptionIdError = GetReadingPlansMeBySubscriptionIdErrors[keyof GetReadingPlansMeBySubscriptionIdErrors];
+
+export type GetReadingPlansMeBySubscriptionIdResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        subscription_id: string;
+        slug: string;
+        title: string;
+        duration_days: string | number;
+        cover_style: string;
+        status: 'active' | 'completed';
+        start_date: string;
+        end_date: string;
+        today: string;
+        day_due: string | number;
+        completed_days: string | number;
+        progress_percent: string | number;
+        schedule: {
+            kind: 'on_track';
+        } | {
+            kind: 'behind';
+            count: string | number;
+        } | {
+            kind: 'ahead';
+            count: string | number;
+        } | null;
+        missed_days: {
+            day_number: string | number;
+            date: string;
+            title: string;
+        }[];
+        completed_at: string | null;
+        days: {
+            day_number: string | number;
+            date: string;
+            title: string;
+            complete: boolean;
+            ticked: (string | number)[];
+        }[];
+    };
+};
+
+export type GetReadingPlansMeBySubscriptionIdResponse = GetReadingPlansMeBySubscriptionIdResponses[keyof GetReadingPlansMeBySubscriptionIdResponses];
+
+export type PutReadingPlansMeBySubscriptionIdProgressData = {
+    body: {
+        day_number: string | number;
+        position: string | number;
+        completed: boolean;
+        today: string;
+    };
+    path: {
+        subscriptionId: string;
+    };
+    query?: never;
+    url: '/reading-plans/me/{subscriptionId}/progress';
+};
+
+export type PutReadingPlansMeBySubscriptionIdProgressErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PutReadingPlansMeBySubscriptionIdProgressError = PutReadingPlansMeBySubscriptionIdProgressErrors[keyof PutReadingPlansMeBySubscriptionIdProgressErrors];
+
+export type PutReadingPlansMeBySubscriptionIdProgressResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        day_number: string | number;
+        ticked: (string | number)[];
+        day_complete: boolean;
+        day_completed: boolean;
+        plan_completed: boolean;
+        badges_earned: {
+            kind: 'plan_started' | 'plan_completed';
+            level: string | number;
+        }[];
+    };
+};
+
+export type PutReadingPlansMeBySubscriptionIdProgressResponse = PutReadingPlansMeBySubscriptionIdProgressResponses[keyof PutReadingPlansMeBySubscriptionIdProgressResponses];
+
+export type PostReadingPlansMeBySubscriptionIdCatchUpData = {
+    body: {
+        today: string;
+    };
+    path: {
+        subscriptionId: string;
+    };
+    query?: never;
+    url: '/reading-plans/me/{subscriptionId}/catch-up';
+};
+
+export type PostReadingPlansMeBySubscriptionIdCatchUpErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostReadingPlansMeBySubscriptionIdCatchUpError = PostReadingPlansMeBySubscriptionIdCatchUpErrors[keyof PostReadingPlansMeBySubscriptionIdCatchUpErrors];
+
+export type PostReadingPlansMeBySubscriptionIdCatchUpResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        subscription_id: string;
+        slug: string;
+        title: string;
+        duration_days: string | number;
+        cover_style: string;
+        status: 'active' | 'completed';
+        start_date: string;
+        end_date: string;
+        today: string;
+        day_due: string | number;
+        completed_days: string | number;
+        progress_percent: string | number;
+        schedule: {
+            kind: 'on_track';
+        } | {
+            kind: 'behind';
+            count: string | number;
+        } | {
+            kind: 'ahead';
+            count: string | number;
+        } | null;
+        missed_days: {
+            day_number: string | number;
+            date: string;
+            title: string;
+        }[];
+        completed_at: string | null;
+        days: {
+            day_number: string | number;
+            date: string;
+            title: string;
+            complete: boolean;
+            ticked: (string | number)[];
+        }[];
+    };
+};
+
+export type PostReadingPlansMeBySubscriptionIdCatchUpResponse = PostReadingPlansMeBySubscriptionIdCatchUpResponses[keyof PostReadingPlansMeBySubscriptionIdCatchUpResponses];

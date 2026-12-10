@@ -21,12 +21,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { PlanSignInTop } from '@/components/auth/PlanSignInTop';
 import { SSOButtons } from '@/components/auth/SSOButtons';
 import { Button } from '@/components/Button';
 import { TextInput } from '@/components/ui/TextInput';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useLogin } from '@/hooks/useLogin';
+import { safeReturnTo } from '@/lib/auth/return-to';
 import type { getColors } from '@/theme/tokens';
 
 /**
@@ -45,7 +47,11 @@ export default function Login() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = createStyles(colors);
-  const params = useLocalSearchParams<{ fromOnboarding?: string }>();
+  const params = useLocalSearchParams<{
+    fromOnboarding?: string;
+    returnTo?: string;
+  }>();
+  const returnTo = safeReturnTo(params.returnTo);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -68,15 +74,16 @@ export default function Login() {
   // Navigate after successful login (email/password or SSO)
   useEffect(() => {
     if (isSuccess || isSSOSuccess) {
-      // If coming from onboarding, navigate to Genesis 1
-      if (params.fromOnboarding === 'true') {
+      if (returnTo) {
+        router.dismissTo(returnTo as never);
+      } else if (params.fromOnboarding === 'true') {
         router.replace('/bible/1/1');
       } else {
         // Otherwise just dismiss the modal (return to previous screen)
         router.dismiss();
       }
     }
-  }, [isSuccess, isSSOSuccess, params.fromOnboarding]);
+  }, [isSuccess, isSSOSuccess, params.fromOnboarding, returnTo]);
 
   // Validate email format
   const validateEmail = (email: string): boolean => {
@@ -129,8 +136,9 @@ export default function Login() {
 
   // Handle navigation to signup (replace instead of push to avoid modal stacking)
   const handleSignupPress = () => {
-    // Preserve fromOnboarding parameter when navigating to signup
-    if (params.fromOnboarding === 'true') {
+    if (returnTo) {
+      router.replace({ pathname: '/auth/signup', params: { returnTo } });
+    } else if (params.fromOnboarding === 'true') {
       router.replace('/auth/signup?fromOnboarding=true');
     } else {
       router.replace('/auth/signup');
@@ -153,7 +161,7 @@ export default function Login() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="always">
         <View style={styles.content}>
-          {/* Header */}
+          {returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
           <View style={styles.header}>
             <Text style={styles.heading}>{t('auth.login.welcome_back')}</Text>
             <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
@@ -225,13 +233,14 @@ export default function Login() {
               </TouchableOpacity>
             </View>
 
-            {/* Continue Without Account */}
-            <TouchableOpacity
-              onPress={handleContinueWithout}
-              testID="login-continue-without-account"
-            >
-              <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
-            </TouchableOpacity>
+            {returnTo ? null : (
+              <TouchableOpacity
+                onPress={handleContinueWithout}
+                testID="login-continue-without-account"
+              >
+                <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </ScrollView>
@@ -300,7 +309,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     continueText: {
       fontSize: 16,
-      color: colors.gold,
+      color: colors.goldText,
       textAlign: 'center',
     },
   });

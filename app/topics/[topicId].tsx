@@ -997,6 +997,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     errorButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.medium,
-      color: colors.background,
+      color: colors.onGold,
     },
   });

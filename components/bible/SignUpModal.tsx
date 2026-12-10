@@ -260,7 +260,7 @@ export default function SignUpModal({
             }
           >
             {isPending ? (
-              <ActivityIndicator color={colors.white} />
+              <ActivityIndicator color={colors.onGold} />
             ) : (
               <Text style={styles.signUpButtonText}>Sign Up</Text>
             )}
@@ -450,7 +450,7 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
       opacity: 0.6,
     },
     signUpButtonText: {
-      color: colors.white,
+      color: colors.onGold,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
     },
@@ -507,7 +507,7 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
     },
     switchLink: {
       fontSize: fontSizes.body,
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: fontWeights.semibold,
     },
   });

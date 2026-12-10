@@ -28,6 +28,7 @@ import {
   type VerseSearchResult,
 } from '@/lib/bible-search/types';
 import { initDatabase } from './sqlite-manager';
+import { withOfflineWriteLock } from './write-lock';
 
 /** More than this per group is never read on a phone; it also bounds the work. */
 const MAX_MATCHES_PER_GROUP = 1000;
@@ -67,9 +68,11 @@ export function ensureVerseSearchIndex(): Promise<void> {
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'offline_verses_fts'"
       );
       if (existing) return;
-      await database.withTransactionAsync(async () => {
-        await database.execAsync(CREATE_INDEX_SQL);
-      });
+      await withOfflineWriteLock(() =>
+        database.withTransactionAsync(async () => {
+          await database.execAsync(CREATE_INDEX_SQL);
+        })
+      );
     })().catch((error) => {
       indexReady = null;
       throw error;

@@ -253,7 +253,7 @@ function createStyles(colors: Colors) {
       fontWeight: fontWeights.semibold,
       letterSpacing: 1,
       textTransform: 'uppercase',
-      color: colors.gold,
+      color: colors.goldText,
     },
     title: {
       paddingHorizontal: spacing.lg,

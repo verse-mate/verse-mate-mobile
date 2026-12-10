@@ -141,7 +141,7 @@ export default function NotesScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.gold} testID="notes-loading" />
+          <ActivityIndicator size="large" color={colors.goldText} testID="notes-loading" />
         </View>
       </View>
     );
@@ -208,7 +208,7 @@ export default function NotesScreen() {
           <View style={styles.headerSpacer} />
         </View>
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.gold} testID="notes-loading" />
+          <ActivityIndicator size="large" color={colors.goldText} testID="notes-loading" />
         </View>
       </View>
     );
@@ -246,7 +246,7 @@ export default function NotesScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              colors={[colors.gold]}
+              colors={[colors.goldText]}
             />
           }
         >
@@ -290,7 +290,7 @@ export default function NotesScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            colors={[colors.gold]}
+            colors={[colors.goldText]}
           />
         }
         testID="notes-list"
@@ -303,7 +303,7 @@ export default function NotesScreen() {
           >
             <View style={styles.noteItemContent}>
               <View style={styles.noteIconContainer}>
-                <IconDocument width={24} height={24} color={colors.gold} />
+                <IconDocument width={24} height={24} color={colors.goldText} />
               </View>
               <Text style={styles.noteText}>
                 {group.bookName} {group.chapterNumber}
@@ -388,7 +388,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     loginButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: colors.background,
+      color: colors.onGold,
     },
     scrollView: {
       flex: 1,

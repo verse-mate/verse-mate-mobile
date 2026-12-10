@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import {
   closeDatabase,
   deleteBibleVersion,
+  deleteTopics,
   getDatabase,
   getLocalBibleChapter,
   insertBibleVerses,
@@ -23,6 +24,7 @@ jest.mock('expo-sqlite', () => ({
   openDatabaseSync: jest.fn(() => ({
     execSync: mockExecSync,
     runSync: mockRunSync,
+    withTransactionSync: (work: () => void) => work(),
     getAllSync: mockGetAllSync,
     getFirstSync: mockGetFirstSync,
     closeSync: mockCloseSync,
@@ -73,20 +75,102 @@ describe('SQLite Manager', () => {
     const sql = firstChunkCall?.[0] as string;
     expect(sql).toContain('In the beginning');
     expect(sql).toContain('God created');
-    // DELETE must appear before INSERT
-    expect(sql.indexOf('DELETE')).toBeLessThan(sql.indexOf('INSERT'));
+    expect(sql.indexOf('DELETE FROM offline_verses')).toBeLessThan(
+      sql.indexOf('INSERT INTO offline_verses')
+    );
   });
 
-  it('should only DELETE (no inserts) when verses array is empty', async () => {
-    await insertBibleVerses('NASB1995', []);
+  describe('an empty download leaves nothing reported as downloaded', () => {
+    const deletedFrom = (table: string) =>
+      mockRunSync.mock.calls
+        .filter((call: any[]) => String(call[0]).includes(`DELETE FROM ${table} `))
+        .map((call: any[]) => call[1]?.[0]);
+    const inserted = () =>
+      [...mockExecSync.mock.calls, ...mockRunSync.mock.calls].some((call: any[]) =>
+        /INSERT INTO offline_(verses|explanations|topics)\b/.test(String(call[0]))
+      );
 
-    const deleteOnlyCall = mockExecSync.mock.calls.find(
-      (call: any[]) =>
-        typeof call[0] === 'string' &&
-        call[0].includes('DELETE FROM offline_verses') &&
-        !call[0].includes('INSERT')
-    );
-    expect(deleteOnlyCall).toBeDefined();
+    it('removes the version rows and its metadata when the verses are empty', async () => {
+      await insertBibleVerses('NASB1995', []);
+      expect(deletedFrom('offline_verses')).toContain('NASB1995');
+      expect(deletedFrom('offline_metadata')).toContain('bible:NASB1995');
+      expect(inserted()).toBe(false);
+    });
+
+    it('removes the commentary rows and metadata when the commentaries are empty', async () => {
+      await insertCommentaries('en', []);
+      expect(deletedFrom('offline_explanations')).toContain('en');
+      expect(deletedFrom('offline_metadata')).toContain('commentary:en');
+      expect(inserted()).toBe(false);
+    });
+
+    it('removes the topic rows and metadata when the topics are empty', async () => {
+      await insertTopics('en', [], [], []);
+      expect(deletedFrom('offline_topics')).toContain('en');
+      expect(deletedFrom('offline_metadata')).toContain('topics:en');
+      expect(inserted()).toBe(false);
+    });
+  });
+
+  describe('removing one language of topics keeps references another language uses', () => {
+    beforeEach(() => {
+      mockGetAllSync.mockImplementation((sql: unknown) => {
+        const query = String(sql);
+        if (query.includes('FROM offline_pending_downloads'))
+          return [{ resource_key: 'topics:es' }];
+        if (!query.includes('FROM offline_topics')) return [];
+        if (query.includes('language_code <> ?')) return [{ topic_id: 'faith' }];
+        if (query.includes('language_code = ?'))
+          return [{ topic_id: 'faith' }, { topic_id: 'hope' }];
+        return [];
+      });
+    });
+
+    const deletedReferenceSql = () =>
+      [...mockExecSync.mock.calls, ...mockRunSync.mock.calls]
+        .flatMap((call: any[]) => String(call[0]).split(';'))
+        .filter((sql) => sql.includes('DELETE FROM offline_topic_references'));
+
+    const faithAndHope = [
+      {
+        topic_id: 'faith',
+        language_code: 'es',
+        name: 'Fe',
+        content: '',
+        category: '',
+        sort_order: 1,
+      },
+      {
+        topic_id: 'hope',
+        language_code: 'es',
+        name: 'Esperanza',
+        content: '',
+        category: '',
+        sort_order: 2,
+      },
+    ];
+
+    it.each([
+      ['an empty topics download', () => insertTopics('es', [], [], [])],
+      ['an explicit delete', () => deleteTopics('es')],
+      [
+        'a re-download, before its references are written back',
+        () => insertTopics('es', faithAndHope, [], []),
+      ],
+      [
+        'the next launch after a killed download',
+        async () => {
+          await closeDatabase();
+          await getDatabase();
+        },
+      ],
+    ])('on %s', async (_label, remove) => {
+      await remove();
+
+      const deletes = deletedReferenceSql();
+      expect(deletes.some((sql) => sql.includes("'hope'"))).toBe(true);
+      expect(deletes.some((sql) => sql.includes("'faith'"))).toBe(false);
+    });
   });
 
   it('should retrieve bible verses', async () => {
@@ -144,18 +228,6 @@ describe('SQLite Manager', () => {
       );
       expect(firstChunkCall).toBeDefined();
     });
-
-    it('only deletes when commentaries array is empty', async () => {
-      await insertCommentaries('en', []);
-
-      const deleteOnlyCall = mockExecSync.mock.calls.find(
-        (call: any[]) =>
-          typeof call[0] === 'string' &&
-          call[0].includes('DELETE FROM offline_explanations') &&
-          !call[0].includes('INSERT')
-      );
-      expect(deleteOnlyCall).toBeDefined();
-    });
   });
 
   describe('insertTopics', () => {
@@ -180,18 +252,6 @@ describe('SQLite Manager', () => {
           call[0].includes('INSERT INTO offline_topics')
       );
       expect(firstChunkCall).toBeDefined();
-    });
-
-    it('only deletes when topics array is empty', async () => {
-      await insertTopics('en', [], [], []);
-
-      const deleteOnlyCall = mockExecSync.mock.calls.find(
-        (call: any[]) =>
-          typeof call[0] === 'string' &&
-          call[0].includes('DELETE FROM offline_topics') &&
-          !call[0].includes('INSERT INTO offline_topics')
-      );
-      expect(deleteOnlyCall).toBeDefined();
     });
   });
 

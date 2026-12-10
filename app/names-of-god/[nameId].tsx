@@ -151,7 +151,11 @@ export default function NameDetailScreen() {
                 {ref.bookName} {ref.chapter}:{ref.verse}
               </Text>
               {isLoading ? (
-                <ActivityIndicator size="small" color={colors.gold} style={styles.verseLoader} />
+                <ActivityIndicator
+                  size="small"
+                  color={colors.goldText}
+                  style={styles.verseLoader}
+                />
               ) : hasError ? (
                 <Text style={styles.verseError}>{t('names_of_god.verse_error')}</Text>
               ) : text ? (
@@ -185,7 +189,7 @@ export default function NameDetailScreen() {
                 <Ionicons
                   name="chevron-back"
                   size={18}
-                  color={page === 0 ? colors.textSecondary : colors.gold}
+                  color={page === 0 ? colors.textSecondary : colors.goldText}
                 />
               </Pressable>
 
@@ -203,7 +207,7 @@ export default function NameDetailScreen() {
                 <Ionicons
                   name="chevron-forward"
                   size={18}
-                  color={page === totalPages - 1 ? colors.textSecondary : colors.gold}
+                  color={page === totalPages - 1 ? colors.textSecondary : colors.goldText}
                 />
               </Pressable>
             </View>
@@ -258,7 +262,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     nameOriginal: {
       fontSize: 32,
-      color: colors.gold,
+      color: colors.goldText,
       lineHeight: 44,
     },
     transliteration: {
@@ -334,7 +338,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     verseRef: {
       fontSize: fontSizes.bodySmall,
       fontWeight: fontWeights.semibold,
-      color: colors.gold,
+      color: colors.goldText,
     },
     verseSnippet: {
       fontSize: fontSizes.body,

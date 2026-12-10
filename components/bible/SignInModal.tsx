@@ -180,7 +180,7 @@ export default function SignInModal({
             disabled={isPending || !email || !password || isGoogleLoading || isAppleLoading}
           >
             {isPending ? (
-              <ActivityIndicator color={colors.white} />
+              <ActivityIndicator color={colors.onGold} />
             ) : (
               <Text style={styles.signInButtonText}>Sign In</Text>
             )}
@@ -363,7 +363,7 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
       opacity: 0.6,
     },
     signInButtonText: {
-      color: colors.white,
+      color: colors.onGold,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
     },
@@ -420,7 +420,7 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
     },
     switchLink: {
       fontSize: fontSizes.body,
-      color: colors.gold,
+      color: colors.goldText,
       fontWeight: fontWeights.semibold,
     },
   });

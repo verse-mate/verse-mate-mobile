@@ -189,6 +189,8 @@ export function ShareButton({
 const styles = StyleSheet.create({
   iconButton: {
     padding: 8,
+    minWidth: 44,
+    minHeight: 44,
     justifyContent: 'center',
     alignItems: 'center',
   },

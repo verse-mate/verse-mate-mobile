@@ -335,7 +335,7 @@ const createStyles = (
       alignItems: 'center',
     },
     primaryButtonText: {
-      color: colors.background,
+      color: colors.onGold,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
     },

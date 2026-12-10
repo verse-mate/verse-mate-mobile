@@ -15,6 +15,7 @@ interface ConfirmationButton {
   text: string;
   onPress: () => void;
   style?: 'default' | 'cancel' | 'destructive';
+  testID?: string;
 }
 
 interface ConfirmationModalProps {
@@ -58,25 +59,37 @@ export function ConfirmationModal({
       presentationStyle="overFullScreen"
       hardwareAccelerated
     >
-      <Pressable style={styles.backdrop} onPress={handleBackdropPress}>
-        <Pressable style={styles.dialog} onPress={(e) => e?.stopPropagation?.()}>
-          {/* Icon */}
-          <View style={styles.iconContainer}>
-            <Ionicons name={icon} size={64} color={colors.gold} />
+      <View style={styles.backdrop} onAccessibilityEscape={handleBackdropPress}>
+        <Pressable
+          accessible={false}
+          focusable={false}
+          importantForAccessibility="no"
+          style={StyleSheet.absoluteFill}
+          onPress={handleBackdropPress}
+          testID="confirmation-modal-backdrop"
+        />
+        <View style={styles.dialog}>
+          <View
+            style={styles.iconContainer}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Ionicons name={icon} size={64} color={colors.goldText} />
           </View>
 
-          {/* Title */}
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
 
-          {/* Message */}
           <Text style={styles.message}>{message}</Text>
 
-          {/* Actions */}
           <View style={buttons.length > 2 ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
               <Pressable
                 key={button.text}
                 onPress={() => handleButtonPress(button)}
+                testID={button.testID}
+                accessibilityRole="button"
                 style={[
                   styles.button,
                   button.style === 'destructive' && styles.destructiveButton,
@@ -97,8 +110,8 @@ export function ConfirmationModal({
               </Pressable>
             ))}
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -176,12 +189,12 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       fontWeight: fontWeights.semibold,
     },
     defaultButtonText: {
-      color: colors.background,
+      color: colors.onGold,
     },
     cancelButtonText: {
       color: colors.textPrimary,
     },
     destructiveButtonText: {
-      color: '#FFFFFF',
+      color: colors.onError,
     },
   });

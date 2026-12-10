@@ -161,9 +161,10 @@ export function transformChapterResponse(apiResponse: {
       });
     }
   } else {
-    // No subtitles, create single section
     sections.push({
       subtitle: null,
+      startVerse: chapter.verses[0]?.verseNumber,
+      endVerse: chapter.verses[chapter.verses.length - 1]?.verseNumber,
       verses: chapter.verses.map((v) => ({
         number: v.verseNumber,
         text: v.text,

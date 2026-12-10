@@ -151,7 +151,10 @@ interface ChapterReaderProps {
   /** Hide the chapter title text (used when parent already shows a header) */
   hideChapterTitle?: boolean;
   /** Callback to report Y-position of verse sections for scrolling */
-  onContentLayout?: (sectionPositions: Record<number, number>) => void;
+  onContentLayout?: (
+    sectionPositions: Record<number, number>,
+    sectionLayouts: Record<number, { y: number; height: number }>
+  ) => void;
   /**
    * Register the rendered React Native View for a verse section in the By Line
    * explanation tab. The parent uses `measureLayout` against its ScrollView ref
@@ -618,12 +621,12 @@ export function ChapterReader({
       // Gold, so the number reads as a control rather than a footnote mark. It
       // is the only way into a verse's insight now that plain text is inert,
       // so it has to look like something you can press.
-      verseNumberColor: colors.gold,
+      verseNumberColor: colors.goldText,
       // The compiler sizes a verse number's tap slop in dp, so it needs the
       // size the paragraph is actually rendered at.
       baseFontSize: userFontSize,
     }),
-    [mode, redLetterStyle.color, userFontSize, colors.gold]
+    [mode, redLetterStyle.color, userFontSize, colors.goldText]
   );
 
   /**
@@ -810,7 +813,7 @@ export function ChapterReader({
     }
 
     layoutTimeoutRef.current = setTimeout(() => {
-      onContentLayout?.(sectionPositions.current);
+      onContentLayout?.(sectionPositions.current, sectionLayouts.current);
     }, 100);
   };
 
@@ -1292,6 +1295,7 @@ export function ChapterReader({
                                 style={
                                   currBackgroundColor && {
                                     backgroundColor: currBackgroundColor,
+                                    color: colors.textPrimary,
                                   }
                                 }
                               >
@@ -1538,7 +1542,7 @@ const createStyles = (
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.regular,
       lineHeight: fontSizes.caption * lineHeights.ui,
-      color: colors.textTertiary,
+      color: colors.textSecondary,
       marginBottom: spacing.md,
     },
     verseNumberSuperscript: {
@@ -1550,7 +1554,7 @@ const createStyles = (
       fontWeight: fontWeights.bold,
       // Gold, because this is now the only way into a verse's insight and has
       // to read as something you can press rather than as a footnote mark.
-      color: colors.gold,
+      color: colors.goldText,
       // Horizontal padding only, and padding rather than margin so the glyphs do
       // not move. Computed from the same VERSE_NUMBER_TARGET_MIN_DP the native
       // side sizes against, but NOT from its multiplier: the geometries differ,

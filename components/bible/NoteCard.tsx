@@ -170,7 +170,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     verseLabel: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
-      color: colors.gold,
+      color: colors.goldText,
       marginBottom: 2,
     },
     text: {

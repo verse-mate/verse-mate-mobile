@@ -43,23 +43,34 @@ export function DeleteConfirmationModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
-      <Pressable style={styles.backdrop} onPress={handleCancel}>
-        <Pressable style={styles.dialog} onPress={(e) => e.stopPropagation()}>
-          {/* Icon */}
-          <View style={styles.iconContainer}>
+      <View style={styles.backdrop} onAccessibilityEscape={handleCancel}>
+        <Pressable
+          accessible={false}
+          focusable={false}
+          importantForAccessibility="no"
+          style={StyleSheet.absoluteFill}
+          onPress={handleCancel}
+          testID="delete-confirmation-backdrop"
+        />
+        <View style={styles.dialog}>
+          <View
+            style={styles.iconContainer}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
             <Ionicons name="trash-outline" size={48} color={colors.error} />
           </View>
 
-          {/* Title */}
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
 
-          {/* Message */}
           <Text style={styles.message}>{message}</Text>
 
-          {/* Actions */}
           <View style={styles.actions}>
             <Pressable
               onPress={handleCancel}
+              accessibilityRole="button"
               style={[styles.button, styles.cancelButton]}
               disabled={isDeleting}
             >
@@ -68,14 +79,15 @@ export function DeleteConfirmationModal({
 
             <Pressable
               onPress={handleConfirm}
+              accessibilityRole="button"
               style={[styles.button, styles.deleteButton]}
               disabled={isDeleting}
             >
               <Text style={styles.deleteButtonText}>{isDeleting ? 'Deleting...' : 'Delete'}</Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -147,6 +159,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     deleteButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: '#FFFFFF',
+      color: colors.onError,
     },
   });

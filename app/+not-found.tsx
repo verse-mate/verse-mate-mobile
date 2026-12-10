@@ -12,7 +12,7 @@ export default function NotFoundScreen() {
       <Text style={[styles.description, { color: colors.textSecondary }]}>
         The page you&apos;re looking for doesn&apos;t exist or has been moved.
       </Text>
-      <Link href="/bible/1/1" style={[styles.link, { color: colors.gold }]}>
+      <Link href="/bible/1/1" style={[styles.link, { color: colors.goldText }]}>
         Go to Bible
       </Link>
     </View>

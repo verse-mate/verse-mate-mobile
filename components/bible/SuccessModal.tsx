@@ -117,6 +117,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     successButtonText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: colors.background, // Contrast text
+      color: colors.onGold,
     },
   });

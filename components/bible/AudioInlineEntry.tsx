@@ -129,7 +129,7 @@ function AudioInlineEntryImpl(props: AudioInlineEntryProps) {
         }
       >
         <View style={[styles.playButton, styles.playButtonError]}>
-          <Ionicons name="refresh" size={18} color={colors.background} />
+          <Ionicons name="refresh" size={18} color={colors.onError} />
         </View>
         <Text style={[styles.label, styles.labelError]}>Audio unavailable — Retry</Text>
       </Pressable>
@@ -195,7 +195,7 @@ function AudioInlineEntryImpl(props: AudioInlineEntryProps) {
         style={[styles.playButton, playingThis ? styles.playButtonActive : styles.playButtonReady]}
         onPress={startTrack}
       >
-        <Ionicons name={playingThis ? 'pause' : 'play'} size={18} color={colors.background} />
+        <Ionicons name={playingThis ? 'pause' : 'play'} size={18} color={colors.onGold} />
       </Pressable>
 
       {/* Title + duration label, non-interactive. */}

@@ -153,7 +153,7 @@ function createStyles(colors: Colors) {
     periodTitle: {
       fontSize: fontSizes.bodySmall,
       fontWeight: fontWeights.semibold,
-      color: colors.gold,
+      color: colors.goldText,
       letterSpacing: 1,
       textTransform: 'uppercase',
     },

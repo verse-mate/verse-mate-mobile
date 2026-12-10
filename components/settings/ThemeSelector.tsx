@@ -121,7 +121,7 @@ export function ThemeSelector() {
                 <Text style={styles.pickerItemDescription}>{option.description}</Text>
               </View>
               {option.value === preference && (
-                <Ionicons name="checkmark" size={20} color={colors.gold} />
+                <Ionicons name="checkmark" size={20} color={colors.goldText} />
               )}
             </Pressable>
           ))}
@@ -197,7 +197,7 @@ const createStyles = (colors: ReturnType<typeof import('@/theme/tokens').getColo
     },
     pickerItemTextSelected: {
       fontWeight: '500',
-      color: colors.gold,
+      color: colors.goldText,
     },
     pickerItemDescription: {
       fontSize: 12,
