@@ -112,7 +112,7 @@ const regularMenuItems: MenuItem[] = [
 ];
 
 export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
-  const { colors } = useTheme();
+  const { colors, mode } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   const menuWidth = Math.min(windowWidth * 0.85, 340);
   const insets = useSafeAreaInsets();
@@ -292,7 +292,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
         onRequestClose={onClose}
         testID="hamburger-menu-modal"
       >
-        <StatusBar style="light" />
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <GestureHandlerRootView style={{ flex: 1 }}>
           <GestureDetector gesture={panGesture}>
             <Animated.View
