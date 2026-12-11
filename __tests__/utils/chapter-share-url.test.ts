@@ -102,6 +102,13 @@ describe('parseChapterShareUrl', () => {
     expect(result).toEqual({ bookId: 43, chapterNumber: 3, verseStart: 16 });
   });
 
+  it('parses the custom scheme written with two slashes (versemate://bible/...)', () => {
+    expect(parseChapterShareUrl('versemate://bible/1/12')).toEqual({
+      bookId: 1,
+      chapterNumber: 12,
+    });
+  });
+
   it('returns null for malformed URL', () => {
     const result = parseChapterShareUrl('https://example.com/wrong/path');
     expect(result).toBeNull();

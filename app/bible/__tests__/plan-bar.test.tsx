@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { HttpResponse, http } from 'msw';
 import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -197,6 +198,13 @@ describe('the reader outside a plan', () => {
 
     expect(await screen.findByTestId('next-chapter-button')).toBeTruthy();
     expect(screen.queryByTestId('plan-bar')).toBeNull();
+  });
+
+  it('draws light status bar icons over its dark header', async () => {
+    renderReader({ bookId: '42', chapterNumber: '1' });
+
+    await screen.findByTestId('next-chapter-button');
+    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
   });
 
   it('saves no plan progress while a chapter is read', async () => {

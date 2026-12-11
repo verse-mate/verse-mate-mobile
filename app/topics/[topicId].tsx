@@ -55,6 +55,7 @@ import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { OfflineIndicator } from '@/components/bible/OfflineIndicator';
 import { SkeletonLoader } from '@/components/bible/SkeletonLoader';
 import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
+import { LightStatusBar } from '@/components/reading-plans/ui';
 import { SimpleTopicPager } from '@/components/topics/SimpleTopicPager';
 import { TopicContentPanel } from '@/components/topics/TopicContentPanel';
 import { TopicExplanationsPanel } from '@/components/topics/TopicExplanationsPanel';
@@ -798,6 +799,7 @@ function TopicHeader({
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]} testID="topic-header">
+      <LightStatusBar />
       {/* Topic Title Button (clickable to open navigation) */}
       <Pressable
         onPress={handleNavigationPress}
