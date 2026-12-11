@@ -1,7 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { Modal, Platform } from 'react-native';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
+import * as authContext from '@/contexts/AuthContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { colors } from '@/theme/tokens';
@@ -63,5 +65,46 @@ describe('HamburgerMenu status bar', () => {
     openMenu('android', 'light');
     expect(menuWindow().props.visible).toBe(false);
     await waitFor(() => expect(menuWindow().props.visible).toBe(true));
+  });
+
+  it('on Android, shows the logged-out dialog only after the menu style is gone, since the dialog copies it once', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const auth = authContext as { useAuth: () => authContext.AuthContextValue };
+    const realAuth = auth.useAuth;
+    const useAuth = jest.spyOn(auth, 'useAuth').mockImplementation(() => ({
+      ...realAuth(),
+      isAuthenticated: true,
+      logout: async () => {},
+    }));
+    restore = [() => os.restore(), () => useAuth.mockRestore()];
+    function Reader() {
+      const [visible, setVisible] = useState(true);
+      return <HamburgerMenu visible={visible} onClose={() => setVisible(false)} />;
+    }
+    render(
+      <AuthProvider>
+        <ThemeProvider>
+          <Reader />
+        </ThemeProvider>
+      </AuthProvider>
+    );
+    await waitFor(() => expect(menuWindow().props.visible).toBe(true));
+
+    const frames: FrameRequestCallback[] = [];
+    const raf = jest.spyOn(global, 'requestAnimationFrame').mockImplementation((frame) => {
+      frames.push(frame);
+      return frames.length;
+    });
+    restore.push(() => raf.mockRestore());
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('menu-item-logout'));
+    });
+
+    expect(screen.UNSAFE_queryAllByType(StatusBar)).toHaveLength(0);
+    expect(screen.queryByText('Logged Out')).toBeNull();
+    act(() => {
+      for (const frame of frames.splice(0)) frame(0);
+    });
+    expect(screen.getByText('Logged Out')).toBeTruthy();
   });
 });

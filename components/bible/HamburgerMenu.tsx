@@ -400,8 +400,11 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                       onPress={async () => {
                         if (isAuthenticated) {
                           await logout();
-                          showSuccess('Logged Out', 'You have been logged out successfully.');
                           onClose();
+                          const loggedOut = () =>
+                            showSuccess('Logged Out', 'You have been logged out successfully.');
+                          if (isAndroid) requestAnimationFrame(loggedOut);
+                          else loggedOut();
                         } else {
                           onClose();
                           router.push('/auth/login');
