@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Modal, Platform } from 'react-native';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -29,6 +30,12 @@ function openMenu(scheme: 'light' | 'dark') {
   return screen.UNSAFE_getByType(StatusBar).props.style;
 }
 
+function menuWindow() {
+  return screen
+    .UNSAFE_getAllByType(Modal)
+    .filter((modal) => modal.props.testID === 'hamburger-menu-modal')[0];
+}
+
 describe('HamburgerMenu status bar', () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -38,5 +45,12 @@ describe('HamburgerMenu status bar', () => {
 
   it('draws light icons over the dark panel in the dark theme', () => {
     expect(openMenu('dark')).toBe('light');
+  });
+
+  it('on Android, sets the style before the menu window opens, since the window copies it once', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    expect(openMenu('light')).toBe('dark');
+    expect(menuWindow().props.visible).toBe(false);
+    await waitFor(() => expect(menuWindow().props.visible).toBe(true));
   });
 });

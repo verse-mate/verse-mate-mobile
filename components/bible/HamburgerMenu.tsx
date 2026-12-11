@@ -175,6 +175,16 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     }
   }, [visible, translateX]);
 
+  const [dialogOpen, setDialogOpen] = useState(visible && Platform.OS !== 'android');
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'android') {
+      setDialogOpen(visible);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setDialogOpen(true));
+    return () => cancelAnimationFrame(frame);
+  }, [visible]);
+
   // Animated style for menu container
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
@@ -285,14 +295,14 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
 
   return (
     <>
+      {visible ? <StatusBar style={mode === 'dark' ? 'light' : 'dark'} /> : null}
       <Modal
-        visible={visible}
+        visible={dialogOpen}
         transparent
         animationType="none"
         onRequestClose={onClose}
         testID="hamburger-menu-modal"
       >
-        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         <GestureHandlerRootView style={{ flex: 1 }}>
           <GestureDetector gesture={panGesture}>
             <Animated.View
