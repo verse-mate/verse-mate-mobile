@@ -39,11 +39,9 @@ function webOrigin(): string | null {
 
 /** The path of a link this app owns, or null for anyone else's link. */
 function ownPath(url: string): string | null {
-  // Expo emits an empty authority: versemate:///jesus/... (the same shape the
-  // names-of-god handler matches).
   if (url.startsWith('versemate://')) {
     const rest = url.slice('versemate://'.length);
-    return rest.startsWith('/') ? rest : null;
+    return rest.startsWith('/') ? rest : `/${rest}`;
   }
   if (!/^https?:\/\//.test(url)) return null;
   try {

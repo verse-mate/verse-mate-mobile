@@ -199,7 +199,7 @@ function RootLayoutInner() {
       try {
         // Handle names-of-god deep links: versemate://names-of-god/:nameId
         const namesOfGodMatch = url.match(
-          /(?:versemate:\/\/|https?:\/\/[^/]+)\/names-of-god\/([^/?#]+)/
+          /(?:versemate:\/\/\/?|https?:\/\/[^/]+\/)names-of-god\/([^/?#]+)/
         );
         if (namesOfGodMatch) {
           const nameId = namesOfGodMatch[1];

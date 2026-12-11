@@ -867,6 +867,7 @@ export default function ChapterScreen() {
   if ((isLoading || isFetching || !isOfflineInitialized) && !chapter) {
     return (
       <View style={styles.container}>
+        <LightStatusBar />
         <ChapterHeader
           bookName={bookName}
           chapterNumber={chapterNumber}
@@ -905,6 +906,7 @@ export default function ChapterScreen() {
   if (!chapter) {
     return (
       <View style={styles.container}>
+        <LightStatusBar />
         <ChapterHeader
           bookName={bookName}
           chapterNumber={chapterNumber}
@@ -956,6 +958,7 @@ export default function ChapterScreen() {
       bookName={chapter.bookName}
     >
       <View style={styles.container}>
+        <LightStatusBar />
         {/* Split View Layout for Landscape/Tablet */}
         {useSplitView ? (
           <>
@@ -1255,7 +1258,6 @@ function ChapterHeader({
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]} testID="chapter-header">
-      <LightStatusBar />
       {/* Chapter Title Button (clickable to open navigation) */}
       <Pressable
         onPress={handleNavigationPress}

@@ -526,6 +526,7 @@ export default function TopicDetailScreen() {
   if (isInitialLoad) {
     return (
       <View style={styles.container}>
+        <LightStatusBar />
         <TopicHeader
           topicName="Loading..."
           activeView={activeView}
@@ -543,6 +544,7 @@ export default function TopicDetailScreen() {
   if ((topicError || !topicData) && !isTopicLoading) {
     return (
       <View style={styles.container}>
+        <LightStatusBar />
         <TopicHeader
           topicName="Error"
           activeView={activeView}
@@ -563,6 +565,7 @@ export default function TopicDetailScreen() {
 
   return (
     <View style={styles.container}>
+      <LightStatusBar />
       {/* Split View Layout for Landscape/Tablet */}
       {useSplitView ? (
         <SplitView
@@ -799,7 +802,6 @@ function TopicHeader({
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]} testID="topic-header">
-      <LightStatusBar />
       {/* Topic Title Button (clickable to open navigation) */}
       <Pressable
         onPress={handleNavigationPress}
