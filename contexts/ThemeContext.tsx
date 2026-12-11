@@ -12,7 +12,6 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
-import * as NavigationBar from 'expo-navigation-bar';
 import { LightSensor } from 'expo-sensors';
 import * as SystemUI from 'expo-system-ui';
 import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -21,6 +20,7 @@ import SunCalc from 'suncalc';
 
 import { getColors, radii, spacing, type ThemeMode, typography } from '@/theme/tokens';
 import { getPostHogInstance } from '@/lib/analytics/posthog-provider';
+import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 
 // ============================================================================
 // Types
@@ -187,7 +187,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       // Update root window background when theme changes
       SystemUI.setBackgroundColorAsync(colors.background);
 
-      NavigationBar.NavigationBar.setStyle(mode === 'dark' ? 'light' : 'dark');
+      setNavigationBarButtonStyle(mode === 'dark' ? 'light' : 'dark');
     }
   }, [mode, colors.background, isLoading]);
 

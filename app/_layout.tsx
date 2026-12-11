@@ -53,6 +53,7 @@ import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { resolveJesusDeepLink } from '@/lib/jesus/deep-link';
 import { installPerfSession, perfSpan } from '@/lib/perf';
 import { queryClient } from '@/lib/query-client';
+import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
 import { runAfterInteractions } from '@/utils/after-interactions';
@@ -447,7 +448,7 @@ function RootLayoutInner() {
       try {
         // Update background color to match theme
         await SystemUI.setBackgroundColorAsync(colors.background);
-        NavigationBar.NavigationBar.setStyle(mode === 'dark' ? 'light' : 'dark');
+        setNavigationBarButtonStyle(mode === 'dark' ? 'light' : 'dark');
         // Ensure nav bar is visible (reverting hidden state)
         await NavigationBar.setVisibilityAsync('visible');
       } catch (error) {
