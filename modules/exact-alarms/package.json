@@ -1,0 +1,9 @@
+{
+  "name": "@versemate/exact-alarms",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "types": "index.ts",
+  "description": "Whether Android lets the app schedule exact alarms, and the setting that allows them",
+  "license": "MIT",
+  "author": "VerseMate"
+}

@@ -32,6 +32,7 @@ import {
   setPlanReminder,
 } from '@/lib/notifications/plan-reminders';
 import type { Run } from '@/lib/reading-plans/types';
+import { exactAlarmsAllowed, openExactAlarmSettings } from '@/modules/exact-alarms';
 import { spacing } from '@/theme/tokens';
 
 type Notice = 'refused' | 'limit' | 'time-failed' | null;
@@ -50,6 +51,7 @@ export function ReminderCard({ run }: { run: Run }) {
   const [notice, setNotice] = useState<Notice>(null);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [exact, setExact] = useState(exactAlarmsAllowed);
   const saved = useRef<ReminderTime | null>(null);
   const wanted = useRef<ReminderTime | null>(null);
   const saving = useRef(false);
@@ -79,6 +81,16 @@ export function ReminderCard({ run }: { run: Run }) {
     return () => subscription.remove();
   }, [notice]);
 
+  const needsExact = time !== null && !exact;
+
+  useEffect(() => {
+    if (!needsExact) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setExact(exactAlarmsAllowed());
+    });
+    return () => subscription.remove();
+  }, [needsExact]);
+
   const turnOn = async () => {
     if (!(await canAddPlanReminder(id))) {
       setNotice('limit');
@@ -95,6 +107,7 @@ export function ReminderCard({ run }: { run: Run }) {
       return;
     }
     setNotice(null);
+    setExact(exactAlarmsAllowed());
     saved.current = next;
     setTime(next);
     trackReadingPlanReminderSet({ slug: run.slug, enabled: true });
@@ -221,6 +234,23 @@ export function ReminderCard({ run }: { run: Run }) {
           />
         ) : null}
       </Card>
+      {needsExact ? (
+        <Card style={styles.messageBlock}>
+          <View style={styles.message}>
+            <Ionicons name="alarm-outline" size={20} color={colors.textSecondary} />
+            <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
+              {t('reading_plans.reminder.exactAlarms')}
+            </Text>
+          </View>
+          <View style={styles.messageAction}>
+            <SecondaryButton
+              title={t('reading_plans.reminder.openSettings')}
+              onPress={openExactAlarmSettings}
+              testID="plan-reminder-allow-alarms"
+            />
+          </View>
+        </Card>
+      ) : null}
       {notice === 'refused' ? (
         <Card style={styles.messageBlock}>
           <View style={styles.message}>

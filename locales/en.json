@@ -483,6 +483,7 @@
       "timeLabel": "Reminder time, {{time}}",
       "refused": "Notifications are off for VerseMate, so reminders can’t be sent. Turn them on in your phone’s settings.",
       "openSettings": "Open Settings",
+      "exactAlarms": "Allow Alarms & reminders for VerseMate so reminders arrive on time, not up to an hour late.",
       "limit": "You can have reminders for up to 8 plans. Turn one off in another plan’s settings to add this one.",
       "keepOpening": "Reminders keep coming while you open the app at least once a week.",
       "appsOnly": "Reminders are available in the iOS and Android apps.",
