@@ -447,7 +447,7 @@ function RootLayoutInner() {
       try {
         // Update background color to match theme
         await SystemUI.setBackgroundColorAsync(colors.background);
-        NavigationBar.NavigationBar.setStyle(mode === 'dark' ? 'dark' : 'light');
+        NavigationBar.NavigationBar.setStyle(mode === 'dark' ? 'light' : 'dark');
         // Ensure nav bar is visible (reverting hidden state)
         await NavigationBar.setVisibilityAsync('visible');
       } catch (error) {

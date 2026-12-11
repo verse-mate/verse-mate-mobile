@@ -187,7 +187,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       // Update root window background when theme changes
       SystemUI.setBackgroundColorAsync(colors.background);
 
-      NavigationBar.NavigationBar.setStyle(mode === 'dark' ? 'dark' : 'light');
+      NavigationBar.NavigationBar.setStyle(mode === 'dark' ? 'light' : 'dark');
     }
   }, [mode, colors.background, isLoading]);
 

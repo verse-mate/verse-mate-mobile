@@ -436,7 +436,7 @@ describe('ThemeContext', () => {
     });
 
     expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalled(); // Check it was called with a color
-    expect(NavigationBar.NavigationBar.setStyle).toHaveBeenCalledWith('dark');
+    expect(NavigationBar.NavigationBar.setStyle).toHaveBeenLastCalledWith('light');
 
     // Switch to light mode
     await act(async () => {
@@ -444,7 +444,7 @@ describe('ThemeContext', () => {
     });
 
     expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalled();
-    expect(NavigationBar.NavigationBar.setStyle).toHaveBeenCalledWith('light');
+    expect(NavigationBar.NavigationBar.setStyle).toHaveBeenLastCalledWith('dark');
 
     // Reset Platform to ios
     Platform.OS = 'ios';
