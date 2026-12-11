@@ -29,6 +29,10 @@ import { useTopicById, useTopicReferences, useTopicsSearch } from '@/src/api';
 // Mock dependencies
 jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn(),
+  useFocusEffect: (effect: () => undefined | (() => void)) => {
+    // biome-ignore lint/correctness/useHookAtTopLevel: this mock stands in for a hook
+    require('react').useEffect(effect, [effect]);
+  },
   router: {
     push: jest.fn(),
     replace: jest.fn(),

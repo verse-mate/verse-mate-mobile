@@ -28,8 +28,14 @@ import { useAllCachedTopics } from '@/hooks/topics/use-all-cached-topics';
 import { useTopicById, useTopicReferences, useTopicsSearch } from '@/src/api';
 
 // Mock dependencies
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+
 jest.mock('expo-router', () => ({
   useNavigation: jest.fn(() => ({})),
+  useFocusEffect: (effect: () => undefined | (() => void)) => {
+    // biome-ignore lint/correctness/useHookAtTopLevel: this mock stands in for a hook
+    require('react').useEffect(effect, [effect]);
+  },
   useLocalSearchParams: jest.fn(),
   router: {
     push: jest.fn(),
