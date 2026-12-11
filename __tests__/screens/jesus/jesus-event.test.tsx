@@ -16,6 +16,10 @@ import { translateFallback as mockTranslate } from '@/__tests__/mocks/i18n';
 import JesusEventScreen from '@/app/jesus/event/[slug]';
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => undefined | (() => void)) => {
+    // biome-ignore lint/correctness/useHookAtTopLevel: this mock stands in for a hook
+    require('react').useEffect(effect, [effect]);
+  },
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
   Stack: { Screen: () => null },
   // No readable stack: the tree walk in useJesusBack (tested on its own)

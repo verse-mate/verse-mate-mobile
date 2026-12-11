@@ -14,6 +14,10 @@ let mockState: { index: number; routes: { name: string }[] } | undefined;
 let mockParams: { from?: string } = {};
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => undefined | (() => void)) => {
+    // biome-ignore lint/correctness/useHookAtTopLevel: this mock stands in for a hook
+    require('react').useEffect(effect, [effect]);
+  },
   router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true), push: jest.fn() },
   useNavigation: () => ({ getState: () => mockState, dispatch: mockDispatch }),
   useLocalSearchParams: () => mockParams,

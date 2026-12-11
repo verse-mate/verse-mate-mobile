@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react';
 import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { JesusEventHeader, type JesusEventView } from '@/components/jesus/JesusEventHeader';
+import { LightStatusBar } from '@/components/reading-plans/ui';
 
 /** Pages that hold content rather than list it. */
 const CONTENT_ROUTES = new Set(['event/[slug]', 'entry/[slug]']);
@@ -101,6 +102,7 @@ export function JesusChrome({
 
   return (
     <>
+      <LightStatusBar />
       <JesusEventHeader
         title={title}
         subtitle={subtitle}
