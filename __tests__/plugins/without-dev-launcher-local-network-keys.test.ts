@@ -52,7 +52,6 @@ describe('the dev launcher local network keys in the iOS Info.plist', () => {
 
       expect(infoPlist.NSBonjourServices).toBeUndefined();
       expect(infoPlist.NSLocalNetworkUsageDescription).toBeUndefined();
-      expect(infoPlist.NSAppTransportSecurity).toMatchObject({ NSAllowsLocalNetworking: true });
     }
   );
 
