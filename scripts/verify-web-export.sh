@@ -2,34 +2,38 @@
 set -euo pipefail
 
 dist="${1:-dist}"
-index="$dist/index.html"
 
-if [ ! -f "$index" ]; then
-  echo "Web export check failed: $index not found"
+if [ ! -f "$dist/index.html" ]; then
+  echo "Web export check failed: $dist/index.html not found"
   exit 1
 fi
 
-scripts=$(grep -oE '<script[^>]* src="[^"]+"' "$index" | sed -E 's/.* src="([^"]+)"/\1/' || true)
+failed=0
+pages=0
+while IFS= read -r -d '' page; do
+  pages=$((pages + 1))
+  scripts=$(grep -oE '<script[^>]* src="[^"]+"' "$page" | sed -E 's/.* src="([^"]+)"/\1/' || true)
+  styles=$(grep -oE '<link[^>]* rel="stylesheet"[^>]*>' "$page" | grep -oE 'href="[^"]+"' | sed -E 's/href="([^"]+)"/\1/' || true)
 
-if ! grep -qE '^/_expo/static/js/web/index-[^/]+\.js$' <<<"$scripts"; then
-  echo "Web export check failed: $index does not reference the app entry bundle"
+  if ! grep -qE '^/_expo/static/js/web/index-[^/]+\.js$' <<<"$scripts"; then
+    echo "Web export check failed: $page does not reference the app entry bundle"
+    failed=1
+  fi
+
+  while IFS= read -r ref; do
+    case "$ref" in
+      /*)
+        if [ ! -f "$dist$ref" ]; then
+          echo "Web export check failed: $page references $ref, which is not in $dist"
+          failed=1
+        fi
+        ;;
+    esac
+  done <<<"$scripts"$'\n'"$styles"
+done < <(find "$dist" -name '*.html' -print0)
+
+if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 
-missing=0
-while IFS= read -r src; do
-  case "$src" in
-    /*)
-      if [ ! -f "$dist$src" ]; then
-        echo "Web export check failed: $index references $src, which is not in $dist"
-        missing=1
-      fi
-      ;;
-  esac
-done <<<"$scripts"
-
-if [ "$missing" -ne 0 ]; then
-  exit 1
-fi
-
-echo "Web export check passed: $(find "$dist" -name '*.html' | wc -l | tr -d ' ') HTML files, $(grep -c . <<<"$scripts") scripts in index.html, $(du -sh "$dist" | cut -f1) total"
+echo "Web export check passed: $pages HTML files, each loading the app entry bundle, $(du -sh "$dist" | cut -f1) total"
