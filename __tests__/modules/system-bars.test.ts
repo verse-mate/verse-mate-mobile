@@ -17,7 +17,7 @@ describe('setNavigationBarButtonStyle', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it.each(['light', 'dark'] as const)(
-    'writes %s buttons through the platform appearance as well as expo-navigation-bar',
+    'writes %s buttons through the platform appearance and expo-navigation-bar on every call, even when the style repeats',
     (style) => {
       setNavigationBarButtonStyle(style);
       setNavigationBarButtonStyle(style);

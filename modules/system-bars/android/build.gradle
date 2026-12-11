@@ -13,3 +13,7 @@ expoModule {
 android {
   namespace "expo.modules.systembars"
 }
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+}
