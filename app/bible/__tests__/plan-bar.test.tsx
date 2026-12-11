@@ -194,8 +194,6 @@ beforeEach(() => {
 });
 
 describe('the reader outside a plan', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   it('shows no plan bar and keeps the floating chapter buttons', async () => {
     renderReader({ bookId: '42', chapterNumber: '1' });
 
@@ -212,7 +210,7 @@ describe('the reader outside a plan', () => {
 
   it('draws light status bar icons in the split view too', async () => {
     const realDeviceInfo = deviceInfo.useDeviceInfo;
-    jest.spyOn(deviceInfo, 'useDeviceInfo').mockImplementation(() => ({
+    const splitView = jest.spyOn(deviceInfo, 'useDeviceInfo').mockImplementation(() => ({
       ...realDeviceInfo(),
       useSplitView: true,
       splitViewMode: 'split',
@@ -220,6 +218,7 @@ describe('the reader outside a plan', () => {
     renderReader({ bookId: '42', chapterNumber: '1' });
 
     await screen.findByText('In the days of Herod, king of Judea.', { exact: false });
+    splitView.mockRestore();
     expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
   });
 

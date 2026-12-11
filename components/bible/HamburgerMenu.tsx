@@ -175,15 +175,17 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     }
   }, [visible, translateX]);
 
-  const [dialogOpen, setDialogOpen] = useState(visible && Platform.OS !== 'android');
+  const isAndroid = Platform.OS === 'android';
+  const [dialogOpen, setDialogOpen] = useState(false);
   useEffect(() => {
-    if (!visible || Platform.OS !== 'android') {
-      setDialogOpen(visible);
+    if (!visible || !isAndroid) {
+      setDialogOpen(false);
       return;
     }
     const frame = requestAnimationFrame(() => setDialogOpen(true));
     return () => cancelAnimationFrame(frame);
-  }, [visible]);
+  }, [visible, isAndroid]);
+  const statusBarStyle = isAndroid && mode !== 'dark' ? 'dark' : 'light';
 
   // Animated style for menu container
   const animatedStyle = useAnimatedStyle(() => ({
@@ -295,9 +297,9 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
 
   return (
     <>
-      {visible ? <StatusBar style={mode === 'dark' ? 'light' : 'dark'} /> : null}
+      {visible ? <StatusBar style={statusBarStyle} /> : null}
       <Modal
-        visible={dialogOpen}
+        visible={isAndroid ? dialogOpen : visible}
         transparent
         animationType="none"
         onRequestClose={onClose}
