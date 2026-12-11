@@ -280,6 +280,7 @@ const config = {
 };
 
 const isE2E = process.env.APP_ENV === 'e2e-test';
+const isDevClientBuild = !process.env.APP_ENV || process.env.APP_ENV === 'development';
 
 const apiUrlCheck = checkApiUrl({ argv: process.argv, env: process.env });
 if (apiUrlCheck.error) throw new Error(apiUrlCheck.error);
@@ -313,6 +314,7 @@ module.exports = {
     ios: iosConfig,
     plugins: [
       ...basePlugins,
+      ...(isDevClientBuild ? [] : [require('./plugins/without-dev-launcher-local-network-keys')]),
       // Allow cleartext HTTP in e2e-test builds (socat TLS proxy on localhost:4000)
       ...(isE2E ? [require('./plugins/allow-cleartext-traffic')] : []),
     ],
