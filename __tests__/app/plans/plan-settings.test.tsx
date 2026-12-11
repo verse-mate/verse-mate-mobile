@@ -5,11 +5,12 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
 import PlanSettingsScreen from '@/app/plans/run/[subscriptionId]/settings';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
+import { exactAlarmsAllowed, openExactAlarmSettings } from '@/modules/exact-alarms';
 import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
@@ -48,6 +49,11 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(async () => 'id'),
   getAllScheduledNotificationsAsync: jest.fn(async () => []),
   cancelScheduledNotificationAsync: jest.fn(),
+}));
+
+jest.mock('@/modules/exact-alarms', () => ({
+  exactAlarmsAllowed: jest.fn(() => true),
+  openExactAlarmSettings: jest.fn(),
 }));
 
 jest.mock('@react-native-community/datetimepicker', () => {
@@ -103,6 +109,7 @@ function renderScreen() {
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  (exactAlarmsAllowed as jest.Mock).mockReturnValue(true);
   await AsyncStorage.clear();
   resetMockReadingPlans();
   mockParams = { subscriptionId: RUN };
@@ -343,6 +350,54 @@ describe('plan settings, the reminder', () => {
       )
     ).toBeTruthy();
     expect(isOn()).toBe(false);
+  });
+
+  const allowed = exactAlarmsAllowed as jest.Mock;
+  const alarmsLine =
+    'Allow Alarms & reminders for VerseMate so reminders arrive on time, not up to an hour late.';
+
+  it('asks for Alarms & reminders when the phone does not allow exact alarms, and opens that setting', async () => {
+    allowed.mockReturnValue(false);
+    await startRun('2026-12-06');
+    renderScreen();
+
+    fireEvent.press(await screen.findByRole('switch', { name: 'Daily reminder' }));
+
+    await waitFor(() => expect(isOn()).toBe(true));
+    expect(await screen.findByText(alarmsLine)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('plan-reminder-allow-alarms'));
+    expect(openExactAlarmSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the Alarms & reminders line once they are allowed and the app is back', async () => {
+    allowed.mockReturnValue(false);
+    await startRun('2026-12-06');
+    await savedReminders([RUN]);
+    renderScreen();
+    expect(await screen.findByText(alarmsLine)).toBeTruthy();
+
+    allowed.mockReturnValue(true);
+    act(() => {
+      for (const [, listener] of (AppState.addEventListener as jest.Mock).mock.calls) {
+        listener('active');
+      }
+    });
+
+    await waitFor(() => expect(screen.queryByText(alarmsLine)).toBeNull());
+    expect(isOn()).toBe(true);
+  });
+
+  it('shows no Alarms & reminders line while the reminder is off or exact alarms are allowed', async () => {
+    allowed.mockReturnValue(false);
+    await startRun('2026-12-06');
+    renderScreen();
+    await screen.findByText('Daily reminder');
+    expect(screen.queryByText(alarmsLine)).toBeNull();
+
+    allowed.mockReturnValue(true);
+    fireEvent.press(reminderSwitch());
+    await waitFor(() => expect(isOn()).toBe(true));
+    expect(screen.queryByText(alarmsLine)).toBeNull();
   });
 
   it('refuses a ninth reminder without asking for permission', async () => {

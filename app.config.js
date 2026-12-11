@@ -90,6 +90,7 @@ const config = {
       'WAKE_LOCK',
       // GH-281: Android 13+ runtime notification permission for push.
       'POST_NOTIFICATIONS',
+      'SCHEDULE_EXACT_ALARM',
     ],
     // GH-281: FCM V1 service config for Expo push. Only wired when the file is
     // present (see top of file) so Android builds don't fail before push
@@ -157,7 +158,7 @@ const config = {
     [
       'expo-notifications',
       {
-        icon: './assets/images/android-icon.png',
+        icon: './assets/images/notification-icon.png',
         color: '#E6F4FE',
         defaultChannel: 'default',
       },
