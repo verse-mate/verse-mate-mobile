@@ -28,6 +28,12 @@ module.exports = defineConfig([
       // React Native specific rules that complement Biome
       'react-hooks/exhaustive-deps': 'warn',
       'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/refs': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/globals': 'off',
+      'react-hooks/static-components': 'off',
       // React Compiler rules for Rules of React violations
       'react-compiler/react-compiler': 'error',
     },

@@ -25,13 +25,14 @@ jest.mock('expo-sensors', () => ({
 }));
 jest.mock('expo-navigation-bar', () => ({
   setBackgroundColorAsync: jest.fn(),
-  setButtonStyleAsync: jest.fn(),
+  NavigationBar: { setStyle: jest.fn() },
   setPositionAsync: jest.fn(),
 }));
 jest.mock('expo-system-ui', () => ({
   setBackgroundColorAsync: jest.fn(),
 }));
 jest.mock('suncalc');
+jest.mock('@/lib/analytics/posthog-provider', () => ({ getPostHogInstance: () => null }));
 jest.mock('react-native', () => ({
   useColorScheme: jest.fn(),
   Platform: {
@@ -435,7 +436,7 @@ describe('ThemeContext', () => {
     });
 
     expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalled(); // Check it was called with a color
-    expect(NavigationBar.setButtonStyleAsync).toHaveBeenCalledWith('light');
+    expect(NavigationBar.NavigationBar.setStyle).toHaveBeenCalledWith('dark');
 
     // Switch to light mode
     await act(async () => {
@@ -443,7 +444,7 @@ describe('ThemeContext', () => {
     });
 
     expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalled();
-    expect(NavigationBar.setButtonStyleAsync).toHaveBeenCalledWith('dark');
+    expect(NavigationBar.NavigationBar.setStyle).toHaveBeenCalledWith('light');
 
     // Reset Platform to ios
     Platform.OS = 'ios';

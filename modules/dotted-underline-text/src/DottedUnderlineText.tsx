@@ -74,7 +74,7 @@ export function DottedUnderlineText(props: DottedUnderlineTextProps) {
         // Build the per-range fallback style. `style` may be omitted now
         // (background-only range). On iOS we can still get the dotted
         // pattern; Android always renders solid (RN limitation).
-        const styleForRange: TextStyle = {};
+        const styleForRange: { -readonly [K in keyof TextStyle]: TextStyle[K] } = {};
         if (r.style) {
           styleForRange.textDecorationLine = 'underline';
           styleForRange.textDecorationColor = r.color ?? underlineColor;
@@ -156,7 +156,8 @@ export function DottedUnderlineText(props: DottedUnderlineTextProps) {
         : undefined,
     letterSpacing: typeof flat?.letterSpacing === 'number' ? flat.letterSpacing : undefined,
     lineHeight: typeof flat?.lineHeight === 'number' ? flat.lineHeight : undefined,
-    textAlign: flat?.textAlign,
+    textAlign:
+      flat?.textAlign === 'start' ? 'left' : flat?.textAlign === 'end' ? 'right' : flat?.textAlign,
     underlineColor: underlineColor ?? (typeof flat?.color === 'string' ? flat.color : undefined),
     underlineStyle,
     underlineThickness,

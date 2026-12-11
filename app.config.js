@@ -12,12 +12,11 @@ const config = {
   name: 'VerseMate',
   slug: 'verse-mate-mobile',
   owner: 'versemate',
-  version: '1.8.0',
+  version: '1.9.0',
   orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'versemate',
   userInterfaceStyle: 'automatic',
-  newArchEnabled: true,
   ios: {
     icon: './assets/images/ios-icon.png',
     bundleIdentifier: 'org.versemate.app',
@@ -103,7 +102,6 @@ const config = {
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
     statusBar: {
       translucent: true,

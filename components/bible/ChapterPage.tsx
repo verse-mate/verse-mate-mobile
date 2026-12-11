@@ -19,16 +19,14 @@
 
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GestureResponderEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import {
-  findNodeHandle,
-  InteractionManager,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+import type {
+  GestureResponderEvent,
+  HostInstance,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollViewInstance,
 } from 'react-native';
+import { findNodeHandle, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -76,6 +74,7 @@ import { animations, type getColors, spacing } from '@/theme/tokens';
 import type { AutoHighlight } from '@/types/auto-highlights';
 import type { ChapterContent, ContentTabType, ExplanationContent } from '@/types/bible';
 import type { Note } from '@/types/notes';
+import { runAfterInteractions } from '@/utils/after-interactions';
 import { computeByLineJumpY } from '@/utils/bible/byLineJump';
 import { groupConsecutiveHighlights } from '@/utils/bible/groupConsecutiveHighlights';
 import { parseByLineSections } from '@/utils/bible/parseByLineExplanation';
@@ -166,9 +165,9 @@ function TabContent({
   onTouchEnd?: (event: GestureResponderEvent) => void;
   filteredHighlights?: Highlight[];
   filteredAutoHighlights?: AutoHighlight[];
-  scrollRef?: React.RefObject<ScrollView | null>;
+  scrollRef?: React.RefObject<ScrollViewInstance | null>;
   onTabContentSizeChange?: (contentWidth: number, contentHeight: number) => void;
-  onByLineSectionRegister?: (verseNumber: number, node: View | null) => void;
+  onByLineSectionRegister?: (verseNumber: number, node: HostInstance | null) => void;
   /** Threaded through to ChapterReader — see ChapterReaderProps. */
   bibleVersion?: string;
   bibleLanguage?: string;
@@ -627,13 +626,13 @@ export function ChapterPage({
   // Track Bible view scroll fraction (0-1) for syncing to explanation tabs
   const bibleScrollFractionRef = useRef(0);
   // Refs for explanation tab ScrollViews to sync scroll position
-  const byLineScrollRef = useRef<ScrollView>(null);
-  const summaryScrollRef = useRef<ScrollView>(null);
-  const studyScrollRef = useRef<ScrollView>(null);
+  const byLineScrollRef = useRef<ScrollViewInstance>(null);
+  const summaryScrollRef = useRef<ScrollViewInstance>(null);
+  const studyScrollRef = useRef<ScrollViewInstance>(null);
 
   // Quick-verse-jump: refs to the rendered View for each By Line verse section.
   // Used with measureLayout(byLineScrollRef) to compute the scroll-to Y on tap.
-  const byLineSectionRefs = useRef<Record<number, View | null>>({});
+  const byLineSectionRefs = useRef<Record<number, HostInstance | null>>({});
 
   // Note Modals State
   const [notesModalVisible, setNotesModalVisible] = useState(false);
@@ -855,7 +854,7 @@ export function ChapterPage({
       setBufferContentReady(true);
       return;
     }
-    const handle = InteractionManager.runAfterInteractions(() => {
+    const handle = runAfterInteractions(() => {
       setBufferContentReady(true);
     });
     return () => {
@@ -901,7 +900,7 @@ export function ChapterPage({
     // delay. The toggleProgress-driven visibility flip below only works
     // when the Insight subtree is mounted, so we want this to flip as
     // early as possible.
-    const handle = InteractionManager.runAfterInteractions(() => {
+    const handle = runAfterInteractions(() => {
       setInsightPrewarmed(true);
     });
     return () => {
@@ -1214,7 +1213,7 @@ export function ChapterPage({
     // it chained all remaining tabs into consecutive frames — measured as a single 228-view burst
     // rather than the intended one-at-a-time. See PREWARM_TAB_GAP_MS.
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const handle = InteractionManager.runAfterInteractions(() => {
+    const handle = runAfterInteractions(() => {
       timer = setTimeout(() => {
         setVisitedTabs((prev) => {
           if (prev.has(next)) return prev;
@@ -1736,13 +1735,16 @@ export function ChapterPage({
     byLineSectionRefs.current = {};
   }, [bookId, chapterNumber]);
 
-  const handleByLineSectionRegister = useCallback((verseNumber: number, node: View | null) => {
-    if (node === null) {
-      delete byLineSectionRefs.current[verseNumber];
-      return;
-    }
-    byLineSectionRefs.current[verseNumber] = node;
-  }, []);
+  const handleByLineSectionRegister = useCallback(
+    (verseNumber: number, node: HostInstance | null) => {
+      if (node === null) {
+        delete byLineSectionRefs.current[verseNumber];
+        return;
+      }
+      byLineSectionRefs.current[verseNumber] = node;
+    },
+    []
+  );
 
   const handleByLineVerseJump = useCallback((verseNumber: number) => {
     const node = byLineSectionRefs.current[verseNumber];
