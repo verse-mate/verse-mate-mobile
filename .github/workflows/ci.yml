@@ -88,12 +88,7 @@ jobs:
           EXPO_PUBLIC_WEB_URL: https://app.versemate.org
 
       - name: Verify build output
-        run: |
-          if [ ! -f dist/index.html ]; then
-            echo "❌ Web build failed — dist/index.html not found"
-            exit 1
-          fi
-          echo "✅ Web build successful — $(find dist -name '*.html' | wc -l) HTML files, $(du -sh dist/ | cut -f1) total"
+        run: scripts/verify-web-export.sh dist
 
   lint-staged-test:
     name: Test Lint-staged
