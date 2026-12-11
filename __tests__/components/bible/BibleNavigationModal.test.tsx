@@ -21,18 +21,6 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useRecentBooks } from '@/hooks/bible/use-recent-books';
 import { useBibleTestaments, useTopicsSearch } from '@/src/api';
 
-// Mock dependencies
-// The testament labels abbreviate on a narrow window, so the width has to be
-// something a test can set. React Native's default test window is 750pt wide,
-// which keeps the long labels — the existing assertions stay valid.
-let mockWindowWidth = 750;
-jest.mock('react-native', () => {
-  const actual = jest.requireActual('react-native');
-  return Object.defineProperty(Object.create(actual), 'useWindowDimensions', {
-    value: () => ({ width: mockWindowWidth, height: 1334, scale: 2, fontScale: 1 }),
-  });
-});
-
 jest.mock('@/src/api');
 jest.mock('@/hooks/bible/use-recent-books');
 // The sheet's verse search (react-query) is covered by its own tests; here it stays idle.
@@ -208,7 +196,6 @@ describe('BibleNavigationModal', () => {
      * Width is irrelevant now — the labels are unconditional — so the
      * narrowest supported phone stands in for every size.
      */
-    mockWindowWidth = 320;
     renderWithTheme(
       <BibleNavigationModal
         visible={true}
@@ -231,7 +218,6 @@ describe('BibleNavigationModal', () => {
       const label = screen.getByTestId(id).findByType(Text);
       expect(label.props.adjustsFontSizeToFit).toBeFalsy();
     }
-    mockWindowWidth = 750;
   });
 
   it('should display chapter grid when book is selected', async () => {
