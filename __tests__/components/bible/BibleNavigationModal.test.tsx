@@ -26,10 +26,12 @@ import { useBibleTestaments, useTopicsSearch } from '@/src/api';
 // something a test can set. React Native's default test window is 750pt wide,
 // which keeps the long labels — the existing assertions stay valid.
 let mockWindowWidth = 750;
-jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-  __esModule: true,
-  default: () => ({ width: mockWindowWidth, height: 1334, scale: 2, fontScale: 1 }),
-}));
+jest.mock('react-native', () => {
+  const actual = jest.requireActual('react-native');
+  return Object.defineProperty(Object.create(actual), 'useWindowDimensions', {
+    value: () => ({ width: mockWindowWidth, height: 1334, scale: 2, fontScale: 1 }),
+  });
+});
 
 jest.mock('@/src/api');
 jest.mock('@/hooks/bible/use-recent-books');
