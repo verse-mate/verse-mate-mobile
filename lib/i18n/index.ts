@@ -71,7 +71,7 @@ export async function changeLanguage(languageCode: string): Promise<void> {
   await i18next.changeLanguage(languageCode);
 }
 
-if (Platform.OS === 'web' && typeof window === 'undefined') {
+if (Platform.OS === 'web') {
   void initI18n(FALLBACK_LANGUAGE);
 }
 
