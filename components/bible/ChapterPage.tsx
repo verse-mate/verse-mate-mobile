@@ -789,7 +789,7 @@ export function ChapterPage({
   // Pre-warmed flag: once the chapter has settled on Bible view, mount
   // the Insight subtree in the background so the Bible → Insight toggle
   // becomes a style flip (instant) instead of a 500-700ms first-mount
-  // hit. The mount is scheduled via InteractionManager.runAfterInteractions
+  // hit. The mount is scheduled via runAfterInteractions
   // so it doesn't run during the chapter-swipe animation.
   //
   // NOT sticky any more. It used to stay true for the ChapterPage's lifetime on
