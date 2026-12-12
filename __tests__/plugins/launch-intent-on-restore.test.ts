@@ -1,4 +1,4 @@
-const { dropDeepLinkOnRestore } = require('../../plugins/drop-deep-link-on-restore');
+const { launchIntentOnRestore } = require('../../plugins/launch-intent-on-restore');
 
 const MAIN_ACTIVITY = `package org.versemate.app
 
@@ -15,9 +15,9 @@ class MainActivity : ReactActivity() {
 }
 `;
 
-describe('drop-deep-link-on-restore', () => {
+describe('launch-intent-on-restore', () => {
   it('clears the launch link before React reads it when Android restores the activity', () => {
-    const lines = dropDeepLinkOnRestore(MAIN_ACTIVITY).split('\n');
+    const lines = launchIntentOnRestore(MAIN_ACTIVITY).split('\n');
     const guard = lines.indexOf('    if (savedInstanceState != null) intent.data = null');
 
     expect(guard).toBeGreaterThan(
@@ -27,7 +27,7 @@ describe('drop-deep-link-on-restore', () => {
   });
 
   it('keeps a link that arrives while the app restarts as the one React reads', () => {
-    const lines = dropDeepLinkOnRestore(MAIN_ACTIVITY).split('\n');
+    const lines = launchIntentOnRestore(MAIN_ACTIVITY).split('\n');
     const override = lines.indexOf('  override fun onNewIntent(intent: Intent) {');
 
     expect(lines).toContain('import android.content.Intent');
@@ -35,12 +35,25 @@ describe('drop-deep-link-on-restore', () => {
     expect(lines[override + 2]).toBe('    super.onNewIntent(intent)');
   });
 
+  it('hands a notification tap that arrives while React starts to the activity once React is ready', () => {
+    const src = launchIntentOnRestore(MAIN_ACTIVITY);
+    const lines = src.split('\n');
+    const override = lines.indexOf('  override fun onNewIntent(intent: Intent) {');
+    const body = lines.slice(override, lines.indexOf('  }', override) + 1).join('\n');
+
+    expect(lines).toContain('import com.facebook.react.ReactInstanceEventListener');
+    expect(body).toContain('intent.data == null && intent.extras != null');
+    expect(body).toContain('host.currentReactContext == null');
+    expect(body).toContain('host.addReactInstanceEventListener(');
+    expect(src).toContain('reactActivityDelegate.onNewIntent(intent)');
+  });
+
   it('adds each block once when prebuild runs again', () => {
-    const once = dropDeepLinkOnRestore(MAIN_ACTIVITY);
-    expect(dropDeepLinkOnRestore(once)).toBe(once);
+    const once = launchIntentOnRestore(MAIN_ACTIVITY);
+    expect(launchIntentOnRestore(once)).toBe(once);
   });
 
   it('fails the build when MainActivity has no super.onCreate call', () => {
-    expect(() => dropDeepLinkOnRestore('class MainActivity : ReactActivity()\n')).toThrow();
+    expect(() => launchIntentOnRestore('class MainActivity : ReactActivity()\n')).toThrow();
   });
 });
