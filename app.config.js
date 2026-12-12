@@ -161,6 +161,7 @@ const config = {
         defaultChannel: 'default',
       },
     ],
+    './plugins/launch-intent-on-restore.js',
     // GoogleSignin v16 pulls in AppCheckCore, a Swift pod that depends on
     // GoogleUtilities and RecaptchaInterop. Those pods don't define Clang
     // modules, so CocoaPods can't integrate them as static libraries and
@@ -168,7 +169,6 @@ const config = {
     // Force modular headers for just those two pods (the targeted fix
     // CocoaPods itself recommends) instead of flipping use_modular_headers!
     // globally, which would risk breaking other pods.
-    './plugins/launch-intent-on-restore.js',
     [
       'expo-build-properties',
       {
