@@ -60,7 +60,7 @@ import {
   buildWidgetVerseRoute,
   parseChapterShareUrl,
 } from '@/utils/sharing/generate-chapter-share-url';
-import { parseTopicShareUrl } from '@/utils/sharing/generate-topic-share-url';
+import { parseTopicShareUrl, topicBySlugUrl } from '@/utils/sharing/generate-topic-share-url';
 import { ONBOARDING_KEY } from './onboarding';
 
 // Keep the splash screen visible while we fetch last read position
@@ -229,9 +229,7 @@ function RootLayoutInner() {
           try {
             const baseUrl = resolveApiBaseUrl();
 
-            const response = await authenticatedFetch(
-              `${baseUrl}/topics/by-slug?category=${category}&slug=${slug}`
-            );
+            const response = await authenticatedFetch(topicBySlugUrl(baseUrl, topicParsed));
 
             if (!response.ok) {
               if (response.status === 404) {

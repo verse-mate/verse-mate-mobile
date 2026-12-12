@@ -11,7 +11,7 @@
  */
 
 import type { ContentTabType } from '@/types/bible';
-import { buildTopicUrl, parseTopicUrl } from '../topicSlugs';
+import { buildTopicUrl, getCategorySlug, parseTopicUrl } from '../topicSlugs';
 
 /**
  * Generates a shareable URL for a topic
@@ -95,15 +95,17 @@ export function parseTopicShareUrl(url: string): { category: string; slug: strin
     const urlObj = new URL(url);
     const baseUrlObj = new URL(baseUrl);
 
-    // Verify scheme and host match expected base URL
-    if (urlObj.protocol !== baseUrlObj.protocol || urlObj.host !== baseUrlObj.host) {
+    const isAppScheme = urlObj.protocol === 'versemate:';
+    if (
+      !isAppScheme &&
+      (urlObj.protocol !== baseUrlObj.protocol || urlObj.host !== baseUrlObj.host)
+    ) {
       return null;
     }
 
-    // If base URL has a path prefix, ensure it matches and remove it
-    let pathname = urlObj.pathname;
+    let pathname = isAppScheme ? `${urlObj.host}${urlObj.pathname}` : urlObj.pathname;
     const basePath = baseUrlObj.pathname.replace(/\/+$/, '');
-    if (basePath && basePath !== '/') {
+    if (!isAppScheme && basePath && basePath !== '/') {
       if (!pathname.startsWith(`${basePath}/`) && pathname !== basePath) {
         return null;
       }
@@ -127,4 +129,12 @@ export function parseTopicShareUrl(url: string): { category: string; slug: strin
     console.warn('Failed to parse topic share URL:', error);
     return null;
   }
+}
+
+export function topicBySlugUrl(
+  apiBaseUrl: string,
+  topic: { category: string; slug: string }
+): string {
+  const category = encodeURIComponent(getCategorySlug(topic.category) ?? '');
+  return `${apiBaseUrl}/topics/by-slug?category=${category}&slug=${encodeURIComponent(topic.slug)}`;
 }

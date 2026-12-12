@@ -8,6 +8,7 @@
 import {
   generateTopicShareUrl,
   parseTopicShareUrl,
+  topicBySlugUrl,
 } from '@/utils/sharing/generate-topic-share-url';
 
 // Mock environment variable
@@ -103,6 +104,17 @@ describe('parseTopicShareUrl', () => {
     expect(result).toEqual({ category: 'EVENT', slug: 'the-resurrection' });
   });
 
+  it.each([
+    'versemate:///topic/events/the-resurrection',
+    'versemate://topic/events/the-resurrection',
+  ])('parses the app scheme link %s', (url) => {
+    expect(parseTopicShareUrl(url)).toEqual({ category: 'EVENT', slug: 'the-resurrection' });
+  });
+
+  it('returns null for an app scheme link that is not a topic', () => {
+    expect(parseTopicShareUrl('versemate://bible/john/3')).toBeNull();
+  });
+
   it('returns null for malformed URL', () => {
     const result = parseTopicShareUrl('not-a-valid-url');
     expect(result).toBeNull();
@@ -143,5 +155,14 @@ describe('parseTopicShareUrl', () => {
     expect(result).toBeNull();
 
     process.env.EXPO_PUBLIC_WEB_URL = originalUrl;
+  });
+});
+
+describe('topicBySlugUrl', () => {
+  it('asks the API by the URL category slug, as /topics/by-slug expects', () => {
+    const topic = parseTopicShareUrl('versemate://topic/events/the-resurrection-of-jesus');
+    expect(topic && topicBySlugUrl('http://api.test', topic)).toBe(
+      'http://api.test/topics/by-slug?category=events&slug=the-resurrection-of-jesus'
+    );
   });
 });
