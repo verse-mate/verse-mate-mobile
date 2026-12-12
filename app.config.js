@@ -317,6 +317,7 @@ module.exports = {
       ...(isDevClientBuild ? [] : [require('./plugins/without-dev-launcher-local-network-keys')]),
       // Allow cleartext HTTP in e2e-test builds (socat TLS proxy on localhost:4000)
       ...(isE2E ? [require('./plugins/allow-cleartext-traffic')] : []),
+      ...(isE2E ? [require('./plugins/disable-gwp-asan')] : []),
     ],
     updates: {
       ...config.updates,
