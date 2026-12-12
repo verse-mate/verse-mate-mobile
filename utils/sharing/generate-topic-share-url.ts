@@ -131,9 +131,10 @@ export function parseTopicShareUrl(url: string): { category: string; slug: strin
   }
 }
 
-export function topicBySlugUrl(apiBaseUrl: string, link: string): string | null {
-  const parsed = parseTopicShareUrl(link);
-  if (!parsed) return null;
-  const category = encodeURIComponent(getCategorySlug(parsed.category) ?? '');
-  return `${apiBaseUrl}/topics/by-slug?category=${category}&slug=${encodeURIComponent(parsed.slug)}`;
+export function topicBySlugUrl(
+  apiBaseUrl: string,
+  topic: { category: string; slug: string }
+): string {
+  const category = encodeURIComponent(getCategorySlug(topic.category) ?? '');
+  return `${apiBaseUrl}/topics/by-slug?category=${category}&slug=${encodeURIComponent(topic.slug)}`;
 }

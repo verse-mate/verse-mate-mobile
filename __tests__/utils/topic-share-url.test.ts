@@ -160,12 +160,9 @@ describe('parseTopicShareUrl', () => {
 
 describe('topicBySlugUrl', () => {
   it('asks the API by the URL category slug, as /topics/by-slug expects', () => {
-    expect(
-      topicBySlugUrl('http://api.test', 'versemate://topic/events/the-resurrection-of-jesus')
-    ).toBe('http://api.test/topics/by-slug?category=events&slug=the-resurrection-of-jesus');
-  });
-
-  it('returns null for a link that is not a topic', () => {
-    expect(topicBySlugUrl('http://api.test', 'https://app.versemate.org/bible/john/3')).toBeNull();
+    const topic = parseTopicShareUrl('versemate://topic/events/the-resurrection-of-jesus');
+    expect(topic && topicBySlugUrl('http://api.test', topic)).toBe(
+      'http://api.test/topics/by-slug?category=events&slug=the-resurrection-of-jesus'
+    );
   });
 });

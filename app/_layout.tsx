@@ -229,7 +229,7 @@ function RootLayoutInner() {
           try {
             const baseUrl = resolveApiBaseUrl();
 
-            const response = await authenticatedFetch(topicBySlugUrl(baseUrl, url) ?? '');
+            const response = await authenticatedFetch(topicBySlugUrl(baseUrl, topicParsed));
 
             if (!response.ok) {
               if (response.status === 404) {
