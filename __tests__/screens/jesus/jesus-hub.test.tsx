@@ -7,11 +7,16 @@
  */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import type React from 'react';
 import { translateFallback as mockTranslate } from '@/__tests__/mocks/i18n';
 import JesusHubScreen from '@/app/jesus/index';
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => undefined | (() => void)) => {
+    // biome-ignore lint/correctness/useHookAtTopLevel: this mock stands in for a hook
+    require('react').useEffect(effect, [effect]);
+  },
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
   Stack: { Screen: () => null },
   useLocalSearchParams: () => ({}),
@@ -83,6 +88,11 @@ describe('JesusHubScreen', () => {
     render(<JesusHubScreen />);
     expect(screen.getByTestId('jesus-hub-offline')).toBeTruthy();
     expect(screen.queryByTestId('jesus-hub-empty')).toBeNull();
+  });
+
+  it('draws light status bar icons over its dark header', () => {
+    render(<JesusHubScreen />);
+    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
   });
 
   it('shows a spinner while the overview loads', () => {

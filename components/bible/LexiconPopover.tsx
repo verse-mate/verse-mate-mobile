@@ -31,6 +31,7 @@ import type { AlignedToken, LexEntry } from '@versemate/lexicon';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
+  BackHandler,
   Platform,
   StyleSheet,
   Text,
@@ -170,6 +171,15 @@ export function LexiconPopover({
     } else {
       sheetRef.current?.dismiss();
     }
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      sheetRef.current?.dismiss();
+      return true;
+    });
+    return () => subscription.remove();
   }, [visible]);
 
   // Fired when the modal is dismissed (backdrop tap or downward pan

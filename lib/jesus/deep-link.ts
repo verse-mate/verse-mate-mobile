@@ -6,9 +6,10 @@
  * means a shared link opens the reader instead, silently, and only a user
  * following a link from outside the app ever sees it.
  *
- * Both link shapes the app receives are handled: the custom scheme Expo emits
- * (`versemate:///jesus/...`, empty authority — the same shape the names-of-god
- * handler matches) and an https link to the web app (EXPO_PUBLIC_WEB_URL, the
+ * Every link shape the app receives is handled: the custom scheme Expo emits
+ * (`versemate:///jesus/...`, empty authority), the same scheme written with two
+ * slashes (`versemate://jesus/...`, where the first segment is the host), and an
+ * https link to the web app (EXPO_PUBLIC_WEB_URL, the
  * one associated domain), whose Jesus URLs are path-identical to ours.
  */
 
@@ -39,11 +40,9 @@ function webOrigin(): string | null {
 
 /** The path of a link this app owns, or null for anyone else's link. */
 function ownPath(url: string): string | null {
-  // Expo emits an empty authority: versemate:///jesus/... (the same shape the
-  // names-of-god handler matches).
   if (url.startsWith('versemate://')) {
     const rest = url.slice('versemate://'.length);
-    return rest.startsWith('/') ? rest : null;
+    return rest.startsWith('/') ? rest : `/${rest}`;
   }
   if (!/^https?:\/\//.test(url)) return null;
   try {

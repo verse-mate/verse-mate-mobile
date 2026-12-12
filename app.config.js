@@ -176,6 +176,7 @@ const config = {
     // 40 times in the log with zero errors — so this is a toolchain/pod interaction, not our code.
     // The plugin disables that self-check for the PostHog target only.
     './plugins/posthog-swiftinterface-fix.js',
+    './plugins/launch-intent-on-restore.js',
     [
       'expo-build-properties',
       {

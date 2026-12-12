@@ -867,7 +867,7 @@ export default function ChapterScreen() {
   if ((isLoading || isFetching || !isOfflineInitialized) && !chapter) {
     return (
       <View style={styles.container}>
-        {planReading.inPlan ? <LightStatusBar /> : null}
+        <LightStatusBar />
         <ChapterHeader
           bookName={bookName}
           chapterNumber={chapterNumber}
@@ -906,7 +906,7 @@ export default function ChapterScreen() {
   if (!chapter) {
     return (
       <View style={styles.container}>
-        {planReading.inPlan ? <LightStatusBar /> : null}
+        <LightStatusBar />
         <ChapterHeader
           bookName={bookName}
           chapterNumber={chapterNumber}
@@ -958,7 +958,7 @@ export default function ChapterScreen() {
       bookName={chapter.bookName}
     >
       <View style={styles.container}>
-        {planReading.inPlan ? <LightStatusBar /> : null}
+        <LightStatusBar />
         {/* Split View Layout for Landscape/Tablet */}
         {useSplitView ? (
           <>

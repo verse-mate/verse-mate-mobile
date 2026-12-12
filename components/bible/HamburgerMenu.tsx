@@ -112,7 +112,7 @@ const regularMenuItems: MenuItem[] = [
 ];
 
 export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
-  const { colors } = useTheme();
+  const { colors, mode } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   const menuWidth = Math.min(windowWidth * 0.85, 340);
   const insets = useSafeAreaInsets();
@@ -174,6 +174,18 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
       translateX.value = 0;
     }
   }, [visible, translateX]);
+
+  const isAndroid = Platform.OS === 'android';
+  const [dialogOpen, setDialogOpen] = useState(false);
+  useEffect(() => {
+    if (!visible || !isAndroid) {
+      setDialogOpen(false);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setDialogOpen(true));
+    return () => cancelAnimationFrame(frame);
+  }, [visible, isAndroid]);
+  const statusBarStyle = isAndroid && mode !== 'dark' ? 'dark' : 'light';
 
   // Animated style for menu container
   const animatedStyle = useAnimatedStyle(() => ({
@@ -285,14 +297,14 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
 
   return (
     <>
+      {visible ? <StatusBar style={statusBarStyle} /> : null}
       <Modal
-        visible={visible}
+        visible={isAndroid ? dialogOpen : visible}
         transparent
         animationType="none"
         onRequestClose={onClose}
         testID="hamburger-menu-modal"
       >
-        <StatusBar style="light" />
         <GestureHandlerRootView style={{ flex: 1 }}>
           <GestureDetector gesture={panGesture}>
             <Animated.View
@@ -388,8 +400,11 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                       onPress={async () => {
                         if (isAuthenticated) {
                           await logout();
-                          showSuccess('Logged Out', 'You have been logged out successfully.');
                           onClose();
+                          const loggedOut = () =>
+                            showSuccess('Logged Out', 'You have been logged out successfully.');
+                          if (isAndroid) requestAnimationFrame(loggedOut);
+                          else loggedOut();
                         } else {
                           onClose();
                           router.push('/auth/login');

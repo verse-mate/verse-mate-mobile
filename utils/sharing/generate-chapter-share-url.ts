@@ -119,7 +119,8 @@ export function parseChapterShareUrl(url: string): {
     }
 
     // Extract path components: /bible/[bookSlug|bookId]/[chapterNumber]
-    const pathParts = urlObj.pathname.split('/').filter(Boolean);
+    const path = isAppScheme ? `${urlObj.host}${urlObj.pathname}` : urlObj.pathname;
+    const pathParts = path.split('/').filter(Boolean);
 
     // Validate path structure
     if (pathParts.length !== 3 || pathParts[0] !== 'bible') {

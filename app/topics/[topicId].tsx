@@ -55,6 +55,7 @@ import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { OfflineIndicator } from '@/components/bible/OfflineIndicator';
 import { SkeletonLoader } from '@/components/bible/SkeletonLoader';
 import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
+import { LightStatusBar } from '@/components/reading-plans/ui';
 import { SimpleTopicPager } from '@/components/topics/SimpleTopicPager';
 import { TopicContentPanel } from '@/components/topics/TopicContentPanel';
 import { TopicExplanationsPanel } from '@/components/topics/TopicExplanationsPanel';
@@ -525,6 +526,7 @@ export default function TopicDetailScreen() {
   if (isInitialLoad) {
     return (
       <View style={styles.container}>
+        <LightStatusBar />
         <TopicHeader
           topicName="Loading..."
           activeView={activeView}
@@ -542,6 +544,7 @@ export default function TopicDetailScreen() {
   if ((topicError || !topicData) && !isTopicLoading) {
     return (
       <View style={styles.container}>
+        <LightStatusBar />
         <TopicHeader
           topicName="Error"
           activeView={activeView}
@@ -562,6 +565,7 @@ export default function TopicDetailScreen() {
 
   return (
     <View style={styles.container}>
+      <LightStatusBar />
       {/* Split View Layout for Landscape/Tablet */}
       {useSplitView ? (
         <SplitView

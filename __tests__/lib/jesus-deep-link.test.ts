@@ -27,6 +27,7 @@ const ROUTING = [
   ['versemate:///jesus/theme/kingdom', '/jesus/theme/kingdom'],
   ['versemate:///jesus/study/sermon-on-the-mount', '/jesus/study/sermon-on-the-mount'],
   ['versemate:///jesus/entry/born-again', '/jesus/entry/born-again'],
+  ['versemate://jesus/life', '/jesus/life'],
   ['https://app.versemate.org/jesus', '/jesus'],
   ['https://app.versemate.org/jesus/life', '/jesus/life'],
   ['https://app.versemate.org/jesus/event/the-last-supper', '/jesus/event/the-last-supper'],

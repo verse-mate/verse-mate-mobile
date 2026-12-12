@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { HttpResponse, http } from 'msw';
 import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,6 +11,7 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { useActiveTab, useBookProgress, useLastReadPosition, useRecentBooks } from '@/hooks/bible';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
+import * as deviceInfo from '@/hooks/use-device-info';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
@@ -197,6 +199,27 @@ describe('the reader outside a plan', () => {
 
     expect(await screen.findByTestId('next-chapter-button')).toBeTruthy();
     expect(screen.queryByTestId('plan-bar')).toBeNull();
+  });
+
+  it('draws light status bar icons over its dark header', async () => {
+    renderReader({ bookId: '42', chapterNumber: '1' });
+
+    await screen.findByTestId('next-chapter-button');
+    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
+  });
+
+  it('draws light status bar icons in the split view too', async () => {
+    const realDeviceInfo = deviceInfo.useDeviceInfo;
+    const splitView = jest.spyOn(deviceInfo, 'useDeviceInfo').mockImplementation(() => ({
+      ...realDeviceInfo(),
+      useSplitView: true,
+      splitViewMode: 'split',
+    }));
+    renderReader({ bookId: '42', chapterNumber: '1' });
+
+    await screen.findByText('In the days of Herod, king of Judea.', { exact: false });
+    splitView.mockRestore();
+    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
   });
 
   it('saves no plan progress while a chapter is read', async () => {
