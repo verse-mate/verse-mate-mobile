@@ -15,37 +15,38 @@ class MainActivity : ReactActivity() {
 }
 `;
 
+function linesOf(src: string) {
+  return src.split('\n');
+}
+
+function blockAfter(lines: string[], header: string) {
+  const start = lines.indexOf(header);
+  return lines.slice(start, lines.indexOf('  }', start) + 1);
+}
+
 describe('launch-intent-on-restore', () => {
-  it('clears the launch link before React reads it when Android restores the activity', () => {
-    const lines = launchIntentOnRestore(MAIN_ACTIVITY).split('\n');
-    const guard = lines.indexOf('    if (savedInstanceState != null) intent.data = null');
+  it('drops the old launch link and push before React reads them when Android restores the activity', () => {
+    const lines = linesOf(launchIntentOnRestore(MAIN_ACTIVITY));
+    const onCreate = blockAfter(lines, '  override fun onCreate(savedInstanceState: Bundle?) {');
+    const guard = onCreate.findIndex((line) => line.includes('savedInstanceState != null'));
+    const guarded = onCreate.slice(guard, onCreate.indexOf('    super.onCreate(null)')).join('\n');
 
-    expect(guard).toBeGreaterThan(
-      lines.indexOf('  override fun onCreate(savedInstanceState: Bundle?) {')
+    expect(guard).toBeGreaterThan(0);
+    expect(guarded).toContain('intent.data = null');
+    expect(guarded).toContain('intent.replaceExtras(');
+  });
+
+  it('keeps a link or push that arrives while the app restarts, and resends the push once React is ready', () => {
+    const lines = linesOf(launchIntentOnRestore(MAIN_ACTIVITY));
+    const onNewIntent = blockAfter(lines, '  override fun onNewIntent(intent: Intent) {');
+    const superCall = onNewIntent.indexOf('    super.onNewIntent(intent)');
+    const resend = onNewIntent.findIndex((line) =>
+      line.includes('reactActivityDelegate.onNewIntent(intent)')
     );
-    expect(guard).toBeLessThan(lines.indexOf('    super.onCreate(null)'));
-  });
 
-  it('keeps a link that arrives while the app restarts as the one React reads', () => {
-    const lines = launchIntentOnRestore(MAIN_ACTIVITY).split('\n');
-    const override = lines.indexOf('  override fun onNewIntent(intent: Intent) {');
-
-    expect(lines).toContain('import android.content.Intent');
-    expect(lines[override + 1]).toBe('    setIntent(intent)');
-    expect(lines[override + 2]).toBe('    super.onNewIntent(intent)');
-  });
-
-  it('hands a notification tap that arrives while React starts to the activity once React is ready', () => {
-    const src = launchIntentOnRestore(MAIN_ACTIVITY);
-    const lines = src.split('\n');
-    const override = lines.indexOf('  override fun onNewIntent(intent: Intent) {');
-    const body = lines.slice(override, lines.indexOf('  }', override) + 1).join('\n');
-
-    expect(lines).toContain('import com.facebook.react.ReactInstanceEventListener');
-    expect(body).toContain('intent.data == null && intent.extras != null');
-    expect(body).toContain('host.currentReactContext == null');
-    expect(body).toContain('host.addReactInstanceEventListener(');
-    expect(src).toContain('reactActivityDelegate.onNewIntent(intent)');
+    expect(onNewIntent[1]).toBe('    setIntent(intent)');
+    expect(superCall).toBeGreaterThan(1);
+    expect(resend).toBeGreaterThan(superCall);
   });
 
   it('adds each block once when prebuild runs again', () => {

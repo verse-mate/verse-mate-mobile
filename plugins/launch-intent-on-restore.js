@@ -9,7 +9,12 @@ function launchIntentOnRestore(src) {
   let out = merge(
     src,
     'launch-intent-on-restore',
-    '    if (savedInstanceState != null) intent.data = null',
+    [
+      '    if (savedInstanceState != null) {',
+      '      intent.data = null',
+      '      intent.replaceExtras(null as Bundle?)',
+      '    }',
+    ].join('\n'),
     /super\.onCreate\(/
   );
   out = merge(
@@ -31,11 +36,11 @@ function launchIntentOnRestore(src) {
       '    setIntent(intent)',
       '    super.onNewIntent(intent)',
       '    val host = (application as ReactApplication).reactHost ?: return',
-      '    if (intent.data == null && intent.extras != null && host.currentReactContext == null) {',
+      '    if (intent.hasExtra("google.message_id") && host.currentReactContext == null) {',
       '      host.addReactInstanceEventListener(object : ReactInstanceEventListener {',
       '        override fun onReactContextInitialized(context: ReactContext) {',
       '          host.removeReactInstanceEventListener(this)',
-      '          runOnUiThread { reactActivityDelegate.onNewIntent(intent) }',
+      '          if (!isFinishing && !isDestroyed) reactActivityDelegate.onNewIntent(intent)',
       '        }',
       '      })',
       '    }',
