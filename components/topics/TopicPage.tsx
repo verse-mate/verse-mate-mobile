@@ -18,8 +18,13 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GestureResponderEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { FlatList, InteractionManager, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type {
+  GestureResponderEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollViewInstance,
+} from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { RenderRules } from 'react-native-markdown-display';
 import Animated, {
   Easing,
@@ -39,6 +44,7 @@ import { Markdown } from '@/lib/markdown/Markdown';
 import { useTopicById, useTopicReferences } from '@/src/api';
 import { fontSizes, fontWeights, type getColors, lineHeights, spacing } from '@/theme/tokens';
 import type { ContentTabType } from '@/types/bible';
+import { runAfterInteractions } from '@/utils/after-interactions';
 
 /**
  * Convert a number to Unicode superscript characters
@@ -349,7 +355,7 @@ export function TopicPage({
   // byline is virtualized to ~3 sections).
   useEffect(() => {
     if (insightPrewarmed) return;
-    const handle = InteractionManager.runAfterInteractions(() => {
+    const handle = runAfterInteractions(() => {
       setInsightPrewarmed(true);
     });
     return () => {
@@ -360,7 +366,7 @@ export function TopicPage({
   // Reset scroll state when topic changes. Separate refs per inner tab
   // matches Bible's pattern and keeps each tab's scroll position
   // independent across switches.
-  const bibleScrollRef = useRef<ScrollView>(null);
+  const bibleScrollRef = useRef<ScrollViewInstance>(null);
   // All three Insight tabs are FlatLists now — use scrollToOffset.
   const summaryScrollRef = useRef<FlatList<{ key: string; body: string }>>(null);
   const bylineScrollRef = useRef<FlatList<{ key: string; body: string }>>(null);

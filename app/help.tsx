@@ -375,9 +375,6 @@ export default function HelpScreen() {
                   )}
                 </View>
               }
-              ListEmptyComponent={
-                null // Empty state handled by "History" header logic
-              }
             />
             {isLoading && conversations.length === 0 && (
               <ActivityIndicator

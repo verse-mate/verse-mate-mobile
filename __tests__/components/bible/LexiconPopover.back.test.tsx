@@ -52,7 +52,7 @@ function pressSystemBack() {
 }
 
 describe('LexiconPopover and the Android back button', () => {
-  let handlers: (() => boolean | null | undefined)[];
+  let handlers: Parameters<typeof BackHandler.addEventListener>[1][];
 
   beforeEach(() => {
     mockDismiss.mockClear();
@@ -62,7 +62,8 @@ describe('LexiconPopover and the Android back button', () => {
       return { remove: () => handlers.splice(handlers.indexOf(handler), 1) };
     });
     Object.assign(BackHandler, {
-      mockPressBack: () => [...handlers].reverse().some((h) => h()),
+      mockPressBack: () =>
+        [...handlers].reverse().some((h) => h({ type: 'hardwareBackPress', timeStamp: 0 })),
     });
   });
 

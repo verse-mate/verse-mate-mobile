@@ -12,12 +12,11 @@ const config = {
   name: 'VerseMate',
   slug: 'verse-mate-mobile',
   owner: 'versemate',
-  version: '1.8.0',
+  version: '1.9.0',
   orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'versemate',
   userInterfaceStyle: 'automatic',
-  newArchEnabled: true,
   ios: {
     icon: './assets/images/ios-icon.png',
     bundleIdentifier: 'org.versemate.app',
@@ -103,7 +102,6 @@ const config = {
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
     statusBar: {
       translucent: true,
@@ -163,6 +161,7 @@ const config = {
         defaultChannel: 'default',
       },
     ],
+    './plugins/launch-intent-on-restore.js',
     // GoogleSignin v16 pulls in AppCheckCore, a Swift pod that depends on
     // GoogleUtilities and RecaptchaInterop. Those pods don't define Clang
     // modules, so CocoaPods can't integrate them as static libraries and
@@ -170,13 +169,6 @@ const config = {
     // Force modular headers for just those two pods (the targeted fix
     // CocoaPods itself recommends) instead of flipping use_modular_headers!
     // globally, which would risk breaking other pods.
-    // iOS build #100 and #101 both died verifying PostHog's emitted Swift module interface against
-    // iPhoneOS26.0.sdk ("underlying Objective-C module 'PostHog' not found"). Same PostHog version and an
-    // empty lockfile diff versus the build that passed hours earlier, and our own VMText module appears
-    // 40 times in the log with zero errors — so this is a toolchain/pod interaction, not our code.
-    // The plugin disables that self-check for the PostHog target only.
-    './plugins/posthog-swiftinterface-fix.js',
-    './plugins/launch-intent-on-restore.js',
     [
       'expo-build-properties',
       {
@@ -288,6 +280,7 @@ const config = {
 };
 
 const isE2E = process.env.APP_ENV === 'e2e-test';
+const isDevClientBuild = !process.env.APP_ENV || process.env.APP_ENV === 'development';
 
 const apiUrlCheck = checkApiUrl({ argv: process.argv, env: process.env });
 if (apiUrlCheck.error) throw new Error(apiUrlCheck.error);
@@ -321,6 +314,7 @@ module.exports = {
     ios: iosConfig,
     plugins: [
       ...basePlugins,
+      ...(isDevClientBuild ? [] : [require('./plugins/without-dev-launcher-local-network-keys')]),
       // Allow cleartext HTTP in e2e-test builds (socat TLS proxy on localhost:4000)
       ...(isE2E ? [require('./plugins/allow-cleartext-traffic')] : []),
     ],

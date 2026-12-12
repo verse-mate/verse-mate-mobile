@@ -195,8 +195,8 @@ Example: `components/ui/icon-symbol.ios.tsx` provides iOS-specific icon implemen
 
 - **Package Manager**: Use `bun` for all commands except tests (use `npm` for test commands)
 - **TypeScript**: Strict mode enabled, all code must be properly typed
-- **React Version**: Using React 19.1.0 with React Native 0.81.4
-- **Expo SDK**: Version 54
+- **React Version**: Using React 19.3.0 with React Native 0.88.2
+- **Expo SDK**: Version 58 (Node 22.13+)
 - **API Mocking**: Always add MSW handlers in `__tests__/mocks/handlers/` for new API endpoints
 - **Test Coverage**: Coverage thresholds currently at 0% (infrastructure phase), will increase to 60%+ minimum
 

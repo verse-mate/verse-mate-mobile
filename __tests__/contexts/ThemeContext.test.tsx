@@ -25,13 +25,17 @@ jest.mock('expo-sensors', () => ({
 }));
 jest.mock('expo-navigation-bar', () => ({
   setBackgroundColorAsync: jest.fn(),
-  setButtonStyleAsync: jest.fn(),
+  NavigationBar: { setStyle: jest.fn() },
   setPositionAsync: jest.fn(),
+}));
+jest.mock('@/modules/system-bars', () => ({
+  setNavigationBarButtonStyle: jest.fn(),
 }));
 jest.mock('expo-system-ui', () => ({
   setBackgroundColorAsync: jest.fn(),
 }));
 jest.mock('suncalc');
+jest.mock('@/lib/analytics/posthog-provider', () => ({ getPostHogInstance: () => null }));
 jest.mock('react-native', () => ({
   useColorScheme: jest.fn(),
   Platform: {
@@ -419,7 +423,7 @@ describe('ThemeContext', () => {
   // Test 16: Android Navigation Bar updates on theme change
   it('should update Android System UI (Background & Nav Bar) when theme changes', async () => {
     const { Platform } = require('react-native');
-    const NavigationBar = require('expo-navigation-bar');
+    const { setNavigationBarButtonStyle } = require('@/modules/system-bars');
     const SystemUI = require('expo-system-ui');
 
     // Switch to Android for this test
@@ -435,7 +439,7 @@ describe('ThemeContext', () => {
     });
 
     expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalled(); // Check it was called with a color
-    expect(NavigationBar.setButtonStyleAsync).toHaveBeenCalledWith('light');
+    expect(setNavigationBarButtonStyle).toHaveBeenLastCalledWith('light');
 
     // Switch to light mode
     await act(async () => {
@@ -443,7 +447,7 @@ describe('ThemeContext', () => {
     });
 
     expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalled();
-    expect(NavigationBar.setButtonStyleAsync).toHaveBeenCalledWith('dark');
+    expect(setNavigationBarButtonStyle).toHaveBeenLastCalledWith('dark');
 
     // Reset Platform to ios
     Platform.OS = 'ios';

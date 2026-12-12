@@ -1,59 +1,33 @@
-/**
- * PostHog Error Boundary Integration Tests
- *
- * Tests PostHog error tracking in React Error Boundary.
- */
-
-import type { ErrorInfo } from 'react';
+import { render } from '@testing-library/react-native';
+import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { mockPostHog } from '../mocks/posthog-mock';
 
-describe('AppErrorBoundary PostHog Integration', () => {
+function Thrower(): never {
+  throw new Error('Render failed in a child');
+}
+
+describe('AppErrorBoundary', () => {
+  let consoleError: jest.SpyInstance;
+
   beforeEach(() => {
     mockPostHog.captureException.mockClear();
+    consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
+  afterEach(() => consoleError.mockRestore());
 
-  it('captures errors with PostHog.captureException', () => {
-    const testError = new Error('Test component error');
-    const errorInfo: ErrorInfo = {
-      componentStack: '\n    at Component (Component.tsx:10)',
-      digest: undefined,
-    };
+  it('reports a child render error to PostHog with its component stack and shows the fallback', () => {
+    const view = render(
+      <AppErrorBoundary>
+        <Thrower />
+      </AppErrorBoundary>
+    );
 
-    // Simulate what AppErrorBoundary does in componentDidCatch
-    mockPostHog.captureException(testError, {
-      componentStack: errorInfo.componentStack ?? '',
-    });
-
+    expect(view.getByText('Oops! Something went wrong')).toBeTruthy();
+    expect(view.getByText('Render failed in a child')).toBeTruthy();
     expect(mockPostHog.captureException).toHaveBeenCalledTimes(1);
-    expect(mockPostHog.captureException).toHaveBeenCalledWith(testError, {
-      componentStack: errorInfo.componentStack ?? '',
-    });
-  });
-
-  it('includes component stack in error context', () => {
-    const testError = new Error('Render error');
-    const componentStack = '\n    at TestComponent (TestComponent.tsx:25)\n    at App (App.tsx:10)';
-
-    mockPostHog.captureException(testError, { componentStack });
-
-    const captureCall = mockPostHog.captureException.mock.calls[0];
-    expect(captureCall[0]).toBe(testError);
-    expect(captureCall[1]).toHaveProperty('componentStack', componentStack);
-  });
-
-  it('supports optional chaining for graceful degradation', () => {
-    // Test that optional chaining syntax works correctly
-    // This test verifies the pattern used in AppErrorBoundary
-    const mockFn = jest.fn();
-    const obj: { captureException?: (error: Error) => void } | null = { captureException: mockFn };
-
-    const testError = new Error('Test');
-    obj?.captureException?.(testError);
-    expect(mockFn).toHaveBeenCalledWith(testError);
-
-    // Verify null case doesn't throw
-    const nullObj: { captureException?: (error: Error) => void } | null = null;
-    // Type assertion to avoid TypeScript narrowing to never
-    expect(() => (nullObj as unknown as typeof obj)?.captureException?.(testError)).not.toThrow();
+    const [error, context] = mockPostHog.captureException.mock.calls[0];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe('Render failed in a child');
+    expect(context.componentStack).toContain('Thrower');
   });
 });

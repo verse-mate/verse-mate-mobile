@@ -17,6 +17,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { t } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
+import type { TextInputInstance } from 'react-native';
 import {
   Animated,
   Dimensions,
@@ -105,7 +106,7 @@ export function NoteEditModal({
   // -- Editing State --
   const [content, setContent] = useState(draftContent || note.content);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
-  const textInputRef = useRef<TextInput>(null);
+  const textInputRef = useRef<TextInputInstance>(null);
   const isSavingRef = useRef(false);
   const hasRestoredDraftRef = useRef(false);
   const prevNoteIdRef = useRef(note.note_id);
@@ -412,7 +413,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
       justifyContent: 'flex-end',
     },
     backdrop: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: colors.backdrop,
     },
     container: {

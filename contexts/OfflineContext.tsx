@@ -48,7 +48,7 @@ import { importJesusSeed } from '@/services/offline/jesus-store';
 import { perfSpan } from '@/lib/perf';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useQueryClient } from '@tanstack/react-query';
-import { InteractionManager, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import React, {
   createContext,
   useCallback,
@@ -58,6 +58,7 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
+import { runAfterInteractions } from '@/utils/after-interactions';
 
 const AUTO_SYNC_KEY = 'versemate:offline:auto_sync_enabled';
 
@@ -325,7 +326,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         dbReady.current = true;
 
         if (autoSync !== 'false') {
-          InteractionManager.runAfterInteractions(() => {
+          runAfterInteractions(() => {
             runAutoSyncIfNeeded().catch(console.warn);
           });
         }

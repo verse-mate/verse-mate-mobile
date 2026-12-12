@@ -13,11 +13,12 @@ import { Text, View } from 'react-native';
 // Import the web implementation directly
 import PagerViewWeb from '@/components/common/PagerView.web';
 
-// Mock useWindowDimensions to return a consistent width
-jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-  __esModule: true,
-  default: jest.fn(() => ({ width: 390, height: 844, scale: 2, fontScale: 1 })),
-}));
+jest.mock('react-native', () => {
+  const actual = jest.requireActual('react-native');
+  return Object.defineProperty(Object.create(actual), 'useWindowDimensions', {
+    value: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
+  });
+});
 
 function renderPages(
   props: Partial<React.ComponentProps<typeof PagerViewWeb>> = {},

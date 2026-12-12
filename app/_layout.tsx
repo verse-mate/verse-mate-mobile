@@ -11,16 +11,15 @@
  */
 
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import * as NavigationBar from 'expo-navigation-bar';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { AppState, type AppStateStatus, InteractionManager, Platform } from 'react-native';
+import { AppState, type AppStateStatus, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import 'react-native-reanimated';
@@ -54,8 +53,10 @@ import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { resolveJesusDeepLink } from '@/lib/jesus/deep-link';
 import { installPerfSession, perfSpan } from '@/lib/perf';
 import { queryClient } from '@/lib/query-client';
+import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
+import { runAfterInteractions } from '@/utils/after-interactions';
 import {
   buildWidgetVerseRoute,
   parseChapterShareUrl,
@@ -447,8 +448,7 @@ function RootLayoutInner() {
       try {
         // Update background color to match theme
         await SystemUI.setBackgroundColorAsync(colors.background);
-        // Update nav bar button style (light buttons on dark theme, dark on light)
-        await NavigationBar.setButtonStyleAsync(mode === 'dark' ? 'light' : 'dark');
+        setNavigationBarButtonStyle(mode === 'dark' ? 'light' : 'dark');
         // Ensure nav bar is visible (reverting hidden state)
         await NavigationBar.setVisibilityAsync('visible');
       } catch (error) {
@@ -467,7 +467,7 @@ function RootLayoutInner() {
         try {
           // Wait for interactions to complete before hiding splash
           await new Promise((resolve) => {
-            InteractionManager.runAfterInteractions(() => {
+            runAfterInteractions(() => {
               setTimeout(resolve, 200);
             });
           });

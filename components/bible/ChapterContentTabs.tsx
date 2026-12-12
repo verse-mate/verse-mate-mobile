@@ -19,6 +19,7 @@
 
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ScrollViewInstance } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -177,7 +178,7 @@ export function ChapterContentTabs({
           widestLabel + spacing.sm * 2
         )
       : 0;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   /**
    * Handle tab press
