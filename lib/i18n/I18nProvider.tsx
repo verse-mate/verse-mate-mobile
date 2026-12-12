@@ -57,6 +57,7 @@ export function I18nProvider({ children }: Props) {
     (async () => {
       const locale = await resolveInitialLocale();
       await initI18n(locale);
+      if (i18n.language !== locale) await changeLanguage(locale);
       if (active) setReady(true);
     })();
     return () => {

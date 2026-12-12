@@ -715,7 +715,7 @@ const styles = StyleSheet.create({
   },
   noticeBody: { fontSize: fontSizes.body, lineHeight: 24, textAlign: 'center' },
   noticeAction: { alignSelf: 'stretch', marginTop: spacing.lg },
-  backdrop: { ...StyleSheet.absoluteFillObject },
+  backdrop: { ...StyleSheet.absoluteFill },
   sheet: {
     position: 'absolute',
     left: 0,

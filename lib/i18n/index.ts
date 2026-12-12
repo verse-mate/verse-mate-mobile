@@ -14,6 +14,7 @@
 import * as Localization from 'expo-localization';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { Platform } from 'react-native';
 
 import de from '../../locales/de.json';
 import en from '../../locales/en.json';
@@ -68,6 +69,10 @@ export async function initI18n(initialLanguage?: string): Promise<typeof i18next
 export async function changeLanguage(languageCode: string): Promise<void> {
   if (!initialized) await initI18n(languageCode);
   await i18next.changeLanguage(languageCode);
+}
+
+if (Platform.OS === 'web') {
+  void initI18n(FALLBACK_LANGUAGE);
 }
 
 export { default as i18n } from 'i18next';

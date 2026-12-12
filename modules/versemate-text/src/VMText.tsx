@@ -363,7 +363,7 @@ function buildFallbackNodes(text: string, ranges: TextRange[] | undefined): Reac
     const to = points[i + 1];
     if (to <= from) continue;
 
-    const merged: TextStyle = {};
+    const merged: { -readonly [K in keyof TextStyle]: TextStyle[K] } = {};
     for (const range of ranges) {
       if (range.start > from || range.end < to) continue;
       if (range.backgroundColor) merged.backgroundColor = range.backgroundColor;

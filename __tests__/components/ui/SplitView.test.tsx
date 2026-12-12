@@ -37,8 +37,6 @@ jest.mock('expo-haptics', () => ({
 }));
 
 jest.mock('react-native-gesture-handler', () => {
-  const actualGH = jest.requireActual('react-native-gesture-handler');
-
   const createMockGesture = () => ({
     minDuration: jest.fn().mockReturnThis(),
     onStart: jest.fn().mockReturnThis(),
@@ -51,11 +49,10 @@ jest.mock('react-native-gesture-handler', () => {
   });
 
   return {
-    ...actualGH,
     Gesture: {
-      ...actualGH.Gesture,
       LongPress: createMockGesture,
       Pan: createMockGesture,
+      Simultaneous: (...gestures: unknown[]) => ({ toGestureArray: () => gestures }),
     },
     GestureDetector: ({ children }: any) => children,
   };

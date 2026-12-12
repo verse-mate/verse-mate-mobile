@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ScrollViewInstance } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
 import {
@@ -394,7 +395,7 @@ function DayStrip({
 }) {
   const { t, i18n } = useTranslation();
   const { colors, tabs } = usePalette();
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const offset = Math.max(0, (selected - 3) * (CELL + spacing.sm));
   const laidOut = useRef(false);
   useEffect(() => {

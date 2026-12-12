@@ -22,11 +22,16 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Cache dependencies
         uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-
 
@@ -48,6 +53,7 @@ jobs:
   web-build:
     name: Web Build Check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       NODE_OPTIONS: --max-old-space-size=8192
 
@@ -60,11 +66,16 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Cache dependencies
         uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-
 
@@ -78,12 +89,7 @@ jobs:
           EXPO_PUBLIC_WEB_URL: https://app.versemate.org
 
       - name: Verify build output
-        run: |
-          if [ ! -f dist/index.html ]; then
-            echo "❌ Web build failed — dist/index.html not found"
-            exit 1
-          fi
-          echo "✅ Web build successful — $(find dist -name '*.html' | wc -l) HTML files, $(du -sh dist/ | cut -f1) total"
+        run: scripts/verify-web-export.sh dist
 
   lint-staged-test:
     name: Test Lint-staged

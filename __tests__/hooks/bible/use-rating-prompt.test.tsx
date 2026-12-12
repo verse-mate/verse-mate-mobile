@@ -5,7 +5,7 @@ import { setRatingPromptHold, useRatingPromptBlocker } from '@/lib/rating-prompt
 import * as controller from '@/lib/rating-prompt/controller';
 
 let mockFocused = true;
-jest.mock('@react-navigation/native', () => ({
+jest.mock('expo-router/react-navigation', () => ({
   NavigationContext: require('react').createContext({ isFocused: () => mockFocused }),
 }));
 jest.mock('@/lib/rating-prompt/controller', () => ({

@@ -7,8 +7,11 @@ module.exports = {
   },
 
   // Module name mapper for path aliases
+  resolver: 'react-native-reanimated/jest/resolver',
+
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
+    '^msw/node$': '<rootDir>/node_modules/msw/lib/node/index.js',
   },
 
   // Test file patterns
@@ -28,7 +31,7 @@ module.exports = {
     // Whitelist the @versemate packages — they ship .ts
     // source via a github:/file: dep, so Jest needs to run them through
     // babel-jest like any project file.
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|msw|@mswjs/.*|@bundled-es-modules/.*|until-async|@versemate/(studies|visuals|red-letter|bible-search)))',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|msw|@mswjs/.*|@bundled-es-modules/.*|until-async|standard-navigation|@versemate/(studies|visuals|red-letter|bible-search)))',
   ],
 
   // Ignore flow type files
@@ -36,6 +39,7 @@ module.exports = {
 
   // Setup files
   setupFiles: [
+    '<rootDir>/node_modules/@react-native/jest-preset/jest/setup.js',
     '<rootDir>/jest-env-setup.js',
     '<rootDir>/node_modules/jest-expo/src/preset/setup.js',
   ],
@@ -67,9 +71,6 @@ module.exports = {
       lines: 0,
     },
   },
-
-  // Test environment
-  testEnvironment: 'node',
 
   // Module file extensions
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],

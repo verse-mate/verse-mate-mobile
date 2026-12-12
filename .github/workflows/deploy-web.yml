@@ -33,6 +33,11 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Cache dependencies
         uses: actions/cache@v4
         with:
@@ -52,6 +57,9 @@ jobs:
           EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.EXPO_PUBLIC_POSTHOG_KEY || 'phc_UhHXkLHgiD6916hYZgaKy9pjOOlZi9sTRic3RhWWLRC' }}
           EXPO_PUBLIC_POSTHOG_HOST: ${{ vars.EXPO_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com' }}
           EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '' }}
+
+      - name: Verify web export
+        run: scripts/verify-web-export.sh dist
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

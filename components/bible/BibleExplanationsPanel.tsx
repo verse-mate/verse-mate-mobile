@@ -15,7 +15,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GestureResponderEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import type {
+  GestureResponderEvent,
+  HostInstance,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollViewInstance,
+} from 'react-native';
 import {
   Animated,
   findNodeHandle,
@@ -179,15 +185,15 @@ export function BibleExplanationsPanel({
   const touchStartY = useRef(0);
 
   // Separate scroll refs per tab to maintain independent scroll positions
-  const summaryScrollRef = useRef<ScrollView>(null);
-  const byLineScrollRef = useRef<ScrollView>(null);
-  const studyScrollRef = useRef<ScrollView>(null);
-  const visualsScrollRef = useRef<ScrollView>(null);
+  const summaryScrollRef = useRef<ScrollViewInstance>(null);
+  const byLineScrollRef = useRef<ScrollViewInstance>(null);
+  const studyScrollRef = useRef<ScrollViewInstance>(null);
+  const visualsScrollRef = useRef<ScrollViewInstance>(null);
 
   // Quick-verse-jump: refs to each rendered By Line verse-section View.
   // Populated when byline content is split into per-verse sections below.
   // Reset on chapter swap so stale nodes can't be reached.
-  const byLineSectionRefs = useRef<Record<number, View | null>>({});
+  const byLineSectionRefs = useRef<Record<number, HostInstance | null>>({});
 
   // Reset all scroll positions only when chapter changes (not on tab switch)
   // biome-ignore lint/correctness/useExhaustiveDependencies: deps are intentional triggers for scroll reset

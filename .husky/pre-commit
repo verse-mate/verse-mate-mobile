@@ -1,2 +1,2 @@
 bun lint-staged
-bun tsc --noEmit --skipLibCheck
+bun run type-check

@@ -1,0 +1,9 @@
+{
+  "name": "@versemate/system-bars",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "types": "index.ts",
+  "description": "Sets the Android navigation bar button appearance through the platform insets controller",
+  "license": "MIT",
+  "author": "VerseMate"
+}
