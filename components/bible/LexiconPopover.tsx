@@ -271,16 +271,17 @@ export function LexiconPopover({
           </Section>
         ) : null}
 
-        {/* BASIC SENSE — show spinner while API card is still loading for
-            the non-English path. Pre-API stub has an empty basicGloss, so
-            without this we'd briefly render an empty section.
-            When the API returns a bare card (`loaded=false` AND no
-            basicGloss), surface that explicitly instead of an empty
-            section — the underline is still present because the Strong's
-            token tagged this word, but our lexicon doesn't yet have rich
-            data for this lemma (~16k bare entries in the seed). */}
-        <Section label="Basic sense" styles={styles} testID={`${testID}-basic`}>
-          {isApiFetching && !entry.basicGloss ? (
+        <Section label="Definitions" styles={styles} testID={`${testID}-range`}>
+          {entry.semanticRange && entry.semanticRange.length > 0 ? (
+            <View style={styles.listWrap}>
+              {entry.semanticRange.map((s) => (
+                <View key={s} style={styles.listRow}>
+                  <Text style={styles.listBullet}>•</Text>
+                  <Text style={styles.listText}>{s}</Text>
+                </View>
+              ))}
+            </View>
+          ) : isApiFetching ? (
             <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : entry.basicGloss ? (
             <Text style={styles.bodyText}>{entry.basicGloss}</Text>
@@ -290,20 +291,6 @@ export function LexiconPopover({
             </Text>
           )}
         </Section>
-
-        {/* SEMANTIC RANGE */}
-        {entry.semanticRange && entry.semanticRange.length > 0 ? (
-          <Section label="Semantic range" styles={styles} testID={`${testID}-range`}>
-            <View style={styles.listWrap}>
-              {entry.semanticRange.map((s) => (
-                <View key={s} style={styles.listRow}>
-                  <Text style={styles.listBullet}>•</Text>
-                  <Text style={styles.listText}>{s}</Text>
-                </View>
-              ))}
-            </View>
-          </Section>
-        ) : null}
 
         {/* RELATED WORDS */}
         {entry.related && entry.related.length > 0 ? (
