@@ -476,6 +476,7 @@ export const headerSpecs = {
     iconSize: 24,
     iconColor: colors.light.white,
     padding: spacing.lg,
+    maxFontScale: 1.3,
   },
   dark: {
     height: 56,
@@ -486,6 +487,7 @@ export const headerSpecs = {
     iconSize: 24,
     iconColor: colors.dark.white,
     padding: spacing.lg,
+    maxFontScale: 1.3,
   },
 } as const;
 

@@ -1269,13 +1269,22 @@ function ChapterHeader({
       >
         <View style={styles.chapterButtonColumn}>
           <View style={styles.chapterButtonContent}>
-            <Text style={styles.headerTitle} testID="chapter-header-text">
+            <Text
+              style={styles.headerTitle}
+              numberOfLines={2}
+              maxFontSizeMultiplier={headerSpecs.maxFontScale}
+              testID="chapter-header-text"
+            >
               {bookName} {chapterNumber}
             </Text>
             <Ionicons name="chevron-down" size={16} color={headerSpecs.iconColor} />
           </View>
           {bibleVersion ? (
-            <Text style={styles.versionSubtitle} testID="chapter-header-version">
+            <Text
+              style={styles.versionSubtitle}
+              maxFontSizeMultiplier={headerSpecs.maxFontScale}
+              testID="chapter-header-version"
+            >
               {bibleVersion}
             </Text>
           ) : null}
@@ -1305,7 +1314,11 @@ function ChapterHeader({
             accessibilityState={{ selected: activeView === 'bible' }}
             testID="bible-view-toggle"
           >
-            <Animated.Text style={[styles.toggleText, bibleTextStyle]} numberOfLines={1}>
+            <Animated.Text
+              style={[styles.toggleText, bibleTextStyle]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={headerSpecs.maxFontScale}
+            >
               Bible
             </Animated.Text>
           </Pressable>
@@ -1318,7 +1331,11 @@ function ChapterHeader({
             accessibilityState={{ selected: activeView === 'explanations' }}
             testID="commentary-view-toggle"
           >
-            <Animated.Text style={[styles.toggleText, insightTextStyle]} numberOfLines={1}>
+            <Animated.Text
+              style={[styles.toggleText, insightTextStyle]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={headerSpecs.maxFontScale}
+            >
               Insight
             </Animated.Text>
           </Pressable>
@@ -1360,20 +1377,25 @@ const createHeaderStyles = (
       paddingBottom: spacing.sm,
     },
     chapterButton: {
+      flexShrink: 1,
+      marginRight: spacing.sm,
       padding: spacing.xs,
       minHeight: 44,
       justifyContent: 'center',
     },
     chapterButtonColumn: {
+      flexShrink: 1,
       flexDirection: 'column',
       alignItems: 'flex-start',
     },
     chapterButtonContent: {
+      flexShrink: 1,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.xs,
     },
     headerTitle: {
+      flexShrink: 1,
       fontSize: headerSpecs.titleFontSize,
       fontWeight: headerSpecs.titleFontWeight,
       color: headerSpecs.titleColor,
