@@ -135,3 +135,11 @@ describe('LexiconPopover definitions', () => {
     expect(screen.getByText('Definitions')).toBeTruthy();
   });
 });
+
+describe("LexiconPopover definitions for a reader's own language", () => {
+  it('shows the translated gloss, not the English senses, when the card has no senses', async () => {
+    openCard(JAMES, { ...CARD, basic_gloss: 'tentação, provação', is_translated: true });
+    await waitFor(() => expect(screen.getByText('tentação, provação')).toBeTruthy());
+    expect(screen.queryByText('an external trial that tests character')).toBeNull();
+  });
+});

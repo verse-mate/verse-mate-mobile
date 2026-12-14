@@ -281,10 +281,10 @@ export function LexiconPopover({
                 </View>
               ))}
             </View>
-          ) : isApiFetching ? (
-            <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : entry.basicGloss ? (
             <Text style={styles.bodyText}>{entry.basicGloss}</Text>
+          ) : isApiFetching ? (
+            <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : (
             <Text style={[styles.bodyText, { fontStyle: 'italic', opacity: 0.6 }]}>
               No detailed lexicon entry yet for this word.

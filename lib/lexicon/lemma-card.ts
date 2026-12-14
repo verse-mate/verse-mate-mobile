@@ -49,6 +49,7 @@ export function mergeLemmaCard(card: LemmaCard, bundled: LexEntry | null, stub: 
   if (card.pos) merged.pos = card.pos;
   if (card.basic_gloss) merged.basicGloss = card.basic_gloss;
   if (card.semantic_range && card.semantic_range.length > 0) merged.semanticRange = card.semantic_range;
+  else if (card.basic_gloss) merged.semanticRange = undefined;
   if (card.notes) merged.notes = card.notes;
   if (card.nt_frequency != null) merged.ntFrequency = card.nt_frequency;
   if (card.ot_frequency != null) merged.otFrequency = card.ot_frequency;
