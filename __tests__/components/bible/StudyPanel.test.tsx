@@ -29,8 +29,14 @@ jest.mock('react-native-markdown-display', () => {
   // biome-ignore lint/correctness/noUnusedVariables: required inside factory
   const React = require('react');
   const { Text } = require('react-native');
-  return function MockMarkdown({ children }: { children: string }) {
-    return React.createElement(Text, null, children);
+  return function MockMarkdown({
+    children,
+    style,
+  }: {
+    children: string;
+    style?: { body?: object };
+  }) {
+    return React.createElement(Text, { style: style?.body }, children);
   };
 });
 
@@ -234,6 +240,17 @@ describe('StudyPanel', () => {
     mockFontSize = 27;
     renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
     expect(await titleSize()).toBe(atDefault * 1.5);
+    mockFontSize = 18;
+  });
+
+  it('sets its prose at the reader font size, like By Line', async () => {
+    mockUseStudy.mockReturnValue({ data: minimalStudy, isLoading: false });
+    mockFontSize = 23;
+    renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
+    await waitFor(() => expect(screen.getByTestId('study-panel-title')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('study-panel-step-1-toggle'));
+    const prose = await screen.findByText('Open the chapter prayerfully.');
+    expect(StyleSheet.flatten(prose.props.style).fontSize).toBe(23);
     mockFontSize = 18;
   });
 });

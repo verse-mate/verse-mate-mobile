@@ -1660,9 +1660,9 @@ const createMarkdownStyles = (colors: Colors, scale: number) => {
   const fontSizes = scaledFontSizes(scale);
   return {
     body: {
-      fontSize: fontSizes.bodySmall,
+      fontSize: fontSizes.bodyLarge,
       color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
+      lineHeight: fontSizes.bodyLarge * lineHeights.body,
     },
     paragraph: {
       marginBottom: spacing.sm,
