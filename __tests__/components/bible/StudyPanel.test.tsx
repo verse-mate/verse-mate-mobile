@@ -17,6 +17,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import type React from 'react';
+import { StyleSheet } from 'react-native';
 import { StudyPanel } from '@/components/bible/StudyPanel';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
@@ -40,6 +41,11 @@ jest.mock('@/src/api', () => ({
   // Labels are now DB-backed via useStudyLabels; in tests resolve the same
   // bundled chrome the component used before (no network / react-query).
   useStudyLabels: (lang?: string) => jest.requireActual('@versemate/studies').getStudyLabels(lang),
+}));
+
+let mockFontSize = 18;
+jest.mock('@/hooks/bible/use-font-size', () => ({
+  useFontSize: () => ({ fontSize: mockFontSize }),
 }));
 
 // Pin the content language so the test doesn't depend on AsyncStorage / auth.
@@ -211,5 +217,23 @@ describe('StudyPanel', () => {
     expect(payload).toContain('OBSERVATION — 9 INDUCTIVE STEPS');
     expect(payload).toContain('INTERPRETATION');
     expect(payload).toContain('APPLICATION');
+  });
+
+  it('grows with the reader font-size setting', async () => {
+    mockUseStudy.mockReturnValue({ data: minimalStudy, isLoading: false });
+    const titleSize = async () => {
+      await waitFor(() => expect(screen.getByTestId('study-panel-title')).toBeTruthy());
+      return StyleSheet.flatten(screen.getByTestId('study-panel-title').props.style).fontSize;
+    };
+
+    mockFontSize = 18;
+    const view = renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
+    const atDefault = await titleSize();
+    view.unmount();
+
+    mockFontSize = 27;
+    renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
+    expect(await titleSize()).toBe(atDefault * 1.5);
+    mockFontSize = 18;
   });
 });
