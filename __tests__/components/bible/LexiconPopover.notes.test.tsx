@@ -126,21 +126,12 @@ describe('LexiconPopover definitions', () => {
     expect(screen.queryByText('trial, testing')).toBeNull();
   });
 
-  it('falls back to the gloss when a word has no list of senses', async () => {
+  it('shows no gloss as a definition when a word has no list of senses', async () => {
     mockLoadStrongsIndex.mockResolvedValue({
       G3986: { ...BUNDLED, semanticRange: undefined },
     });
     openCard(JAMES, CARD);
-    await waitFor(() => expect(screen.getByText('trial, testing')).toBeTruthy());
-    expect(screen.getByText('Definitions')).toBeTruthy();
-  });
-});
-
-describe("LexiconPopover definitions for a reader's own language", () => {
-  it('shows the translated gloss, not the English senses, when the card has no senses', async () => {
-    openCard(JAMES, { ...CARD, basic_gloss: 'tentação, provação', is_translated: true });
     await waitFor(() => expect(screen.getByText(JAMES_NOTE)).toBeTruthy());
-    expect(screen.getByText('tentação, provação')).toBeTruthy();
-    expect(screen.queryByText('an external trial that tests character')).toBeNull();
+    expect(screen.queryByText('trial, testing')).toBeNull();
   });
 });

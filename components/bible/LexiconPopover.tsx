@@ -281,8 +281,6 @@ export function LexiconPopover({
                 </View>
               ))}
             </View>
-          ) : entry.basicGloss ? (
-            <Text style={styles.bodyText}>{entry.basicGloss}</Text>
           ) : isApiFetching ? (
             <ActivityIndicator size="small" color={colors.textSecondary} />
           ) : (
