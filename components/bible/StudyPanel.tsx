@@ -38,10 +38,17 @@ import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useFontSize } from '@/hooks/bible/use-font-size';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useStudy, useStudyLabels } from '@/src/api';
-import { fontSizes, fontWeights, type getColors, lineHeights, spacing } from '@/theme/tokens';
+import {
+  fontSizes as baseFontSizes,
+  fontWeights,
+  type getColors,
+  lineHeights,
+  spacing,
+} from '@/theme/tokens';
 import { quoteScripture } from '@/utils/bible/quoteScripture';
 
 export interface StudyPanelProps {
@@ -115,8 +122,10 @@ export function StudyPanel({
   chapterContext,
 }: StudyPanelProps) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
-  const markdownStyles = useMemo(() => createMarkdownStyles(colors), [colors]);
+  const { fontSize } = useFontSize();
+  const scale = fontSize / baseFontSizes.bodyLarge;
+  const styles = useMemo(() => createStyles(colors, scale), [colors, scale]);
+  const markdownStyles = useMemo(() => createMarkdownStyles(colors, scale), [colors, scale]);
 
   // Study language follows the same content-language axis as AI explanations.
   // The DB-backed study endpoint serves the translation for this language when
@@ -1112,8 +1121,14 @@ export function buildStudyCopyText(study: InductiveStudy): string {
 
 // ─── Styles ──────────────────────────────────────────────────────────────
 
-const createStyles = (colors: Colors) =>
-  StyleSheet.create({
+const scaledFontSizes = (scale: number) =>
+  Object.fromEntries(Object.entries(baseFontSizes).map(([name, size]) => [name, size * scale])) as {
+    [Name in keyof typeof baseFontSizes]: number;
+  };
+
+const createStyles = (colors: Colors, scale: number) => {
+  const fontSizes = scaledFontSizes(scale);
+  return StyleSheet.create({
     container: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
@@ -1247,7 +1262,7 @@ const createStyles = (colors: Colors) =>
       borderColor: colors.textSecondary,
     },
     badgeText: {
-      fontSize: 11,
+      fontSize: 11 * scale,
       letterSpacing: 0.4,
       textTransform: 'uppercase',
       color: colors.textSecondary,
@@ -1639,33 +1654,37 @@ const createStyles = (colors: Colors) =>
       lineHeight: fontSizes.bodySmall * lineHeights.body,
     },
   });
+};
 
-const createMarkdownStyles = (colors: Colors) => ({
-  body: {
-    fontSize: fontSizes.bodySmall,
-    color: colors.textPrimary,
-    lineHeight: fontSizes.bodySmall * lineHeights.body,
-  },
-  paragraph: {
-    marginBottom: spacing.sm,
-  },
-  strong: {
-    fontWeight: fontWeights.bold,
-    color: colors.textPrimary,
-  },
-  em: {
-    fontStyle: 'italic' as const,
-  },
-  blockquote: {
-    borderLeftWidth: 3,
-    borderLeftColor: colors.gold,
-    paddingLeft: spacing.md,
-    marginVertical: spacing.sm,
-    backgroundColor: 'transparent',
-    fontStyle: 'italic' as const,
-  },
-  link: {
-    color: colors.goldText,
-    textDecorationLine: 'underline' as const,
-  },
-});
+const createMarkdownStyles = (colors: Colors, scale: number) => {
+  const fontSizes = scaledFontSizes(scale);
+  return {
+    body: {
+      fontSize: fontSizes.bodyLarge,
+      color: colors.textPrimary,
+      lineHeight: fontSizes.bodyLarge * lineHeights.body,
+    },
+    paragraph: {
+      marginBottom: spacing.sm,
+    },
+    strong: {
+      fontWeight: fontWeights.bold,
+      color: colors.textPrimary,
+    },
+    em: {
+      fontStyle: 'italic' as const,
+    },
+    blockquote: {
+      borderLeftWidth: 3,
+      borderLeftColor: colors.gold,
+      paddingLeft: spacing.md,
+      marginVertical: spacing.sm,
+      backgroundColor: 'transparent',
+      fontStyle: 'italic' as const,
+    },
+    link: {
+      color: colors.goldText,
+      textDecorationLine: 'underline' as const,
+    },
+  };
+};

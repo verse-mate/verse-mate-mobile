@@ -96,7 +96,9 @@ beforeEach(() => {
 describe('LexiconPopover lexical note for a non-English reader', () => {
   it('does not show the James note in Luke when the English entry fills in', async () => {
     openCard(LUKE, CARD);
-    await waitFor(() => expect(screen.getByText('trial, testing')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText('an external trial that tests character')).toBeTruthy()
+    );
     expect(screen.queryByText(JAMES_NOTE)).toBeNull();
   });
 
@@ -110,5 +112,26 @@ describe('LexiconPopover lexical note for a non-English reader', () => {
     openCard(LUKE, { ...CARD, notes: ownNote });
     await waitFor(() => expect(screen.getByText(ownNote)).toBeTruthy());
     expect(screen.queryByText(JAMES_NOTE)).toBeNull();
+  });
+});
+
+describe('LexiconPopover definitions', () => {
+  it('lists the senses under Definitions, without a Basic sense section', async () => {
+    openCard(JAMES, CARD);
+    await waitFor(() =>
+      expect(screen.getByText('an external trial that tests character')).toBeTruthy()
+    );
+    expect(screen.getByText('Definitions')).toBeTruthy();
+    expect(screen.queryByText('Basic sense')).toBeNull();
+    expect(screen.queryByText('trial, testing')).toBeNull();
+  });
+
+  it('shows no gloss as a definition when a word has no list of senses', async () => {
+    mockLoadStrongsIndex.mockResolvedValue({
+      G3986: { ...BUNDLED, semanticRange: undefined },
+    });
+    openCard(JAMES, CARD);
+    await waitFor(() => expect(screen.getByText(JAMES_NOTE)).toBeTruthy());
+    expect(screen.queryByText('trial, testing')).toBeNull();
   });
 });

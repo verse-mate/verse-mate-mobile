@@ -17,6 +17,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import type React from 'react';
+import { StyleSheet } from 'react-native';
 import { StudyPanel } from '@/components/bible/StudyPanel';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
@@ -28,8 +29,14 @@ jest.mock('react-native-markdown-display', () => {
   // biome-ignore lint/correctness/noUnusedVariables: required inside factory
   const React = require('react');
   const { Text } = require('react-native');
-  return function MockMarkdown({ children }: { children: string }) {
-    return React.createElement(Text, null, children);
+  return function MockMarkdown({
+    children,
+    style,
+  }: {
+    children: string;
+    style?: { body?: object };
+  }) {
+    return React.createElement(Text, { style: style?.body }, children);
   };
 });
 
@@ -40,6 +47,11 @@ jest.mock('@/src/api', () => ({
   // Labels are now DB-backed via useStudyLabels; in tests resolve the same
   // bundled chrome the component used before (no network / react-query).
   useStudyLabels: (lang?: string) => jest.requireActual('@versemate/studies').getStudyLabels(lang),
+}));
+
+let mockFontSize = 18;
+jest.mock('@/hooks/bible/use-font-size', () => ({
+  useFontSize: () => ({ fontSize: mockFontSize }),
 }));
 
 // Pin the content language so the test doesn't depend on AsyncStorage / auth.
@@ -211,5 +223,34 @@ describe('StudyPanel', () => {
     expect(payload).toContain('OBSERVATION — 9 INDUCTIVE STEPS');
     expect(payload).toContain('INTERPRETATION');
     expect(payload).toContain('APPLICATION');
+  });
+
+  it('grows with the reader font-size setting', async () => {
+    mockUseStudy.mockReturnValue({ data: minimalStudy, isLoading: false });
+    const titleSize = async () => {
+      await waitFor(() => expect(screen.getByTestId('study-panel-title')).toBeTruthy());
+      return StyleSheet.flatten(screen.getByTestId('study-panel-title').props.style).fontSize;
+    };
+
+    mockFontSize = 18;
+    const view = renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
+    const atDefault = await titleSize();
+    view.unmount();
+
+    mockFontSize = 27;
+    renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
+    expect(await titleSize()).toBe(atDefault * 1.5);
+    mockFontSize = 18;
+  });
+
+  it('sets its prose at the reader font size, like By Line', async () => {
+    mockUseStudy.mockReturnValue({ data: minimalStudy, isLoading: false });
+    mockFontSize = 23;
+    renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
+    await waitFor(() => expect(screen.getByTestId('study-panel-title')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('study-panel-step-1-toggle'));
+    const prose = await screen.findByText('Open the chapter prayerfully.');
+    expect(StyleSheet.flatten(prose.props.style).fontSize).toBe(23);
+    mockFontSize = 18;
   });
 });

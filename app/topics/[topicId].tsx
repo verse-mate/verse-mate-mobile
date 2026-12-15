@@ -812,7 +812,11 @@ function TopicHeader({
         testID="topic-selector-button"
       >
         <View style={styles.topicButtonContent}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
+          <Text
+            style={styles.headerTitle}
+            numberOfLines={1}
+            maxFontSizeMultiplier={headerSpecs.maxFontScale}
+          >
             {topicName}
           </Text>
           <Ionicons name="chevron-down" size={16} color={headerSpecs.titleColor} />
@@ -836,7 +840,11 @@ function TopicHeader({
             accessibilityState={{ selected: activeView === 'bible' }}
             testID="bible-view-toggle"
           >
-            <Animated.Text style={[styles.toggleText, bibleTextStyle]} numberOfLines={1}>
+            <Animated.Text
+              style={[styles.toggleText, bibleTextStyle]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={headerSpecs.maxFontScale}
+            >
               Bible
             </Animated.Text>
           </Pressable>
@@ -849,7 +857,11 @@ function TopicHeader({
             accessibilityState={{ selected: activeView === 'explanations' }}
             testID="insight-view-toggle"
           >
-            <Animated.Text style={[styles.toggleText, insightTextStyle]} numberOfLines={1}>
+            <Animated.Text
+              style={[styles.toggleText, insightTextStyle]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={headerSpecs.maxFontScale}
+            >
               Insight
             </Animated.Text>
           </Pressable>
