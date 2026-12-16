@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useState } from 'react';
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
+import { planCovers } from '@/components/reading-plans/covers';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { CoverStyle, RunSchedule } from '@/lib/reading-plans/types';
 import {
@@ -231,13 +233,32 @@ export function PlanCover({
   title,
   coverStyle,
   size,
+  slug,
 }: {
   title: string;
   coverStyle: CoverStyle;
   size: keyof typeof COVER_SIZES;
+  slug?: string;
 }) {
   const { colors, mode } = usePalette();
   const c = coverColors(coverStyle, mode, colors);
+  const picture = slug && size !== 'hero' ? planCovers[slug] : undefined;
+  if (picture) {
+    return (
+      <Image
+        accessible={false}
+        accessibilityLabel=""
+        source={picture}
+        contentFit="cover"
+        testID="plan-cover-image"
+        style={[
+          styles.coverFrame,
+          COVER_SIZES[size],
+          { backgroundColor: c.fill, borderColor: c.border },
+        ]}
+      />
+    );
+  }
   return (
     <View
       accessible={false}
@@ -644,6 +665,11 @@ const styles = StyleSheet.create({
   tabTarget: { minHeight: 44, justifyContent: 'center' },
   tab: { minHeight: 36, paddingHorizontal: spacing.lg, justifyContent: 'center' },
   tabText: { fontSize: fontSizes.bodySmall },
+  coverFrame: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
   cover: {
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
