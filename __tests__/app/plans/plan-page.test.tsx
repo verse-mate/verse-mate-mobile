@@ -335,4 +335,39 @@ describe('plan page', () => {
     expect(screen.getByTestId('plan-start')).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
   });
+
+  it('says Reading Plans are not available on this account yet when the server refuses the start', async () => {
+    signedIn(true);
+    server.use(
+      http.post(`${BASE}/me`, () =>
+        HttpResponse.json({ error: 'FEATURE_DISABLED', message: 'not available' }, { status: 403 })
+      )
+    );
+    renderPage();
+    fireEvent.press(await screen.findByTestId('plan-start'));
+
+    expect(
+      await screen.findByText('Reading Plans are not available on this account yet.')
+    ).toBeTruthy();
+    expect(screen.getByTestId('plan-start')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('ends on the plan page with that message when the account signed in to is left off', async () => {
+    const view = await pressStartSignedOut();
+    server.use(
+      http.post(`${BASE}/me`, () =>
+        HttpResponse.json({ error: 'FEATURE_DISABLED', message: 'not available' }, { status: 403 })
+      )
+    );
+    signedIn(true);
+    view.rerender(<PlanPage />);
+    pageFocusedAgain();
+
+    expect(
+      await screen.findByText('Reading Plans are not available on this account yet.')
+    ).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
 });

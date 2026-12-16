@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import { featureKeys } from '@/lib/features/query-keys';
+
 const ROOT = 'reading-plans';
 
 type Account = string | null;
@@ -19,4 +21,5 @@ export const planKeys = {
 
 export function forgetPlanCaches(queryClient: QueryClient | undefined): void {
   queryClient?.removeQueries({ queryKey: planKeys.me });
+  queryClient?.removeQueries({ queryKey: featureKeys.all });
 }

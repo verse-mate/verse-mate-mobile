@@ -398,6 +398,9 @@
       "by-book": "Por libro",
       "short-plans": "Planes cortos",
       "bible-in-a-year": "La Biblia en un año"
+    },
+    "errors": {
+      "notAvailableYet": "Los planes de lectura aún no están disponibles en esta cuenta."
     }
   }
 }
