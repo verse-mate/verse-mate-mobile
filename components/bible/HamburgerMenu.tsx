@@ -29,7 +29,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -233,6 +233,28 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     setSuccessModalVisible(true);
   };
 
+  const pendingPortal = useRef<string | null>(null);
+
+  const openPortal = async (portalUrl: string) => {
+    try {
+      await WebBrowser.openBrowserAsync(portalUrl);
+    } catch (_error) {
+      const failed = () =>
+        showMessage(
+          'Coaching',
+          `Could not open the coaching portal. Visit ${portalUrl} in your browser.`
+        );
+      if (isAndroid) requestAnimationFrame(failed);
+      else failed();
+    }
+  };
+
+  const openPendingPortal = () => {
+    const portalUrl = pendingPortal.current;
+    pendingPortal.current = null;
+    if (portalUrl) void openPortal(portalUrl);
+  };
+
   /**
    * Handle menu item tap
    */
@@ -267,17 +289,8 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     } else if (item.action === 'coaching') {
       onClose();
       const portalUrl = `${webUrl}/coach`;
-      try {
-        await WebBrowser.openBrowserAsync(portalUrl);
-      } catch (_error) {
-        const failed = () =>
-          showMessage(
-            'Coaching',
-            `Could not open the coaching portal. Visit ${portalUrl} in your browser.`
-          );
-        if (isAndroid) requestAnimationFrame(failed);
-        else failed();
-      }
+      if (isAndroid) await openPortal(portalUrl);
+      else pendingPortal.current = portalUrl;
     } else if (item.action === 'share') {
       try {
         const shareUrl = Platform.select({
@@ -348,6 +361,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
         transparent
         animationType="none"
         onRequestClose={onClose}
+        onDismiss={openPendingPortal}
         testID="hamburger-menu-modal"
       >
         <GestureHandlerRootView style={{ flex: 1 }}>
