@@ -14,6 +14,7 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -53,9 +54,11 @@ jest.mock('react-native-safe-area-context', () => ({
 // Helper to wrap component with AuthProvider
 function renderWithAuth(ui: React.ReactElement) {
   return render(
-    <AuthProvider>
-      <ThemeProvider>{ui}</ThemeProvider>
-    </AuthProvider>
+    <QueryClientProvider client={new QueryClient()}>
+      <AuthProvider>
+        <ThemeProvider>{ui}</ThemeProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
 
