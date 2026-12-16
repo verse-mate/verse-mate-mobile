@@ -138,7 +138,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const readingPlansOn = useFeature(FEATURES.readingPlans);
   const plans = usePlanList({ enabled: isAuthenticated });
   const followsAPlan = isAuthenticated && (plans.data?.active.length ?? 0) > 0;
-  const menuItems = useMemo(
+  const visibleRegularItems = useMemo(
     () =>
       regularMenuItems.filter(
         (item) => item.id !== 'reading-plans' || readingPlansOn || followsAPlan
@@ -170,8 +170,8 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   });
   const showCoaching = coachingAvailable && isAuthenticated && !!coachMe;
   const menuItems = useMemo(
-    () => (showCoaching ? [...regularMenuItems, coachingMenuItem] : regularMenuItems),
-    [showCoaching]
+    () => (showCoaching ? [...visibleRegularItems, coachingMenuItem] : visibleRegularItems),
+    [showCoaching, visibleRegularItems]
   );
 
   // Unread State

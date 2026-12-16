@@ -8,6 +8,7 @@ import * as authContext from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { setPostHogInstance, setupClientInterceptors } from '@/lib/api/client-interceptors';
 import { coachMeAdmin, coachMeLeader } from '../../mocks/handlers/coach.handlers';
+import { featuresHandler } from '../../mocks/handlers/features.handlers';
 import { mockPostHog } from '../../mocks/posthog-mock';
 import { server } from '../../mocks/server';
 
@@ -93,6 +94,7 @@ describe('HamburgerMenu coaching row', () => {
     process.env.EXPO_PUBLIC_WEB_URL = 'https://app.versemate.org';
     openBrowser.mockReset().mockResolvedValue({ type: 'cancel' });
     signIn('user-1');
+    server.use(featuresHandler({ 'reading-plans': true }));
   });
 
   afterEach(() => {
@@ -105,6 +107,7 @@ describe('HamburgerMenu coaching row', () => {
     server.use(answering(coachMeLeader));
     renderMenu();
     await screen.findByTestId('menu-item-coaching');
+    await screen.findByTestId('menu-item-reading-plans');
     const ids = rowIds();
     expect(ids[ids.length - 1]).toBe('menu-item-coaching');
     expect(ids.slice(0, -1)).toEqual([
@@ -166,6 +169,7 @@ describe('HamburgerMenu coaching row', () => {
     renderMenu();
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
     await settle();
+    await screen.findByTestId('menu-item-reading-plans');
     expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
     expect(rowIds()).toHaveLength(9);
     expect(mockPostHog.captureException).not.toHaveBeenCalled();
