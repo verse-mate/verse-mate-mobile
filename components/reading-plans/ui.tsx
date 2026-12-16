@@ -247,10 +247,15 @@ export function PlanCover({
     return (
       <Image
         accessible={false}
+        accessibilityLabel=""
         source={picture}
         contentFit="cover"
         testID="plan-cover-image"
-        style={[styles.cover, COVER_SIZES[size], { borderColor: c.border }]}
+        style={[
+          styles.coverFrame,
+          COVER_SIZES[size],
+          { backgroundColor: c.fill, borderColor: c.border },
+        ]}
       />
     );
   }
@@ -660,6 +665,11 @@ const styles = StyleSheet.create({
   tabTarget: { minHeight: 44, justifyContent: 'center' },
   tab: { minHeight: 36, paddingHorizontal: spacing.lg, justifyContent: 'center' },
   tabText: { fontSize: fontSizes.bodySmall },
+  coverFrame: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
   cover: {
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,

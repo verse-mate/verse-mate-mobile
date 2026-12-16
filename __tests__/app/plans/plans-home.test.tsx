@@ -164,6 +164,7 @@ describe('Reading Plans home', () => {
     const row = await screen.findByTestId('plans-active-gospels-in-30-days');
     expect(within(row).getByText('Day 6 of 30')).toBeTruthy();
     expect(within(row).getByRole('progressbar').props.accessibilityValue.now).toBe(20);
+    expect(within(row).getByTestId('plan-cover-image')).toBeTruthy();
   });
 
   it('invites a reader with no plans to find one, and says none is finished yet', async () => {
@@ -213,6 +214,7 @@ describe('Reading Plans home', () => {
     for (const row of [latest, earlier]) {
       expect(within(row).getByText('The Gospels in 30 Days')).toBeTruthy();
       expect(within(row).getByText(/^Finished \S/)).toBeTruthy();
+      expect(within(row).getByTestId('plan-cover-image')).toBeTruthy();
     }
     expect(screen.getAllByText('The Gospels in 30 Days')).toHaveLength(2);
     fireEvent.press(earlier);
