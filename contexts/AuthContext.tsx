@@ -20,6 +20,7 @@ import { analytics, AnalyticsEvent } from '@/lib/analytics';
 import { backfillPreferredBibleVersion } from '@/hooks/use-bible-version';
 import { syncWidgetStrings, syncWidgetUserId } from '@/hooks/use-shared-widget-prefs';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
+import { forgetCoachCaches } from '@/lib/coach/query-keys';
 import { forgetPlanCaches } from '@/lib/reading-plans/query-keys';
 import { unregisterPushOnLogout } from '@/lib/notifications/push-registration';
 import {
@@ -444,6 +445,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     forgetPlanCaches(queryClient);
+    forgetCoachCaches(queryClient);
 
     // Reset PostHog identity
     posthog?.reset();
@@ -464,6 +466,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     forgetPlanCaches(queryClient);
+    forgetCoachCaches(queryClient);
     setUser(null);
   };
 

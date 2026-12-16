@@ -91,6 +91,10 @@ function isAuthEndpoint(path: string): boolean {
   );
 }
 
+function isCoachDenial(path: string, status: number): boolean {
+  return status === 403 && path === '/coach/me';
+}
+
 /**
  * Response interceptor: Handle 401 responses with token refresh and retry,
  * and track 4xx/5xx errors with PostHog
@@ -106,7 +110,7 @@ async function responseInterceptor(
 
   // Track 4xx/5xx errors (except 401) with PostHog
   if (response.status >= 400 && response.status !== 401) {
-    if (response.status >= 500 || !isAuthEndpoint(path)) {
+    if (response.status >= 500 || !(isAuthEndpoint(path) || isCoachDenial(path, response.status))) {
       const errorContext = {
         context: 'network-error',
         statusCode: response.status,

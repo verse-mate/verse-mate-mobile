@@ -6,7 +6,9 @@ import { Platform } from 'react-native';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import * as authContext from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { setPostHogInstance, setupClientInterceptors } from '@/lib/api/client-interceptors';
 import { coachMeAdmin, coachMeLeader } from '../../mocks/handlers/coach.handlers';
+import { mockPostHog } from '../../mocks/posthog-mock';
 import { server } from '../../mocks/server';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
@@ -22,6 +24,17 @@ const openBrowser = WebBrowser.openBrowserAsync as jest.Mock;
 const forbidden = () =>
   http.get(COACH_ME, () => HttpResponse.json({ error: 'Forbidden' }, { status: 403 }));
 const answering = (body: object) => http.get(COACH_ME, () => HttpResponse.json(body));
+const counting = (reply: () => Response) => {
+  const asked = jest.fn();
+  server.use(
+    http.get(COACH_ME, () => {
+      asked();
+      return reply();
+    })
+  );
+  return asked;
+};
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 150)));
 
 let account: { id: string } | null = null;
 let restore: (() => void)[] = [];
@@ -32,7 +45,9 @@ function signIn(id: string | null) {
 }
 
 function renderMenu() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
+  });
   const real = (authContext as { useAuth: () => authContext.AuthContextValue }).useAuth;
   const spy = jest.spyOn(authContext, 'useAuth').mockImplementation(() => ({
     ...real(),
@@ -42,17 +57,26 @@ function renderMenu() {
   }));
   restore.push(() => spy.mockRestore());
   const onClose = jest.fn();
+  let menuVisible = true;
   const tree = () => (
     <QueryClientProvider client={queryClient}>
       <authContext.AuthProvider>
         <ThemeProvider>
-          <HamburgerMenu visible onClose={onClose} />
+          <HamburgerMenu visible={menuVisible} onClose={onClose} />
         </ThemeProvider>
       </authContext.AuthProvider>
     </QueryClientProvider>
   );
   const view = render(tree());
-  return { onClose, rerenderMenu: () => view.rerender(tree()), queryClient };
+  return {
+    onClose,
+    queryClient,
+    rerenderMenu: () => view.rerender(tree()),
+    setVisible: (visible: boolean) => {
+      menuVisible = visible;
+      view.rerender(tree());
+    },
+  };
 }
 
 const rowIds = () =>
@@ -62,6 +86,8 @@ const rowIds = () =>
     .filter((id) => id !== 'menu-item-logout' && id !== 'menu-item-login');
 
 describe('HamburgerMenu coaching row', () => {
+  beforeAll(() => setupClientInterceptors());
+
   beforeEach(() => {
     process.env.EXPO_PUBLIC_WEB_URL = 'https://app.versemate.org';
     openBrowser.mockReset().mockResolvedValue({ type: 'cancel' });
@@ -115,37 +141,75 @@ describe('HamburgerMenu coaching row', () => {
     expect(await screen.findByText(PORTAL, { exact: false })).toBeTruthy();
   });
 
-  it('shows no row for a reader the coaching service refuses', async () => {
-    server.use(forbidden());
-    const { queryClient } = renderMenu();
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  it('shows no row for a reader the coaching service refuses, and does not report it as an error', async () => {
+    mockPostHog.captureException.mockClear();
+    setPostHogInstance(mockPostHog);
+    const asked = counting(() => HttpResponse.json({ error: 'Forbidden' }, { status: 403 }));
+    renderMenu();
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    await settle();
     expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
     expect(rowIds()).toHaveLength(9);
+    expect(mockPostHog.captureException).not.toHaveBeenCalled();
+    setPostHogInstance(null);
+  });
+
+  it('reports a failing coaching service, so the 403 exemption is not hiding everything', async () => {
+    mockPostHog.captureException.mockClear();
+    setPostHogInstance(mockPostHog);
+    const asked = counting(() => HttpResponse.json({ error: 'boom' }, { status: 500 }));
+    renderMenu();
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockPostHog.captureException).toHaveBeenCalled());
+    setPostHogInstance(null);
+  });
+
+  it('asks once per account while the answer is fresh, however often the menu opens', async () => {
+    const asked = counting(() => HttpResponse.json({ error: 'Forbidden' }, { status: 403 }));
+    const { setVisible } = renderMenu();
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    setVisible(false);
+    setVisible(true);
+    await settle();
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask while the menu is closed', async () => {
+    const asked = counting(() => HttpResponse.json(coachMeLeader));
+    const { setVisible } = renderMenu();
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    setVisible(false);
+    await settle();
+    expect(asked).toHaveBeenCalledTimes(1);
   });
 
   it('shows no row when signed out, and does not ask the service', async () => {
     signIn(null);
-    const asked = jest.fn();
-    server.use(
-      http.get(COACH_ME, () => {
-        asked();
-        return HttpResponse.json(coachMeLeader);
-      })
-    );
+    const asked = counting(() => HttpResponse.json(coachMeLeader));
     renderMenu();
-    await act(async () => {});
+    await settle();
     expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
     expect(asked).not.toHaveBeenCalled();
   });
 
-  it('shows no row when the first check fails', async () => {
-    server.use(http.get(COACH_ME, () => HttpResponse.error()));
-    const { queryClient } = renderMenu();
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  it('takes the row away when the coach signs out', async () => {
+    server.use(answering(coachMeLeader));
+    const { rerenderMenu } = renderMenu();
+    await screen.findByTestId('menu-item-coaching');
+    signIn(null);
+    rerenderMenu();
     expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
   });
 
-  it('keeps the row when a later check fails', async () => {
+  it('shows no row when the first check fails', async () => {
+    const asked = counting(() => HttpResponse.error());
+    renderMenu();
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
+  });
+
+  it('keeps the row when a later check cannot be answered', async () => {
     server.use(answering(coachMeLeader));
     const { queryClient } = renderMenu();
     await screen.findByTestId('menu-item-coaching');
@@ -175,20 +239,30 @@ describe('HamburgerMenu coaching row', () => {
   });
 
   it('shows no row on the app web build', async () => {
-    server.use(answering(coachMeLeader));
+    const asked = counting(() => HttpResponse.json(coachMeLeader));
     const os = jest.replaceProperty(Platform, 'OS', 'web');
     restore.push(() => os.restore());
     renderMenu();
-    await act(async () => {});
+    await settle();
     expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it('shows no row when the web address is not configured', async () => {
-    server.use(answering(coachMeLeader));
+    const asked = counting(() => HttpResponse.json(coachMeLeader));
     // biome-ignore lint/performance/noDelete: assigning undefined to process.env stores the string "undefined"
     delete process.env.EXPO_PUBLIC_WEB_URL;
     renderMenu();
-    await act(async () => {});
+    await settle();
     expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('opens the portal without a doubled slash when the address ends in one', async () => {
+    process.env.EXPO_PUBLIC_WEB_URL = 'https://app.versemate.org/';
+    server.use(answering(coachMeLeader));
+    renderMenu();
+    fireEvent.press(await screen.findByTestId('menu-item-coaching'));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(PORTAL));
   });
 });

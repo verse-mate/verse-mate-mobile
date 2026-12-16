@@ -71,6 +71,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getSupportConversations } from '@/lib/api/support';
+import { coachMeKey } from '@/lib/coach/query-keys';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
 import { getCoachMe } from '@/src/api/generated/sdk.gen';
 import type { getColors } from '@/theme/tokens';
@@ -142,11 +143,16 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const [successModalContent, setSuccessModalContent] = useState({ title: '', message: '' });
   useRatingPromptBlocker(modalVisible || successModalVisible);
 
-  const webUrl = process.env.EXPO_PUBLIC_WEB_URL;
+  const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/+$/, '');
   const coachingAvailable = Platform.OS !== 'web' && !!webUrl;
   const { data: coachMe } = useQuery({
-    queryKey: ['coach-me', user?.id],
-    queryFn: async ({ signal }) => (await getCoachMe({ signal, throwOnError: true })).data,
+    queryKey: coachMeKey(user?.id),
+    queryFn: async ({ signal }) => {
+      const { data, response } = await getCoachMe({ signal });
+      if (data) return data;
+      if (response?.status === 401 || response?.status === 403) return null;
+      throw new Error(`coach status unavailable (${response?.status ?? 'no response'})`);
+    },
     enabled: visible && isAuthenticated && !!user?.id && coachingAvailable,
     retry: false,
   });
@@ -264,10 +270,13 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
       try {
         await WebBrowser.openBrowserAsync(portalUrl);
       } catch (_error) {
-        showMessage(
-          'Coaching',
-          `Could not open the coaching portal. Visit ${portalUrl} in your browser.`
-        );
+        const failed = () =>
+          showMessage(
+            'Coaching',
+            `Could not open the coaching portal. Visit ${portalUrl} in your browser.`
+          );
+        if (isAndroid) requestAnimationFrame(failed);
+        else failed();
       }
     } else if (item.action === 'share') {
       try {
