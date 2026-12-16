@@ -771,7 +771,7 @@ export const splitViewSpecs = {
     /** Inactive tab background - semi-transparent white */
     inactiveTabBackground: 'rgba(255, 255, 255, 0.2)',
     /** Inactive tab text color */
-    inactiveTabTextColor: colors.light.white,
+    inactiveTabTextColor: colors.light.textSecondary,
 
     // Progress bar (bottom of left panel)
     /** Progress bar container height */

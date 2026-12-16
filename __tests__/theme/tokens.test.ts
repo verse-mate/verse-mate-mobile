@@ -18,6 +18,7 @@ import {
   getFontSize,
   getRadius,
   getSpacing,
+  getSplitViewSpecs,
   progressBarSpecs,
   radii,
   spacing,
@@ -104,6 +105,18 @@ describe('Design Tokens', () => {
       (mode) => {
         const fab = fabSpecs[mode];
         expect(getContrastRatio(fab.iconColor, fab.backgroundColor)).toBeGreaterThanOrEqual(3);
+      }
+    );
+
+    it.each(['light', 'dark'] as const)(
+      '%s mode split view inactive tabs are readable on the tab row (4.5:1)',
+      (mode) => {
+        expect(
+          getContrastRatio(
+            getSplitViewSpecs(mode).inactiveTabTextColor,
+            colors[mode].backgroundElevated
+          )
+        ).toBeGreaterThanOrEqual(4.5);
       }
     );
 
