@@ -237,7 +237,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
 
   const openPortal = async (portalUrl: string) => {
     try {
-      await WebBrowser.openBrowserAsync(portalUrl);
+      await WebBrowser.openBrowserAsync(`${portalUrl}?in_app=1`);
     } catch (_error) {
       const failed = () =>
         showMessage(

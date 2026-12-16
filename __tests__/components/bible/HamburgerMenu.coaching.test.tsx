@@ -18,6 +18,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 const PORTAL = 'https://app.versemate.org/coach';
+const OPENED = `${PORTAL}?in_app=1`;
 const COACH_ME = 'http://localhost:4000/coach/me';
 const openBrowser = WebBrowser.openBrowserAsync as jest.Mock;
 
@@ -133,7 +134,7 @@ describe('HamburgerMenu coaching row', () => {
     expect(onClose).toHaveBeenCalled();
     expect(openBrowser).not.toHaveBeenCalled();
     fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
-    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(PORTAL));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(OPENED));
     fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
     await settle();
     expect(openBrowser).toHaveBeenCalledTimes(1);
@@ -282,7 +283,7 @@ describe('HamburgerMenu coaching row', () => {
     fireEvent.press(await screen.findByTestId('menu-item-coaching'));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
-    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(PORTAL));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(OPENED));
   });
 
   it('opens the portal straight away on Android, which has no dismissal to wait for', async () => {
@@ -291,6 +292,6 @@ describe('HamburgerMenu coaching row', () => {
     server.use(answering(coachMeLeader));
     renderMenu();
     fireEvent.press(await screen.findByTestId('menu-item-coaching'));
-    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(PORTAL));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(OPENED));
   });
 });
