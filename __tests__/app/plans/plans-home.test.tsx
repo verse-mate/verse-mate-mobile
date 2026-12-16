@@ -29,6 +29,10 @@ jest.mock('@/contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 
 jest.mock('@/components/bible/HamburgerMenu', () => ({ HamburgerMenu: () => null }));
 
+jest.mock('@/components/reading-plans/covers', () => ({
+  planCovers: { 'gospels-in-30-days': 1 },
+}));
+
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
@@ -97,6 +101,20 @@ describe('Reading Plans home', () => {
       pathname: '/plans/[slug]',
       params: { slug: 'gospels-in-30-days', source: 'search' },
     });
+  });
+
+  it('shows the cover picture on a plan card and search result, and the colour block for a plan without one', async () => {
+    renderHome(true);
+    fireEvent.press(screen.getByTestId('plans-tab-find'));
+
+    const gospels = (await screen.findAllByTestId('plans-card-gospels-in-30-days'))[0];
+    expect(within(gospels).getByTestId('plan-cover-image')).toBeTruthy();
+    const psalms = screen.getByTestId('plans-card-psalms-in-30-days');
+    expect(within(psalms).queryByTestId('plan-cover-image')).toBeNull();
+
+    await search('gospels');
+    const result = await screen.findByTestId('plans-result-gospels-in-30-days');
+    expect(within(result).getByTestId('plan-cover-image')).toBeTruthy();
   });
 
   it('says no plan matches and clears back to the shelves', async () => {

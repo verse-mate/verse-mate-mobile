@@ -190,7 +190,7 @@ function ActiveRow({ run, last }: { run: RunSummary; last: boolean }) {
       onPress={() => router.push(`/plans/run/${run.subscriptionId}`)}
       testID={`plans-active-${run.slug}`}
     >
-      <PlanCover title={run.title} coverStyle={run.coverStyle} size="row" />
+      <PlanCover title={run.title} coverStyle={run.coverStyle} size="row" slug={run.slug} />
       <View style={styles.rowBody}>
         <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
           {run.title}
@@ -323,7 +323,12 @@ function ShelfRow({ title, plans }: { title: string; plans: PlanCard[] }) {
             style={styles.planCard}
             testID={`plans-card-${plan.slug}`}
           >
-            <PlanCover title={plan.title} coverStyle={plan.coverStyle} size="card" />
+            <PlanCover
+              title={plan.title}
+              coverStyle={plan.coverStyle}
+              size="card"
+              slug={plan.slug}
+            />
             <Text
               numberOfLines={2}
               style={[text.label, styles.cardTitle, { color: colors.textPrimary }]}
@@ -383,7 +388,12 @@ function Results({
               onPress={() => openPlan(plan.slug, 'search')}
               testID={`plans-result-${plan.slug}`}
             >
-              <PlanCover title={plan.title} coverStyle={plan.coverStyle} size="row" />
+              <PlanCover
+                title={plan.title}
+                coverStyle={plan.coverStyle}
+                size="row"
+                slug={plan.slug}
+              />
               <View style={styles.rowBody}>
                 <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
                   {plan.title}
@@ -429,7 +439,7 @@ function Completed({ list, onFind }: { list: ListQuery; onFind: () => void }) {
               onPress={() => openPlan(run.slug, 'completed', run.subscriptionId)}
               testID={`plans-completed-${run.subscriptionId}`}
             >
-              <PlanCover title={run.title} coverStyle={run.coverStyle} size="row" />
+              <PlanCover title={run.title} coverStyle={run.coverStyle} size="row" slug={run.slug} />
               <View style={styles.rowBody}>
                 <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
                   {run.title}
