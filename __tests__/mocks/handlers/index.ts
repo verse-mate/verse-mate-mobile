@@ -17,6 +17,7 @@ import { bibleSearchHandlers } from './bible-search.handlers';
 import { bookmarkHandlers } from './bookmarks.handlers';
 import { coachHandlers } from './coach.handlers';
 import { explanationHandlers } from './explanations';
+import { featuresHandlers } from './features.handlers';
 import { highlightHandlers } from './highlights.handlers';
 import { languagesHandlers } from './languages';
 import { notesHandlers } from './notes.handlers';
@@ -35,6 +36,7 @@ export const handlers = [
   ...authSsoHandlers,
   ...verseHandlers,
   ...explanationHandlers,
+  ...featuresHandlers,
   ...bookmarkHandlers, // Must come before bibleHandlers
   ...highlightHandlers, // Must come before bibleHandlers
   ...autoHighlightsHandlers, // Must come before bibleHandlers

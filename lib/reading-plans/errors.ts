@@ -1,6 +1,7 @@
 export type PlanErrorCode =
   | 'date_out_of_range'
   | 'plan_already_active'
+  | 'feature_disabled'
   | 'run_completed'
   | 'nothing_missed'
   | 'run_stopped'
@@ -13,6 +14,7 @@ export type PlanErrorCode =
 const SERVER_CODES: Record<string, PlanErrorCode> = {
   DATE_OUT_OF_RANGE: 'date_out_of_range',
   PLAN_ALREADY_ACTIVE: 'plan_already_active',
+  FEATURE_DISABLED: 'feature_disabled',
   RUN_COMPLETED: 'run_completed',
   NOTHING_MISSED: 'nothing_missed',
   RUN_STOPPED: 'run_stopped',
@@ -77,7 +79,8 @@ const ACTION_FAILED: Record<PlanAction, string> = {
 };
 
 export function planActionFailureMessage(action: PlanAction, error: unknown): string {
-  return toPlanStoreError(error).code === 'date_out_of_range'
-    ? 'reading_plans.errors.wrongDateAction'
-    : ACTION_FAILED[action];
+  const { code } = toPlanStoreError(error);
+  if (code === 'date_out_of_range') return 'reading_plans.errors.wrongDateAction';
+  if (code === 'feature_disabled') return 'reading_plans.errors.notAvailableYet';
+  return ACTION_FAILED[action];
 }

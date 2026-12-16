@@ -573,6 +573,7 @@
       "wrongDateBody": "Your phone's date doesn't match today's date. Set it to update automatically in your device settings, then come back.",
       "wrongDateAction": "Check your device's date. It doesn't match today, so nothing was saved.",
       "startFailed": "Couldn't start the plan. Nothing was changed, so try again.",
+      "notAvailableYet": "Reading Plans are not available on this account yet.",
       "tickFailed": "Couldn't save your check. It has been undone, so try again.",
       "catchUpFailed": "Couldn't catch up. Your plan's dates haven't changed, so try again.",
       "stopFailed": "Couldn't stop the plan. It's still in My Plans, so try again."

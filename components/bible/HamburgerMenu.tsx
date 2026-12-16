@@ -70,6 +70,8 @@ import {
 } from '@/components/ui/icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { FEATURES, useFeature } from '@/hooks/features/use-feature';
+import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
 import { getSupportConversations } from '@/lib/api/support';
 import { coachMeKey } from '@/lib/coach/query-keys';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
@@ -133,6 +135,16 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     [colors, menuWidth, insets]
   );
   const { user, isAuthenticated, logout } = useAuth();
+  const readingPlansOn = useFeature(FEATURES.readingPlans);
+  const plans = usePlanList({ enabled: isAuthenticated });
+  const followsAPlan = isAuthenticated && (plans.data?.active.length ?? 0) > 0;
+  const visibleRegularItems = useMemo(
+    () =>
+      regularMenuItems.filter(
+        (item) => item.id !== 'reading-plans' || readingPlansOn || followsAPlan
+      ),
+    [readingPlansOn, followsAPlan]
+  );
 
   // Message Modal State
   const [modalVisible, setModalVisible] = useState(false);
@@ -158,8 +170,8 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   });
   const showCoaching = coachingAvailable && isAuthenticated && !!coachMe;
   const menuItems = useMemo(
-    () => (showCoaching ? [...regularMenuItems, coachingMenuItem] : regularMenuItems),
-    [showCoaching]
+    () => (showCoaching ? [...visibleRegularItems, coachingMenuItem] : visibleRegularItems),
+    [showCoaching, visibleRegularItems]
   );
 
   // Unread State
