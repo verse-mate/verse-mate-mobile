@@ -17661,6 +17661,18 @@ export type PostReadingPlansMeErrors = {
         message: string;
     };
     /**
+     * Response for status 403
+     */
+    403: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
      * Response for status 404
      */
     404: {
