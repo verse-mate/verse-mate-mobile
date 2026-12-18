@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import * as tokenStorage from '@/lib/auth/token-storage';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { planKeys } from '@/lib/reading-plans/query-keys';
+import { forgetOfflineUserData } from '@/services/offline/forget-user-data';
 import {
   getAuthSession,
   postAuthLogin,
@@ -27,6 +28,9 @@ jest.mock('@/lib/auth/token-storage');
 jest.mock('@/src/api/generated/sdk.gen');
 jest.mock('@/lib/notifications/plan-reminders', () => ({
   clearPlanReminders: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('@/services/offline/forget-user-data', () => ({
+  forgetOfflineUserData: jest.fn().mockResolvedValue(undefined),
 }));
 
 const mockTokenStorage = tokenStorage as jest.Mocked<typeof tokenStorage>;
@@ -236,6 +240,7 @@ describe('AuthContext', () => {
     );
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
 
     // Verify state was reset
     await waitFor(() => {
@@ -448,6 +453,7 @@ describe('AuthContext', () => {
     expect(await AsyncStorage.getItem('versemate_cached_user')).toBeNull();
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
   });
 
   it('signs out a signed-in user whose session is refused at a later load', async () => {

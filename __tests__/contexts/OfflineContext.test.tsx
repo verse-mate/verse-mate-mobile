@@ -25,7 +25,15 @@ jest.mock('@/contexts/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
 
+let mockForgetListener: (() => void) | undefined;
+
 jest.mock('@/services/offline', () => ({
+  onOfflineUserDataForgotten: jest.fn((listener: () => void) => {
+    mockForgetListener = listener;
+    return () => {
+      mockForgetListener = undefined;
+    };
+  }),
   initDatabase: jest.fn().mockResolvedValue(undefined),
   getDownloadedBibleVersions: jest.fn().mockResolvedValue([]),
   getDownloadedCommentaryLanguages: jest.fn().mockResolvedValue([]),
@@ -157,6 +165,18 @@ describe('OfflineContext', () => {
     expect(offlineService.deleteAllOfflineData).toHaveBeenCalled();
     expect(result.current.lastSyncTime).toBeNull();
     expect(result.current.totalStorageUsed).toBe(0);
+  });
+
+  it('stops reading the offline user data once it is forgotten at sign out', async () => {
+    (offlineService.isUserDataDownloaded as jest.Mock).mockResolvedValueOnce(true);
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(result.current.isUserDataSynced).toBe(true));
+
+    act(() => {
+      mockForgetListener?.();
+    });
+
+    expect(result.current.isUserDataSynced).toBe(false);
   });
 
   /**

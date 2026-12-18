@@ -30,6 +30,7 @@ import {
   postAuthSignup,
 } from '@/src/api/generated/sdk.gen';
 import type { GetAuthSessionResponse } from '@/src/api/generated/types.gen';
+import { forgetOfflineUserData } from '@/services/offline/forget-user-data';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -444,6 +445,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
+    await forgetOfflineUserData().catch(() => {});
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
 
@@ -465,6 +467,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
+    await forgetOfflineUserData().catch(() => {});
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
     setUser(null);

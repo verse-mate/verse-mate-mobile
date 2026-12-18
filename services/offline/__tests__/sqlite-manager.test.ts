@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import {
   closeDatabase,
+  deleteAllUserData,
   deleteBibleVersion,
   deleteTopics,
   getDatabase,
@@ -54,6 +55,26 @@ describe('SQLite Manager', () => {
     );
     // Test write to validate DB is usable
     expect(mockExecSync).toHaveBeenCalledWith(expect.stringContaining('_init'));
+  });
+
+  it('forgets the user data and its pending sync actions, and keeps downloaded content', async () => {
+    jest.clearAllMocks();
+
+    await deleteAllUserData();
+
+    const statements = [...mockExecSync.mock.calls, ...mockRunSync.mock.calls]
+      .map((call: any[]) => String(call[0]))
+      .join('\n');
+    for (const table of [
+      'offline_notes',
+      'offline_highlights',
+      'offline_bookmarks',
+      'offline_sync_queue',
+    ]) {
+      expect(statements).toContain(`DELETE FROM ${table}`);
+    }
+    expect(statements).not.toContain('DELETE FROM offline_verses');
+    expect(statements).not.toContain('DELETE FROM offline_explanations');
   });
 
   it('should insert bible verses with DELETE in first chunk for atomicity', async () => {

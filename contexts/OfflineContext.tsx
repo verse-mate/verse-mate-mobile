@@ -42,6 +42,7 @@ import {
   type LanguageBundle,
   type OfflineManifest,
   type SyncProgress,
+  onOfflineUserDataForgotten,
 } from '@/services/offline';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { importJesusSeed } from '@/services/offline/jesus-store';
@@ -61,6 +62,12 @@ import React, {
 import { runAfterInteractions } from '@/utils/after-interactions';
 
 const AUTO_SYNC_KEY = 'versemate:offline:auto_sync_enabled';
+const LOCAL_USER_DATA_QUERY_ROOTS = new Set([
+  'local-notes-offline-fallback',
+  'local-bookmarks-offline-fallback',
+  'local-all-highlights-offline-fallback',
+  'local-chapter-highlights-offline-fallback',
+]);
 
 export interface OfflineContextType {
   // Mode
@@ -209,6 +216,17 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   // User data
   const [isUserDataSynced, setIsUserDataSynced] = useState(false);
+
+  useEffect(
+    () =>
+      onOfflineUserDataForgotten(() => {
+        setIsUserDataSynced(false);
+        queryClient.removeQueries({
+          predicate: (q) => LOCAL_USER_DATA_QUERY_ROOTS.has(String(q.queryKey[0])),
+        });
+      }),
+    [queryClient]
+  );
 
   // Sync state
   const [isSyncing, setIsSyncing] = useState(false);

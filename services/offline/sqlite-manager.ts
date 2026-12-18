@@ -1325,7 +1325,7 @@ export async function isUserDataDownloaded(): Promise<boolean> {
 export function deleteAllUserData(): Promise<void> {
   return lockedWrite((database) => {
     database.execSync(
-      'DELETE FROM offline_notes; DELETE FROM offline_highlights; DELETE FROM offline_bookmarks'
+      'DELETE FROM offline_notes; DELETE FROM offline_highlights; DELETE FROM offline_bookmarks; DELETE FROM offline_sync_queue'
     );
     database.runSync("DELETE FROM offline_metadata WHERE resource_key = 'user-data'");
   });

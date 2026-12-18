@@ -26,6 +26,7 @@ import type {
   TopicReferenceData,
 } from './types';
 
+export { forgetOfflineUserData, onOfflineUserDataForgotten } from './forget-user-data';
 export * from './types';
 export { parseAndInjectVerses } from './verse-parser.service';
 
