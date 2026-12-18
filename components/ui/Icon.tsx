@@ -284,12 +284,10 @@ export function Icon({
         const Shape = SHAPES[tag];
         if (!Shape) return null;
         const { key, ...shape } = attrs;
-        const paint =
-          solid === true || (solid?.fill.includes(index) ?? false)
-            ? { fill: tint }
-            : solid?.knockout.includes(index)
-              ? { stroke: inner }
-              : null;
+        const paint = {
+          fill: solid === true || solid?.fill.includes(index) ? tint : 'none',
+          stroke: solid !== true && solid?.knockout.includes(index) ? inner : tint,
+        };
         return <Shape key={String(key ?? index)} {...shape} {...paint} />;
       })}
     </Svg>
