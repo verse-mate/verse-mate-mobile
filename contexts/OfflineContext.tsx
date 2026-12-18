@@ -50,6 +50,7 @@ import { importJesusSeed } from '@/services/offline/jesus-store';
 import { perfSpan } from '@/lib/perf';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useQueryClient } from '@tanstack/react-query';
+import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
 import { Platform } from 'react-native';
 import React, {
   createContext,
@@ -128,6 +129,7 @@ export interface OfflineContextType {
   downloadLanguage: (languageCode: string) => Promise<void>;
   deleteLanguage: (languageCode: string) => Promise<void>;
   syncUserData: () => Promise<void>;
+  syncNow: () => void;
 }
 
 const OfflineContext = createContext<OfflineContextType | null>(null);
@@ -167,6 +169,7 @@ const webOnlyValue: OfflineContextType = {
   downloadLanguage: async () => {},
   deleteLanguage: async () => {},
   syncUserData: async () => {},
+  syncNow: () => {},
 };
 
 export function OfflineProvider({ children }: { children: ReactNode }) {
@@ -207,6 +210,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const dbReady = useRef(false);
   const userDataSyncInProgress = useRef(false);
   const reconnectSyncLive = useRef(false);
+  const syncRequestedDuringRun = useRef(false);
   const syncRetryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [manifest, setManifest] = useState<OfflineManifest | null>(null);
 
@@ -231,6 +235,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     () =>
       onOfflineUserDataForgotten(() => {
         setIsUserDataSynced(false);
+        queryClient.invalidateQueries({ queryKey: unsyncedKeys.all });
         queryClient.removeQueries({
           predicate: (query) => LOCAL_USER_DATA_QUERY_ROOTS.has(String(query.queryKey[0])),
         });
@@ -413,7 +418,11 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         console.warn('[Offline Context] Reconnect sync failed:', error);
       } finally {
         userDataSyncInProgress.current = false;
-        if (nextRetryAt !== null && reconnectSyncLive.current) {
+        queryClient.invalidateQueries({ queryKey: unsyncedKeys.all });
+        if (syncRequestedDuringRun.current && reconnectSyncLive.current) {
+          syncRequestedDuringRun.current = false;
+          setSyncRetryDue((due) => due + 1);
+        } else if (nextRetryAt !== null && reconnectSyncLive.current) {
           clearTimeout(syncRetryTimer.current);
           syncRetryTimer.current = setTimeout(
             () => setSyncRetryDue((due) => due + 1),
@@ -624,6 +633,11 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   };
 
   // Sync user data manually
+  const syncNow = useCallback(() => {
+    if (userDataSyncInProgress.current) syncRequestedDuringRun.current = true;
+    setSyncRetryDue((due) => due + 1);
+  }, []);
+
   const syncUserData = async () => {
     setIsSyncing(true);
     try {
@@ -752,6 +766,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     downloadLanguage,
     deleteLanguage,
     syncUserData,
+    syncNow,
   };
 
   return <OfflineContext.Provider value={value}>{children}</OfflineContext.Provider>;
