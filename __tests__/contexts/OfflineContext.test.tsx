@@ -275,6 +275,51 @@ describe('OfflineContext', () => {
     });
   });
 
+  it('runs the sync queue at once when asked to, while online', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.syncNow());
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2));
+  });
+
+  it('runs the sync queue once more when asked to during a run', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    let finishFirstRun: (value: unknown) => void = () => {};
+    (offlineService.processSyncQueue as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishFirstRun = resolve;
+        })
+    );
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.syncNow());
+    await act(async () => {
+      finishFirstRun({ total: 0, succeeded: 0, failed: 0, rejected: 0, nextRetryAt: null });
+    });
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2));
+  });
+
+  it('waits for the connection when asked to run the sync queue offline', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    mockUseNetInfo.mockReturnValue({ isConnected: false });
+    const { result, rerender } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+    act(() => result.current.syncNow());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(offlineService.processSyncQueue).not.toHaveBeenCalled();
+
+    mockUseNetInfo.mockReturnValue({ isConnected: true });
+    rerender({});
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+  });
+
   it('refreshes the user data when the server refused a queued change', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
     (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
