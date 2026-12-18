@@ -127,20 +127,30 @@ describe('Unsynced changes screen', () => {
     expect(syncNow).toHaveBeenCalled();
   });
 
-  it('discards only after the confirmation, and Cancel keeps the change', async () => {
-    summaryMock.mockResolvedValueOnce(summaryOf([note()])).mockResolvedValue(summaryOf([]));
-    render(<UnsyncedChanges />, { wrapper });
-    fireEvent.press(await screen.findByTestId('unsynced-discard'));
+  it('discards only after the confirmation, Cancel keeps the change, and the row count follows', async () => {
+    summaryMock
+      .mockResolvedValueOnce(summaryOf([note(), note({ ids: [8], entityKey: 'note:n2' })]))
+      .mockResolvedValue(summaryOf([note({ ids: [8], entityKey: 'note:n2' })]));
+    render(
+      <>
+        <UnsyncedChangesRow />
+        <UnsyncedChanges />
+      </>,
+      { wrapper }
+    );
+    expect(await screen.findByText('2 changes not saved to your account')).toBeTruthy();
+    fireEvent.press(screen.getAllByTestId('unsynced-discard')[0]);
     expect(alertSpy.mock.calls.at(-1)?.[1]).toBe(
       'Edited note, 1 Corinthians 13:4 goes back to what your account has.'
     );
     await pressAlertButton('Cancel');
     expect(discardUnsyncedChange).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByTestId('unsynced-discard'));
+    fireEvent.press(screen.getAllByTestId('unsynced-discard')[0]);
     await pressAlertButton('Discard');
     expect(discardUnsyncedChange).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }));
-    expect(await screen.findByText('Everything is saved')).toBeTruthy();
+    expect(await screen.findByText('1 change not saved to your account')).toBeTruthy();
+    expect(screen.queryByTestId('unsynced-entry-7')).toBeNull();
   });
 
   it('tells the user when a discard fails', async () => {
