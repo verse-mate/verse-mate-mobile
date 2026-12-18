@@ -3,8 +3,8 @@
  * and Greek and Hebrew words looked up.
  *
  * The server does not record any of this yet, so it is kept on the phone, per account: it is not
- * shared with the account's other devices and is lost when the app is removed. What is done while
- * signed out is kept apart and given once to the next account that signs in on this phone. When the server starts recording it, these three badges should read it
+ * shared with the account's other devices and is lost when the app is removed. What is done
+ * while signed out is kept apart and given once to the next account that signs in on this phone. When the server starts recording it, these three badges should read it
  * from there like the plan badges do, and this file can go. Each thing is counted once, however often it is done again.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -65,21 +65,37 @@ const merge = (own: BadgeActivity, guest: BadgeActivity): BadgeActivity => ({
 const isEmpty = (activity: BadgeActivity) =>
   Object.values(activity).every((ids: string[]) => ids.length === 0);
 
+let storage: Promise<unknown> = Promise.resolve();
+
+function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const run = storage.then(task);
+  storage = run.catch(() => {});
+  return run;
+}
+
 async function readFor(userId: string | null): Promise<BadgeActivity> {
   const key = keyOf(userId);
   if (!userId) return read(await AsyncStorage.getItem(key));
   const [[, own], [, guest]] = await AsyncStorage.multiGet([key, BADGE_GUEST_KEY]);
+  const ownActivity = read(own);
   const guestActivity = read(guest);
-  if (isEmpty(guestActivity)) return read(own);
-  const merged = merge(read(own), guestActivity);
-  await AsyncStorage.setItem(key, JSON.stringify(merged));
-  await AsyncStorage.removeItem(BADGE_GUEST_KEY);
-  return merged;
+  if (isEmpty(guestActivity)) return ownActivity;
+  const merged = merge(ownActivity, guestActivity);
+  try {
+    await AsyncStorage.multiSet([
+      [key, JSON.stringify(merged)],
+      [BADGE_GUEST_KEY, JSON.stringify(EMPTY)],
+    ]);
+    return merged;
+  } catch {
+    return ownActivity;
+  }
 }
 
 function load(): Promise<void> {
   if (loading) return loading;
-  const reading: Promise<void> = readFor(owner)
+  const userId = owner;
+  const reading: Promise<void> = inTurn(() => readFor(userId))
     .then((loaded) => {
       if (loading !== reading || loaded === EMPTY) return;
       state = loaded;
@@ -121,7 +137,7 @@ export function setBadgeActivityOwner(userId: string | null) {
 /** Delete an account's counts from the phone, when the account itself is deleted */
 export async function deleteBadgeActivity(userId: string): Promise<void> {
   if (userId === owner) setBadgeActivityOwner(null);
-  await AsyncStorage.removeItem(keyOf(userId)).catch(() => {});
+  await inTurn(() => AsyncStorage.removeItem(keyOf(userId))).catch(() => {});
 }
 
 const subscribe = (listener: () => void) => {
@@ -143,6 +159,7 @@ export const useBadgeActivity = (): BadgeActivity =>
 /** Tests only: forget what was loaded, so the next read comes from storage again */
 export function resetBadgeActivity() {
   owner = null;
+  storage = Promise.resolve();
   state = EMPTY;
   loading = null;
 }

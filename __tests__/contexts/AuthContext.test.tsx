@@ -13,7 +13,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import * as tokenStorage from '@/lib/auth/token-storage';
-import { BADGE_ACTIVITY_KEY, recordWordLookup } from '@/lib/badges/activity';
+import { BADGE_ACTIVITY_KEY, recordWordLookup, resetBadgeActivity } from '@/lib/badges/activity';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { planKeys } from '@/lib/reading-plans/query-keys';
 import {
@@ -39,7 +39,9 @@ const mockPostAuthLogout = postAuthLogout as jest.MockedFunction<typeof postAuth
 describe('AuthContext', () => {
   let queryClient: QueryClient;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    resetBadgeActivity();
     // Create a new QueryClient for each test
     queryClient = new QueryClient({
       defaultOptions: {
@@ -455,7 +457,10 @@ describe('AuthContext', () => {
     const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(await AsyncStorage.getItem('versemate_cached_user')).toBeNull();
-    expect(await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:1`)).not.toBeNull();
+    await recordWordLookup('G0026');
+    expect(await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:1`)).toBe(
+      '{"wordsLookedUp":["H0776"]}'
+    );
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
   });
@@ -470,6 +475,7 @@ describe('AuthContext', () => {
     } as never);
     const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    await recordWordLookup('H0776');
     mockGetAuthSession.mockResolvedValueOnce({
       data: undefined,
       error: { message: 'Bearer token not in redis' },
@@ -480,6 +486,10 @@ describe('AuthContext', () => {
       await result.current.restoreSession();
     });
     expect(result.current.isAuthenticated).toBe(false);
+    await recordWordLookup('G0026');
+    expect(JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:1`)) ?? '{}')).toEqual(
+      expect.objectContaining({ wordsLookedUp: ['H0776'] })
+    );
   });
 
   it('keeps the session through a server error', async () => {

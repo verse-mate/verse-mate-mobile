@@ -12,6 +12,9 @@ import {
   useBadgeActivity,
 } from '@/lib/badges/activity';
 
+const signedOutIds = async () =>
+  Object.values(JSON.parse((await AsyncStorage.getItem(BADGE_GUEST_KEY)) ?? '{}')).flat();
+
 beforeEach(async () => {
   await AsyncStorage.clear();
   resetBadgeActivity();
@@ -82,7 +85,7 @@ describe('badge activity kept on the phone', () => {
     const { result } = renderHook(() => useBadgeActivity());
     await waitFor(() => expect(result.current.wordsLookedUp).toEqual(['H0776', 'G0026']));
     expect(result.current.chaptersRead).toEqual(['1:1']);
-    expect(await AsyncStorage.getItem(BADGE_GUEST_KEY)).toBeNull();
+    expect(await signedOutIds()).toEqual([]);
 
     act(() => setBadgeActivityOwner(null));
     await waitFor(() => expect(result.current.wordsLookedUp).toEqual([]));
@@ -101,7 +104,32 @@ describe('badge activity kept on the phone', () => {
         expect.objectContaining({ wordsLookedUp: ['H0776'] })
       )
     );
-    expect(await AsyncStorage.getItem(BADGE_GUEST_KEY)).toBeNull();
+    expect(await signedOutIds()).toEqual([]);
+  });
+
+  it('gives the signed-out counts to one account only when two sign in back to back', async () => {
+    setBadgeActivityOwner(null);
+    await recordWordLookup('H0776');
+    setBadgeActivityOwner('a');
+    setBadgeActivityOwner('b');
+    await recordChapterRead(1, 1);
+
+    expect(JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:b`)) ?? '{}')).toEqual(
+      expect.objectContaining({ wordsLookedUp: [] })
+    );
+    expect(JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:a`)) ?? '{}')).toEqual(
+      expect.objectContaining({ wordsLookedUp: ['H0776'] })
+    );
+  });
+
+  it('keeps the account own counts when what was saved signed out cannot be read', async () => {
+    await recordWordLookup('H0776');
+    setBadgeActivityOwner(null);
+    await AsyncStorage.setItem(BADGE_GUEST_KEY, 'not json');
+    setBadgeActivityOwner('a');
+
+    const { result } = renderHook(() => useBadgeActivity());
+    await waitFor(() => expect(result.current.wordsLookedUp).toEqual(['H0776']));
   });
 
   it('does not move an account counts to the signed-out bucket at log out', async () => {
@@ -112,7 +140,7 @@ describe('badge activity kept on the phone', () => {
     const { result } = renderHook(() => useBadgeActivity());
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(result.current.wordsLookedUp).toEqual([]);
-    expect(await AsyncStorage.getItem(BADGE_GUEST_KEY)).toBeNull();
+    expect(await signedOutIds()).toEqual([]);
   });
 
   it('does not show a count still being read once the account has changed', async () => {
@@ -122,9 +150,21 @@ describe('badge activity kept on the phone', () => {
     const { result } = renderHook(() => useBadgeActivity());
 
     setBadgeActivityOwner('b');
+    await recordWordLookup('G0026');
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(result.current.wordsLookedUp).toEqual([]);
+    await waitFor(() => expect(result.current.wordsLookedUp).toEqual(['G0026']));
+    expect(JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:b`)) ?? '{}')).toEqual(
+      expect.objectContaining({ wordsLookedUp: ['G0026'] })
+    );
+  });
+
+  it('keeps a count in flight when the same account is set again', async () => {
+    const { result } = renderHook(() => useBadgeActivity());
+    const pending = recordWordLookup('H0776');
+    setBadgeActivityOwner('a');
+    await pending;
+
+    await waitFor(() => expect(result.current.wordsLookedUp).toEqual(['H0776']));
   });
 
   it('drops a count still waiting to be saved once the account has changed', async () => {
