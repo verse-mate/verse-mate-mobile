@@ -107,6 +107,38 @@ describe('badge activity kept with the account', () => {
     }
   );
 
+  it('gives up on an answer whose body never arrives, and sends again later', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    const posts: string[] = [];
+    const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async (_input, init) => {
+      if (init?.method === 'POST') posts.push(String(init.body));
+      const stall = posts.length === 1 && init?.method === 'POST';
+      return {
+        ok: true,
+        status: 200,
+        json: () =>
+          stall
+            ? new Promise((_, reject) =>
+                init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+              )
+            : Promise.resolve({
+                chapters_read: [{ book_id: 41, chapter_number: 1 }],
+                chapters_heard: [],
+                words_looked_up: [],
+                rejected: {},
+              }),
+      } as unknown as Response;
+    });
+    signIn('a');
+    await act(() => recordChapterRead(41, 1));
+    await act(() => jest.advanceTimersByTimeAsync(20_000));
+    await act(() => syncBadgeActivity());
+    fetchSpy.mockRestore();
+    jest.useRealTimers();
+    expect(posts).toHaveLength(2);
+    expect((await stored(`${BADGE_ACTIVITY_KEY}:a`)).chaptersRead).toEqual([]);
+  });
+
   it('keeps what a send that never reached the server did not save', async () => {
     signIn('a');
     const fetchSpy = jest

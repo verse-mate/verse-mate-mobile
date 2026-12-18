@@ -267,20 +267,27 @@ async function forget(userId: string, sent: BadgeActivity, counted: BadgeActivit
   });
 }
 
-function request(init?: RequestInit) {
+type Answer = { ok: boolean; status: number; body: unknown };
+
+async function request(init?: RequestInit): Promise<Answer> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  return authenticatedFetch(`${resolveApiBaseUrl()}/user/badge-activity`, {
-    ...init,
-    signal: controller.signal,
-  }).finally(() => clearTimeout(timer));
+  try {
+    const response = await authenticatedFetch(`${resolveApiBaseUrl()}/user/badge-activity`, {
+      ...init,
+      signal: controller.signal,
+    });
+    const body = response.ok ? await response.json() : null;
+    return { ok: response.ok, status: response.status, body };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 type Rejected = { chapters_read?: Chapter[]; chapters_heard?: Chapter[]; words_looked_up?: string[] };
 
-async function rejectedOf(response: Response): Promise<BadgeActivity> {
-  const body = (await response.json().catch(() => null)) as { rejected?: Rejected } | null;
-  const rejected = body?.rejected;
+function rejectedOf(answer: Answer): BadgeActivity {
+  const rejected = (answer.body as { rejected?: Rejected } | null)?.rejected;
   return {
     chaptersRead: (rejected?.chapters_read ?? []).map(chapterId),
     chaptersHeard: (rejected?.chapters_heard ?? []).map(chapterId),
@@ -291,7 +298,7 @@ async function rejectedOf(response: Response): Promise<BadgeActivity> {
 async function refresh(userId: string) {
   const response = await request();
   if (!response.ok || owner !== userId) return;
-  const body = (await response.json()) as {
+  const body = response.body as {
     chapters_read: Chapter[];
     chapters_heard: Chapter[];
     words_looked_up: string[];
@@ -325,7 +332,7 @@ async function send(userId: string) {
       continue;
     }
     if (!response.ok) return;
-    const rejected = await rejectedOf(response);
+    const rejected = rejectedOf(response);
     await forget(userId, batch.sent, without(batch.counted, rejected));
   }
 }
