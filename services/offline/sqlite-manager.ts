@@ -410,6 +410,17 @@ function lockedWrite<T>(work: (database: SQLite.SQLiteDatabase) => T): Promise<T
   return withOfflineWriteLock(async () => work(await initDatabase()));
 }
 
+export class StaleUserDataWriteError extends Error {
+  constructor() {
+    super('The account that made this change has signed out');
+    this.name = 'StaleUserDataWriteError';
+  }
+}
+
+function assertUserDataEpoch(epoch: number | undefined): void {
+  if (epoch !== undefined && epoch !== currentUserDataEpoch()) throw new StaleUserDataWriteError();
+}
+
 function pendingMark(resourceKey: string): string {
   return `INSERT OR REPLACE INTO offline_pending_downloads (resource_key) VALUES (${escapeSQL(resourceKey)})`;
 }
@@ -1222,7 +1233,7 @@ async function writeInsertUserNotes(notes: OfflineNote[]): Promise<void> {
       .join(', ');
     const leftoverCopies = batch.map(
       (n) =>
-        `DELETE FROM offline_notes WHERE note_id LIKE 'temp-%' AND book_id = ${escapeSQL(n.book_id)} AND chapter_number = ${escapeSQL(n.chapter_number)} AND verse_number IS ${escapeSQL(n.verse_number)} AND content = ${escapeSQL(n.content)} AND note_id NOT IN (SELECT entity_key FROM offline_sync_queue WHERE type = 'NOTE' AND entity_key IS NOT NULL)`
+        `DELETE FROM offline_notes WHERE note_id LIKE 'temp-%' AND book_id = ${escapeSQL(n.book_id)} AND chapter_number = ${escapeSQL(n.chapter_number)} AND verse_number IS ${escapeSQL(n.verse_number)} AND TRIM(content) = TRIM(${escapeSQL(n.content)}) AND note_id NOT IN (SELECT entity_key FROM offline_sync_queue WHERE type = 'NOTE' AND entity_key IS NOT NULL)`
     );
     inserts.push(
       ...leftoverCopies,
@@ -1275,7 +1286,11 @@ async function writeInsertUserBookmarks(bookmarks: OfflineBookmark[]): Promise<v
   if (bookmarks.length === 0) return;
 
   const batchSize = 200;
-  const inserts: string[] = [];
+  const replaced = bookmarks.map(
+    (b) =>
+      `DELETE FROM offline_bookmarks WHERE book_id = ${escapeSQL(b.book_id)} AND chapter_number = ${escapeSQL(b.chapter_number)} AND IFNULL(insight_type, '') = IFNULL(${escapeSQL(b.insight_type)}, '') AND favorite_id != ${escapeSQL(b.favorite_id)}`
+  );
+  const inserts: string[] = [...replaced];
   for (let i = 0; i < bookmarks.length; i += batchSize) {
     const batch = bookmarks.slice(i, i + batchSize);
     const values = batch
@@ -1284,12 +1299,7 @@ async function writeInsertUserBookmarks(bookmarks: OfflineBookmark[]): Promise<v
           `(${escapeSQL(b.favorite_id)}, ${escapeSQL(b.book_id)}, ${escapeSQL(b.chapter_number)}, ${escapeSQL(b.created_at)}, ${escapeSQL(b.insight_type)})`
       )
       .join(', ');
-    const replaced = batch.map(
-      (b) =>
-        `DELETE FROM offline_bookmarks WHERE book_id = ${escapeSQL(b.book_id)} AND chapter_number = ${escapeSQL(b.chapter_number)} AND IFNULL(insight_type, '') = IFNULL(${escapeSQL(b.insight_type)}, '') AND favorite_id != ${escapeSQL(b.favorite_id)}`
-    );
     inserts.push(
-      ...replaced,
       `INSERT OR REPLACE INTO offline_bookmarks (favorite_id, book_id, chapter_number, created_at, insight_type) VALUES ${values}`
     );
   }
@@ -1477,9 +1487,11 @@ export function addSyncAction(
   type: SyncActionType,
   action: SyncActionOperation,
   payload: object,
-  localId?: string | number
+  localId?: string | number,
+  epoch?: number
 ): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     const fields = payload as SyncPayload;
     const key = syncEntityKey(type, action, fields, localId);
     database.withTransactionSync(() => {
@@ -1634,8 +1646,9 @@ export function deleteSyncAction(id: number): Promise<void> {
 // User Data - Granular Write (Offline)
 // ============================================================================
 
-export function addLocalNote(note: OfflineNote): Promise<void> {
+export function addLocalNote(note: OfflineNote, epoch?: number): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     database.runSync(
       'INSERT INTO offline_notes (note_id, book_id, chapter_number, verse_number, content, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
       [
@@ -1650,8 +1663,9 @@ export function addLocalNote(note: OfflineNote): Promise<void> {
   });
 }
 
-export function updateLocalNote(noteId: string, content: string): Promise<void> {
+export function updateLocalNote(noteId: string, content: string, epoch?: number): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     database.runSync('UPDATE offline_notes SET content = ?, updated_at = ? WHERE note_id = ?', [
       content,
       new Date().toISOString(),
@@ -1660,14 +1674,16 @@ export function updateLocalNote(noteId: string, content: string): Promise<void> 
   });
 }
 
-export function deleteLocalNote(noteId: string): Promise<void> {
+export function deleteLocalNote(noteId: string, epoch?: number): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     database.runSync('DELETE FROM offline_notes WHERE note_id = ?', [noteId]);
   });
 }
 
-export function addLocalHighlight(highlight: OfflineHighlight): Promise<void> {
+export function addLocalHighlight(highlight: OfflineHighlight, epoch?: number): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     database.runSync(
       'INSERT INTO offline_highlights (highlight_id, book_id, chapter_number, start_verse, end_verse, color, start_char, end_char, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
@@ -1685,8 +1701,13 @@ export function addLocalHighlight(highlight: OfflineHighlight): Promise<void> {
   });
 }
 
-export function updateLocalHighlightColor(highlightId: number, color: string): Promise<void> {
+export function updateLocalHighlightColor(
+  highlightId: number,
+  color: string,
+  epoch?: number
+): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     database.runSync(
       'UPDATE offline_highlights SET color = ?, updated_at = ? WHERE highlight_id = ?',
       [color, new Date().toISOString(), highlightId]
@@ -1694,8 +1715,9 @@ export function updateLocalHighlightColor(highlightId: number, color: string): P
   });
 }
 
-export function deleteLocalHighlight(highlightId: number): Promise<void> {
+export function deleteLocalHighlight(highlightId: number, epoch?: number): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     database.runSync('DELETE FROM offline_highlights WHERE highlight_id = ?', [highlightId]);
   });
 }
@@ -1765,8 +1787,9 @@ async function writeSettleSyncedLocalHighlight(
   });
 }
 
-export function addLocalBookmark(bookmark: OfflineBookmark): Promise<void> {
+export function addLocalBookmark(bookmark: OfflineBookmark, epoch?: number): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     database.runSync(
       'INSERT INTO offline_bookmarks (favorite_id, book_id, chapter_number, created_at, insight_type) VALUES (?, ?, ?, ?, ?)',
       [
@@ -1789,9 +1812,11 @@ export function deleteLocalBookmark(bookmarkId: number): Promise<void> {
 export function deleteLocalBookmarkByChapter(
   bookId: number,
   chapterNumber: number,
-  insightType?: string
+  insightType?: string,
+  epoch?: number
 ): Promise<void> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     if (insightType) {
       database.runSync(
         'DELETE FROM offline_bookmarks WHERE book_id = ? AND chapter_number = ? AND insight_type = ?',

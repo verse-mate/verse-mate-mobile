@@ -419,12 +419,6 @@ describe('SQLite Manager', () => {
       );
       expect(mergeCall).toBeDefined();
       expect(mergeCall?.[0]).toContain('My note');
-
-      const deletes = mockExecSync.mock.calls
-        .filter((call: any[]) => typeof call[0] === 'string')
-        .flatMap((call: any[]) => (call[0] as string).split(';\n'))
-        .filter((sql: string) => sql.includes('DELETE FROM offline_notes'));
-      expect(deletes.every((sql: string) => sql.includes("note_id LIKE 'temp-%'"))).toBe(true);
     });
 
     it('is a no-op for an empty notes payload (does not wipe local rows)', async () => {

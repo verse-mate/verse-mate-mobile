@@ -285,6 +285,44 @@ describe('OfflineContext', () => {
     await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
   });
 
+  it('reads the changes kept on the phone again once queued ones are sent, even when the download fails', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 1,
+      failed: 0,
+      rejected: 0,
+      nextRetryAt: null,
+    });
+    (offlineService.downloadUserData as jest.Mock).mockResolvedValueOnce(false);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const phoneKeys = [
+      ['local-notes-offline-fallback'],
+      ['local-all-highlights-offline-fallback'],
+      ['local-chapter-highlights-offline-fallback', 1, 2],
+      ['local-bookmarks-offline-fallback'],
+    ];
+    for (const key of phoneKeys) queryClient.setQueryData(key, []);
+
+    renderHook(() => useOfflineContext(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <OfflineProvider>{children}</OfflineProvider>
+        </QueryClientProvider>
+      ),
+    });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+    expect(phoneKeys.map((key) => queryClient.getQueryState(key)?.isInvalidated)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
   it('skips the refresh after a recent sync when nothing in the queue changed', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
     (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());

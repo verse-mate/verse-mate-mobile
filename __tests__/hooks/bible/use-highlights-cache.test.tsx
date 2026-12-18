@@ -255,7 +255,7 @@ describe('useHighlights cache behavior', () => {
         await addInVerse3(result);
       });
       expect(ids()).toEqual([2, 999]);
-      expect(deleteLocalHighlight).toHaveBeenCalledWith(1);
+      expect(deleteLocalHighlight).toHaveBeenCalledWith(1, expect.any(Number));
     });
   });
 

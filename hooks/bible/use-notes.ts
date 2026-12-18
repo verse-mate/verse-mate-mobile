@@ -55,6 +55,7 @@ import {
   updateLocalNote,
   whenSyncQueueIdle,
 } from '@/services/offline';
+import { currentUserDataEpoch } from '@/services/offline/user-data-epoch';
 import {
   deleteBibleBookNoteRemoveMutation,
   getBibleBookNotesByUserIdOptions,
@@ -69,6 +70,7 @@ import type {
   PutBibleBookNoteUpdateData,
 } from '@/src/api/generated/types.gen';
 import type { Note } from '@/types/notes';
+import { isWritingOffline, newLocalId } from './offline-write';
 
 const LOCAL_NOTES_KEY = ['local-notes-offline-fallback'];
 
@@ -204,10 +206,11 @@ export function useNotes(): UseNotesResult {
     ...postBibleBookNoteAddMutation(),
     networkMode: 'always',
     mutationFn: async (variables) => {
-      if (!isOnline) {
+      const epoch = currentUserDataEpoch();
+      if (isWritingOffline(isOnline)) {
         if (!variables.body) throw new Error('Missing body');
         const { book_id, chapter_number, content } = variables.body;
-        const tempId = `temp-${Date.now()}`;
+        const tempId = `temp-${newLocalId()}`;
         const note = {
           note_id: tempId,
           book_id,
@@ -216,8 +219,13 @@ export function useNotes(): UseNotesResult {
           content,
           updated_at: new Date().toISOString(),
         };
-        await addLocalNote(note);
-        await addSyncAction('NOTE', 'CREATE', variables.body, tempId);
+        await addLocalNote(note, epoch);
+        try {
+          await addSyncAction('NOTE', 'CREATE', variables.body, tempId, epoch);
+        } catch (error) {
+          await deleteLocalNote(tempId).catch(console.warn);
+          throw error;
+        }
         return {
           success: true,
           note: {
@@ -243,14 +251,17 @@ export function useNotes(): UseNotesResult {
       // that read from `localNotesData` reflect the add immediately.
       if (isUserDataSynced && response?.note && variables.body) {
         try {
-          await addLocalNote({
-            note_id: response.note.note_id,
-            book_id: variables.body.book_id,
-            chapter_number: variables.body.chapter_number,
-            verse_number: createdVerseNumber(response.note, variables.body as NoteAddBody),
-            content: response.note.content,
-            updated_at: response.note.updated_at,
-          });
+          await addLocalNote(
+            {
+              note_id: response.note.note_id,
+              book_id: variables.body.book_id,
+              chapter_number: variables.body.chapter_number,
+              verse_number: createdVerseNumber(response.note, variables.body as NoteAddBody),
+              content: response.note.content,
+              updated_at: response.note.updated_at,
+            },
+            epoch
+          );
         } catch (err) {
           console.warn('[notes] failed to mirror new note into local cache', err);
           notCopiedToPhone.add(response);
@@ -348,11 +359,12 @@ export function useNotes(): UseNotesResult {
     ...putBibleBookNoteUpdateMutation(),
     networkMode: 'always',
     mutationFn: async (variables) => {
-      if (!isOnline) {
+      const epoch = currentUserDataEpoch();
+      if (isWritingOffline(isOnline)) {
         if (!variables.body) throw new Error('Missing body');
         const { note_id, content } = variables.body;
-        await updateLocalNote(note_id, content);
-        await addSyncAction('NOTE', 'UPDATE', variables.body);
+        await updateLocalNote(note_id, content, epoch);
+        await addSyncAction('NOTE', 'UPDATE', variables.body, undefined, epoch);
         return {
           success: true,
           note: {
@@ -402,7 +414,7 @@ export function useNotes(): UseNotesResult {
       }
 
       // Return context for rollback
-      return { previousNotes };
+      return { previousNotes, epoch: currentUserDataEpoch() };
     },
     onError: (error, _variables, context) => {
       // Rollback to previous state on error
@@ -412,7 +424,7 @@ export function useNotes(): UseNotesResult {
       console.error('Failed to update note:', error);
       showToast('Failed to update note. Please try again.', { kind: 'error' });
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (_data, variables, context) => {
       // Track analytics: NOTE_EDITED event (never track note content)
       if (variables.body) {
         analytics.track(AnalyticsEvent.NOTE_EDITED, {
@@ -430,7 +442,7 @@ export function useNotes(): UseNotesResult {
       // then invalidate. Same shape as the highlight fix (b9fd76b).
       if (isOnline && variables.body) {
         try {
-          await updateLocalNote(variables.body.note_id, variables.body.content);
+          await updateLocalNote(variables.body.note_id, variables.body.content, context?.epoch);
         } catch (e) {
           console.warn('[notes] local mirror after edit failed:', e);
         }
@@ -447,11 +459,12 @@ export function useNotes(): UseNotesResult {
     ...deleteBibleBookNoteRemoveMutation(),
     networkMode: 'always',
     mutationFn: async (variables) => {
-      if (!isOnline) {
+      const epoch = currentUserDataEpoch();
+      if (isWritingOffline(isOnline)) {
         if (!variables.query) throw new Error('Missing query');
         const { note_id } = variables.query;
-        await deleteLocalNote(note_id);
-        await addSyncAction('NOTE', 'DELETE', variables.query);
+        await deleteLocalNote(note_id, epoch);
+        await addSyncAction('NOTE', 'DELETE', variables.query, undefined, epoch);
         return { success: true };
       }
       const fn = deleteBibleBookNoteRemoveMutation().mutationFn;
@@ -482,7 +495,7 @@ export function useNotes(): UseNotesResult {
       }
 
       // Return context for rollback
-      return { previousNotes };
+      return { previousNotes, epoch: currentUserDataEpoch() };
     },
     onError: (error, _variables, context) => {
       // Rollback to previous state on error
@@ -492,7 +505,7 @@ export function useNotes(): UseNotesResult {
       console.error('Failed to delete note:', error);
       showToast('Failed to delete note. Please try again.', { kind: 'error' });
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (_data, variables, context) => {
       // Track analytics: NOTE_DELETED event
       if (variables.query) {
         analytics.track(AnalyticsEvent.NOTE_DELETED, {
@@ -505,7 +518,7 @@ export function useNotes(): UseNotesResult {
       // local DB; online path otherwise leaves stale rows).
       if (isOnline && variables.query) {
         try {
-          await deleteLocalNote(variables.query.note_id);
+          await deleteLocalNote(variables.query.note_id, context?.epoch);
         } catch (e) {
           console.warn('[notes] local mirror after delete failed:', e);
         }
