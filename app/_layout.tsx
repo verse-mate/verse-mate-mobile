@@ -585,6 +585,12 @@ function RootLayoutInner() {
             }}
           />
           <Stack.Screen
+            name="unsynced-changes"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="names-of-god"
             options={{
               headerShown: false,

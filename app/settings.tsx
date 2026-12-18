@@ -39,6 +39,7 @@ import { FontSizeSelector } from '@/components/settings/FontSizeSelector';
 import { LexiconUnderlineToggle } from '@/components/settings/LexiconUnderlineToggle';
 import { NativeTextToggle } from '@/components/settings/NativeTextToggle';
 import { ThemeSelector } from '@/components/settings/ThemeSelector';
+import { UnsyncedChangesRow } from '@/components/settings/UnsyncedChangesRow';
 import { Avatar } from '@/components/ui/Avatar';
 import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import { Icon } from '@/components/ui/Icon';
@@ -55,6 +56,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { notifyLanguageChanged } from '@/hooks/use-preferred-language';
+import { useLogoutWithUnsavedChanges } from '@/hooks/use-unsynced-changes';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import {
   disableDailyVerseNotifications,
@@ -612,18 +614,19 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleLogout = async () => {
-    Alert.alert(t('settings.logout_confirm_title'), t('settings.logout_confirm_message'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('settings.logout'),
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.back();
-        },
-      },
-    ]);
+  const logoutWithUnsavedChanges = useLogoutWithUnsavedChanges();
+
+  const handleLogout = () => {
+    const logOut = async () => {
+      await logout();
+      router.back();
+    };
+    logoutWithUnsavedChanges(logOut, () =>
+      Alert.alert(t('settings.logout_confirm_title'), t('settings.logout_confirm_message'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('settings.logout'), style: 'destructive', onPress: logOut },
+      ])
+    );
   };
 
   const handleDeleteAccountPress = () => {
@@ -1045,6 +1048,7 @@ export default function SettingsScreen() {
                 color={colors.textSecondary}
               />
             </Tappable>
+            <UnsyncedChangesRow style={styles.unsyncedRow} />
           </View>
         )}
 
@@ -1296,6 +1300,9 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     manageDownloadsIcon: {
       marginRight: spacing.md,
+    },
+    unsyncedRow: {
+      marginTop: spacing.sm,
     },
     profileNameRow: {
       flexDirection: 'row',

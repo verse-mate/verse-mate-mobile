@@ -25,6 +25,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScriptureAudioSection } from '@/components/bible-brain/ScriptureAudioSection';
 import { BibleVersionBookList } from '@/components/offline/BibleVersionBookList';
+import { UnsyncedChangesRow } from '@/components/settings/UnsyncedChangesRow';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -629,6 +630,7 @@ export default function ManageDownloadsScreen() {
                 </Tappable>
               </View>
             </View>
+            <UnsyncedChangesRow style={styles.unsyncedRow} />
           </View>
         )}
 
@@ -830,6 +832,9 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       marginTop: spacing.md,
       fontSize: fontSizes.caption,
       color: colors.textTertiary,
+    },
+    unsyncedRow: {
+      marginTop: spacing.sm,
     },
     settingsCard: {
       backgroundColor: colors.card,

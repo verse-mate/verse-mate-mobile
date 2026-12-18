@@ -5,6 +5,7 @@ import ManageDownloadsScreen from '../../app/manage-downloads';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOfflineContext } from '../../contexts/OfflineContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { getUnsyncedSummary } from '../../services/offline';
 
 /**
  * The screen now hosts <ScriptureAudioSection />, which fetches narrated Bible
@@ -46,6 +47,10 @@ jest.mock('../../contexts/ThemeContext', () => ({
 
 jest.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: true, user: { id: 'test-user' } }),
+}));
+
+jest.mock('../../services/offline', () => ({
+  getUnsyncedSummary: jest.fn().mockResolvedValue({ entries: [], waiting: 0 }),
 }));
 
 jest.mock('../../contexts/OfflineContext', () => ({
@@ -125,5 +130,19 @@ describe('ManageDownloadsScreen', () => {
     });
 
     expect(mockOfflineContext.syncUserData).toHaveBeenCalled();
+  });
+
+  it('shows the unsynced changes row in User Data only while something is set aside', async () => {
+    renderScreen();
+    await waitFor(() => expect(getUnsyncedSummary).toHaveBeenCalled());
+    expect(screen.queryByTestId('unsynced-changes-row')).toBeNull();
+
+    (getUnsyncedSummary as jest.Mock).mockResolvedValueOnce({
+      entries: [{ ids: [1] }],
+      waiting: 0,
+    });
+    screen.unmount();
+    renderScreen();
+    expect(await screen.findByText('1 change not saved to your account')).toBeTruthy();
   });
 });
