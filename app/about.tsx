@@ -11,14 +11,22 @@
  * - Theme-aware styling
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme } from '@/contexts/ThemeContext';
-import { type getColors, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  letterSpacing,
+  lineHeights,
+  pageSpecs,
+  spacing,
+} from '@/theme/tokens';
 
 export default function AboutScreen() {
   const insets = useSafeAreaInsets();
@@ -35,19 +43,12 @@ export default function AboutScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.container}>
         {/* Header */}
-        <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            testID="about-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>About</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title="About"
+          onBack={handleBackPress}
+          backAccessibilityLabel="Go back"
+          backTestID="about-back-button"
+        />
 
         {/* Content */}
         <ScrollView
@@ -59,7 +60,7 @@ export default function AboutScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Section 1: Built by Believers */}
-          <View style={styles.section}>
+          <View style={[styles.section, styles.sectionFirst]}>
             <Image
               source={require('@/assets/images/about-hero-1.jpg')}
               style={styles.heroImage}
@@ -111,28 +112,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.md,
-    },
-    backButton: {
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300',
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40,
+      backgroundColor: colors.background,
     },
     scrollView: {
       flex: 1,
@@ -143,45 +123,47 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     section: {
       backgroundColor: colors.background,
-      paddingHorizontal: 24,
+      paddingHorizontal: pageSpecs.sidePadding,
       paddingVertical: 32,
       gap: 32,
     },
+    // The first section starts where every page starts under its header
+    sectionFirst: {
+      paddingTop: pageSpecs.topGap,
+    },
     heroImage: {
       width: '100%',
-      height: 358,
-      borderRadius: 50,
+      height: pageSpecs.heroImageHeight,
+      borderRadius: pageSpecs.heroImageRadius,
     },
     textContainer: {
       gap: 16,
     },
     heading: {
-      fontSize: 32,
-      fontWeight: 'bold',
+      fontSize: fontSizes.displayMedium,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      lineHeight: 40,
+      lineHeight: lineHeights.displayMedium,
     },
     body: {
-      fontSize: 16,
-      fontWeight: '300',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textSecondary,
-      lineHeight: 24,
+      lineHeight: lineHeights.body,
     },
     version: {
-      fontSize: 14,
-      fontWeight: '400',
-      color: colors.textSecondary,
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.regular,
+      color: colors.textTertiary,
       textAlign: 'center',
       marginTop: 32,
-      opacity: 0.6,
     },
     signatures: {
-      fontSize: 14,
-      fontWeight: '300',
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.regular,
       color: colors.textTertiary,
       textAlign: 'center',
       marginTop: 16,
-      opacity: 0.7,
-      letterSpacing: 1,
+      letterSpacing: letterSpacing.eyebrow,
     },
   });

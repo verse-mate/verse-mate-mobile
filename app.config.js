@@ -162,6 +162,8 @@ const config = {
       },
     ],
     './plugins/launch-intent-on-restore.js',
+    // The picture-free iPhone launch screen takes the page colour (see the plugin's header)
+    './plugins/launch-screen-page-colour.js',
     // GoogleSignin v16 pulls in AppCheckCore, a Swift pod that depends on
     // GoogleUtilities and RecaptchaInterop. Those pods don't define Clang
     // modules, so CocoaPods can't integrate them as static libraries and
@@ -189,6 +191,22 @@ const config = {
         backgroundColor: '#ffffff',
         dark: {
           backgroundColor: '#000000',
+        },
+        // iPhone and iPad: the plain page colour of each theme and no picture at all. The app
+        // then draws the VERSE|MATE wordmark onto that page itself
+        // (components/launch/LaunchAnimation.tsx): iOS cannot animate a launch screen.
+        // `image: null` takes the picture out of the launch screen. An empty picture would not
+        // do: iOS keeps showing the picture it remembers under the same name. Without a picture
+        // expo-splash-screen ignores `backgroundColor`; plugins/launch-screen-page-colour.js
+        // applies it.
+        // Android keeps the icon above: its launch screen crops the picture to a circle.
+        ios: {
+          image: null,
+          backgroundColor: '#ffffff',
+          dark: {
+            image: null,
+            backgroundColor: '#121212',
+          },
         },
       },
     ],

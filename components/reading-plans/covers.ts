@@ -1,0 +1,17 @@
+export const planCovers: Record<string, number> = {
+  'acts-in-28-days': require('@/assets/images/plan-covers/acts-in-28-days.webp'),
+  advent: require('@/assets/images/plan-covers/advent.webp'),
+  'anxiety-and-peace': require('@/assets/images/plan-covers/anxiety-and-peace.webp'),
+  'bible-in-90-days': require('@/assets/images/plan-covers/bible-in-90-days.webp'),
+  'bible-in-a-year': require('@/assets/images/plan-covers/bible-in-a-year.webp'),
+  forgiveness: require('@/assets/images/plan-covers/forgiveness.webp'),
+  'gospels-in-30-days': require('@/assets/images/plan-covers/gospels-in-30-days.webp'),
+  'holy-week': require('@/assets/images/plan-covers/holy-week.webp'),
+  hope: require('@/assets/images/plan-covers/hope.webp'),
+  'john-in-21-days': require('@/assets/images/plan-covers/john-in-21-days.webp'),
+  mcheyne: require('@/assets/images/plan-covers/mcheyne.webp'),
+  'new-testament-in-90-days': require('@/assets/images/plan-covers/new-testament-in-90-days.webp'),
+  'proverbs-in-31-days': require('@/assets/images/plan-covers/proverbs-in-31-days.webp'),
+  'psalms-in-30-days': require('@/assets/images/plan-covers/psalms-in-30-days.webp'),
+  'romans-in-16-days': require('@/assets/images/plan-covers/romans-in-16-days.webp'),
+};

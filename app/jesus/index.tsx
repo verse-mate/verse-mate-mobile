@@ -13,11 +13,10 @@
  * thing the Bible and Topics searches do, so the interaction is already
  * familiar by the time a reader gets here.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusChrome } from '@/components/jesus/JesusChrome';
 import {
@@ -28,10 +27,12 @@ import {
   queryPhase,
   SectionHeading,
 } from '@/components/jesus/JesusParts';
+import { Icon } from '@/components/ui/Icon';
+import { SearchField } from '@/components/ui/SearchField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusOverview, useJesusSearch } from '@/hooks/jesus';
 import { SERMONS } from '@/lib/jesus/sermons';
-import { fontSizes, type getColors, radii, spacing } from '@/theme/tokens';
+import { fontSizes, type getColors, iconSizes, pageSpecs, spacing } from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -88,24 +89,14 @@ export default function JesusHubScreen() {
           ) : null}
         </Text>
 
-        <View style={styles.searchBox}>
-          <Ionicons name="search" size={17} color={colors.textTertiary} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('jesus.hub.searchPlaceholder', 'Search His words and actions…')}
-            placeholderTextColor={colors.textTertiary}
-            style={styles.searchInput}
-            testID="jesus-search-input"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-          {query.length > 0 ? (
-            <Pressable onPress={() => setQuery('')} testID="jesus-search-clear" hitSlop={8}>
-              <Ionicons name="close-circle" size={17} color={colors.textTertiary} />
-            </Pressable>
-          ) : null}
-        </View>
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('jesus.hub.searchPlaceholder', 'Search His words and actions…')}
+          style={styles.searchBox}
+          testID="jesus-search-input"
+          clearTestID="jesus-search-clear"
+        />
 
         {searching ? (
           <SearchResults query={query} search={search} styles={styles} />
@@ -129,7 +120,9 @@ export default function JesusHubScreen() {
                 blurb={t('jesus.hub.lifeBlurb', 'A chronological journey through His ministry')}
                 count={lifeCount}
                 emphasis
-                icon={<Ionicons name="calendar-outline" size={20} color={colors.goldText} />}
+                icon={
+                  <Icon name="calendar-outline" size={iconSizes.control} color={colors.goldText} />
+                }
                 onPress={() => router.push('/jesus/life')}
                 testID="jesus-follow-his-life"
               />
@@ -140,7 +133,7 @@ export default function JesusHubScreen() {
                   'The Sermon on the Mount and His other great teachings'
                 )}
                 count={SERMONS.length}
-                icon={<Ionicons name="book-outline" size={20} color={colors.goldText} />}
+                icon={<Icon name="book-outline" size={iconSizes.control} color={colors.goldText} />}
                 onPress={() => router.push('/jesus/sermons')}
                 testID="jesus-sermons"
               />
@@ -254,21 +247,14 @@ function createStyles(colors: Colors) {
       fontSize: fontSizes.body,
       color: colors.textSecondary,
       paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
+      paddingTop: pageSpecs.topGap,
     },
     taglineCount: { color: colors.textTertiary },
+    // Where the search field sits; the field itself is `SearchField`
     searchBox: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      height: 44,
       marginHorizontal: spacing.lg,
       marginTop: spacing.md,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.full,
-      backgroundColor: colors.backgroundSecondary,
     },
-    searchInput: { flex: 1, fontSize: fontSizes.bodySmall, color: colors.textPrimary },
     sectionBlurb: {
       fontSize: fontSizes.bodySmall,
       color: colors.textTertiary,

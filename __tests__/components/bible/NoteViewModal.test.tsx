@@ -13,6 +13,12 @@ import { NoteViewModal } from '@/components/bible/NoteViewModal';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import type { Note } from '@/types/notes';
 
+// The sheet reads the safe-area bottom inset for its bottom gap
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
 const renderWithTheme = (component: React.ReactElement) => {
   return render(<ThemeProvider>{component}</ThemeProvider>);
 };

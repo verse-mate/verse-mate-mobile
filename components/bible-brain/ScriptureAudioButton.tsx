@@ -9,9 +9,10 @@
  * Renders nothing when the language being read has no narration at all
  * (German, for one) — an always-present dead control is worse than absence.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { getBookById } from '@/constants/bible-books';
 import { isScriptureTrack, useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -20,7 +21,7 @@ import { filesetFor, useScriptureForVersion } from '@/hooks/bible-brain/use-scri
 import { pickAudioFileset } from '@/hooks/bible-brain/use-scripture-versions';
 import { fetchVerseTimestamps } from '@/lib/bible-brain/api';
 import { usfmForBookId } from '@/lib/bible-brain/usfm-books';
-import { getHeaderSpecs, spacing } from '@/theme/tokens';
+import { getHeaderSpecs, iconSizes, spacing } from '@/theme/tokens';
 
 export interface ScriptureAudioButtonProps {
   bookId: number;
@@ -116,7 +117,7 @@ export function ScriptureAudioButton({ bookId, chapterNumber }: ScriptureAudioBu
   };
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={
         isPlaying
@@ -132,13 +133,13 @@ export function ScriptureAudioButton({ bookId, chapterNumber }: ScriptureAudioBu
       {isPreparing ? (
         <ActivityIndicator size="small" color={colors.goldText} />
       ) : (
-        <Ionicons
+        <Icon
           name={isPlaying ? 'volume-high' : 'volume-medium-outline'}
-          size={22}
+          size={iconSizes.header}
           color={isPlaying ? colors.goldText : headerIconColor}
         />
       )}
-    </Pressable>
+    </Tappable>
   );
 }
 

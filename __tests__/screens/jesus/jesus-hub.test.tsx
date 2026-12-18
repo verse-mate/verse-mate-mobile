@@ -90,9 +90,9 @@ describe('JesusHubScreen', () => {
     expect(screen.queryByTestId('jesus-hub-empty')).toBeNull();
   });
 
-  it('draws light status bar icons over its dark header', () => {
+  it('draws dark status bar icons over its header in the light theme', () => {
     render(<JesusHubScreen />);
-    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
+    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('dark');
   });
 
   it('shows a spinner while the overview loads', () => {

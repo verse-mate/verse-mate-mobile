@@ -21,7 +21,7 @@ import { JesusChrome } from '@/components/jesus/JesusChrome';
 import { EventRow, JesusPlaceholder, queryPhase } from '@/components/jesus/JesusParts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusLife } from '@/hooks/jesus';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { fontSizes, type getColors, spacing, typography } from '@/theme/tokens';
 import type { JesusEventCard } from '@/types/jesus';
 
 type Colors = ReturnType<typeof getColors>;
@@ -151,11 +151,8 @@ function createStyles(colors: Colors) {
       paddingBottom: spacing.sm,
     },
     periodTitle: {
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.goldText,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
     },
     periodSubtitle: {
       fontSize: fontSizes.bodySmall,

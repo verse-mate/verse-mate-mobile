@@ -12,7 +12,6 @@
  * @see Spec: agent-os/specs/landscape-tablet-optimization/plan.md
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -26,7 +25,6 @@ import {
   Animated,
   findNodeHandle,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,6 +33,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkeletonLoader } from '@/components/bible/SkeletonLoader';
 import { OfflineContentUnavailable } from '@/components/offline/OfflineContentUnavailable';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { BOTTOM_THRESHOLD } from '@/hooks/bible/use-fab-visibility';
 import { useFontSize } from '@/hooks/bible/use-font-size';
@@ -49,8 +49,12 @@ import {
   fontWeights,
   type getColors,
   getSplitViewSpecs,
+  iconSizes,
+  labelWeightOf,
   lineHeights,
+  pillSpecs,
   spacing,
+  typography,
 } from '@/theme/tokens';
 import type { ContentTabType } from '@/types/bible';
 import { computeByLineJumpY } from '@/utils/bible/byLineJump';
@@ -75,6 +79,15 @@ const BASE_TABS: readonly TabDef[] = [
   { id: 'study', label: 'Study' },
 ];
 const VISUALS_TAB: TabDef = { id: 'visuals', label: 'Visuals' };
+
+/**
+ * The track's inset is also the gap between two tabs, so one number drives the
+ * tab widths and the indicator's slide distance.
+ */
+const TAB_GAP = pillSpecs.switcher.inset;
+
+/** A tab is 36 tall inside the 44 track; the slop gives it the full track height to tap. */
+const TAB_HIT_SLOP = { top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset };
 
 /**
  * Props for BibleExplanationsPanel
@@ -414,15 +427,15 @@ export function BibleExplanationsPanel({
           />
           <View style={{ flex: 1 }} />
           {onMenuPress && (
-            <Pressable
+            <Tappable
               style={styles.menuButton}
               onPress={onMenuPress}
               accessibilityLabel="Open menu"
               accessibilityRole="button"
               testID={`${testID}-menu-button`}
             >
-              <Ionicons name="menu" size={24} color={specs.headerTextColor} />
-            </Pressable>
+              <Icon name="menu" size={iconSizes.header} color={specs.headerTextColor} />
+            </Tappable>
           )}
         </View>
       </View>
@@ -444,10 +457,11 @@ export function BibleExplanationsPanel({
             style={styles.tabsRow}
             onLayout={(event) => {
               const { width } = event.nativeEvent.layout;
-              // Container has 4px padding each side + 4px gap between
-              // tabs, so usable width = W - 8 - (N-1)*4 for N tabs.
+              // The track has the switcher inset (4) on each side and the
+              // same gap between tabs, so usable width = W - 8 - (N-1)*4
+              // for N tabs.
               const n = tabs.length;
-              const usableWidth = width - 8 - (n - 1) * 4;
+              const usableWidth = width - TAB_GAP * 2 - (n - 1) * TAB_GAP;
               setTabWidth(usableWidth / n);
             }}
           >
@@ -467,8 +481,8 @@ export function BibleExplanationsPanel({
                         inputRange: tabs.length < 2 ? [0, 1] : tabs.map((_, i) => i),
                         outputRange:
                           tabs.length < 2
-                            ? [0, tabWidth + 4]
-                            : tabs.map((_, i) => i * (tabWidth + 4)),
+                            ? [0, tabWidth + TAB_GAP]
+                            : tabs.map((_, i) => i * (tabWidth + TAB_GAP)),
                       }),
                     },
                   ],
@@ -479,13 +493,14 @@ export function BibleExplanationsPanel({
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
-                <Pressable
+                <Tappable
                   key={tab.id}
                   style={styles.tab}
                   onPress={() => handleTabChange(tab.id)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isActive }}
                   testID={`${testID}-tab-${tab.id}`}
+                  hitSlop={TAB_HIT_SLOP}
                 >
                   <Text
                     style={[
@@ -495,7 +510,7 @@ export function BibleExplanationsPanel({
                   >
                     {tab.label}
                   </Text>
-                </Pressable>
+                </Tappable>
               );
             })}
           </View>
@@ -697,15 +712,15 @@ function createStyles(
       width: '100%',
     },
     headerTitle: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontSize: typography.screenTitle.fontSize,
+      fontWeight: typography.screenTitle.fontWeight,
       color: specs.headerTextColor,
       flex: 1,
     },
     headerActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: spacing.xs,
       marginRight: spacing.sm,
     },
     menuButton: {
@@ -722,44 +737,46 @@ function createStyles(
       flexGrow: 1,
       justifyContent: 'center',
     },
+    // The switcher track (pillSpecs.switcher): 44 tall, tabs inset by 4 on every side.
     tabsRow: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 100,
-      padding: 4,
+      backgroundColor: colors.tabTrack,
+      borderRadius: pillSpecs.radius,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
       flexDirection: 'row',
-      gap: 4,
+      gap: TAB_GAP,
       position: 'relative',
-      minHeight: 36,
       alignSelf: 'center',
     },
     slidingIndicator: {
       position: 'absolute',
-      height: 28,
-      backgroundColor: specs.activeTabBackground,
-      borderRadius: 100,
-      top: 4,
-      left: 4,
+      height: pillSpecs.switcher.tabHeight,
+      backgroundColor: colors.gold,
+      borderRadius: pillSpecs.radius,
+      top: pillSpecs.switcher.inset,
+      left: pillSpecs.switcher.inset,
     },
     tab: {
       width: 100,
-      borderRadius: 100,
-      paddingVertical: 2,
+      borderRadius: pillSpecs.radius,
       paddingHorizontal: spacing.sm,
       justifyContent: 'center',
       alignItems: 'center',
-      minHeight: 28,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: 'transparent',
       zIndex: 1,
     },
     tabText: {
-      fontSize: 14,
-      fontWeight: '400',
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      lineHeight: lineHeights.bodySmall,
     },
     tabTextActive: {
-      color: specs.activeTabTextColor,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     tabTextInactive: {
-      color: specs.inactiveTabTextColor,
+      color: colors.textPrimary,
     },
     scrollView: {
       flex: 1,
@@ -808,42 +825,38 @@ function createStyles(
   const markdownStyles = StyleSheet.create({
     body: {
       fontSize: bodyFont,
-      lineHeight: bodyFont * lineHeights.body,
+      lineHeight: bodyFont * lineHeights.reading,
       color: colors.textPrimary,
     },
     heading1: {
       fontSize: heading1Font,
-      fontWeight: fontWeights.bold,
-      lineHeight: heading1Font * lineHeights.heading,
+      fontWeight: fontWeights.semibold,
+      lineHeight: heading1Font * lineHeights.readingHeading,
       color: colors.textPrimary,
       marginTop: spacing.xxl,
       marginBottom: spacing.md,
     },
     heading2: {
       fontSize: heading2Font,
-      fontWeight: fontWeights.bold,
-      lineHeight: heading2Font * lineHeights.heading,
+      fontWeight: fontWeights.semibold,
+      lineHeight: heading2Font * lineHeights.readingHeading,
       color: colors.textPrimary,
       marginTop: spacing.xl,
       marginBottom: spacing.sm,
     },
     paragraph: {
       fontSize: bodyFont,
-      lineHeight: bodyFont * lineHeights.body,
+      lineHeight: bodyFont * lineHeights.reading,
       color: colors.textPrimary,
       marginBottom: spacing.md,
     },
     blockquote: {
-      backgroundColor: colors.backgroundElevated,
-      borderLeftWidth: 4,
-      borderLeftColor: colors.gold,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
+      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
       marginBottom: spacing.lg,
     },
     blockquote_text: {
       fontSize: bodyFont,
-      lineHeight: bodyFont * lineHeights.body,
+      lineHeight: bodyFont * lineHeights.reading,
       color: colors.textPrimary,
     },
   });

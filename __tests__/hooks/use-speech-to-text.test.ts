@@ -22,6 +22,7 @@ jest.mock('expo-localization', () => ({
 jest.mock('@/lib/speech-recognition', () => ({
   isRecognitionAvailable: jest.fn().mockReturnValue(true),
   requestPermissions: jest.fn().mockResolvedValue(true),
+  resolveRecognitionLocale: jest.fn(async (tags: string[]) => tags[0] ?? 'en-US'),
   startRecognition: jest.fn(),
   stopRecognition: jest.fn(),
   abortRecognition: jest.fn(),
@@ -92,6 +93,39 @@ describe('useSpeechToText', () => {
       addsPunctuation: true,
     });
     expect(result.current.isListening).toBe(true);
+  });
+
+  it('should listen in the language the recogniser resolves, not the raw device tag', async () => {
+    (speechLib.resolveRecognitionLocale as jest.Mock).mockResolvedValueOnce('en-US');
+    const Localization = require('expo-localization');
+    Localization.getLocales.mockReturnValueOnce([
+      { languageTag: 'en-UA' },
+      { languageTag: 'uk-UA' },
+    ]);
+    const { result } = renderHook(() => useSpeechToText({ onTranscript: jest.fn() }));
+
+    await act(async () => {
+      await result.current.startListening();
+    });
+
+    expect(speechLib.resolveRecognitionLocale).toHaveBeenCalledWith(['en-UA', 'uk-UA']);
+    expect(speechLib.startRecognition).toHaveBeenCalledWith(
+      expect.objectContaining({ lang: 'en-US' })
+    );
+  });
+
+  it('should show a short message when the language is not supported', async () => {
+    const onError = jest.fn();
+    renderHook(() => useSpeechToText({ onTranscript: jest.fn(), onError }));
+
+    act(() => {
+      emitEvent('error', {
+        error: 'language-not-supported',
+        message: 'Locale xx-XX is not supported by the speech recognizer. Available locales: …',
+      });
+    });
+
+    expect(onError).toHaveBeenCalledWith('Voice input is not available in your language');
   });
 
   it('should not start when permissions are denied', async () => {

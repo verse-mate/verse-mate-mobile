@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '@/contexts/ThemeContext';
-import { getSkeletonSpecs } from '@/theme/tokens';
+import { getSkeletonSpecs, pageSpecs } from '@/theme/tokens';
 
 /**
  * SkeletonLoader Component
@@ -72,7 +72,9 @@ export function SkeletonLoader({ testID = 'skeleton-loader' }: SkeletonLoaderPro
 const createStyles = (skeletonSpecs: ReturnType<typeof getSkeletonSpecs>) =>
   StyleSheet.create({
     container: {
-      padding: 20,
+      paddingVertical: 20,
+      // Same side margin as the page it stands in for, so nothing shifts when the text arrives
+      paddingHorizontal: pageSpecs.sidePadding,
     },
     title: {
       width: '60%',

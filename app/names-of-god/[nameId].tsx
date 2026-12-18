@@ -10,7 +10,6 @@
  * Example: /names-of-god/yahweh
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,11 +23,26 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useVerseTexts } from '@/hooks/names-of-god/use-verse-texts';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { getNameById } from '@/services/names-of-god-use-case';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  pillSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import { type ParsedVerseRef, parseSortVerseRefs } from '@/utils/names-of-god/parse-verse-ref';
 
 const PAGE_SIZE = 30;
@@ -65,18 +79,14 @@ export default function NameDetailScreen() {
 
   if (!name) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.header}>
-          <Pressable onPress={handleBack} style={styles.backButton} testID="name-detail-back">
-            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-        </View>
+      <View style={styles.container}>
+        <PageHeader title={''} onBack={handleBack} backTestID="name-detail-back" />
         <View style={styles.centeredMessage}>
           <Text style={styles.errorTitle}>{t('names_of_god.error_name_not_found')}</Text>
           <Text style={styles.errorBody}>{t('names_of_god.error_name_not_found_detail')}</Text>
-          <Pressable onPress={handleBack} style={styles.backButtonPill}>
+          <Tappable onPress={handleBack} style={styles.backButtonPill}>
             <Text style={styles.backButtonPillText}>{t('names_of_god.go_back')}</Text>
-          </Pressable>
+          </Tappable>
         </View>
       </View>
     );
@@ -94,16 +104,9 @@ export default function NameDetailScreen() {
   })();
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]} testID="name-detail-screen">
+    <View style={styles.container} testID="name-detail-screen">
       {/* Sticky header */}
-      <View style={styles.header}>
-        <Pressable onPress={handleBack} style={styles.backButton} testID="name-detail-back">
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {name.nameEn}
-        </Text>
-      </View>
+      <PageHeader title={name.nameEn} onBack={handleBack} backTestID="name-detail-back" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* ── Header block ────────────────────────────────────────────── */}
@@ -147,31 +150,32 @@ export default function NameDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${ref.bookName} ${ref.chapter}:${ref.verse}`}
             >
-              <Text style={styles.verseRef}>
-                {ref.bookName} {ref.chapter}:{ref.verse}
-              </Text>
-              {isLoading ? (
-                <ActivityIndicator
-                  size="small"
-                  color={colors.goldText}
-                  style={styles.verseLoader}
-                />
-              ) : hasError ? (
-                <Text style={styles.verseError}>{t('names_of_god.verse_error')}</Text>
-              ) : text ? (
-                <Text style={styles.verseSnippet} numberOfLines={2}>
-                  {text.length > SNIPPET_LENGTH
-                    ? `${text.slice(0, SNIPPET_LENGTH).trimEnd()}…`
-                    : text}
+              <View style={styles.verseBody}>
+                <Text style={styles.verseRef}>
+                  {ref.bookName} {ref.chapter}:{ref.verse}
                 </Text>
-              ) : (
-                <Text style={styles.verseError}>{t('names_of_god.verse_error')}</Text>
-              )}
-              <Ionicons
+                {isLoading ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={colors.goldText}
+                    style={styles.verseLoader}
+                  />
+                ) : hasError ? (
+                  <Text style={styles.verseError}>{t('names_of_god.verse_error')}</Text>
+                ) : text ? (
+                  <Text style={styles.verseSnippet} numberOfLines={2}>
+                    {text.length > SNIPPET_LENGTH
+                      ? `${text.slice(0, SNIPPET_LENGTH).trimEnd()}…`
+                      : text}
+                  </Text>
+                ) : (
+                  <Text style={styles.verseError}>{t('names_of_god.verse_error')}</Text>
+                )}
+              </View>
+              <Icon
                 name="chevron-forward"
-                size={14}
+                size={iconSpecs.chevronSize}
                 color={colors.textSecondary}
-                style={styles.verseChevron}
               />
             </Pressable>
           ))}
@@ -179,37 +183,35 @@ export default function NameDetailScreen() {
           {/* ── Pagination controls ─────────────────────────────────────── */}
           {totalPages > 1 && (
             <View style={styles.paginationRow} testID="name-detail-pagination">
-              <Pressable
+              <Tappable
+                accessibilityRole="button"
                 onPress={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
                 style={[styles.pageButton, page === 0 && styles.pageButtonDisabled]}
                 accessibilityLabel={t('names_of_god.previous_page')}
                 testID="page-prev-button"
               >
-                <Ionicons
-                  name="chevron-back"
-                  size={18}
-                  color={page === 0 ? colors.textSecondary : colors.goldText}
-                />
-              </Pressable>
+                <Icon name="chevron-back" size={iconSpecs.chevronSize} color={colors.textPrimary} />
+              </Tappable>
 
               <Text style={styles.pageLabel}>
                 {t('names_of_god.page_label', { current: page + 1, total: totalPages })}
               </Text>
 
-              <Pressable
+              <Tappable
+                accessibilityRole="button"
                 onPress={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                 disabled={page === totalPages - 1}
                 style={[styles.pageButton, page === totalPages - 1 && styles.pageButtonDisabled]}
                 accessibilityLabel={t('names_of_god.next_page')}
                 testID="page-next-button"
               >
-                <Ionicons
+                <Icon
                   name="chevron-forward"
-                  size={18}
-                  color={page === totalPages - 1 ? colors.textSecondary : colors.goldText}
+                  size={iconSpecs.chevronSize}
+                  color={colors.textPrimary}
                 />
-              </Pressable>
+              </Tappable>
             </View>
           )}
         </View>
@@ -227,43 +229,24 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
       backgroundColor: colors.background,
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.gray200,
-      backgroundColor: colors.background,
-    },
-    backButton: {
-      padding: spacing.xs,
-      marginRight: spacing.sm,
-    },
-    headerTitle: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-      color: colors.textPrimary,
-      flex: 1,
-    },
     scrollContent: {
       paddingHorizontal: spacing.lg,
     },
     // Name block
     nameBlock: {
-      paddingTop: spacing.xl,
+      paddingTop: pageSpecs.topGap,
       paddingBottom: spacing.md,
       gap: spacing.xs,
     },
     nameEn: {
       fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.bold,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
     },
     nameOriginal: {
-      fontSize: 32,
+      fontSize: fontSizes.displayMedium,
       color: colors.goldText,
-      lineHeight: 44,
+      lineHeight: lineHeights.displayMedium,
     },
     transliteration: {
       fontSize: fontSizes.bodyLarge,
@@ -276,64 +259,79 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       gap: spacing.sm,
       marginTop: spacing.sm,
     },
+    // Gold tag
     languageBadge: {
       backgroundColor: colors.gold,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 3,
-      borderRadius: 100,
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      justifyContent: 'center',
     },
     languageBadgeText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.medium,
-      color: colors.black,
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
+      color: colors.onGold,
     },
+    // Quiet tag
     testamentBadge: {
-      backgroundColor: colors.backgroundSecondary,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 3,
-      borderRadius: 100,
+      // On the page itself, so the same grey as the tab track
+      backgroundColor: colors.tabTrack,
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      justifyContent: 'center',
     },
     testamentBadgeText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.medium,
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
       color: colors.textSecondary,
     },
     // Meaning block
+    // Divider rule: hairlines run edge to edge. The page pads its content, so each block that
+    // draws a line reaches back out to the screen edges and pads itself instead.
     meaningBlock: {
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
       paddingVertical: spacing.lg,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.gray200,
+      borderTopColor: colors.borderSecondary,
     },
     meaningText: {
       fontSize: fontSizes.body,
-      lineHeight: fontSizes.body * 1.6,
+      lineHeight: lineHeights.body,
       color: colors.textPrimary,
     },
     // Verse list
     verseSection: {
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.gray200,
+      borderTopColor: colors.borderSecondary,
       paddingTop: spacing.md,
     },
     versesHeader: {
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.medium,
+      ...typography.eyebrow,
       color: colors.textSecondary,
       textTransform: 'uppercase',
-      letterSpacing: 0.8,
       marginBottom: spacing.sm,
     },
     verseRow: {
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.gray100,
-      flexDirection: 'column',
+      borderBottomColor: colors.borderSecondary,
+      // The chevron sits at the row's right edge, centred, like on every other row
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    verseBody: {
+      flex: 1,
       gap: spacing.xs,
     },
     verseRowPressed: {
       backgroundColor: colors.backgroundSecondary,
-      marginHorizontal: -spacing.lg,
-      paddingHorizontal: spacing.lg,
     },
     verseRef: {
       fontSize: fontSizes.bodySmall,
@@ -343,7 +341,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     verseSnippet: {
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: fontSizes.body * 1.5,
+      lineHeight: lineHeights.body,
     },
     verseLoader: {
       alignSelf: 'flex-start',
@@ -354,9 +352,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
       fontStyle: 'italic',
     },
-    verseChevron: {
-      alignSelf: 'flex-end',
-    },
     // Pagination
     paginationRow: {
       flexDirection: 'row',
@@ -366,12 +361,16 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       gap: spacing.xl,
     },
     pageButton: {
-      padding: spacing.sm,
-      borderRadius: 8,
-      backgroundColor: colors.backgroundSecondary,
+      // An icon button: the button height, square
+      width: controlSpecs.height,
+      height: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: controlSpecs.radius,
+      backgroundColor: colors.control,
     },
     pageButtonDisabled: {
-      opacity: 0.4,
+      opacity: interaction.disabledOpacity,
     },
     pageLabel: {
       fontSize: fontSizes.body,
@@ -396,16 +395,19 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
       textAlign: 'center',
     },
+    // A standard primary button (the name is historical; it is not a pill)
     backButtonPill: {
       backgroundColor: colors.gold,
       paddingHorizontal: spacing.xl,
-      paddingVertical: spacing.md,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
       marginTop: spacing.sm,
     },
     backButtonPillText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-      color: colors.black,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
+      color: colors.onGold,
     },
   });

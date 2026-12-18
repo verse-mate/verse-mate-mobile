@@ -21,7 +21,16 @@ import {
 } from '@/components/jesus/JesusParts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusEntry } from '@/hooks/jesus';
-import { fontSizes, fontWeights, type getColors, radii, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  lineHeights,
+  radii,
+  shapeSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -122,26 +131,23 @@ function createStyles(colors: Colors) {
     period: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
+      ...typography.eyebrow,
       color: colors.goldText,
     },
     title: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.xs,
       fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
     },
     quoteCard: {
       marginHorizontal: spacing.lg,
       marginTop: spacing.md,
       padding: spacing.md,
-      borderRadius: radii.md,
-      backgroundColor: colors.backgroundSecondary,
-      borderLeftWidth: 2,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
+      borderLeftWidth: shapeSpecs.quoteRuleWidth,
       borderLeftColor: colors.gold,
     },
     quote: { fontSize: fontSizes.bodyLarge, fontStyle: 'italic', color: colors.textPrimary },
@@ -150,7 +156,7 @@ function createStyles(colors: Colors) {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
       fontSize: fontSizes.body,
-      lineHeight: 24,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
     },
     pillRow: {

@@ -33,7 +33,7 @@ export default function AuthLayout() {
       <Stack.Screen
         name="login"
         options={{
-          title: 'Login',
+          title: 'Log In',
         }}
       />
     </Stack>

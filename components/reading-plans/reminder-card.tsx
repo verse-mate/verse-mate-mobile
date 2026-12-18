@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
@@ -6,7 +5,7 @@ import DateTimePicker, {
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import {
   Card,
   Chevron,
@@ -15,6 +14,9 @@ import {
   text,
   usePalette,
 } from '@/components/reading-plans/ui';
+import { Icon } from '@/components/ui/Icon';
+import { Switch } from '@/components/ui/Switch';
+import { Tappable } from '@/components/ui/Tappable';
 import {
   trackReadingPlanReminderPermissionDenied,
   trackReadingPlanReminderSet,
@@ -33,7 +35,7 @@ import {
 } from '@/lib/notifications/plan-reminders';
 import type { Run } from '@/lib/reading-plans/types';
 import { exactAlarmsAllowed, openExactAlarmSettings } from '@/modules/exact-alarms';
-import { spacing } from '@/theme/tokens';
+import { pageSpecs, spacing } from '@/theme/tokens';
 
 type Notice = 'refused' | 'limit' | 'time-failed' | null;
 
@@ -179,7 +181,7 @@ export function ReminderCard({ run }: { run: Run }) {
   return (
     <View style={styles.section}>
       <Card>
-        <Pressable
+        <Tappable
           accessibilityRole="switch"
           accessibilityLabel={t('reading_plans.reminder.dailyReminder')}
           accessibilityState={{ checked: on, busy }}
@@ -188,7 +190,8 @@ export function ReminderCard({ run }: { run: Run }) {
           style={[
             styles.switchRow,
             {
-              borderBottomColor: colors.borderSecondary,
+              // The same line as between the card's other rows
+              borderBottomColor: colors.border,
               borderBottomWidth: on ? StyleSheet.hairlineWidth : 0,
             },
           ]}
@@ -197,19 +200,22 @@ export function ReminderCard({ run }: { run: Run }) {
             <Text style={[text.body, { color: colors.textPrimary }]}>
               {t('reading_plans.reminder.dailyReminder')}
             </Text>
-            <Text style={[text.caption, { color: colors.textSecondary }]}>
+            <Text style={[text.label, { color: colors.textSecondary }]}>
               {t('reading_plans.reminder.dailyReminderHint')}
             </Text>
           </View>
-          <View style={[styles.track, { backgroundColor: on ? colors.gold : colors.borderStrong }]}>
-            <View
-              style={[
-                styles.thumb,
-                { backgroundColor: colors.white, alignSelf: on ? 'flex-end' : 'flex-start' },
-              ]}
-            />
+          {/*
+            The same switch as in Settings. The whole row is the switch (it carries the role, the
+            label and the tap), so this one only shows the state.
+          */}
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Switch value={on} />
           </View>
-        </Pressable>
+        </Tappable>
         {on ? (
           <RowCard
             last={!picking}
@@ -237,7 +243,7 @@ export function ReminderCard({ run }: { run: Run }) {
       {needsExact ? (
         <Card style={styles.messageBlock}>
           <View style={styles.message}>
-            <Ionicons name="alarm-outline" size={20} color={colors.textSecondary} />
+            <Icon name="alarm-outline" size={pageSpecs.rowIconSize} color={colors.textSecondary} />
             <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
               {t('reading_plans.reminder.exactAlarms')}
             </Text>
@@ -254,7 +260,11 @@ export function ReminderCard({ run }: { run: Run }) {
       {notice === 'refused' ? (
         <Card style={styles.messageBlock}>
           <View style={styles.message}>
-            <Ionicons name="notifications-off-outline" size={20} color={colors.textSecondary} />
+            <Icon
+              name="notifications-off-outline"
+              size={pageSpecs.rowIconSize}
+              color={colors.textSecondary}
+            />
             <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
               {t('reading_plans.reminder.refused')}
             </Text>
@@ -270,7 +280,11 @@ export function ReminderCard({ run }: { run: Run }) {
       ) : null}
       {notice === 'time-failed' && time ? (
         <Card style={styles.message}>
-          <Ionicons name="alert-circle-outline" size={20} color={colors.textSecondary} />
+          <Icon
+            name="alert-circle-outline"
+            size={pageSpecs.rowIconSize}
+            color={colors.textSecondary}
+          />
           <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
             {t('reading_plans.reminder.timeFailed', { time: label })}
           </Text>
@@ -278,7 +292,11 @@ export function ReminderCard({ run }: { run: Run }) {
       ) : null}
       {notice === 'limit' ? (
         <Card style={styles.message}>
-          <Ionicons name="information-circle-outline" size={20} color={colors.textSecondary} />
+          <Icon
+            name="information-circle-outline"
+            size={pageSpecs.rowIconSize}
+            color={colors.textSecondary}
+          />
           <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
             {t('reading_plans.reminder.limit')}
           </Text>
@@ -295,19 +313,22 @@ export function ReminderCard({ run }: { run: Run }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  section: { gap: spacing.sm },
+  section: { gap: pageSpecs.itemGap },
   switchText: { paddingVertical: spacing.md, gap: 2 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     minHeight: 64,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: pageSpecs.boxPadding,
     paddingVertical: spacing.md,
   },
-  track: { width: 51, height: 31, borderRadius: 16, padding: 2, justifyContent: 'center' },
-  thumb: { width: 27, height: 27, borderRadius: 14 },
-  message: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg, alignItems: 'flex-start' },
-  messageBlock: { paddingBottom: spacing.lg },
-  messageAction: { paddingHorizontal: spacing.lg },
+  message: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    padding: pageSpecs.boxPadding,
+    alignItems: 'flex-start',
+  },
+  messageBlock: { paddingBottom: pageSpecs.boxPadding },
+  messageAction: { paddingHorizontal: pageSpecs.boxPadding },
 });

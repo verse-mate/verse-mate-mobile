@@ -15,7 +15,6 @@
  * - Swipe-down to dismiss
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -35,12 +34,32 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '@/contexts/ThemeContext';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useNativeDictionary } from '@/hooks/use-native-dictionary';
 import { lookupWord } from '@/services/dictionary-service';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  lineHeights,
+  pillSpecs,
+  radii,
+  shapeSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { DictionaryResult, EastonEntry, StrongsEntry, WebsterEntry } from '@/types/dictionary';
 import { WordChoiceChips } from './WordChoiceChips';
 
@@ -96,7 +115,8 @@ export function WordDefinitionTooltip({
   activeWordChoice = 0,
   onChooseWord,
 }: WordDefinitionTooltipProps) {
-  const { colors } = useTheme();
+  const { showToast } = useToast();
+  const { colors } = useElevatedTheme();
   const { bibleVersion } = useBibleVersion();
   const insets = useSafeAreaInsets();
   const { isTablet, useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
@@ -314,6 +334,7 @@ export function WordDefinitionTooltip({
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const payload = getShareContent();
     await Clipboard.setStringAsync(payload);
+    showToast('Copied to clipboard');
 
     animateClose(() => {
       onCopy?.();
@@ -389,6 +410,7 @@ export function WordDefinitionTooltip({
         ]}
         pointerEvents="auto"
       >
+        <BlurredBackdrop />
         <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} />
       </Animated.View>
 
@@ -405,10 +427,12 @@ export function WordDefinitionTooltip({
         testID="word-definition-tooltip"
       >
         {/* Header with pan responder for swipe */}
-        <View style={styles.header} {...panResponder.panHandlers}>
-          <View style={styles.handle} />
-          <Text style={styles.headerTitle}>Word Definition</Text>
-        </View>
+        <DrawerHeader
+          title="Word Definition"
+          onClose={handleDismiss}
+          panHandlers={panResponder.panHandlers}
+          closeTestID="word-definition-close-button"
+        />
         {wordChoices && onChooseWord ? (
           <View style={styles.wordChoices}>
             <WordChoiceChips
@@ -440,7 +464,11 @@ export function WordDefinitionTooltip({
               !state.websterEntry &&
               !state.hasNative && (
                 <View style={styles.errorContainer}>
-                  <Ionicons name="alert-circle-outline" size={48} color={colors.textSecondary} />
+                  <Icon
+                    name="alert-circle-outline"
+                    size={iconSizes.dialog}
+                    color={colors.textSecondary}
+                  />
                   <Text style={styles.errorText}>{state.error}</Text>
                 </View>
               )}
@@ -474,7 +502,7 @@ export function WordDefinitionTooltip({
                       {state.eastonEntry.scriptureRefs &&
                         state.eastonEntry.scriptureRefs.length > 0 && (
                           <View style={styles.refsContainer} testID="easton-scripture-refs">
-                            <Text style={styles.refsLabel}>Scripture References:</Text>
+                            <Text style={styles.refsLabel}>Scripture References</Text>
                             <Text style={styles.refsText} numberOfLines={3}>
                               {state.eastonEntry.scriptureRefs.join(', ')}
                             </Text>
@@ -484,7 +512,7 @@ export function WordDefinitionTooltip({
                       {/* See Also (always visible below scroll) */}
                       {state.eastonEntry.seeAlso && state.eastonEntry.seeAlso.length > 0 && (
                         <View style={styles.seeAlsoContainer} testID="easton-see-also">
-                          <Text style={styles.seeAlsoLabel}>See Also:</Text>
+                          <Text style={styles.seeAlsoLabel}>See Also</Text>
                           <View style={styles.seeAlsoChips}>
                             {state.eastonEntry.seeAlso.map((term) => (
                               <View key={term} style={styles.seeAlsoChip}>
@@ -526,7 +554,7 @@ export function WordDefinitionTooltip({
                         {/* Derivation */}
                         {state.strongsEntry.derivation && (
                           <View style={styles.derivationContainer}>
-                            <Text style={styles.derivationLabel}>Derivation:</Text>
+                            <Text style={styles.derivationLabel}>Derivation</Text>
                             <Text style={styles.derivationText}>
                               {state.strongsEntry.derivation}
                             </Text>
@@ -536,7 +564,7 @@ export function WordDefinitionTooltip({
                         {/* KJV Translation */}
                         {state.strongsEntry.kjvTranslation && (
                           <View style={styles.kjvContainer}>
-                            <Text style={styles.kjvLabel}>KJV:</Text>
+                            <Text style={styles.kjvLabel}>KJV</Text>
                             <Text style={styles.kjvText}>{state.strongsEntry.kjvTranslation}</Text>
                           </View>
                         )}
@@ -568,32 +596,26 @@ export function WordDefinitionTooltip({
           <View style={styles.actionsContainer}>
             {/* Action Buttons Row */}
             <View style={styles.actionButtonsRow}>
-              <Pressable
-                style={styles.actionButton}
+              <DrawerActionButton
+                icon="copy-outline"
+                label="Copy"
                 onPress={handleCopy}
-                testID="word-definition-copy-button"
-                accessibilityRole="button"
                 accessibilityLabel="Copy definition"
-              >
-                <Ionicons name="copy-outline" size={20} color={colors.textPrimary} />
-                <Text style={styles.actionButtonText}>Copy</Text>
-              </Pressable>
+                testID="word-definition-copy-button"
+              />
 
-              <Pressable
-                style={styles.actionButton}
+              <DrawerActionButton
+                icon="share-outline"
+                label="Share"
                 onPress={handleShare}
-                testID="word-definition-share-button"
-                accessibilityRole="button"
                 accessibilityLabel="Share definition"
-              >
-                <Ionicons name="share-outline" size={20} color={colors.textPrimary} />
-                <Text style={styles.actionButtonText}>Share</Text>
-              </Pressable>
+                testID="word-definition-share-button"
+              />
             </View>
 
             {/* Open in System Dictionary Button */}
             {state.hasNative && (
-              <Pressable
+              <Tappable
                 style={[
                   styles.secondaryButton,
                   { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center' },
@@ -603,23 +625,12 @@ export function WordDefinitionTooltip({
                 accessibilityRole="button"
                 accessibilityLabel={`Open in ${Platform.OS === 'ios' ? 'iOS' : 'System'} Dictionary`}
               >
-                <Ionicons name="book-outline" size={20} color={colors.textPrimary} />
+                <Icon name="book-outline" size={iconSizes.control} color={colors.textPrimary} />
                 <Text style={styles.secondaryButtonText}>
                   Open in {Platform.OS === 'ios' ? 'iOS' : 'System'} Dictionary
                 </Text>
-              </Pressable>
+              </Tappable>
             )}
-
-            {/* Cancel Button */}
-            <Pressable
-              style={styles.secondaryButton}
-              onPress={handleDismiss}
-              testID="word-definition-cancel-button"
-              accessibilityRole="button"
-              accessibilityLabel="Cancel"
-            >
-              <Text style={styles.secondaryButtonText}>Cancel</Text>
-            </Pressable>
           </View>
         </View>
       </Animated.View>
@@ -665,64 +676,49 @@ const createStyles = (
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: colors.backdrop,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     container: {
       backgroundColor: colors.backgroundElevated,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: tooltipWidth ? 0 : 16,
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: tooltipWidth ? 0 : shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
       maxHeight: '80%',
       width: tooltipWidth ?? '100%',
       alignSelf: tooltipWidth ? 'center' : 'stretch',
-      paddingBottom: bottomInset > 0 ? bottomInset : spacing.md,
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     contentContainer: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
-      paddingBottom: spacing.xs,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
       flexShrink: 1,
     },
     scrollContainer: {
       flexShrink: 1,
     },
-    header: {
-      alignItems: 'center',
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
-    },
-    handle: {
-      width: 40,
-      height: 4,
-      backgroundColor: colors.border,
-      borderRadius: 2,
-    },
     wordChoices: {
-      paddingHorizontal: spacing.lg,
-    },
-    headerTitle: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.medium,
-      color: colors.goldText,
-      letterSpacing: 0.5,
-      marginTop: spacing.sm,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
     },
     wordTitle: {
-      fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.bold,
+      fontSize: fontSizes.heading2,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      marginBottom: spacing.md,
+      marginBottom: drawerSpecs.labelToContent,
     },
     strongsBadge: {
       alignSelf: 'flex-start',
       backgroundColor: colors.gold,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
-      borderRadius: 16,
+      // A tag: the small pill
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      justifyContent: 'center',
+      borderRadius: pillSpecs.radius,
       marginBottom: spacing.md,
     },
     strongsBadgeText: {
       fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
     sourceBadge: {
@@ -730,7 +726,7 @@ const createStyles = (
       backgroundColor: colors.border,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
-      borderRadius: 16,
+      borderRadius: radii.lg,
       marginBottom: spacing.md,
     },
     sourceBadgeText: {
@@ -742,24 +738,22 @@ const createStyles = (
       marginTop: spacing.sm,
     },
     refsLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      marginBottom: spacing.xs,
+      marginBottom: drawerSpecs.labelToContent,
     },
     refsText: {
       fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
-      lineHeight: fontSizes.bodySmall * 1.5,
+      lineHeight: lineHeights.bodySmall,
     },
     seeAlsoContainer: {
       marginTop: spacing.md,
     },
     seeAlsoLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      marginBottom: spacing.xs,
+      marginBottom: drawerSpecs.labelToContent,
     },
     seeAlsoChips: {
       flexDirection: 'row',
@@ -770,7 +764,7 @@ const createStyles = (
       backgroundColor: colors.background,
       paddingHorizontal: spacing.sm,
       paddingVertical: spacing.xs,
-      borderRadius: 12,
+      borderRadius: radii.full,
       borderWidth: 1,
       borderColor: colors.border,
     },
@@ -780,7 +774,7 @@ const createStyles = (
     },
     lemmaText: {
       fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
       marginBottom: spacing.md,
     },
@@ -792,26 +786,24 @@ const createStyles = (
       paddingBottom: spacing.md,
     },
     definitionBox: {
-      backgroundColor: colors.background,
+      // Same slight dark tint as the Analysis box, no border
+      backgroundColor: colors.backgroundTint,
       padding: spacing.lg,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderRadius: radii.lg,
       marginBottom: spacing.md,
     },
     definitionText: {
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: fontSizes.body * 1.5,
+      lineHeight: lineHeights.body,
     },
     derivationContainer: {
       marginBottom: spacing.sm,
     },
     derivationLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      marginBottom: spacing.xs,
+      marginBottom: drawerSpecs.labelToContent,
     },
     derivationText: {
       fontSize: fontSizes.bodySmall,
@@ -822,10 +814,9 @@ const createStyles = (
       marginTop: spacing.sm,
     },
     kjvLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      marginBottom: spacing.xs,
+      marginBottom: drawerSpecs.labelToContent,
     },
     kjvText: {
       fontSize: fontSizes.bodySmall,
@@ -860,53 +851,31 @@ const createStyles = (
       textAlign: 'center',
     },
     actionsContainer: {
-      gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.md,
-      borderTopWidth: 1,
-      borderTopColor: colors.divider,
+      gap: controlSpecs.gap,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.contentToActions,
+      paddingBottom: 0,
       backgroundColor: colors.backgroundElevated,
     },
     actionButtonsRow: {
       flexDirection: 'row',
       justifyContent: 'space-around',
-      gap: spacing.xs,
-      marginBottom: spacing.sm,
-    },
-    actionButton: {
-      flex: 1,
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.xs,
-      borderRadius: 8,
-      backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
-      gap: 4,
-      minHeight: 64,
-    },
-    actionButtonText: {
-      fontSize: fontSizes.bodySmall,
-      color: colors.textPrimary,
-      fontWeight: fontWeights.medium,
-      textAlign: 'center',
+      gap: controlSpecs.gap,
     },
     secondaryButton: {
-      backgroundColor: 'transparent',
+      // Button rule: grey fill, no outline
+      backgroundColor: colors.control,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
+      justifyContent: 'center',
     },
     secondaryButtonText: {
       color: colors.textPrimary,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
     },
   });
 };

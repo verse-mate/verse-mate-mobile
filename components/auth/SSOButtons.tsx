@@ -7,24 +7,24 @@
  * @see Task Group 4: SSO Buttons Component
  */
 
-import { Ionicons } from '@expo/vector-icons';
-import {
-  ActivityIndicator,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { isAppleSignInEnabled } from '@/hooks/auth/useAppleSignIn';
 import { isGoogleSignInConfigured } from '@/hooks/auth/useGoogleSignIn';
 import type { getColors } from '@/theme/tokens';
+import { controlSpecs, fontSizes, interaction, radii } from '@/theme/tokens';
+
+// Brand-mandated by Google's sign-in button guidelines: white surface, #1f1f1f label, Google blue.
+const GOOGLE_BRAND = { surface: '#ffffff', label: '#1f1f1f', blue: '#4285F4' } as const;
+// Brand-mandated by Apple's Sign in with Apple guidelines: black button, white logo and label.
+const APPLE_BRAND = { surface: '#000000', label: '#ffffff' } as const;
 
 /**
  * Google "G" Logo SVG Component
- * Official Google brand colors and shape
+ * Official Google brand colors and shape (logo artwork: these stay as they are)
  */
 function GoogleLogo({ size = 20 }: { size?: number }) {
   return (
@@ -114,7 +114,7 @@ export function SSOButtons({
 
       {/* Google Sign-In Button */}
       {showGoogleButton && (
-        <TouchableOpacity
+        <Tappable
           style={[styles.button, styles.googleButton, isAnyLoading && styles.buttonDisabled]}
           onPress={onGooglePress}
           disabled={isAnyLoading}
@@ -126,7 +126,7 @@ export function SSOButtons({
         >
           {isGoogleLoading ? (
             <>
-              <ActivityIndicator size="small" color="#4285F4" style={styles.loader} />
+              <ActivityIndicator size="small" color={GOOGLE_BRAND.blue} style={styles.loader} />
               <Text style={styles.googleText}>Signing in with Google...</Text>
             </>
           ) : (
@@ -137,12 +137,12 @@ export function SSOButtons({
               <Text style={styles.googleText}>Continue with Google</Text>
             </>
           )}
-        </TouchableOpacity>
+        </Tappable>
       )}
 
       {/* Apple Sign-In Button */}
       {showAppleButton && (
-        <TouchableOpacity
+        <Tappable
           style={[styles.button, styles.appleButton, isAnyLoading && styles.buttonDisabled]}
           onPress={onApplePress}
           disabled={isAnyLoading}
@@ -154,16 +154,21 @@ export function SSOButtons({
         >
           {isAppleLoading ? (
             <>
-              <ActivityIndicator size="small" color="#ffffff" style={styles.loader} />
+              <ActivityIndicator size="small" color={APPLE_BRAND.label} style={styles.loader} />
               <Text style={styles.appleText}>Signing in with Apple...</Text>
             </>
           ) : (
             <>
-              <Ionicons name="logo-apple" size={22} color="#ffffff" style={styles.appleLogo} />
+              <Icon
+                name="logo-apple"
+                size={22}
+                color={APPLE_BRAND.label}
+                style={styles.appleLogo}
+              />
               <Text style={styles.appleText}>Continue with Apple</Text>
             </>
           )}
-        </TouchableOpacity>
+        </Tappable>
       )}
 
       {/* "or" Divider - only show when at least one SSO button is visible */}
@@ -187,14 +192,14 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     errorContainer: {
       marginBottom: 16,
       padding: 12,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 8,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.error,
     },
     errorText: {
       color: colors.error,
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
     },
     button: {
       flexDirection: 'row',
@@ -202,15 +207,15 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       justifyContent: 'center',
       paddingVertical: 12,
       paddingHorizontal: 24,
-      borderRadius: 8,
-      minHeight: 48,
-      marginBottom: 12,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      marginBottom: controlSpecs.gap,
     },
     buttonDisabled: {
-      opacity: 0.6,
+      opacity: interaction.disabledOpacity,
     },
     googleButton: {
-      backgroundColor: '#ffffff',
+      backgroundColor: GOOGLE_BRAND.surface,
       borderWidth: 1,
       borderColor: colors.border,
     },
@@ -218,20 +223,20 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       marginRight: 12,
     },
     googleText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: '#1f1f1f',
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: GOOGLE_BRAND.label,
     },
     appleButton: {
-      backgroundColor: '#000000',
+      backgroundColor: APPLE_BRAND.surface,
     },
     appleLogo: {
       marginRight: 8,
     },
     appleText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: '#ffffff',
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: APPLE_BRAND.label,
     },
     loader: {
       marginRight: 12,
@@ -243,12 +248,12 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     dividerLine: {
       flex: 1,
-      height: 1,
-      backgroundColor: colors.divider,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.border,
     },
     dividerText: {
       marginHorizontal: 16,
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
   });

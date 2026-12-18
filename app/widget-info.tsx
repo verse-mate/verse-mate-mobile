@@ -11,10 +11,22 @@
  * custom native module. Until that module exists, both platforms show manual
  * instructions. See GH-265 R-008.
  */
-import { Ionicons } from '@expo/vector-icons';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SectionLabel } from '@/components/ui/SectionLabel';
 import { useTheme } from '@/contexts/ThemeContext';
+import {
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  lineHeights,
+  pageSpecs,
+  radii,
+  spacing,
+} from '@/theme/tokens';
 
 const IOS_STEPS = [
   'Touch and hold an empty area of your Home Screen until the apps jiggle.',
@@ -32,29 +44,42 @@ const ANDROID_STEPS = [
 
 export default function WidgetInfoScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const steps = Platform.OS === 'ios' ? IOS_STEPS : ANDROID_STEPS;
 
   return (
-    <>
-      <Stack.Screen options={{ title: 'Home Screen Widget' }} />
+    // The same surface as Settings, the page this one opens from
+    <View style={[styles.container, { backgroundColor: colors.backgroundPage }]}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {/* The app's own page header (arrow, centred title, hairline), as on every menu page */}
+      <PageHeader
+        title="Home Screen Widget"
+        onBack={() => router.back()}
+        backAccessibilityLabel="Go back"
+        backTestID="widget-info-back-button"
+      />
       <ScrollView
-        style={{ backgroundColor: colors.background }}
-        contentContainerStyle={styles.content}
+        style={styles.container}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + pageSpecs.sectionGap },
+        ]}
         testID="widget-info-screen"
       >
         <View style={styles.hero}>
-          <Ionicons name="calendar-outline" size={40} color={colors.goldText} />
+          <Icon name="calendar-outline" size={iconSizes.dialog} color={colors.goldText} />
           <Text style={[styles.title, { color: colors.textPrimary }]}>Verse of the Day</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             A fresh verse on your home screen each day. Tap it to open the passage in VerseMate.
           </Text>
         </View>
 
-        <Text style={[styles.sectionLabel, { color: colors.textPrimary }]}>How to add it</Text>
+        <SectionLabel>How to add it</SectionLabel>
         {steps.map((step, i) => (
           <View key={step} style={styles.step}>
-            <View style={[styles.stepNumber, { backgroundColor: colors.gold }]}>
-              <Text style={[styles.stepNumberText, { color: colors.onGold }]}>{i + 1}</Text>
+            {/* A number in a grey circle: gold is kept for what can be tapped */}
+            <View style={[styles.stepNumber, { backgroundColor: colors.control }]}>
+              <Text style={[styles.stepNumberText, { color: colors.textPrimary }]}>{i + 1}</Text>
             </View>
             <Text style={[styles.stepText, { color: colors.textPrimary }]}>{step}</Text>
           </View>
@@ -65,25 +90,37 @@ export default function WidgetInfoScreen() {
           day.
         </Text>
       </ScrollView>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 8 },
-  hero: { alignItems: 'center', gap: 8, marginBottom: 16 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 15, textAlign: 'center', lineHeight: 21 },
-  sectionLabel: { fontSize: 16, fontWeight: '600', marginTop: 8, marginBottom: 4 },
-  step: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 8 },
+  container: { flex: 1 },
+  content: {
+    paddingHorizontal: pageSpecs.sidePadding,
+    paddingTop: pageSpecs.topGap,
+  },
+  hero: { alignItems: 'center', gap: spacing.sm, marginBottom: pageSpecs.sectionGap },
+  title: { fontSize: fontSizes.heading2, fontWeight: fontWeights.semibold },
+  subtitle: { fontSize: fontSizes.body, textAlign: 'center', lineHeight: lineHeights.body },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
   stepNumber: {
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumberText: { fontWeight: '700' },
-  stepText: { flex: 1, fontSize: 15, lineHeight: 21 },
-  footnote: { fontSize: 13, marginTop: 16, lineHeight: 19 },
+  stepNumberText: { fontSize: fontSizes.bodySmall, fontWeight: fontWeights.semibold },
+  stepText: { flex: 1, fontSize: fontSizes.body, lineHeight: lineHeights.body },
+  footnote: {
+    fontSize: fontSizes.bodySmall,
+    marginTop: spacing.lg,
+    lineHeight: lineHeights.bodySmall,
+  },
 });

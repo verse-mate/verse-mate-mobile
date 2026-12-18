@@ -35,6 +35,7 @@
  */
 
 import type { TextRange } from '@/modules/versemate-text';
+import { colors, fontWeights } from '@/theme/tokens';
 
 /**
  * Structural type for the parser, rather than importing markdown-it's own.
@@ -97,12 +98,17 @@ export interface MarkdownStyleConfig {
   codeBackgroundColor: string;
   /** Multipliers for h1..h6, index 0 = h1. */
   headingScales: number[];
+  /** Colour of heading text, when it differs from the body colour. */
+  headingColor?: string;
+  /** Colour of `**strong**` text, when it differs from the body colour. */
+  strongColor?: string;
 }
 
 export const DEFAULT_MARKDOWN_STYLE: MarkdownStyleConfig = {
-  boldWeight: '700',
-  linkColor: '#2563eb',
-  codeBackgroundColor: 'rgba(127,127,127,0.15)',
+  boldWeight: fontWeights.semibold,
+  // Fallback only: NativeMarkdown passes the current theme's link colour.
+  linkColor: colors.light.goldText,
+  codeBackgroundColor: colors.light.backgroundTint,
   headingScales: [1.5, 1.3, 1.15, 1.05, 1.0, 1.0],
 };
 
@@ -176,6 +182,12 @@ function walkInline(
           start: acc.text.length,
           apply: (r) => {
             r.fontWeight = style.boldWeight;
+            // Ranges layer in order, so a link wrapped in bold would lose its own colour to this
+            // one: leave the colour alone when the bold text holds a link.
+            const holdsLink = acc.ranges.some(
+              (inner) => inner.start >= r.start && inner.tag?.startsWith('link:')
+            );
+            if (style.strongColor && !holdsLink) r.color = style.strongColor;
             r.tag = 'strong';
           },
         });
@@ -354,6 +366,7 @@ export function compileMarkdown(
             end: text.length,
             fontWeight: style.boldWeight,
             fontScale: scale,
+            ...(style.headingColor ? { color: style.headingColor } : null),
             tag: `h${headingLevel}`,
           });
         }

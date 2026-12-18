@@ -20,15 +20,17 @@
  * @example
  * ```tsx
  * <ShareButton bookId={1} chapterNumber={1} bookName="Genesis" />
- * <ShareButton bookId={43} chapterNumber={3} bookName="John" size={20} color="#666" />
+ * <ShareButton bookId={43} chapterNumber={3} bookName="John" size={20} color={colors.textSecondary} />
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { t } from 'i18next';
-import { Alert, Platform, Pressable, Share, StyleSheet } from 'react-native';
+import { Platform, Share, StyleSheet } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/contexts/ToastContext';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { getHeaderSpecs } from '@/theme/tokens';
 import type { ContentTabType } from '@/types/bible';
@@ -84,6 +86,7 @@ export function ShareButton({
   onShare,
   testID,
 }: ShareButtonProps) {
+  const { showToast } = useToast();
   const { mode, colors } = useTheme();
   const specs = getHeaderSpecs(mode);
 
@@ -117,7 +120,7 @@ export function ShareButton({
           'ShareButton: bookId or chapterNumber is undefined when onShare is not provided.'
         );
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        Alert.alert('Share Failed', 'Missing chapter information to share.');
+        showToast('Missing chapter information to share.', { kind: 'error' });
         return;
       }
 
@@ -145,7 +148,7 @@ export function ShareButton({
           });
         } else {
           await navigator.clipboard.writeText(message);
-          Alert.alert('Link Copied', 'Share link copied to clipboard.');
+          showToast('Share link copied to clipboard.', { kind: 'success' });
         }
         analytics.track(AnalyticsEvent.CHAPTER_SHARED, { bookId, chapterNumber });
       } else {
@@ -167,12 +170,12 @@ export function ShareButton({
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
 
       // Show user-friendly error message
-      Alert.alert('Share Failed', 'Unable to share this chapter. Please try again.');
+      showToast('Unable to share this chapter. Please try again.', { kind: 'error' });
     }
   };
 
   return (
-    <Pressable
+    <Tappable
       onPress={handlePress}
       style={styles.iconButton}
       accessibilityLabel={
@@ -181,8 +184,8 @@ export function ShareButton({
       accessibilityRole="button"
       testID={testID || 'share-button'}
     >
-      <Ionicons name="share-outline" size={iconSize} color={iconColor} />
-    </Pressable>
+      <Icon name="share-outline" size={iconSize} color={iconColor} />
+    </Tappable>
   );
 }
 

@@ -7,41 +7,38 @@ const lightTheme: RecipeTheme = { colors: getColors('light'), typography, spacin
 const darkTheme: RecipeTheme = { colors: getColors('dark'), typography, spacing, radii };
 
 type TextVariant =
-  | 'displayLarge'
-  | 'displayMedium'
-  | 'heading1'
-  | 'heading2'
-  | 'heading3'
-  | 'bodyLarge'
+  | 'display'
+  | 'title'
+  | 'heading'
+  | 'screenTitle'
+  | 'reading'
   | 'body'
-  | 'bodySmall'
+  | 'label'
   | 'caption'
-  | 'overline';
+  | 'eyebrow';
 
 const ALL_VARIANTS: TextVariant[] = [
-  'displayLarge',
-  'displayMedium',
-  'heading1',
-  'heading2',
-  'heading3',
-  'bodyLarge',
+  'display',
+  'title',
+  'heading',
+  'screenTitle',
+  'reading',
   'body',
-  'bodySmall',
+  'label',
   'caption',
-  'overline',
+  'eyebrow',
 ];
 
 const SAMPLE_TEXT: Record<TextVariant, string> = {
-  displayLarge: 'In the beginning',
-  displayMedium: 'Genesis 1:1',
-  heading1: 'The Creation Account',
-  heading2: 'Day One — Light',
-  heading3: 'Verse Notes',
-  bodyLarge: 'In the beginning, God created the heavens and the earth.',
+  display: 'Genesis 1',
+  title: 'The Creation Account',
+  heading: 'Day One — Light',
+  screenTitle: 'Genesis 1',
+  reading: 'In the beginning, God created the heavens and the earth.',
   body: 'And the earth was without form, and void; and darkness was upon the face of the deep.',
-  bodySmall: 'Cross-reference: 2 Peter 3:5',
+  label: 'Cross-reference: 2 Peter 3:5',
   caption: '12 of 31',
-  overline: 'CHAPTER ONE',
+  eyebrow: 'CHAPTER ONE',
 };
 
 interface TextPreviewProps {
@@ -116,16 +113,15 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const DisplayLarge: Story = { args: { variant: 'displayLarge' } };
-export const DisplayMedium: Story = { args: { variant: 'displayMedium' } };
-export const Heading1: Story = { args: { variant: 'heading1' } };
-export const Heading2: Story = { args: { variant: 'heading2' } };
-export const Heading3: Story = { args: { variant: 'heading3' } };
-export const BodyLarge: Story = { args: { variant: 'bodyLarge' } };
+export const Display: Story = { args: { variant: 'display' } };
+export const Title: Story = { args: { variant: 'title' } };
+export const Heading: Story = { args: { variant: 'heading' } };
+export const ScreenTitle: Story = { args: { variant: 'screenTitle' } };
+export const Reading: Story = { args: { variant: 'reading' } };
 export const Body: Story = { args: { variant: 'body' } };
-export const BodySmall: Story = { args: { variant: 'bodySmall' } };
+export const Label: Story = { args: { variant: 'label' } };
 export const Caption: Story = { args: { variant: 'caption' } };
-export const Overline: Story = { args: { variant: 'overline' } };
+export const Eyebrow: Story = { args: { variant: 'eyebrow' } };
 
 /**
  * Shows the entire scale in one view — useful for visual proofreading

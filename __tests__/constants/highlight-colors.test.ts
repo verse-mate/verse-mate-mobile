@@ -78,7 +78,7 @@ describe('highlight-colors constants', () => {
       expect(HIGHLIGHT_COLORS_DARK.pink).toBe('#F48FB1');
       expect(HIGHLIGHT_COLORS_DARK.purple).toBe('#BA68C8');
       expect(HIGHLIGHT_COLORS_DARK.orange).toBe('#FFB74D');
-      expect(HIGHLIGHT_COLORS_DARK.red).toBe('#EF5350');
+      expect(HIGHLIGHT_COLORS_DARK.red).toBe('#D32F2F');
       expect(HIGHLIGHT_COLORS_DARK.teal).toBe('#4DB6AC');
       expect(HIGHLIGHT_COLORS_DARK.brown).toBe('#A1887F');
     });

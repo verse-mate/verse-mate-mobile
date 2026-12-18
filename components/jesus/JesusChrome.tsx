@@ -13,7 +13,7 @@ import { useCallback, useState } from 'react';
 import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { JesusEventHeader, type JesusEventView } from '@/components/jesus/JesusEventHeader';
-import { LightStatusBar } from '@/components/reading-plans/ui';
+import { PageStatusBar } from '@/components/reading-plans/ui';
 
 /** Pages that hold content rather than list it. */
 const CONTENT_ROUTES = new Set(['event/[slug]', 'entry/[slug]']);
@@ -103,7 +103,7 @@ export function JesusChrome({
 
   return (
     <>
-      <LightStatusBar />
+      <PageStatusBar />
       <JesusEventHeader
         title={title}
         subtitle={subtitle}
@@ -128,6 +128,11 @@ export function JesusChrome({
           onSelectChapter={(bookId, chapter) => {
             setNavOpen(false);
             router.push(`/bible/${bookId}/${chapter}`);
+          }}
+          // Without this the Topics tab listed topics that did nothing when tapped.
+          onSelectTopic={(topicId, category) => {
+            setNavOpen(false);
+            router.push({ pathname: '/topics/[topicId]', params: { topicId, category } });
           }}
         />
       ) : null}

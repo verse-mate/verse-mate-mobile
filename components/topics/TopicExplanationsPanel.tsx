@@ -13,17 +13,18 @@
  * @see Spec: agent-os/specs/landscape-tablet-optimization/plan.md
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { t } from 'i18next';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ScrollViewInstance } from 'react-native';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { RenderRules } from 'react-native-markdown-display';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HighlightedText, type WordSelection } from '@/components/bible/HighlightedText';
 import { SkeletonLoader } from '@/components/bible/SkeletonLoader';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { Markdown } from '@/lib/markdown/Markdown';
@@ -33,8 +34,12 @@ import {
   fontWeights,
   type getColors,
   getSplitViewSpecs,
+  iconSizes,
+  labelWeightOf,
   lineHeights,
+  pillSpecs,
   spacing,
+  typography,
 } from '@/theme/tokens';
 import type { ContentTabType } from '@/types/bible';
 import { ShareButton } from '../bible/ShareButton';
@@ -85,6 +90,9 @@ const TAB_OPTIONS: TabOption[] = [
   { id: 'byline', label: 'By Line' },
   { id: 'detailed', label: 'Detailed' },
 ];
+
+/** Gap between the track edge and a tab, and between two tabs. */
+const SWITCHER_INSET = pillSpecs.switcher.inset;
 
 /**
  * Props for TopicExplanationsPanel
@@ -383,15 +391,15 @@ export function TopicExplanationsPanel({
         </View>
 
         {/* Menu Button */}
-        <Pressable
+        <Tappable
           style={styles.menuButton}
           onPress={onMenuPress}
           accessibilityLabel="Menu"
           accessibilityRole="button"
           testID={`${testID}-menu-button`}
         >
-          <Ionicons name="menu" size={24} color={specs.headerTextColor} />
-        </Pressable>
+          <Icon name="menu" size={iconSizes.header} color={specs.headerTextColor} />
+        </Tappable>
       </View>
 
       {/* Tab Selector */}
@@ -400,7 +408,9 @@ export function TopicExplanationsPanel({
           style={styles.tabsRow}
           onLayout={(event) => {
             const { width } = event.nativeEvent.layout;
-            const singleTabWidth = (width - 16) / 3;
+            // Track width minus the inset at both ends and the gaps between tabs.
+            const singleTabWidth =
+              (width - SWITCHER_INSET * (TAB_OPTIONS.length + 1)) / TAB_OPTIONS.length;
             setTabWidth(singleTabWidth);
           }}
         >
@@ -414,7 +424,7 @@ export function TopicExplanationsPanel({
                   {
                     translateX: slideAnim.interpolate({
                       inputRange: [0, 1, 2],
-                      outputRange: [0, tabWidth + 4, (tabWidth + 4) * 2],
+                      outputRange: [0, tabWidth + SWITCHER_INSET, (tabWidth + SWITCHER_INSET) * 2],
                     }),
                   },
                 ],
@@ -425,7 +435,7 @@ export function TopicExplanationsPanel({
           {TAB_OPTIONS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
-              <Pressable
+              <Tappable
                 key={tab.id}
                 style={styles.tab}
                 onPress={() => handleTabPress(tab.id)}
@@ -441,7 +451,7 @@ export function TopicExplanationsPanel({
                 >
                   {tab.label}
                 </Text>
-              </Pressable>
+              </Tappable>
             );
           })}
         </View>
@@ -523,8 +533,7 @@ function createStyles(
       paddingHorizontal: spacing.lg,
     },
     headerTitle: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      ...typography.screenTitle,
       color: specs.headerTextColor,
       flex: 1,
     },
@@ -540,43 +549,43 @@ function createStyles(
       paddingVertical: spacing.lg,
     },
     tabsRow: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 100,
-      padding: 4,
+      backgroundColor: colors.tabTrack,
+      borderRadius: pillSpecs.radius,
+      padding: SWITCHER_INSET,
       flexDirection: 'row',
-      gap: 4,
+      gap: SWITCHER_INSET,
       position: 'relative',
-      minHeight: 36,
+      height: pillSpecs.switcher.height,
       alignSelf: 'center',
     },
     slidingIndicator: {
       position: 'absolute',
-      height: 28,
-      backgroundColor: specs.activeTabBackground,
-      borderRadius: 100,
-      top: 4,
-      left: 4,
+      height: pillSpecs.switcher.tabHeight,
+      backgroundColor: colors.gold,
+      borderRadius: pillSpecs.radius,
+      top: SWITCHER_INSET,
+      left: SWITCHER_INSET,
     },
     tab: {
       width: 100,
-      borderRadius: 100,
-      paddingVertical: 2,
+      borderRadius: pillSpecs.radius,
       paddingHorizontal: spacing.sm,
       justifyContent: 'center',
       alignItems: 'center',
-      minHeight: 28,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: 'transparent',
       zIndex: 1,
     },
     tabText: {
-      fontSize: 14,
-      fontWeight: '400',
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: labelWeightOf(colors),
     },
     tabTextActive: {
-      color: specs.activeTabTextColor,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     tabTextInactive: {
-      color: specs.inactiveTabTextColor,
+      color: colors.textPrimary,
     },
     menuButton: {
       padding: spacing.xs,
@@ -620,14 +629,14 @@ function createStyles(
 
   const markdownStyles = StyleSheet.create({
     body: {
-      fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * lineHeights.body,
+      fontSize: typography.reading.fontSize,
+      lineHeight: typography.reading.lineHeight,
       color: colors.textPrimary,
     },
     heading1: {
       fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.bold,
-      lineHeight: fontSizes.heading1 * lineHeights.heading,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.heading1,
       color: colors.textPrimary,
       marginTop: spacing.xxl,
       marginBottom: spacing.md,
@@ -635,28 +644,28 @@ function createStyles(
     heading2: {
       fontSize: fontSizes.heading2,
       fontWeight: fontWeights.semibold,
-      lineHeight: fontSizes.heading2 * lineHeights.heading,
+      lineHeight: lineHeights.heading2,
       color: colors.textPrimary,
       marginTop: spacing.xl,
       marginBottom: spacing.sm,
     },
     heading3: {
-      fontSize: fontSizes.heading3,
+      fontSize: fontSizes.bodyLarge,
       fontWeight: fontWeights.semibold,
-      lineHeight: fontSizes.heading3 * lineHeights.heading,
+      lineHeight: lineHeights.bodyLarge,
       color: colors.textPrimary,
       marginTop: spacing.lg,
       marginBottom: spacing.sm,
     },
     paragraph: {
-      fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * lineHeights.body,
+      fontSize: typography.reading.fontSize,
+      lineHeight: typography.reading.lineHeight,
       color: colors.textPrimary,
       marginBottom: spacing.md,
     },
     list_item: {
-      fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * lineHeights.body,
+      fontSize: typography.reading.fontSize,
+      lineHeight: typography.reading.lineHeight,
       color: colors.textSecondary,
       marginBottom: spacing.xs,
     },
@@ -667,28 +676,24 @@ function createStyles(
       marginBottom: spacing.md,
     },
     strong: {
-      fontWeight: fontWeights.bold,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
     },
     em: {
       fontStyle: 'italic',
     },
     hr: {
-      backgroundColor: colors.border,
-      height: 1,
+      backgroundColor: colors.borderSecondary,
+      height: StyleSheet.hairlineWidth,
       marginVertical: spacing.xxl,
     },
     blockquote: {
-      backgroundColor: colors.backgroundElevated,
-      borderLeftWidth: 4,
-      borderLeftColor: colors.gold,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
+      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
       marginBottom: spacing.lg,
     },
     blockquote_text: {
-      fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * lineHeights.body,
+      fontSize: typography.reading.fontSize,
+      lineHeight: typography.reading.lineHeight,
       color: colors.textPrimary,
     },
   });

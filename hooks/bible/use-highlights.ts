@@ -424,7 +424,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         queryClient.setQueryData(chapterHighlightsQueryKey, context.previousChapterHighlights);
       }
       console.error('Failed to add highlight:', error);
-      showToast('Failed to save highlight. Please try again.');
+      showToast('Failed to save highlight. Please try again.', { kind: 'error' });
 
       // Re-throw error for component to handle (especially overlap errors)
       throw error;
@@ -627,7 +627,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         queryClient.setQueryData(chapterHighlightsQueryKey, context.previousChapterHighlights);
       }
       console.error('Failed to update highlight color:', error);
-      showToast('Failed to update highlight. Please try again.');
+      showToast('Failed to update highlight. Please try again.', { kind: 'error' });
     },
     onSuccess: async (_data, variables) => {
       try {
@@ -730,7 +730,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         queryClient.setQueryData(chapterHighlightsQueryKey, context.previousChapterHighlights);
       }
       console.error('Failed to delete highlight:', error);
-      showToast('Failed to remove highlight. Please try again.');
+      showToast('Failed to remove highlight. Please try again.', { kind: 'error' });
     },
     onSuccess: async (_data, variables) => {
       try {

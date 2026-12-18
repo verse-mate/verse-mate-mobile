@@ -1,16 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NoteCard } from '@/components/bible/NoteCard';
 import { NoteEditModal } from '@/components/bible/NoteEditModal';
 import { NoteOptionsModal } from '@/components/bible/NoteOptionsModal';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useNotes } from '@/hooks/bible/use-notes';
-import { fontSizes, type getColors, spacing } from '@/theme/tokens';
+import { fontSizes, type getColors, pageSpecs, spacing } from '@/theme/tokens';
 import type { Note } from '@/types/notes';
 
 export default function ChapterNotesScreen() {
@@ -94,23 +94,7 @@ export default function ChapterNotesScreen() {
   if (isFetchingNotes && chapterNotes.length === 0) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>Loading...</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader title="Loading..." onBack={handleBackPress} backAccessibilityLabel="Go back" />
         <View style={styles.centerContent}>
           <ActivityIndicator size="large" color={colors.goldText} />
         </View>
@@ -120,22 +104,11 @@ export default function ChapterNotesScreen() {
 
   return (
     <View style={styles.container}>
-      <View
-        style={[styles.header, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
-      >
-        <Pressable
-          onPress={handleBackPress}
-          style={styles.backButton}
-          accessibilityLabel="Go back"
-          accessibilityRole="button"
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {bookName} {chapterNumber}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <PageHeader
+        title={`${bookName} ${chapterNumber}`}
+        onBack={handleBackPress}
+        backAccessibilityLabel="Go back"
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -200,29 +173,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      // No background or border for header in new design
-    },
-    backButton: {
-      padding: spacing.xs,
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300', // Light weight per Figma
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40,
+      backgroundColor: colors.backgroundPage,
     },
     centerContent: {
       flex: 1,
@@ -233,12 +184,13 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
     },
     scrollContent: {
-      paddingVertical: spacing.sm,
+      paddingTop: pageSpecs.topGap,
+      paddingBottom: spacing.sm,
       paddingHorizontal: 0, // Cards have margins
     },
     notesList: {
-      gap: 8, // 8px spacing
-      paddingHorizontal: 16, // Padding for list content
+      gap: pageSpecs.itemGap, // Between cards, the same on every list
+      paddingHorizontal: pageSpecs.sidePadding,
     },
     emptyState: {
       alignItems: 'center',

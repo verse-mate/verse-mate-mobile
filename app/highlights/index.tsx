@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -15,12 +14,28 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AutoHighlightSettings } from '@/components/settings/AutoHighlightSettings';
-import { IconHighlight } from '@/components/ui/icons';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SectionLabel } from '@/components/ui/SectionLabel';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type Highlight, useHighlights } from '@/hooks/bible/use-highlights';
 import { highlightAllRunIds } from '@/lib/highlights/highlight-all';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  pillSpecs,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 /**
  * Bible book names mapping
@@ -201,36 +216,16 @@ export default function HighlightsScreen() {
   if (!isAuthenticated || !user) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="highlights-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('highlights.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('highlights.title')}
+          onBack={handleBackPress}
+          backTestID="highlights-back-button"
+        />
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
           {/* Auto-Highlights Section */}
-          <View style={styles.sectionDivider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>{t('highlights.auto_highlights')}</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
           <View style={styles.autoHighlightSection}>
-            <View style={styles.autoHighlightContainer}>
-              <AutoHighlightSettings isLoggedIn={false} alwaysExpanded={true} />
-            </View>
+            <SectionLabel>{t('highlights.auto_highlights')}</SectionLabel>
+            <AutoHighlightSettings isLoggedIn={false} alwaysExpanded={true} />
           </View>
         </ScrollView>
       </View>
@@ -241,24 +236,11 @@ export default function HighlightsScreen() {
   if (isFetchingHighlights && allHighlights.length === 0) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="highlights-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('highlights.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('highlights.title')}
+          onBack={handleBackPress}
+          backTestID="highlights-back-button"
+        />
         <View style={styles.centerContent}>
           <ActivityIndicator size="large" color={colors.goldText} testID="highlights-loading" />
         </View>
@@ -277,24 +259,11 @@ export default function HighlightsScreen() {
   if (chapterGroups.length === 0) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="highlights-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('highlights.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('highlights.title')}
+          onBack={handleBackPress}
+          backTestID="highlights-back-button"
+        />
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -307,31 +276,21 @@ export default function HighlightsScreen() {
           }
         >
           {/* My Highlights Section Header */}
-          <View style={styles.sectionDivider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>{t('highlights.my_highlights')}</Text>
-            <View style={styles.dividerLine} />
+          <View style={styles.sectionHead}>
+            <SectionLabel>{t('highlights.my_highlights')}</SectionLabel>
           </View>
 
           {/* Empty State */}
           <View style={styles.emptyStateContainer}>
-            <IconHighlight width={64} height={64} color={colors.textDisabled} />
+            <Icon name="highlighter-outline" size={iconSizes.empty} color={colors.textDisabled} />
             <Text style={styles.emptyStateTitle}>{t('highlights.empty_title')}</Text>
             <Text style={styles.emptyStateSubtitle}>{t('highlights.empty_subtitle')}</Text>
           </View>
 
           {/* Divider */}
-          <View style={styles.sectionDivider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>{t('highlights.auto_highlights')}</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          {/* Auto-Highlight Settings Section */}
-          <View style={styles.autoHighlightSection}>
-            <View style={styles.autoHighlightContainer}>
-              <AutoHighlightSettings isLoggedIn={isAuthenticated} alwaysExpanded={true} />
-            </View>
+          <View style={[styles.autoHighlightSection, styles.sectionAfterList]}>
+            <SectionLabel>{t('highlights.auto_highlights')}</SectionLabel>
+            <AutoHighlightSettings isLoggedIn={isAuthenticated} alwaysExpanded={true} />
           </View>
         </ScrollView>
       </View>
@@ -341,21 +300,11 @@ export default function HighlightsScreen() {
   // Render highlights list with collapsible groups
   return (
     <View style={styles.container}>
-      <View
-        style={[styles.header, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
-      >
-        <Pressable
-          onPress={handleBackPress}
-          style={styles.backButton}
-          accessibilityLabel={t('common.go_back')}
-          accessibilityRole="button"
-          testID="highlights-back-button"
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{t('highlights.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <PageHeader
+        title={t('highlights.title')}
+        onBack={handleBackPress}
+        backTestID="highlights-back-button"
+      />
 
       <FlatList
         data={chapterGroups}
@@ -381,7 +330,7 @@ export default function HighlightsScreen() {
           >
             <View style={styles.highlightItemContent}>
               <View style={styles.highlightIconContainer}>
-                <IconHighlight width={24} height={24} color={colors.goldText} />
+                <Icon name="highlighter-outline" size={iconSizes.header} color={colors.goldText} />
               </View>
               <Text style={styles.highlightText}>
                 {group.bookName} {group.chapterNumber}
@@ -392,24 +341,26 @@ export default function HighlightsScreen() {
               <View style={styles.countBadge}>
                 <Text style={styles.countText}>{group.highlights.length}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+              <Icon
+                name="chevron-forward"
+                size={iconSpecs.chevronSize}
+                color={colors.textSecondary}
+              />
             </View>
           </Pressable>
         )}
+        // The same "My Highlights" label as the empty page, so both states are one page
+        ListHeaderComponent={
+          <View style={styles.sectionHead}>
+            <SectionLabel>{t('highlights.my_highlights')}</SectionLabel>
+          </View>
+        }
         ListFooterComponent={
           <>
             {/* Divider */}
-            <View style={styles.sectionDivider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>{t('highlights.auto_highlights')}</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            {/* Auto-Highlight Settings Section */}
-            <View style={styles.autoHighlightSection}>
-              <View style={styles.autoHighlightContainer}>
-                <AutoHighlightSettings isLoggedIn={isAuthenticated} alwaysExpanded={true} />
-              </View>
+            <View style={[styles.autoHighlightSection, styles.sectionAfterList]}>
+              <SectionLabel>{t('highlights.auto_highlights')}</SectionLabel>
+              <AutoHighlightSettings isLoggedIn={isAuthenticated} alwaysExpanded={true} />
             </View>
           </>
         }
@@ -422,29 +373,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      // No background or border for header
-    },
-    backButton: {
-      padding: spacing.xs,
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300',
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40,
+      backgroundColor: colors.backgroundPage,
     },
     centerContent: {
       flex: 1,
@@ -471,68 +400,60 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
       marginTop: spacing.sm,
       textAlign: 'center',
-      lineHeight: 24,
+      lineHeight: lineHeights.body,
     },
     loginButton: {
       marginTop: spacing.xl,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.xl,
       backgroundColor: colors.gold,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      // The label sits in the middle of the button
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     loginButtonText: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
     scrollView: {
       flex: 1,
     },
     scrollContent: {
-      paddingTop: 16,
+      paddingTop: pageSpecs.topGap,
       paddingBottom: spacing.sm,
-      gap: 16, // Spacing between items
+      gap: pageSpecs.itemGap, // Between cards
     },
+    // A section: its label, then its content, with the page's side margin
     autoHighlightSection: {
-      marginBottom: spacing.lg,
+      paddingHorizontal: pageSpecs.sidePadding,
     },
-    autoHighlightContainer: {
-      paddingHorizontal: 0, // Container handles padding
+    // After the list of cards, the next section starts a full section gap down
+    sectionAfterList: {
+      marginTop: pageSpecs.sectionGap - pageSpecs.itemGap,
     },
-    sectionDivider: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.lg,
-    },
-    dividerLine: {
-      flex: 1,
-      height: 1,
-      backgroundColor: colors.border,
-    },
-    dividerText: {
-      paddingHorizontal: spacing.md,
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.semibold,
-      color: colors.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
+    sectionHead: {
+      paddingHorizontal: pageSpecs.sidePadding,
+      // The label keeps its own 8 to the content: take back the gap the list adds between items
+      marginBottom: -pageSpecs.itemGap,
     },
     // Updated Highlight Item Styles (Card)
     highlightItem: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      marginHorizontal: 16,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      paddingVertical: spacing.md,
+      paddingHorizontal: pageSpecs.boxPadding,
+      marginHorizontal: pageSpecs.sidePadding,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     highlightItemPressed: {
-      opacity: 0.7,
+      opacity: interaction.pressedOpacity,
     },
     highlightItemContent: {
       flexDirection: 'row',
@@ -540,29 +461,32 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
     },
     highlightIconContainer: {
-      marginRight: 8, // 8px gap
+      marginRight: spacing.sm,
     },
     highlightText: {
-      fontSize: 16,
-      fontWeight: '400',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     rightContent: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: spacing.sm,
     },
+    // Count tag: the quiet look of `pillSpecs.tag`
     countBadge: {
-      backgroundColor: 'rgba(176, 154, 109, 0.1)',
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 4,
-      minWidth: 24,
+      backgroundColor: colors.control,
+      height: pillSpecs.tag.height,
+      minWidth: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     countText: {
-      fontSize: 12,
-      fontWeight: '600',
-      color: colors.textPrimary,
+      ...typography.caption,
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
+      color: colors.textSecondary,
     },
   });

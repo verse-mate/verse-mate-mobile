@@ -13,13 +13,19 @@
 import {
   colors,
   fabSpecs,
+  fieldSurfaceOf,
   fontSizes,
   getColor,
+  getElevatedColors,
   getFontSize,
   getRadius,
   getSpacing,
+  labelWeightOf,
+  labelWeights,
   progressBarSpecs,
   radii,
+  shadows,
+  shadowsOf,
   spacing,
   typography,
 } from '@/theme/tokens';
@@ -75,13 +81,13 @@ describe('Design Tokens', () => {
       expect(ratio).toBeGreaterThanOrEqual(7);
     });
 
-    it('should have gray900 text meet WCAG AAA contrast (7:1) on white', () => {
-      const ratio = getContrastRatio(colors.light.gray900, colors.light.white);
+    it('should have primary text meet WCAG AAA contrast (7:1) on white', () => {
+      const ratio = getContrastRatio(colors.light.textPrimary, colors.light.white);
       expect(ratio).toBeGreaterThanOrEqual(7);
     });
 
-    it('should have gray500 text meet WCAG AA contrast (4.5:1) on white', () => {
-      const ratio = getContrastRatio(colors.light.gray500, colors.light.white);
+    it('should have secondary text meet WCAG AA contrast (4.5:1) on white', () => {
+      const ratio = getContrastRatio(colors.light.textSecondary, colors.light.white);
       expect(ratio).toBeGreaterThanOrEqual(4.5);
     });
 
@@ -89,7 +95,9 @@ describe('Design Tokens', () => {
       const palette = colors[mode];
 
       it.each([
-        ['onGold on gold', palette.onGold, palette.gold],
+        // The light theme's white label on gold is a design decision (17 Dec 2026) and is below
+        // AA: see "light mode label on gold is white" further down.
+        ...(mode === 'dark' ? [['onGold on gold', palette.onGold, palette.gold]] : []),
         ['goldText on background', palette.goldText, palette.background],
         ['goldText on grouped background', palette.goldText, palette.backgroundSecondary],
         ['onError on error', palette.onError, palette.error],
@@ -99,13 +107,21 @@ describe('Design Tokens', () => {
       });
     });
 
-    it.each(['light', 'dark'] as const)(
-      '%s mode floating button icon stands out from the button (3:1)',
-      (mode) => {
-        const fab = fabSpecs[mode];
-        expect(getContrastRatio(fab.iconColor, fab.backgroundColor)).toBeGreaterThanOrEqual(3);
-      }
-    );
+    it('dark mode floating button icon stands out from the button (3:1)', () => {
+      const fab = fabSpecs.dark;
+      expect(getContrastRatio(fab.iconColor, fab.backgroundColor)).toBeGreaterThanOrEqual(3);
+    });
+
+    // Design decision, 17 Dec 2026: on the light theme a gold fill carries a white label and white
+    // ticks. White on this gold is about 2.7:1, under the 4.5:1 of the pairs above. This test
+    // records the decision and the known ratio, so a change to either colour is a conscious one.
+    it('light mode label on gold is white (known contrast 2.7:1)', () => {
+      expect(colors.light.onGold.toLowerCase()).toBe('#ffffff');
+      expect(fabSpecs.light.iconColor.toLowerCase()).toBe('#ffffff');
+      const ratio = getContrastRatio(colors.light.onGold, colors.light.gold);
+      expect(ratio).toBeGreaterThan(2.6);
+      expect(ratio).toBeLessThan(4.5);
+    });
 
     it.each(['light', 'dark'] as const)(
       '%s mode reading progress percentage is readable on the page (4.5:1)',
@@ -140,34 +156,36 @@ describe('Design Tokens', () => {
 
   describe('Typography Scale', () => {
     it('should have font sizes covering common use cases', () => {
-      // Verify we have font sizes for all major text types
-      expect(fontSizes.displayLarge).toBe(36);
-      expect(fontSizes.displayMedium).toBe(32);
-      expect(fontSizes.heading1).toBe(24);
-      expect(fontSizes.heading2).toBe(20);
-      expect(fontSizes.heading3).toBe(18);
-      expect(fontSizes.bodyLarge).toBe(18);
-      expect(fontSizes.body).toBe(16);
-      expect(fontSizes.bodySmall).toBe(14);
-      expect(fontSizes.caption).toBe(12);
-      expect(fontSizes.overline).toBe(10);
-
-      // Note: bodyLarge and heading3 both use 18px, which is intentional
-      // bodyLarge has different weight/line-height from heading3
-    });
-
-    it('should have typography objects with all required properties', () => {
-      const typographyKeys = [
-        'displayLarge',
+      // The app uses exactly these seven sizes
+      expect(Object.keys(fontSizes)).toEqual([
         'displayMedium',
         'heading1',
         'heading2',
-        'heading3',
         'bodyLarge',
         'body',
         'bodySmall',
         'caption',
-        'overline',
+      ]);
+      expect(fontSizes.displayMedium).toBe(32);
+      expect(fontSizes.heading1).toBe(24);
+      expect(fontSizes.heading2).toBe(20);
+      expect(fontSizes.bodyLarge).toBe(18);
+      expect(fontSizes.body).toBe(16);
+      expect(fontSizes.bodySmall).toBe(14);
+      expect(fontSizes.caption).toBe(12);
+    });
+
+    it('should have typography objects with all required properties', () => {
+      const typographyKeys = [
+        'display',
+        'title',
+        'heading',
+        'screenTitle',
+        'reading',
+        'body',
+        'label',
+        'caption',
+        'eyebrow',
       ] as const;
 
       typographyKeys.forEach((key) => {
@@ -203,15 +221,39 @@ describe('Design Tokens', () => {
 
     it('should return correct font size value using getFontSize', () => {
       expect(getFontSize('body')).toBe(16);
-      expect(getFontSize('displayLarge')).toBe(36);
+      expect(getFontSize('displayMedium')).toBe(32);
       expect(getFontSize('caption')).toBe(12);
     });
 
     it('should return correct radius value using getRadius', () => {
       expect(getRadius('sm')).toBe(4);
       expect(getRadius('md')).toBe(8);
-      expect(getRadius('lg')).toBe(16);
+      expect(getRadius('lg')).toBe(14);
       expect(getRadius('full')).toBe(9999);
+    });
+  });
+
+  describe('Floating-surface palette (drawers, dialogs)', () => {
+    const lifted = getElevatedColors('dark');
+
+    it('has brighter lines than the page in dark, and the same edge', () => {
+      expect(lifted.border).not.toBe(colors.dark.border);
+      expect(lifted.borderSecondary).not.toBe(colors.dark.borderSecondary);
+      expect(lifted.edge).toBe(colors.dark.edge);
+    });
+
+    // It is a separate object from the page's dark palette; a field in a dark drawer was once
+    // painted white because it was told apart by identity
+    it('is still treated as dark by everything that asks', () => {
+      expect(fieldSurfaceOf(lifted, lifted.card)).toEqual({ backgroundColor: lifted.card });
+      expect(shadowsOf(lifted)).toBe(shadows.dark);
+      expect(labelWeightOf(lifted)).toBe(labelWeights.dark);
+    });
+
+    it('stays light in the light theme', () => {
+      const light = getElevatedColors('light');
+      expect(fieldSurfaceOf(light, light.card).backgroundColor).toBe(colors.light.field);
+      expect(shadowsOf(light)).toBe(shadows.light);
     });
   });
 

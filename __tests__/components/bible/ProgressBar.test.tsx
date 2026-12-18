@@ -17,6 +17,11 @@ import { BottomBarInsetProvider, useBottomBarInset } from '@/contexts/BottomBarI
 // which needs a navigator these tests do not have.
 jest.mock('expo-router', () => require('../../mocks/expo-router.mock').default);
 
+// The bar lifts above the home indicator on phones that have one; these tests run without one.
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
 describe('ProgressBar', () => {
   it('renders without crashing', () => {
     render(<ProgressBar percentage={50} />);

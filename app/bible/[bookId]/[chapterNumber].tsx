@@ -16,7 +16,6 @@
  * @see Spec: agent-os/specs/2026-02-01-chapter-header-slide-sync-v3/spec.md
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -61,8 +60,11 @@ import { bookHasVisuals } from '@/components/bible/VisualsPanel';
 import { ScriptureAudioButton } from '@/components/bible-brain/ScriptureAudioButton';
 import { OfflineContentUnavailable } from '@/components/offline/OfflineContentUnavailable';
 import { PlanBar } from '@/components/reading-plans/plan-bar';
-import { LightStatusBar } from '@/components/reading-plans/ui';
+import { PageStatusBar } from '@/components/reading-plans/ui';
+import { Icon } from '@/components/ui/Icon';
 import { SplitView } from '@/components/ui/SplitView';
+import { tabCoverage, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
+import { Tappable } from '@/components/ui/Tappable';
 import { useAuth } from '@/contexts/AuthContext';
 import { BibleInteractionProvider } from '@/contexts/BibleInteractionContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
@@ -88,6 +90,7 @@ import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
+import { recordChapterRead } from '@/lib/badges/activity';
 import { perfAdd } from '@/lib/perf';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
 import {
@@ -96,7 +99,17 @@ import {
   usePrefetchPreviousChapter,
   useSaveLastRead,
 } from '@/src/api';
-import { getHeaderSpecs, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  getHeaderSpecs,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  pillSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import { isContentTabType } from '@/types/bible';
 
 /**
@@ -115,7 +128,6 @@ const CHAPTER_HAPTIC_MIN_GAP_MS = 900;
 const SAVE_LAST_READ_DEBOUNCE_MS = 900;
 
 const THROUGH_CHAPTER_END = 999;
-const PLAN_TOAST_MS = 4000;
 
 /**
  * View mode type for Bible reading interface
@@ -177,7 +189,7 @@ export default function ChapterScreen() {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const reportPlanFailure = useCallback(
-    (messageKey: string) => showToast(t(messageKey), PLAN_TOAST_MS, 'alert-circle'),
+    (messageKey: string) => showToast(t(messageKey), { kind: 'error' }),
     [showToast, t]
   );
   const planReading = usePlanReading(params, reportPlanFailure);
@@ -241,7 +253,8 @@ export default function ChapterScreen() {
     } catch (err) {
       const isOfflineErr = (err as { code?: string } | undefined)?.code === 'OFFLINE';
       showToast(
-        isOfflineErr ? "You're offline. Connect to the internet to download." : 'Download failed'
+        isOfflineErr ? "You're offline. Connect to the internet to download." : 'Download failed',
+        { kind: 'error' }
       );
     }
   };
@@ -514,12 +527,18 @@ export default function ChapterScreen() {
       handleScroll(velocity, isAtBottom);
       onReaderScroll(isAtBottom, pane);
       if (isAtBottom && pane !== 'insight' && planPassageLast) tickRead();
+      // Reaching the end of the Bible text counts the chapter toward the Whole Bible badge
+      if (isAtBottom && pane !== 'insight') void recordChapterRead(bookId, chapterNumber);
     },
-    [handleScroll, onReaderScroll, planPassageLast, tickRead]
+    [handleScroll, onReaderScroll, planPassageLast, tickRead, bookId, chapterNumber]
   );
   const handleChapterFitsScreen = useCallback(
     (fitsBookId: number, fitsChapter: number, fits: boolean) => {
       onChapterFitsScreen(fitsBookId, fitsChapter, fits);
+      // A chapter short enough to fit on the screen has no end to scroll to: seeing it is reading it
+      if (fits && fitsBookId === bookId && fitsChapter === chapterNumber) {
+        void recordChapterRead(bookId, chapterNumber);
+      }
       if (fits && planPassageLast && fitsBookId === bookId && fitsChapter === chapterNumber) {
         tickRead();
       }
@@ -528,6 +547,8 @@ export default function ChapterScreen() {
   );
   const planPassageEndVerse = planHere?.endVerse ?? undefined;
   const [planBarHeight, setPlanBarHeight] = useState(0);
+  // In plan reading the bar replaces the chapter arrows, so the verse button rests just above it
+  const hasPlanBar = !!(planReading.bar && planHere);
   const planBar =
     planReading.bar && planHere ? (
       <PlanBar
@@ -834,6 +855,7 @@ export default function ChapterScreen() {
           targetKey={isUrgentCurrent ? targetKey : undefined}
           markTargetVerse={markTargetVerse}
           fabVisible={fabVisible}
+          verseJumpBottomOffset={hasPlanBar ? spacing.xxl : undefined}
           onFABInteraction={showButtons}
         />
       );
@@ -857,6 +879,7 @@ export default function ChapterScreen() {
       targetKey,
       markTargetVerse,
       fabVisible,
+      hasPlanBar,
       showButtons,
     ]
   );
@@ -867,7 +890,7 @@ export default function ChapterScreen() {
   if ((isLoading || isFetching || !isOfflineInitialized) && !chapter) {
     return (
       <View style={styles.container}>
-        <LightStatusBar />
+        <PageStatusBar />
         <ChapterHeader
           bookName={bookName}
           chapterNumber={chapterNumber}
@@ -906,7 +929,7 @@ export default function ChapterScreen() {
   if (!chapter) {
     return (
       <View style={styles.container}>
-        <LightStatusBar />
+        <PageStatusBar />
         <ChapterHeader
           bookName={bookName}
           chapterNumber={chapterNumber}
@@ -958,7 +981,7 @@ export default function ChapterScreen() {
       bookName={chapter.bookName}
     >
       <View style={styles.container}>
-        <LightStatusBar />
+        <PageStatusBar />
         {/* Split View Layout for Landscape/Tablet */}
         {useSplitView ? (
           <>
@@ -1111,6 +1134,7 @@ export default function ChapterScreen() {
             <ProgressBar
               percentage={progress.percentage}
               extraBottomInset={planBar ? planBarHeight : 0}
+              visible={fabVisible}
             />
             {planBar}
 
@@ -1185,6 +1209,15 @@ interface ChapterHeaderProps {
   audioBookId?: number;
 }
 
+/**
+ * The track's inset is also the gap between the two tabs, which is how far past
+ * the Bible tab the indicator slides to sit under Insight.
+ */
+const TOGGLE_GAP = pillSpecs.switcher.inset;
+
+/** A tab is 36 tall inside the 44 track; the slop gives it the full track height to tap. */
+const TOGGLE_HIT_SLOP = { top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset };
+
 function ChapterHeader({
   audioBookId,
   bookName,
@@ -1206,21 +1239,35 @@ function ChapterHeader({
   const [bibleButtonWidth, setBibleButtonWidth] = useState(0);
   const [insightButtonWidth, setInsightButtonWidth] = useState(0);
 
+  // The same stretch-and-settle pill as every switcher. It starts the moment toggleProgress starts
+  // to move (UI thread), without waiting for the view to re-render.
+  const { left: pillLeft, right: pillRight } = useSwitcherSlide(activeView === 'bible' ? 0 : 1, 2, {
+    toggleProgress,
+  });
+
   // Animated text colors — driven by toggleProgress, independent of
   // activeView prop reconciliation. Each button text interpolates
   // between inactive and active color based on the indicator position.
-  const inactiveColor = headerSpecs.titleColor;
-  const activeColor = colors.black;
+  const inactiveColor = headerSpecs.toggleLabelColor;
+  const activeColor = colors.onGold;
   const bibleTextStyle = useAnimatedStyle(() => {
     'worklet';
     return {
-      color: interpolateColor(toggleProgress.value, [0, 1], [activeColor, inactiveColor]),
+      color: interpolateColor(
+        tabCoverage(pillLeft.value, pillRight.value, 0),
+        [0, 1],
+        [inactiveColor, activeColor]
+      ),
     };
   });
   const insightTextStyle = useAnimatedStyle(() => {
     'worklet';
     return {
-      color: interpolateColor(toggleProgress.value, [0, 1], [inactiveColor, activeColor]),
+      color: interpolateColor(
+        tabCoverage(pillLeft.value, pillRight.value, 1),
+        [0, 1],
+        [inactiveColor, activeColor]
+      ),
     };
   });
 
@@ -1238,8 +1285,10 @@ function ChapterHeader({
   // Animated style for the indicator (runs on native thread)
   const indicatorAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
-    const translateX = toggleProgress.value * Math.max(0, bibleButtonWidth + 4);
-    const width = bibleButtonWidth + toggleProgress.value * (insightButtonWidth - bibleButtonWidth);
+    // The pill's edges: it stretches towards the tapped side, then the back edge springs after it
+    const translateX = pillLeft.value * (bibleButtonWidth + TOGGLE_GAP);
+    const end = bibleButtonWidth + pillRight.value * (TOGGLE_GAP + insightButtonWidth);
+    const width = end - translateX;
 
     return {
       transform: [{ translateX }],
@@ -1259,7 +1308,7 @@ function ChapterHeader({
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]} testID="chapter-header">
       {/* Chapter Title Button (clickable to open navigation) */}
-      <Pressable
+      <Tappable
         onPress={handleNavigationPress}
         style={styles.chapterButton}
         accessibilityLabel={`Select chapter, currently ${bookName} ${chapterNumber}`}
@@ -1277,7 +1326,11 @@ function ChapterHeader({
             >
               {bookName} {chapterNumber}
             </Text>
-            <Ionicons name="chevron-down" size={16} color={headerSpecs.iconColor} />
+            <Icon
+              name="chevron-down"
+              size={iconSpecs.titleChevronSize}
+              color={headerSpecs.iconColor}
+            />
           </View>
           {bibleVersion ? (
             <Text
@@ -1289,7 +1342,7 @@ function ChapterHeader({
             </Text>
           ) : null}
         </View>
-      </Pressable>
+      </Tappable>
 
       {/* Action Icons */}
       <View style={styles.headerActions}>
@@ -1308,6 +1361,7 @@ function ChapterHeader({
           <Pressable
             onPress={() => onViewChange('bible')}
             style={({ pressed }) => [styles.toggleButton, pressed && styles.toggleButtonPressed]}
+            hitSlop={TOGGLE_HIT_SLOP}
             onLayout={handleBibleLayout}
             accessibilityLabel="Bible reading view"
             accessibilityRole="button"
@@ -1315,7 +1369,11 @@ function ChapterHeader({
             testID="bible-view-toggle"
           >
             <Animated.Text
-              style={[styles.toggleText, bibleTextStyle]}
+              style={[
+                styles.toggleText,
+                activeView === 'bible' && styles.toggleTextOnGold,
+                bibleTextStyle,
+              ]}
               numberOfLines={1}
               maxFontSizeMultiplier={headerSpecs.maxFontScale}
             >
@@ -1325,6 +1383,7 @@ function ChapterHeader({
           <Pressable
             onPress={() => onViewChange('explanations')}
             style={({ pressed }) => [styles.toggleButton, pressed && styles.toggleButtonPressed]}
+            hitSlop={TOGGLE_HIT_SLOP}
             onLayout={handleInsightLayout}
             accessibilityLabel="Insight view"
             accessibilityRole="button"
@@ -1332,7 +1391,11 @@ function ChapterHeader({
             testID="commentary-view-toggle"
           >
             <Animated.Text
-              style={[styles.toggleText, insightTextStyle]}
+              style={[
+                styles.toggleText,
+                activeView === 'explanations' && styles.toggleTextOnGold,
+                insightTextStyle,
+              ]}
               numberOfLines={1}
               maxFontSizeMultiplier={headerSpecs.maxFontScale}
             >
@@ -1345,15 +1408,15 @@ function ChapterHeader({
         <OfflineIndicator />
 
         {/* Hamburger Menu Icon */}
-        <Pressable
+        <Tappable
           onPress={onMenuPress}
           style={styles.iconButton}
           accessibilityLabel="Open menu"
           accessibilityRole="button"
           testID="hamburger-menu-button"
         >
-          <Ionicons name="menu" size={headerSpecs.iconSize} color={headerSpecs.iconColor} />
-        </Pressable>
+          <Icon name="menu" size={headerSpecs.iconSize} color={headerSpecs.iconColor} />
+        </Tappable>
       </View>
     </View>
   );
@@ -1370,6 +1433,8 @@ const createHeaderStyles = (
     header: {
       minHeight: headerSpecs.height,
       backgroundColor: headerSpecs.backgroundColor,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: headerSpecs.lineColor,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -1380,7 +1445,9 @@ const createHeaderStyles = (
       flexShrink: 1,
       marginRight: spacing.sm,
       padding: spacing.xs,
-      minHeight: 44,
+      // The label, not its tap area, sits on the page margin
+      marginLeft: -spacing.xs,
+      minHeight: headerSpecs.rowHeight,
       justifyContent: 'center',
     },
     chapterButtonColumn: {
@@ -1396,22 +1463,22 @@ const createHeaderStyles = (
     },
     headerTitle: {
       flexShrink: 1,
-      fontSize: headerSpecs.titleFontSize,
+      fontSize: typography.screenTitle.fontSize,
       fontWeight: headerSpecs.titleFontWeight,
       color: headerSpecs.titleColor,
     },
     versionSubtitle: {
-      fontSize: 11,
-      fontWeight: '500',
-      color: headerSpecs.titleColor,
-      opacity: 0.55,
+      fontSize: fontSizes.caption,
+      fontWeight: headerSpecs.subtitleFontWeight,
+      color: headerSpecs.subtitleColor,
       marginTop: 1,
-      letterSpacing: 0.3,
     },
     headerActions: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.lg,
+      // The menu icon, not its 44 tap area, sits on the page margin
+      marginRight: -(44 - headerSpecs.iconSize) / 2,
     },
     iconButton: {
       padding: spacing.xs,
@@ -1420,47 +1487,46 @@ const createHeaderStyles = (
       justifyContent: 'center',
       alignItems: 'center',
     },
-    // Figma pill-style toggle
+    // Bible / Insight switcher (pillSpecs.switcher): a 44 track with the two tabs
+    // inset by 4 on every side, and a gold indicator the size of the selected tab.
     toggleContainer: {
-      backgroundColor: '#323232',
-      borderRadius: 100,
-      paddingHorizontal: 4,
+      backgroundColor: headerSpecs.toggleTrackColor,
+      borderRadius: pillSpecs.radius,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
       flexDirection: 'row',
-      gap: 4,
+      gap: TOGGLE_GAP,
       position: 'relative',
     },
     toggleIndicator: {
       position: 'absolute',
-      height: 36,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: themeColors.gold,
-      borderRadius: 100,
-      top: 4,
-      left: 4,
+      borderRadius: pillSpecs.radius,
+      top: pillSpecs.switcher.inset,
+      left: pillSpecs.switcher.inset,
     },
     toggleButton: {
       paddingHorizontal: 10,
-      paddingVertical: 2,
-      borderRadius: 100,
-      minHeight: 44,
+      borderRadius: pillSpecs.radius,
+      height: pillSpecs.switcher.tabHeight,
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: 'transparent',
       zIndex: 1,
     },
     toggleButtonPressed: {
-      opacity: 0.7,
+      opacity: interaction.pressedOpacity,
     },
-    toggleButtonActive: {
-      backgroundColor: 'transparent',
-    },
+    // The colour is animated (see bibleTextStyle / insightTextStyle); this is the resting value.
     toggleText: {
-      fontSize: 14,
-      color: headerSpecs.titleColor,
-      fontWeight: '400',
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: headerSpecs.toggleLabelFontWeight,
+      lineHeight: lineHeights.bodySmall,
+      color: themeColors.textPrimary,
     },
-    toggleTextActive: {
-      color: themeColors.black,
-    },
+    // The selected side is dark text on gold
+    toggleTextOnGold: { fontWeight: fontWeights.onGold },
   });
 
 /**
@@ -1502,7 +1568,7 @@ const createStyles = (
       paddingHorizontal: spacing.xxl,
     },
     errorText: {
-      fontSize: 16,
+      fontSize: fontSizes.body,
       color: colors.textSecondary,
       textAlign: 'center',
     },

@@ -41,7 +41,48 @@
     "skip": "Pular",
     "next": "Próximo",
     "get_started": "Começar",
-    "login": "Entrar"
+    "login": "Entrar",
+    "slides": {
+      "explore": {
+        "title": "Explore cada livro.\nCada versículo.",
+        "body": "Toque no número de um versículo para\nentender melhor o que ele significa."
+      },
+      "words": {
+        "title": "Cada palavra.\nEm grego e hebraico.",
+        "body": "Segure uma palavra e toque em Definir\npara ver o sentido no idioma original."
+      },
+      "study": {
+        "title": "Estude.\nPasso a passo.",
+        "body": "Toque em <b>Study</b> para um método guiado,\nversículo por versículo."
+      },
+      "visuals": {
+        "title": "Vídeos e gráficos.\nLivro por livro.",
+        "body": "Toque em <b>Visuals</b> para ver resumos de\ncada livro e capítulo."
+      },
+      "topics": {
+        "title": "Explore a grande\nhistória.",
+        "body": "Toque em <b>Temas</b> para seguir a Escritura\npor tema e acontecimento."
+      },
+      "jesus": {
+        "title": "Conheça Jesus.\nSiga a sua vida.",
+        "body": "Toque em <b>Jesus</b> para explorar a sua vida,\nsuas palavras e ações."
+      },
+      "listen": {
+        "title": "Leia.\nOu ouça.",
+        "body": "Toque em reproduzir em qualquer capítulo\npara ouvi-lo em voz alta, sem as mãos."
+      },
+      "widget": {
+        "title": "Um versículo por dia.\nNa sua tela de início.",
+        "body": "Adicione o widget <b>Versículo do dia</b> e\ncomece cada dia na Palavra."
+      },
+      "version": {
+        "title": "Sua versão.\nSeu idioma.",
+        "body": "Troque a versão da Bíblia ou o\nidioma quando quiser em <b>Configurações</b>."
+      },
+      "free": {
+        "title": "Sempre grátis.\nPara sempre."
+      }
+    }
   },
   "settings": {
     "title": "Configurações",

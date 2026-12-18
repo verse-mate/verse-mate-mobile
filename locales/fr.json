@@ -41,7 +41,48 @@
     "skip": "Passer",
     "next": "Suivant",
     "get_started": "Commencer",
-    "login": "Se connecter"
+    "login": "Se connecter",
+    "slides": {
+      "explore": {
+        "title": "Explorez chaque livre.\nChaque verset.",
+        "body": "Touchez un numéro de verset pour\nmieux comprendre ce qu'il signifie."
+      },
+      "words": {
+        "title": "Chaque mot.\nEn grec et en hébreu.",
+        "body": "Appuyez longuement sur un mot, puis sur\nDéfinir pour voir son sens d'origine."
+      },
+      "study": {
+        "title": "Étudiez-le.\nPas à pas.",
+        "body": "Touchez <b>Study</b> pour une méthode\nguidée, verset par verset."
+      },
+      "visuals": {
+        "title": "Vidéos et schémas.\nLivre par livre.",
+        "body": "Touchez <b>Visuals</b> pour un aperçu de\nchaque livre et chapitre."
+      },
+      "topics": {
+        "title": "Explorez la grande\nhistoire.",
+        "body": "Touchez <b>Thèmes</b> pour suivre l'Écriture\npar thème et par événement."
+      },
+      "jesus": {
+        "title": "Rencontrez Jésus.\nSuivez sa vie.",
+        "body": "Touchez <b>Jésus</b> pour explorer sa vie,\nses paroles et ses actes."
+      },
+      "listen": {
+        "title": "Lisez-le.\nOu écoutez-le.",
+        "body": "Touchez lecture sur un chapitre pour\nl'écouter à voix haute, mains libres."
+      },
+      "widget": {
+        "title": "Un verset par jour.\nSur votre écran d'accueil.",
+        "body": "Ajoutez le widget <b>Verset du jour</b> et\ncommencez chaque jour dans la Parole."
+      },
+      "version": {
+        "title": "Votre version.\nVotre langue.",
+        "body": "Changez de version de la Bible ou de\nlangue à tout moment dans <b>Paramètres</b>."
+      },
+      "free": {
+        "title": "Toujours gratuit.\nPour toujours."
+      }
+    }
   },
   "settings": {
     "title": "Paramètres",

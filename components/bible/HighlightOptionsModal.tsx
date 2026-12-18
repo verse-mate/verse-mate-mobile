@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,11 +14,26 @@ import {
   View,
 } from 'react-native';
 import { type EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { SvgProps } from 'react-native-svg';
-import { IconCopy, IconShare, IconTrash } from '@/components/ui/icons';
-import { useTheme } from '@/contexts/ThemeContext';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import type { Highlight } from '@/hooks/bible/use-highlights';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  dialogSpecs,
+  drawerSpecs,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  shadowsOf,
+  shapeSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import { quoteScripture } from '@/utils/bible/quoteScripture';
 
 interface HighlightOptionsModalProps {
@@ -41,175 +55,114 @@ const createThemedStyles = (colors: ReturnType<typeof getColors>, insets: EdgeIn
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      // BlurredBackdrop draws the blur and dim inside it
     },
     backdropPressable: {
       ...StyleSheet.absoluteFill,
     },
     sheetContainer: {
       backgroundColor: colors.backgroundElevated,
-      borderTopLeftRadius: 30,
-      borderTopRightRadius: 30,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.lg,
-      paddingBottom: insets.bottom > 0 ? insets.bottom + spacing.md : spacing.lg,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: -2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 10,
-      elevation: 10,
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
+      paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),
+      ...shadowsOf(colors).sheet,
       maxHeight: Dimensions.get('window').height * 0.9,
       width: '100%',
-    },
-    handleContainer: {
-      alignItems: 'center',
-      paddingVertical: spacing.sm,
-    },
-    handle: {
-      width: 72,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: '#3A3A3A',
-      opacity: 1,
-    },
-    title: {
-      fontSize: 18,
-      fontWeight: '300',
-      color: colors.textPrimary,
-      textAlign: 'center',
-      marginBottom: spacing.lg,
-      marginTop: spacing.sm,
-    },
-    optionsContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-      marginBottom: spacing.lg,
     },
     optionsScrollView: {
       flexGrow: 0,
     },
-    separator: {
-      height: 1,
-      backgroundColor: colors.divider,
-      marginVertical: spacing.sm,
+    optionsContent: {
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
     },
-    cancelButton: {
-      paddingVertical: 14,
-      alignItems: 'center',
-      backgroundColor: 'transparent',
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    cancelButtonText: {
-      fontSize: 16,
-      fontWeight: '400',
-      color: colors.textPrimary,
-    },
-    optionItem: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 12,
-      paddingHorizontal: 4,
-      borderRadius: 12,
-      backgroundColor: colors.backgroundElevated,
-      borderWidth: 1,
-      borderColor: colors.border,
-      height: 74,
-    },
-    iconContainer: {
-      marginBottom: 8,
-    },
-    optionLabel: {
-      fontSize: 12,
-      fontWeight: '400',
-      color: colors.textPrimary,
-      textAlign: 'center',
+    optionsContainer: {
+      flexDirection: 'row',
+      gap: controlSpecs.gap,
     },
     dialogCenterOverlay: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: 'rgba(0,0,0,0.5)',
+      backgroundColor: colors.backdrop,
       justifyContent: 'center',
       alignItems: 'center',
       zIndex: 20,
     },
     dialog: {
-      backgroundColor: colors.background,
-      borderRadius: 16,
+      backgroundColor: colors.backgroundElevated,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
       padding: spacing.xxl,
       width: '90%',
-      maxWidth: 340,
+      maxWidth: dialogSpecs.maxWidth,
       alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
+      ...shadowsOf(colors).dialog,
     },
     dialogIconContainer: {
       marginBottom: spacing.lg,
     },
     dialogTitle: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
+      ...typography.heading,
       color: colors.textPrimary,
       marginBottom: spacing.sm,
       textAlign: 'center',
     },
     dialogMessage: {
-      fontSize: fontSizes.body,
+      ...typography.body,
       color: colors.textSecondary,
       textAlign: 'center',
       marginBottom: spacing.xl,
-      lineHeight: fontSizes.body * 1.5,
     },
     dialogActions: {
       flexDirection: 'row',
-      gap: spacing.md,
+      gap: controlSpecs.gap,
       width: '100%',
     },
     dialogButton: {
       flex: 1,
-      paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     dialogCancelButton: {
-      backgroundColor: colors.backgroundElevated,
-      borderWidth: 1,
-      borderColor: colors.border,
+      backgroundColor: colors.control,
     },
     dialogCancelButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
       color: colors.textPrimary,
     },
     dialogDestructiveButton: {
-      backgroundColor: colors.error,
+      // Rule: no red fills. A destructive button is the grey button with a red label
+      backgroundColor: colors.control,
     },
     dialogDestructiveButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-      color: colors.onError,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.error,
     },
     dialogSuccessButton: {
       backgroundColor: colors.gold,
     },
     dialogSuccessButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
     dialogErrorButton: {
-      backgroundColor: colors.error,
+      // Rule: no red fills. A destructive button is the grey button with a red label
+      backgroundColor: colors.control,
     },
     dialogErrorButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-      color: colors.onError,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.textPrimary,
     },
   });
 
@@ -222,7 +175,7 @@ export function HighlightOptionsModal({
   deleteHighlight,
   onActionComplete,
 }: HighlightOptionsModalProps) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createThemedStyles(colors, insets), [colors, insets]);
 
@@ -417,6 +370,7 @@ export function HighlightOptionsModal({
           style={[styles.backdrop, { opacity: backdropOpacity }]}
           pointerEvents="box-none"
         >
+          <BlurredBackdrop />
           {!isDialogActive && (
             <Pressable style={styles.backdropPressable} onPress={handleDismiss} />
           )}
@@ -426,43 +380,36 @@ export function HighlightOptionsModal({
           <Animated.View
             style={[styles.sheetContainer, { transform: [{ translateY: slideAnim }] }]}
           >
-            <View {...panResponder.panHandlers}>
-              <View style={styles.handleContainer}>
-                <View style={styles.handle} />
-              </View>
-              <Text style={styles.title}>Highlight Options</Text>
-            </View>
+            <DrawerHeader
+              title="Highlight Options"
+              onClose={handleDismiss}
+              panHandlers={panResponder.panHandlers}
+            />
 
             <ScrollView
               style={styles.optionsScrollView}
+              contentContainerStyle={styles.optionsContent}
               bounces={false}
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.optionsContainer}>
-                <OptionItem
-                  Icon={IconCopy}
+                <DrawerActionButton
+                  icon="copy-outline"
                   label="Copy"
                   onPress={() => handleAction('copy')}
-                  colors={colors}
                 />
-                <OptionItem
-                  Icon={IconShare}
+                <DrawerActionButton
+                  icon="share-outline"
                   label="Share"
                   onPress={() => handleAction('share')}
-                  colors={colors}
                 />
-                <OptionItem
-                  Icon={IconTrash}
+                <DrawerActionButton
+                  icon="trash-outline"
                   label="Delete"
+                  destructive
                   onPress={() => handleAction('delete')}
-                  isDestructive
-                  colors={colors}
                 />
               </View>
-
-              <Pressable style={styles.cancelButton} onPress={handleDismiss}>
-                <Text style={styles.cancelButtonText}>Cancel</Text>
-              </Pressable>
             </ScrollView>
           </Animated.View>
         )}
@@ -476,25 +423,25 @@ export function HighlightOptionsModal({
               {isConfirmDeleteVisible && (
                 <>
                   <View style={styles.dialogIconContainer}>
-                    <Ionicons name="trash-outline" size={48} color={colors.error} />
+                    <Icon name="trash-outline" size={iconSizes.dialog} color={colors.error} />
                   </View>
                   <Text style={styles.dialogTitle}>Delete Highlight</Text>
                   <Text style={styles.dialogMessage}>
                     Are you sure you want to delete this highlight?
                   </Text>
                   <View style={styles.dialogActions}>
-                    <Pressable
+                    <Tappable
                       onPress={() => setIsConfirmDeleteVisible(false)}
                       style={[styles.dialogButton, styles.dialogCancelButton]}
                     >
                       <Text style={styles.dialogCancelButtonText}>Cancel</Text>
-                    </Pressable>
-                    <Pressable
+                    </Tappable>
+                    <Tappable
                       onPress={handleDeleteConfirm}
                       style={[styles.dialogButton, styles.dialogDestructiveButton]}
                     >
                       <Text style={styles.dialogDestructiveButtonText}>Delete</Text>
-                    </Pressable>
+                    </Tappable>
                   </View>
                 </>
               )}
@@ -502,17 +449,21 @@ export function HighlightOptionsModal({
               {isSuccessVisible && (
                 <>
                   <View style={styles.dialogIconContainer}>
-                    <Ionicons name="checkmark-circle-outline" size={64} color={colors.success} />
+                    <Icon
+                      name="checkmark-circle-outline"
+                      size={iconSizes.empty}
+                      color={colors.goldText}
+                    />
                   </View>
                   <Text style={styles.dialogTitle}>Success</Text>
                   <Text style={styles.dialogMessage}>{statusMessage}</Text>
                   <View style={styles.dialogActions}>
-                    <Pressable
+                    <Tappable
                       onPress={handleStatusModalClose}
                       style={[styles.dialogButton, styles.dialogSuccessButton]}
                     >
                       <Text style={styles.dialogSuccessButtonText}>OK</Text>
-                    </Pressable>
+                    </Tappable>
                   </View>
                 </>
               )}
@@ -520,17 +471,17 @@ export function HighlightOptionsModal({
               {isErrorVisible && (
                 <>
                   <View style={styles.dialogIconContainer}>
-                    <Ionicons name="alert-circle-outline" size={64} color={colors.error} />
+                    <Icon name="alert-circle-outline" size={iconSizes.empty} color={colors.error} />
                   </View>
                   <Text style={styles.dialogTitle}>Error</Text>
                   <Text style={styles.dialogMessage}>{statusMessage}</Text>
                   <View style={styles.dialogActions}>
-                    <Pressable
+                    <Tappable
                       onPress={handleStatusModalClose}
                       style={[styles.dialogButton, styles.dialogErrorButton]}
                     >
                       <Text style={styles.dialogErrorButtonText}>OK</Text>
-                    </Pressable>
+                    </Tappable>
                   </View>
                 </>
               )}
@@ -539,65 +490,5 @@ export function HighlightOptionsModal({
         )}
       </View>
     </Modal>
-  );
-}
-
-interface OptionItemProps {
-  Icon: React.FC<SvgProps>;
-  label: string;
-  onPress: () => void;
-  isDestructive?: boolean;
-  colors: ReturnType<typeof getColors>;
-}
-
-function OptionItem({ Icon, label, onPress, isDestructive, colors }: OptionItemProps) {
-  const destructiveColor = '#B03A42';
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        optionItem: {
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          paddingVertical: 12,
-          paddingHorizontal: 4,
-          borderRadius: 12,
-          backgroundColor: isDestructive ? 'rgba(176, 58, 66, 0.1)' : colors.backgroundElevated,
-          borderWidth: 1,
-          borderColor: isDestructive ? 'rgba(176, 58, 66, 0.4)' : colors.border,
-          height: 74,
-        },
-        iconContainer: {
-          marginBottom: 8,
-        },
-        optionLabel: {
-          fontSize: 12,
-          fontWeight: '400',
-          color: isDestructive ? destructiveColor : colors.textPrimary,
-          textAlign: 'center',
-        },
-      }),
-    [colors, isDestructive]
-  );
-
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.optionItem,
-        pressed && {
-          backgroundColor: isDestructive ? 'rgba(176, 58, 66, 0.2)' : colors.backgroundSecondary,
-        },
-      ]}
-      onPress={onPress}
-    >
-      <View style={styles.iconContainer}>
-        <Icon
-          width={24}
-          height={24}
-          color={isDestructive ? destructiveColor : colors.textPrimary}
-        />
-      </View>
-      <Text style={styles.optionLabel}>{label}</Text>
-    </Pressable>
   );
 }

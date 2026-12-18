@@ -237,8 +237,8 @@ describe('ticking on the day screen', () => {
     fireEvent.press(await screen.findByText('Finish plan'));
     await waitFor(() => expect(puts.count).toBe(1));
     expect(await screen.findByText('Plan complete')).toBeTruthy();
-    expect(screen.getByText('Plan Completed, level 1')).toBeTruthy();
-    expect(screen.getByText('You have finished 1 plan. 2 more reach level 3.')).toBeTruthy();
+    expect(screen.getByText('Plan Completed, Bronze')).toBeTruthy();
+    expect(screen.getByText('You have finished 1 plan. 2 more reach Silver.')).toBeTruthy();
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_COMPLETED)).toEqual([
       [AnalyticsEvent.READING_PLAN_COMPLETED, { slug: SLUG }],
     ]);
@@ -257,7 +257,13 @@ describe('moments after reading', () => {
     mockParams = { subscriptionId: RUN, earned: 'plan_started:1' };
     renderScreen();
 
-    expect(await screen.findByText('You earned Plan Started')).toBeTruthy();
+    // It says what this is, which badge, the level and why, and how far the next level is
+    expect(await screen.findByText('New badge')).toBeTruthy();
+    expect(screen.getByText('Plan Started')).toBeTruthy();
+    expect(screen.getByText('Bronze badge')).toBeTruthy();
+    expect(
+      screen.getByText('You started your first reading plan. Start 2 more to reach Silver.')
+    ).toBeTruthy();
     fireEvent.press(screen.getByTestId('plan-badge-continue'));
     expect(router.setParams).toHaveBeenCalledWith({ earned: undefined });
   });

@@ -6,17 +6,31 @@
  * Pressing it shows sync status info (pending actions, last sync time).
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useOfflineStatus } from '@/hooks/bible/use-offline-status';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { getPendingSyncActions } from '@/services/offline';
-import { fontSizes, getHeaderSpecs, spacing } from '@/theme/tokens';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  dialogSpecs,
+  fontWeights,
+  getHeaderSpecs,
+  iconSizes,
+  shadowsOf,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 export function OfflineIndicator() {
   const { colors, mode } = useTheme();
+  // The note is a small dialog, so its divider takes the floating-surface line colour
+  const { colors: lifted } = useElevatedTheme();
   const { isOffline } = useOfflineStatus();
   const { lastSyncTime, isSyncing } = useOfflineContext();
   const specs = getHeaderSpecs(mode);
@@ -52,15 +66,15 @@ export function OfflineIndicator() {
 
   return (
     <>
-      <Pressable
+      <Tappable
         style={styles.container}
         testID="offline-indicator"
         onPress={handlePress}
         accessibilityRole="button"
         accessibilityLabel="Offline mode - tap for details"
       >
-        <Ionicons name="cloud-offline-outline" size={specs.iconSize} color={colors.textTertiary} />
-      </Pressable>
+        <Icon name="cloud-offline-outline" size={specs.iconSize} color={colors.textTertiary} />
+      </Tappable>
 
       <Modal
         visible={showInfo}
@@ -69,18 +83,30 @@ export function OfflineIndicator() {
         onRequestClose={() => setShowInfo(false)}
       >
         <Pressable style={styles.backdrop} onPress={() => setShowInfo(false)}>
-          <View style={[styles.tooltip, { backgroundColor: colors.backgroundElevated }]}>
+          <BlurredBackdrop />
+          <View
+            style={[
+              styles.tooltip,
+              floatingEdge(colors, 'none'),
+              shadowsOf(colors).dialog,
+              { backgroundColor: colors.backgroundElevated },
+            ]}
+          >
             <View style={styles.tooltipRow}>
-              <Ionicons name="cloud-offline-outline" size={20} color={colors.textTertiary} />
+              <Icon
+                name="cloud-offline-outline"
+                size={iconSizes.control}
+                color={colors.textTertiary}
+              />
               <Text style={[styles.tooltipTitle, { color: colors.textPrimary }]}>
                 You&apos;re offline
               </Text>
             </View>
 
-            <View style={styles.tooltipDivider} />
+            <View style={[styles.tooltipDivider, { backgroundColor: lifted.borderSecondary }]} />
 
             <View style={styles.tooltipRow}>
-              <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
+              <Icon name="time-outline" size={iconSizes.small} color={colors.textSecondary} />
               <Text style={[styles.tooltipText, { color: colors.textSecondary }]}>
                 Last sync: {formatLastSync()}
               </Text>
@@ -88,7 +114,7 @@ export function OfflineIndicator() {
 
             {pendingCount > 0 && (
               <View style={styles.tooltipRow}>
-                <Ionicons name="sync-outline" size={16} color={colors.textSecondary} />
+                <Icon name="sync-outline" size={iconSizes.small} color={colors.textSecondary} />
                 <Text style={[styles.tooltipText, { color: colors.textSecondary }]}>
                   {pendingCount} pending {pendingCount === 1 ? 'change' : 'changes'} to sync
                 </Text>
@@ -97,7 +123,7 @@ export function OfflineIndicator() {
 
             {isSyncing && (
               <View style={styles.tooltipRow}>
-                <Ionicons name="refresh-outline" size={16} color={colors.goldText} />
+                <Icon name="refresh-outline" size={iconSizes.small} color={colors.goldText} />
                 <Text style={[styles.tooltipText, { color: colors.goldText }]}>Syncing...</Text>
               </View>
             )}
@@ -118,17 +144,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
+  // A small dialog: the corner and padding of every dialog, which is the drawer's corner
   tooltip: {
-    borderRadius: 12,
-    padding: spacing.lg,
-    width: 260,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 5,
+    borderRadius: dialogSpecs.radius,
+    padding: dialogSpecs.padding,
+    width: 300,
   },
   tooltipRow: {
     flexDirection: 'row',
@@ -137,15 +158,16 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   tooltipTitle: {
-    fontSize: fontSizes.body,
-    fontWeight: '600',
+    ...typography.body,
+    fontWeight: fontWeights.semibold,
   },
   tooltipText: {
-    fontSize: fontSizes.caption,
+    ...typography.caption,
   },
   tooltipDivider: {
-    height: 1,
-    backgroundColor: 'rgba(128, 128, 128, 0.2)',
+    height: StyleSheet.hairlineWidth,
     marginVertical: spacing.sm,
+    // Divider rule: runs to both edges of the popover, past its padding
+    marginHorizontal: -dialogSpecs.padding,
   },
 });

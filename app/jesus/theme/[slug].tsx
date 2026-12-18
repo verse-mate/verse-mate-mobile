@@ -22,7 +22,7 @@ import {
 } from '@/components/jesus/JesusParts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusEvents, useJesusOverview } from '@/hooks/jesus';
-import { fontSizes, type getColors, spacing } from '@/theme/tokens';
+import { fontSizes, type getColors, lineHeights, spacing } from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -97,7 +97,7 @@ function createStyles(colors: Colors) {
     screen: { flex: 1, backgroundColor: colors.background },
     description: {
       fontSize: fontSizes.body,
-      lineHeight: 22,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,

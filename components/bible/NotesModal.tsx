@@ -16,7 +16,6 @@
  * @see Task Group 5: Modal Components - NotesModal
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import type { TextInputInstance } from 'react-native';
@@ -31,27 +30,41 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CharacterCounter } from '@/components/bible/CharacterCounter';
 import { MicrophoneButton } from '@/components/bible/MicrophoneButton';
 import { NoteEditModal } from '@/components/bible/NoteEditModal';
 import { NoteOptionsModal } from '@/components/bible/NoteOptionsModal';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { FocusTextInput } from '@/components/ui/FocusTextInput';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { VerseQuote } from '@/components/ui/VerseQuote';
 import { NOTES_CONFIG } from '@/constants/notes';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useNotes } from '@/hooks/bible/use-notes';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
+import { floatingEdge } from '@/theme/recipes';
 import {
+  controlSpecs,
+  drawerSpecs,
+  fieldSurfaceOf,
   fontSizes,
   fontWeights,
   type getColors,
   getModalSpecs,
+  iconSizes,
+  interaction,
+  lineHeights,
+  radii,
   spacing,
   type ThemeMode,
+  typography,
 } from '@/theme/tokens';
 import type { Note } from '@/types/notes';
 import { quoteScripture } from '@/utils/bible/quoteScripture';
@@ -94,9 +107,10 @@ export function NotesModal({
   onClose,
   verse,
 }: NotesModalProps) {
-  const { colors, mode } = useTheme();
-  const styles = createStyles(colors, mode);
-  const { addNote, isAddingNote, deleteNote } = useNotes();
+  const { colors, mode } = useElevatedTheme();
+  const insets = useSafeAreaInsets();
+  const styles = createStyles(colors, mode, insets.bottom);
+  const { addNote, isAddingNote, deleteNote, getNotesByChapter } = useNotes();
   const { showToast } = useToast();
   const {
     isListening,
@@ -110,16 +124,31 @@ export function NotesModal({
       setNewNoteContent((prev) => {
         const combined = prev ? `${prev} ${text}` : text;
         if (combined.length > NOTES_CONFIG.MAX_CONTENT_LENGTH) {
-          setTimeout(() => showToast('Character limit reached'), 0);
+          setTimeout(() => showToast('Character limit reached', { kind: 'info' }), 0);
           return combined.slice(0, NOTES_CONFIG.MAX_CONTENT_LENGTH);
         }
         return combined;
       });
     },
-    onError: (message) => showToast(message),
+    onError: (message) => showToast(message, { kind: 'error' }),
   });
   const [newNoteContent, setNewNoteContent] = useState('');
   const [recentNotes, setRecentNotes] = useState<Note[]>([]);
+  // Notes removed or reworded here, kept so the list answers at once while the saved copy catches up
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const [editedContent, setEditedContent] = useState<Record<string, string>>({});
+
+  // Every note on this chapter, newest first: the ones just added, then the ones already saved.
+  // The notes icon in the reader is filled when the chapter has notes, so opening the drawer has
+  // to show them.
+  const recentIds = new Set(recentNotes.map((note) => note.note_id));
+  const savedNotes = (getNotesByChapter?.(bookId, chapterNumber) ?? []).filter(
+    (note) => !recentIds.has(note.note_id) && !removedIds.includes(note.note_id)
+  );
+  const chapterNotes = [...recentNotes, ...savedNotes].map((note) =>
+    note.note_id in editedContent ? { ...note, content: editedContent[note.note_id] } : note
+  );
+  const hasChapterNotes = chapterNotes.length > 0;
   const [activeNote, setActiveNote] = useState<Note | null>(null);
   const [showNoteOptions, setShowNoteOptions] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -130,9 +159,11 @@ export function NotesModal({
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const [internalVisible, setInternalVisible] = useState(false);
 
-  // Auto-focus textarea when modal opens
+  // Auto-focus the textarea when the drawer opens with nothing to read: an empty chapter, or a note
+  // being written on one verse. With notes to show, the keyboard stays down so they can be seen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: decided once, when the drawer opens
   useEffect(() => {
-    if (visible) {
+    if (visible && (!hasChapterNotes || verse)) {
       // Delay to ensure modal animation completes
       setTimeout(() => {
         textInputRef.current?.focus();
@@ -292,6 +323,7 @@ export function NotesModal({
   const handleDeleteLastNote = async (noteId: string) => {
     // Optimistic update: clear UI immediately
     setRecentNotes((prev) => prev.filter((n) => n.note_id !== noteId));
+    setRemovedIds((prev) => [...prev, noteId]);
     setShowEditModal(false);
     setShowNoteOptions(false);
     showToast('Note deleted successfully');
@@ -318,124 +350,113 @@ export function NotesModal({
         style={styles.modalContainer}
       >
         <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+          <BlurredBackdrop />
           <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} />
         </Animated.View>
 
         <Animated.View style={[styles.modalContent, { transform: [{ translateY: slideAnim }] }]}>
-          <SafeAreaView style={{ flex: 1 }}>
-            {/* Header with handle */}
-            <View {...panResponder.panHandlers}>
-              <View style={styles.handleContainer}>
-                <View style={styles.handle} />
-              </View>
-            </View>
-            <View style={styles.header}>
-              <Text style={styles.headerTitle}>
-                Notes for {bookName} {chapterNumber}
+          {/* Header (swipe area) */}
+          <DrawerHeader
+            title={`Notes for ${bookName} ${chapterNumber}`}
+            onClose={onClose}
+            panHandlers={panResponder.panHandlers}
+            closeTestID="close-button"
+          />
+
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="always"
+          >
+            {/* Add New Note Section */}
+            <View>
+              <Text style={styles.sectionTitle}>
+                {verse ? `Note on verse ${verse.verseNumber}` : 'Add New Note'}
               </Text>
-              <Pressable onPress={onClose} style={styles.closeButton} testID="close-button">
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </Pressable>
-            </View>
+              {verse?.quote ? (
+                <VerseQuote style={styles.verseQuote} numberOfLines={3} testID="note-verse-quote">
+                  {quoteScripture(verse.quote, '\u201C', '\u201D')}
+                </VerseQuote>
+              ) : null}
 
-            <ScrollView
-              style={styles.scrollView}
-              contentContainerStyle={styles.scrollContent}
-              keyboardShouldPersistTaps="always"
-            >
-              {/* Add New Note Section */}
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>
-                  {verse ? `Note on verse ${verse.verseNumber}` : 'Add New Note'}
-                </Text>
-                {verse?.quote ? (
-                  <Text style={styles.verseQuote} numberOfLines={3} testID="note-verse-quote">
-                    {quoteScripture(verse.quote, '\u201C', '\u201D')}
-                  </Text>
-                ) : null}
+              <FocusTextInput
+                ref={textInputRef}
+                style={styles.textarea}
+                placeholder="Write your note here..."
+                placeholderTextColor={colors.textTertiary}
+                multiline
+                numberOfLines={4}
+                value={newNoteContent}
+                onChangeText={setNewNoteContent}
+                maxLength={NOTES_CONFIG.MAX_CONTENT_LENGTH}
+                testID="note-create-input"
+              />
 
-                <TextInput
-                  ref={textInputRef}
-                  style={styles.textarea}
-                  placeholder="Write your note here..."
-                  placeholderTextColor={colors.textTertiary}
-                  multiline
-                  numberOfLines={4}
-                  value={newNoteContent}
-                  onChangeText={setNewNoteContent}
+              {interimTranscript ? (
+                <Text style={styles.interimText}>{`\u201C${interimTranscript}\u201D`}</Text>
+              ) : null}
+
+              <View style={styles.addNoteFooter}>
+                {micAvailable && (
+                  <MicrophoneButton
+                    isListening={isListening}
+                    errorCount={micErrorCount}
+                    onPress={isListening ? stopListening : startListening}
+                  />
+                )}
+
+                <CharacterCounter
+                  currentLength={newNoteContent.length}
                   maxLength={NOTES_CONFIG.MAX_CONTENT_LENGTH}
-                  testID="note-create-input"
+                  threshold={NOTES_CONFIG.COUNTER_DISPLAY_THRESHOLD}
                 />
 
-                {interimTranscript ? (
-                  <Text style={styles.interimText}>{`\u201C${interimTranscript}\u201D`}</Text>
-                ) : null}
+                <TouchableOpacity
+                  onPress={handleAddNoteWithKeyboardDismiss}
+                  disabled={isAddButtonDisabled}
+                  style={[styles.addButton, isAddButtonDisabled && styles.addButtonDisabled]}
+                  activeOpacity={interaction.pressedOpacity}
+                  testID="note-create-button"
+                >
+                  <Text style={styles.addButtonText}>
+                    {isAddingNote ? 'Adding...' : 'Add Note'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
 
-                <View style={styles.addNoteFooter}>
-                  {micAvailable && (
-                    <MicrophoneButton
-                      isListening={isListening}
-                      errorCount={micErrorCount}
-                      onPress={isListening ? stopListening : startListening}
-                    />
-                  )}
-
-                  <CharacterCounter
-                    currentLength={newNoteContent.length}
-                    maxLength={NOTES_CONFIG.MAX_CONTENT_LENGTH}
-                    threshold={NOTES_CONFIG.COUNTER_DISPLAY_THRESHOLD}
-                  />
-
-                  <TouchableOpacity
-                    onPress={handleAddNoteWithKeyboardDismiss}
-                    disabled={isAddButtonDisabled}
-                    style={[styles.addButton, isAddButtonDisabled && styles.addButtonDisabled]}
-                    activeOpacity={0.7}
-                    testID="note-create-button"
-                  >
-                    <Text
-                      style={[
-                        styles.addButtonText,
-                        isAddButtonDisabled && styles.addButtonTextDisabled,
-                      ]}
-                    >
-                      {isAddingNote ? 'Adding...' : 'Add Note'}
-                    </Text>
-                  </TouchableOpacity>
+            {/* The chapter's notes: just added first, then the saved ones */}
+            {hasChapterNotes && (
+              <View testID="notes-modal-chapter-notes">
+                <Text style={styles.sectionTitle}>Notes on this chapter</Text>
+                <View style={styles.notesList}>
+                  {chapterNotes.map((note) => (
+                    <View key={note.note_id} style={styles.noteCard}>
+                      <View style={styles.noteBody}>
+                        {typeof note.verse_number === 'number' ? (
+                          <Text style={styles.noteVerse}>{`Verse ${note.verse_number}`}</Text>
+                        ) : null}
+                        <Text style={styles.noteContent}>{note.content}</Text>
+                      </View>
+                      <Tappable
+                        accessibilityRole="button"
+                        accessibilityLabel="More options"
+                        onPress={() => handleNoteMenuPress(note)}
+                        style={styles.noteMenuButton}
+                        hitSlop={12}
+                      >
+                        <Icon
+                          name="ellipsis-horizontal"
+                          size={iconSizes.control}
+                          color={colors.textSecondary}
+                        />
+                      </Tappable>
+                    </View>
+                  ))}
                 </View>
               </View>
-
-              {/* Show most recently added notes */}
-              {recentNotes.length > 0 && (
-                <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>Recently Added Notes</Text>
-                  <View style={{ gap: 12 }}>
-                    {recentNotes.map((note) => (
-                      <View key={note.note_id} style={styles.noteCard}>
-                        <View style={styles.noteBody}>
-                          {typeof note.verse_number === 'number' ? (
-                            <Text style={styles.noteVerse}>{`Verse ${note.verse_number}`}</Text>
-                          ) : null}
-                          <Text style={styles.noteContent}>{note.content}</Text>
-                        </View>
-                        <Pressable
-                          onPress={() => handleNoteMenuPress(note)}
-                          style={styles.noteMenuButton}
-                          hitSlop={12}
-                        >
-                          <Ionicons
-                            name="ellipsis-horizontal"
-                            size={20}
-                            color={colors.textSecondary}
-                          />
-                        </Pressable>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              )}
-            </ScrollView>
-          </SafeAreaView>
+            )}
+          </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
 
@@ -462,11 +483,7 @@ export function NotesModal({
           onSave={(newContent: string) => {
             setShowEditModal(false);
             // Update the local state immediately to reflect changes
-            setRecentNotes((prev) =>
-              prev.map((n) =>
-                n.note_id === activeNote.note_id ? { ...n, content: newContent } : n
-              )
-            );
+            setEditedContent((prev) => ({ ...prev, [activeNote.note_id]: newContent }));
           }}
           onDelete={handleDeleteLastNote}
         />
@@ -475,7 +492,11 @@ export function NotesModal({
   );
 }
 
-const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => {
+const createStyles = (
+  colors: ReturnType<typeof getColors>,
+  mode: ThemeMode,
+  bottomInset: number
+) => {
   const modalSpecs = getModalSpecs(mode);
 
   return StyleSheet.create({
@@ -485,75 +506,46 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: modalSpecs.backdropColor,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     modalContent: {
       height: modalSpecs.height,
       backgroundColor: modalSpecs.backgroundColor,
       borderTopLeftRadius: modalSpecs.borderTopLeftRadius,
       borderTopRightRadius: modalSpecs.borderTopRightRadius,
-    },
-    handleContainer: {
-      alignItems: 'center',
-      paddingVertical: spacing.sm,
-    },
-    handle: {
-      width: 40,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.textTertiary,
-      opacity: 0.3,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    headerTitle: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      flex: 1,
-    },
-    closeButton: {
-      padding: spacing.xs,
+      ...floatingEdge(colors, 'bottom'),
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     scrollView: {
       flex: 1,
     },
     scrollContent: {
-      padding: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
+      gap: drawerSpecs.sectionGap,
     },
-    section: {
-      marginBottom: spacing.xxl,
-    },
+    // The app's one section label, grey here because the drawer's title is already gold
     sectionTitle: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.md,
+      ...typography.eyebrow,
+      color: colors.textSecondary,
+      marginBottom: drawerSpecs.labelToContent,
     },
     verseQuote: {
-      fontSize: fontSizes.bodySmall,
-      fontStyle: 'italic',
-      color: colors.textSecondary,
-      borderLeftWidth: 2,
-      borderLeftColor: colors.gold,
-      paddingLeft: spacing.sm,
-      marginBottom: spacing.md,
+      marginBottom: drawerSpecs.labelToContent,
     },
     textarea: {
+      // Multi-line input: keeps its own height, themed fill and hairline border
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 8,
-      padding: spacing.md,
+      borderRadius: controlSpecs.radius,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
       fontSize: fontSizes.body,
+      lineHeight: lineHeights.body,
       color: colors.textPrimary,
       minHeight: 100,
       textAlignVertical: 'top',
+      ...fieldSurfaceOf(colors, colors.backgroundTint),
     },
     interimText: {
       fontSize: fontSizes.bodySmall,
@@ -563,7 +555,8 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
       paddingHorizontal: spacing.xs,
     },
     addNoteFooter: {
-      marginTop: spacing.sm,
+      // Mic and counter belong to the box, so the row sits close under it
+      marginTop: drawerSpecs.labelToContent,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-end',
@@ -571,47 +564,28 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     },
     addButton: {
       backgroundColor: colors.gold,
-      paddingVertical: spacing.md,
       paddingHorizontal: spacing.xl,
-      borderRadius: 8,
-      marginTop: spacing.sm,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
+      justifyContent: 'center',
     },
+    // Disabled the same way as every control: the gold button, faded
     addButtonDisabled: {
-      backgroundColor: colors.textDisabled,
+      opacity: interaction.disabledOpacity,
     },
     addButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
-    addButtonTextDisabled: {
-      color: colors.textTertiary,
-    },
-    emptyState: {
-      alignItems: 'center',
-      paddingVertical: spacing.xxl,
-    },
-    emptyStateText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-      color: colors.textSecondary,
-      marginBottom: spacing.xs,
-    },
-    emptyStateSubtext: {
-      fontSize: fontSizes.bodySmall,
-      color: colors.textTertiary,
-      textAlign: 'center',
-    },
     notesList: {
-      marginTop: spacing.sm,
+      gap: spacing.md,
     },
     noteCard: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 8,
-      padding: spacing.md,
-      borderWidth: 1,
-      borderColor: colors.borderSecondary,
+      backgroundColor: colors.backgroundTint,
+      borderRadius: radii.lg,
+      padding: spacing.lg,
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: spacing.sm,
@@ -628,7 +602,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     noteContent: {
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: fontSizes.body * 1.5,
+      lineHeight: lineHeights.body,
     },
     noteMenuButton: {
       padding: spacing.xs,

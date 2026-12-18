@@ -41,7 +41,48 @@
     "skip": "Überspringen",
     "next": "Weiter",
     "get_started": "Loslegen",
-    "login": "Anmelden"
+    "login": "Anmelden",
+    "slides": {
+      "explore": {
+        "title": "Jedes Buch entdecken.\nJeden Vers.",
+        "body": "Tippe auf eine Versnummer und\nverstehe tiefer, was er bedeutet."
+      },
+      "words": {
+        "title": "Jedes Wort.\nIm Urtext.",
+        "body": "Halte ein Wort gedrückt und tippe auf\nDefinieren, um die Bedeutung zu sehen."
+      },
+      "study": {
+        "title": "Studiere es.\nSchritt für Schritt.",
+        "body": "Tippe auf <b>Study</b> für eine geführte\nMethode, Vers für Vers."
+      },
+      "visuals": {
+        "title": "Videos und Grafiken.\nBuch für Buch.",
+        "body": "Tippe auf <b>Visuals</b> für Überblicke\nzu jedem Buch und Kapitel."
+      },
+      "topics": {
+        "title": "Entdecke die größere\nGeschichte.",
+        "body": "Tippe auf <b>Themen</b> und folge der Schrift\nnach Thema und Ereignis."
+      },
+      "jesus": {
+        "title": "Begegne Jesus.\nFolge seinem Leben.",
+        "body": "Tippe auf <b>Jesus</b> und entdecke sein Leben,\nseine Worte und Taten."
+      },
+      "listen": {
+        "title": "Lies es.\nOder hör es dir an.",
+        "body": "Tippe bei einem Kapitel auf Play und\nlass es dir freihändig vorlesen."
+      },
+      "widget": {
+        "title": "Ein Vers pro Tag.\nAuf dem Homescreen.",
+        "body": "Füge das Widget <b>Vers des Tages</b> hinzu und\nbeginne jeden Tag im Wort."
+      },
+      "version": {
+        "title": "Deine Version.\nDeine Sprache.",
+        "body": "Wechsle Bibelversion oder Sprache\njederzeit in den <b>Einstellungen</b>."
+      },
+      "free": {
+        "title": "Immer kostenlos.\nFür immer."
+      }
+    }
   },
   "settings": {
     "title": "Einstellungen",

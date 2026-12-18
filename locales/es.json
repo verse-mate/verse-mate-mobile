@@ -41,7 +41,48 @@
     "skip": "Omitir",
     "next": "Siguiente",
     "get_started": "Comenzar",
-    "login": "Iniciar sesión"
+    "login": "Iniciar sesión",
+    "slides": {
+      "explore": {
+        "title": "Explora cada libro.\nCada versículo.",
+        "body": "Toca el número de un versículo para\nentender mejor lo que significa."
+      },
+      "words": {
+        "title": "Cada palabra.\nEn griego y hebreo.",
+        "body": "Mantén pulsada una palabra y toca Definir\npara ver su sentido en el idioma original."
+      },
+      "study": {
+        "title": "Estúdialo.\nPaso a paso.",
+        "body": "Toca <b>Study</b> para un método guiado,\nversículo a versículo."
+      },
+      "visuals": {
+        "title": "Videos y gráficos.\nLibro a libro.",
+        "body": "Toca <b>Visuals</b> para ver resúmenes de\ncada libro y capítulo."
+      },
+      "topics": {
+        "title": "Explora la gran\nhistoria.",
+        "body": "Toca <b>Temas</b> para seguir la Escritura\npor tema y acontecimiento."
+      },
+      "jesus": {
+        "title": "Conoce a Jesús.\nSigue su vida.",
+        "body": "Toca <b>Jesús</b> para explorar su vida,\nsus palabras y sus obras."
+      },
+      "listen": {
+        "title": "Léelo.\nO escúchalo.",
+        "body": "Toca reproducir en cualquier capítulo\npara oírlo en voz alta, sin manos."
+      },
+      "widget": {
+        "title": "Un versículo al día.\nEn tu pantalla de inicio.",
+        "body": "Añade el widget <b>Versículo del día</b> y\nempieza cada día en la Palabra."
+      },
+      "version": {
+        "title": "Tu versión.\nTu idioma.",
+        "body": "Cambia de versión de la Biblia o de\nidioma cuando quieras en <b>Ajustes</b>."
+      },
+      "free": {
+        "title": "Siempre gratis.\nPara siempre."
+      }
+    }
   },
   "settings": {
     "title": "Ajustes",

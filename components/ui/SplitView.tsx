@@ -16,10 +16,9 @@
  * @see Figma: https://www.figma.com/design/GOiiI0yRby5mWqCji8e4pp/VerseMate?node-id=3367-16156
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
   runOnJS,
@@ -29,8 +28,10 @@ import Reanimated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
-import { getSplitViewSpecs } from '@/theme/tokens';
+import { getSplitViewSpecs, iconSizes, radii } from '@/theme/tokens';
 import { BREAKPOINTS, calculatePanelWidths } from '@/utils/device-detection';
 
 /**
@@ -670,7 +671,7 @@ export function SplitView({
             pointerEvents={viewMode === 'right-full' ? 'box-none' : 'none'}
             testID={`${testID}-left-edge-tab`}
           >
-            <Pressable
+            <Tappable
               style={styles.edgeTabHitArea}
               onPress={() => onViewModeChange?.('split')}
               testID={`${testID}-left-edge-tab-button`}
@@ -683,9 +684,9 @@ export function SplitView({
                   edgeTabsOpacityStyle,
                 ]}
               >
-                <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
+                <Icon name="chevron-forward" size={iconSizes.control} color={colors.textPrimary} />
               </Reanimated.View>
-            </Pressable>
+            </Tappable>
           </Reanimated.View>
 
           <GestureDetector gesture={composedGesture}>
@@ -712,9 +713,9 @@ export function SplitView({
                 ]}
                 pointerEvents={isLongPressing ? 'auto' : 'none'}
               >
-                <Ionicons
+                <Icon
                   name="chevron-back"
-                  size={20}
+                  size={iconSizes.control}
                   color={hoveredTarget === 'left' ? colors.white : colors.textSecondary}
                 />
               </Reanimated.View>
@@ -731,23 +732,23 @@ export function SplitView({
                 ]}
                 pointerEvents={isLongPressing ? 'auto' : 'none'}
               >
-                <Ionicons
+                <Icon
                   name="chevron-forward"
-                  size={20}
+                  size={iconSizes.control}
                   color={hoveredTarget === 'right' ? colors.white : colors.textSecondary}
                 />
               </Reanimated.View>
 
-              <Pressable
+              <Tappable
                 style={[styles.dividerHandle, isDragging && styles.dividerHandleActive]}
                 onPress={handleDividerDoubleTap}
               >
-                <Ionicons
+                <Icon
                   name="swap-horizontal-outline"
-                  size={16}
+                  size={iconSizes.small}
                   color={isDragging ? colors.textPrimary : colors.textTertiary}
                 />
-              </Pressable>
+              </Tappable>
             </Reanimated.View>
           </GestureDetector>
 
@@ -760,7 +761,7 @@ export function SplitView({
             pointerEvents={viewMode === 'left-full' ? 'box-none' : 'none'}
             testID={`${testID}-right-edge-tab`}
           >
-            <Pressable
+            <Tappable
               style={styles.edgeTabHitArea}
               onPress={() => onViewModeChange?.('split')}
               testID={`${testID}-right-edge-tab-button`}
@@ -773,9 +774,9 @@ export function SplitView({
                   edgeTabsOpacityStyle,
                 ]}
               >
-                <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+                <Icon name="chevron-back" size={iconSizes.control} color={colors.textPrimary} />
               </Reanimated.View>
-            </Pressable>
+            </Tappable>
           </Reanimated.View>
         </>
       )}
@@ -817,7 +818,7 @@ function createStyles(
       marginRight: -10,
     },
     dividerContainerActive: {
-      backgroundColor: 'rgba(0, 0, 0, 0.05)',
+      backgroundColor: colors.shadow,
     },
     dividerLine: {
       position: 'absolute',
@@ -850,11 +851,11 @@ function createStyles(
       position: 'absolute',
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: radii.full,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
-      borderColor: 'rgba(0, 0, 0, 0.1)',
+      borderColor: colors.borderSecondary,
       // Shadow for elevation
       shadowColor: colors.shadow,
       shadowOffset: { width: 0, height: 2 },
@@ -905,7 +906,7 @@ function createStyles(
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
-      borderColor: 'rgba(0, 0, 0, 0.1)',
+      borderColor: colors.borderSecondary,
       // Shadow for elevation
       shadowColor: colors.shadow,
       shadowOffset: { width: 0, height: 2 },

@@ -16,7 +16,7 @@ import { JesusChrome } from '@/components/jesus/JesusChrome';
 import { EventRow, JesusPlaceholder, queryPhase } from '@/components/jesus/JesusParts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusCollection } from '@/hooks/jesus';
-import { fontSizes, type getColors, spacing } from '@/theme/tokens';
+import { fontSizes, type getColors, lineHeights, spacing } from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -75,7 +75,7 @@ function createStyles(colors: Colors) {
       paddingVertical: spacing.md,
       fontSize: fontSizes.body,
       color: colors.textSecondary,
-      lineHeight: 21,
+      lineHeight: lineHeights.body,
     },
   });
 }

@@ -171,7 +171,7 @@ export function BibleInteractionProvider({
   ) => {
     // Saving needs an account; without one the sheet would accept a colour and silently drop it.
     if (!user) {
-      showToast(t('highlights.sign_in_to_save', 'Sign in to save highlights'));
+      showToast(t('highlights.sign_in_to_save', 'Sign in to save highlights'), { kind: 'info' });
       return;
     }
     setSelectionSheetState({ visible: true, range, text, actions });
@@ -210,7 +210,7 @@ export function BibleInteractionProvider({
       showToast('Highlight group removed');
     } catch (error) {
       console.error('Failed to remove highlight group:', error);
-      showToast('Failed to remove highlight group');
+      showToast('Failed to remove highlight group', { kind: 'error' });
     }
   };
 
@@ -225,7 +225,7 @@ export function BibleInteractionProvider({
       );
     } catch (error) {
       console.error('Failed to remove highlights:', error);
-      showToast('Failed to remove highlights');
+      showToast('Failed to remove highlights', { kind: 'error' });
     }
   };
 
@@ -289,7 +289,7 @@ export function BibleInteractionProvider({
           })
         : null) ?? selected;
     if (!isOnline) {
-      showToast(t('highlights.remove_all_offline', 'Removing highlights across a book needs a connection'));
+      showToast(t('highlights.remove_all_offline', 'Removing highlights across a book needs a connection'), { kind: 'error' });
       return;
     }
     let matches: Highlight[];
@@ -297,11 +297,11 @@ export function BibleInteractionProvider({
       matches = phraseHighlightsInBook(await loadAllHighlights(), bookId, phrase);
     } catch (error) {
       console.error('Failed to load highlights:', error);
-      showToast('Failed to remove highlights');
+      showToast('Failed to remove highlights', { kind: 'error' });
       return;
     }
     if (matches.length === 0) {
-      showToast(`No highlights of \u201C${phrase}\u201D in ${bookName}`);
+      showToast(`No highlights of \u201C${phrase}\u201D in ${bookName}`, { kind: 'info' });
       return;
     }
     const ids = matches.map((h) => h.highlight_id);
@@ -332,12 +332,12 @@ export function BibleInteractionProvider({
    */
   const highlightAllInBook = async (phrase: string, color: HighlightColor) => {
     if (!isOnline) {
-      showToast(t('highlights.highlight_all_offline', 'Highlight all needs a connection'));
+      showToast(t('highlights.highlight_all_offline', 'Highlight all needs a connection'), { kind: 'error' });
       return;
     }
     const chapterCount = getBookById(bookId)?.chapterCount ?? 0;
     const isLocal = (downloadedBibleBooks?.[bibleVersion] ?? []).includes(bookId);
-    showToast(`Finding \u201C${phrase}\u201D in ${bookName}\u2026`);
+    showToast(`Finding \u201C${phrase}\u201D in ${bookName}\u2026`, { kind: 'info' });
     const { occurrences, missingChapters } = await collectBookOccurrences({
       phrase,
       chapterCount,
@@ -357,7 +357,7 @@ export function BibleInteractionProvider({
       },
     });
     if (occurrences.length === 0) {
-      showToast(`\u201C${phrase}\u201D was not found in ${bookName}`);
+      showToast(`\u201C${phrase}\u201D was not found in ${bookName}`, { kind: 'info' });
       return;
     }
     const save = async () => {
@@ -412,7 +412,7 @@ export function BibleInteractionProvider({
       });
     } catch (e) {
       console.error(e);
-      showToast('Failed to create highlight');
+      showToast('Failed to create highlight', { kind: 'error' });
     }
   };
 
@@ -434,7 +434,7 @@ export function BibleInteractionProvider({
       showToast('Highlight saved!');
     } catch (error) {
       console.error('Failed to save highlight:', error);
-      showToast('Failed to save highlight');
+      showToast('Failed to save highlight', { kind: 'error' });
     }
   };
 
@@ -456,7 +456,7 @@ export function BibleInteractionProvider({
       setAutoHighlightState(prev => ({ ...prev, visible: false }));
     } catch (error) {
       console.error('Failed to save auto-highlight:', error);
-      showToast('Failed to save highlight');
+      showToast('Failed to save highlight', { kind: 'error' });
     }
   };
 

@@ -15,11 +15,13 @@
  */
 
 import * as Haptics from 'expo-haptics';
-import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Switch } from '@/components/ui/Switch';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useGesturePager } from '@/hooks/bible/use-gesture-pager';
 import { useNativeText } from '@/hooks/bible/use-native-text';
-import { type getColors, spacing } from '@/theme/tokens';
+import { fontSizes, fontWeights, type getColors, pageSpecs, radii, spacing } from '@/theme/tokens';
 
 export function NativeTextToggle() {
   const { colors } = useTheme();
@@ -45,7 +47,7 @@ export function NativeTextToggle() {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Developer</Text>
+      <SectionLabel>Developer</SectionLabel>
       <View style={styles.container}>
         <View style={styles.row}>
           <View style={styles.textColumn}>
@@ -59,8 +61,6 @@ export function NativeTextToggle() {
             accessibilityLabel="Native text renderer"
             onValueChange={handleToggle}
             testID="native-text-toggle"
-            thumbColor={colors.background}
-            trackColor={{ false: colors.divider, true: colors.gold }}
             value={preference}
           />
         </View>
@@ -83,8 +83,6 @@ export function NativeTextToggle() {
             accessibilityLabel="Gesture chapter pager"
             onValueChange={handlePagerToggle}
             testID="gesture-pager-toggle"
-            thumbColor={colors.background}
-            trackColor={{ false: colors.divider, true: colors.gold }}
             value={gesturePager}
           />
         </View>
@@ -96,24 +94,18 @@ export function NativeTextToggle() {
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     section: {
-      paddingHorizontal: spacing.lg,
-      marginBottom: spacing.xxxl,
-    },
-    sectionTitle: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: colors.textPrimary,
-      marginBottom: spacing.lg,
+      paddingHorizontal: pageSpecs.sidePadding,
+      marginBottom: pageSpecs.sectionGap,
     },
     secondCard: {
-      marginTop: spacing.lg,
+      marginTop: pageSpecs.itemGap,
     },
     container: {
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 8,
-      padding: spacing.xl,
+      borderRadius: radii.lg,
+      padding: pageSpecs.boxPadding,
     },
     row: {
       flexDirection: 'row',
@@ -125,12 +117,12 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
     },
     label: {
-      fontSize: 14,
-      fontWeight: '500',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     helpText: {
-      fontSize: 12,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
       marginTop: spacing.xs,
     },

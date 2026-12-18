@@ -9,9 +9,10 @@
  * Downloads are per book: the New Testament alone is ~260 chapters at roughly
  * 2MB each, which is not a sensible single tap on a phone.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { BIBLE_BOOKS } from '@/constants/bible-books';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -22,7 +23,17 @@ import type { ScriptureVersion } from '@/lib/bible-brain/api';
 import { isSameTranslation } from '@/lib/bible-brain/language';
 import { estimateChapterBytes } from '@/lib/bible-brain/scripture-storage';
 import { chaptersForBook, chaptersForTestament, usfmForBookId } from '@/lib/bible-brain/usfm-books';
-import { fontSizes, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import { ScriptureCopyright } from './ScriptureCopyright';
 
 /** Bible Brain chapters average ~4 minutes; used only for a pre-download hint. */
@@ -129,11 +140,11 @@ export function ScriptureAudioSection() {
       const outcome = await downloader.download(chaptersForBook(filesetId, bookId));
       if (!outcome) return;
       if (outcome.notLicensed.length > 0 && outcome.downloaded === 0) {
-        showToast(`${selected.abbr} can only be streamed`);
+        showToast(`${selected.abbr} can only be streamed`, { kind: 'info' });
         return;
       }
       if (outcome.failed.length > 0) {
-        showToast(`${bookName}: ${outcome.failed.length} chapter(s) failed`);
+        showToast(`${bookName}: ${outcome.failed.length} chapter(s) failed`, { kind: 'error' });
         return;
       }
       showToast(`${bookName} available offline`);
@@ -171,11 +182,11 @@ export function ScriptureAudioSection() {
         notLicensed += outcome.notLicensed.length;
       }
       if (downloaded === 0 && notLicensed > 0) {
-        showToast(`${selected.abbr} can only be streamed`);
+        showToast(`${selected.abbr} can only be streamed`, { kind: 'info' });
         return;
       }
       if (failed > 0) {
-        showToast(`${downloaded} chapters saved, ${failed} failed`);
+        showToast(`${downloaded} chapters saved, ${failed} failed`, { kind: 'error' });
         return;
       }
       showToast(`${BULK_LABELS[scope]} available offline`);
@@ -225,8 +236,8 @@ export function ScriptureAudioSection() {
           onPress={() => setExpanded(isOpen ? null : version.abbr)}
           style={({ pressed }) => [
             styles.versionRow,
-            { borderBottomColor: colors.divider },
-            pressed && downloadable && { opacity: 0.6 },
+            { borderBottomColor: colors.borderSecondary },
+            pressed && downloadable && { opacity: interaction.pressedOpacity },
           ]}
         >
           <View style={styles.versionInfo}>
@@ -248,13 +259,13 @@ export function ScriptureAudioSection() {
             </View>
           </View>
           {downloadable ? (
-            <Ionicons
+            <Icon
               name={isOpen ? 'chevron-up' : 'chevron-down'}
-              size={18}
+              size={iconSpecs.chevronSize}
               color={colors.textSecondary}
             />
           ) : (
-            <Ionicons name="cloud-outline" size={18} color={colors.textTertiary} />
+            <Icon name="cloud-outline" size={iconSizes.control} color={colors.textTertiary} />
           )}
         </Pressable>
 
@@ -282,7 +293,10 @@ export function ScriptureAudioSection() {
                 chapters * estimateChapterBytes(AVERAGE_CHAPTER_SECONDS, sizingFileset)
               );
               return (
-                <View key={scope} style={[styles.bulkRow, { borderBottomColor: colors.divider }]}>
+                <View
+                  key={scope}
+                  style={[styles.bulkRow, { borderBottomColor: colors.borderSecondary }]}
+                >
                   <View style={styles.bookInfo}>
                     <Text style={[styles.bulkName, { color: colors.textPrimary }]}>
                       {BULK_LABELS[scope]}
@@ -294,7 +308,7 @@ export function ScriptureAudioSection() {
                   {bulkScope === scope ? (
                     <ActivityIndicator color={colors.goldText} />
                   ) : (
-                    <Pressable
+                    <Tappable
                       accessibilityRole="button"
                       accessibilityLabel={`Download ${BULK_LABELS[scope]} narration`}
                       testID={`scripture-audio-download-all-${scope}`}
@@ -302,8 +316,12 @@ export function ScriptureAudioSection() {
                       disabled={bulkScope !== null || downloader.isDownloading}
                       onPress={() => handleDownloadBulk(scope)}
                     >
-                      <Ionicons name="cloud-download-outline" size={22} color={colors.goldText} />
-                    </Pressable>
+                      <Icon
+                        name="cloud-download-outline"
+                        size={iconSizes.control}
+                        color={colors.goldText}
+                      />
+                    </Tappable>
                   )}
                 </View>
               );
@@ -327,7 +345,10 @@ export function ScriptureAudioSection() {
                 book.chapterCount * estimateChapterBytes(AVERAGE_CHAPTER_SECONDS, filesetId)
               );
               return (
-                <View key={book.id} style={[styles.bookRow, { borderBottomColor: colors.divider }]}>
+                <View
+                  key={book.id}
+                  style={[styles.bookRow, { borderBottomColor: colors.borderSecondary }]}
+                >
                   <View style={styles.bookInfo}>
                     <Text style={[styles.bookName, { color: colors.textPrimary }]}>
                       {book.name}
@@ -339,7 +360,7 @@ export function ScriptureAudioSection() {
                   {isBusy ? (
                     <ActivityIndicator color={colors.goldText} />
                   ) : isDone ? (
-                    <Pressable
+                    <Tappable
                       accessibilityRole="button"
                       accessibilityLabel={`Remove ${book.name} narration`}
                       testID={`scripture-audio-delete-${book.id}`}
@@ -354,18 +375,26 @@ export function ScriptureAudioSection() {
                         showToast(`${book.name} narration removed`);
                       }}
                     >
-                      <Ionicons name="checkmark-circle" size={22} color={colors.goldText} />
-                    </Pressable>
+                      <Icon
+                        name="checkmark-circle"
+                        size={iconSizes.control}
+                        color={colors.goldText}
+                      />
+                    </Tappable>
                   ) : (
-                    <Pressable
+                    <Tappable
                       accessibilityRole="button"
                       accessibilityLabel={`Download ${book.name} narration`}
                       testID={`scripture-audio-download-${book.id}`}
                       hitSlop={8}
                       onPress={() => handleDownloadBook(book.id, book.name, filesetId)}
                     >
-                      <Ionicons name="download-outline" size={22} color={colors.goldText} />
-                    </Pressable>
+                      <Icon
+                        name="download-outline"
+                        size={iconSizes.control}
+                        color={colors.goldText}
+                      />
+                    </Tappable>
                   )}
                 </View>
               );
@@ -386,7 +415,7 @@ export function ScriptureAudioSection() {
 
       {streamOnly.length > 0 ? (
         <View style={styles.streamBlock}>
-          <Text style={[styles.groupLabel, { color: colors.textTertiary }]}>Streaming only</Text>
+          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>Streaming only</Text>
           {streamOnly.map((v) => renderVersion(v, false))}
         </View>
       ) : null}
@@ -409,47 +438,51 @@ const styles = StyleSheet.create({
   container: { paddingVertical: spacing.sm },
   stateBlock: {
     paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
   },
-  stateText: { fontSize: fontSizes.bodySmall, textAlign: 'center', lineHeight: 20 },
+  stateText: {
+    fontSize: fontSizes.bodySmall,
+    textAlign: 'center',
+    lineHeight: lineHeights.bodySmall,
+  },
   hint: {
     fontSize: fontSizes.caption,
-    lineHeight: 18,
-    paddingHorizontal: spacing.md,
+    lineHeight: lineHeights.caption,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
   versionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   versionInfo: { flex: 1, gap: spacing.xs },
-  versionName: { fontSize: fontSizes.body, lineHeight: 22 },
+  versionName: { fontSize: fontSizes.body, lineHeight: lineHeights.body },
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
-  badge: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: 999 },
-  badgeTextOn: { fontSize: fontSizes.caption, fontWeight: '600' },
+  badge: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.full },
+  badgeTextOn: { fontSize: fontSizes.caption, fontWeight: fontWeights.semibold },
   meta: { fontSize: fontSizes.caption },
   bookPanel: { paddingBottom: spacing.sm },
   bulkRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  bulkName: { fontSize: fontSizes.bodySmall, fontWeight: '600' },
-  bulkProgress: { paddingHorizontal: spacing.md, paddingTop: spacing.xs },
+  bulkName: { fontSize: fontSizes.bodySmall, fontWeight: fontWeights.semibold },
+  bulkProgress: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   bookRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingLeft: spacing.xl,
-    paddingRight: spacing.md,
+    paddingRight: spacing.lg,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -457,15 +490,13 @@ const styles = StyleSheet.create({
   bookName: { fontSize: fontSizes.bodySmall },
   streamBlock: { paddingTop: spacing.md },
   groupLabel: {
-    fontSize: fontSizes.caption,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    paddingHorizontal: spacing.md,
+    ...typography.eyebrow,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xs,
   },
   progress: {
     fontSize: fontSizes.caption,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
 });

@@ -13,9 +13,8 @@ import {
 } from '@/hooks/reading-plans/use-plan-progress';
 import { type PlanReadingParams, usePlanReading } from '@/hooks/reading-plans/use-plan-reading';
 import { Markdown } from '@/lib/markdown/Markdown';
-import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
+import { pageSpecs, spacing, typography } from '@/theme/tokens';
 
-const TOAST_MS = 4000;
 const BAR_ROOM = 120;
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
@@ -40,7 +39,11 @@ export default function PlanDevotional() {
     const failed = !gone && (runQuery.isError || planQuery.isError);
     return (
       <View style={[styles.flex, { backgroundColor: colors.background }]}>
-        <Header title={t('reading_plans.devotional.title')} onBack={goBack} />
+        <Header
+          title={t('reading_plans.devotional.title')}
+          onBack={goBack}
+          backgroundColor={colors.background}
+        />
         {failed ? (
           <LoadError
             what={t('reading_plans.errors.whatThisDevotional')}
@@ -54,30 +57,25 @@ export default function PlanDevotional() {
   }
 
   const markdownStyles = {
-    body: { fontSize: 18, lineHeight: 30, color: colors.textPrimary },
+    // Reading text: the reader's size and line height
+    body: { ...typography.reading, color: colors.textPrimary },
     heading1: { ...text.title, color: colors.textPrimary, marginBottom: spacing.lg },
-    heading2: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.md,
-    },
+    heading2: { ...typography.heading, color: colors.textPrimary, marginBottom: spacing.md },
     paragraph: { marginTop: 0, marginBottom: spacing.lg },
     blockquote: {
-      backgroundColor: 'transparent',
-      borderLeftWidth: 3,
-      borderLeftColor: colors.border,
-      paddingLeft: spacing.lg,
-      marginLeft: 0,
+      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
     },
     em: { fontStyle: 'italic' as const },
   };
 
   return (
+    // A reading page: the reader's own surface (the Bible chapters it alternates with use it
+    // too), with the header on the same colour
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <Header
         title={t('reading_plans.devotional.header', { day: day.dayNumber, plan: run.title })}
         onBack={goBack}
+        backgroundColor={colors.background}
       />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BAR_ROOM }]}
@@ -87,18 +85,17 @@ export default function PlanDevotional() {
         <Text style={[text.caption, { color: colors.textSecondary }]}>{devotional.credit}</Text>
       </ScrollView>
       {reading.bar ? <PlanBar {...reading.bar} docked /> : null}
-      <Toast
-        visible={toast !== null}
-        message={toast ?? ''}
-        icon="alert-circle"
-        duration={TOAST_MS}
-        onHide={hideToast}
-      />
+      <Toast visible={toast !== null} message={toast ?? ''} kind="error" onHide={hideToast} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { padding: spacing.xl, gap: spacing.lg },
+  content: {
+    paddingHorizontal: pageSpecs.sidePadding,
+    paddingTop: pageSpecs.topGap,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+  },
 });

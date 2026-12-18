@@ -5,10 +5,22 @@
  * Replaces native OS Alert.alert for a more integrated look.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  dialogSpecs,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  shadowsOf,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 interface SuccessModalProps {
   visible: boolean;
@@ -25,23 +37,24 @@ export function SuccessModal({
   onClose,
   buttonText = 'OK',
 }: SuccessModalProps) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
       presentationStyle="overFullScreen"
       hardwareAccelerated
     >
       <Pressable style={styles.backdrop} onPress={onClose}>
+        <BlurredBackdrop />
         <Pressable style={styles.dialog} onPress={(e) => e?.stopPropagation?.()}>
           {/* Icon */}
           <View style={styles.iconContainer}>
-            <Ionicons name="checkmark-circle-outline" size={64} color={colors.success} />
+            <Icon name="checkmark-circle-outline" size={iconSizes.empty} color={colors.goldText} />
           </View>
 
           {/* Title */}
@@ -52,9 +65,9 @@ export function SuccessModal({
 
           {/* Actions */}
           <View style={styles.actions}>
-            <Pressable onPress={onClose} style={[styles.button, styles.successButton]}>
+            <Tappable onPress={onClose} style={[styles.button, styles.successButton]}>
               <Text style={styles.successButtonText}>{buttonText}</Text>
-            </Pressable>
+            </Tappable>
           </View>
         </Pressable>
       </Pressable>
@@ -66,57 +79,53 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     backdrop: {
       flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
       justifyContent: 'center',
       alignItems: 'center',
       padding: spacing.xl,
     },
     dialog: {
-      backgroundColor: colors.background,
-      borderRadius: 16,
+      backgroundColor: colors.backgroundElevated,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
       padding: spacing.xxl,
       width: '100%',
-      maxWidth: 340,
+      maxWidth: dialogSpecs.maxWidth,
       alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
+      ...shadowsOf(colors).dialog,
     },
     iconContainer: {
       marginBottom: spacing.lg,
     },
     title: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
+      ...typography.heading,
       color: colors.textPrimary,
       marginBottom: spacing.sm,
       textAlign: 'center',
     },
     message: {
-      fontSize: fontSizes.body,
+      ...typography.body,
       color: colors.textSecondary,
       textAlign: 'center',
       marginBottom: spacing.xl,
-      lineHeight: fontSizes.body * 1.5,
     },
     actions: {
       width: '100%',
     },
     button: {
       width: '100%',
-      paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     successButton: {
       backgroundColor: colors.gold,
     },
     successButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
   });

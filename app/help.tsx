@@ -12,7 +12,6 @@
  * - Authentication required
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useFocusEffect } from 'expo-router';
@@ -29,14 +28,17 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SuccessModal } from '@/components/bible/SuccessModal';
-import { IconHelp } from '@/components/ui/icons';
+import { FocusTextInput } from '@/components/ui/FocusTextInput';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Tappable } from '@/components/ui/Tappable';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/contexts/ToastContext';
 import {
   getSupportConversations,
   getSupportMessages,
@@ -45,7 +47,20 @@ import {
   type SupportConversation,
   type SupportMessage,
 } from '@/lib/api/support';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fieldSurfaceOf,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  radii,
+  spacing,
+} from '@/theme/tokens';
 
 type ViewState = 'list' | 'chat' | 'newChat';
 
@@ -57,6 +72,7 @@ const SUPPORT_TOPICS = [
 ] as const;
 
 export default function HelpScreen() {
+  const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { isAuthenticated } = useAuth();
@@ -68,11 +84,11 @@ export default function HelpScreen() {
   const [currentConvId, setCurrentConvId] = useState<string | null>(null);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [inputText, setInputText] = useState('');
+  const [chatFocused, setChatFocused] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<string>('');
   const [showTopicPicker, setShowTopicPicker] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [lastVisited, setLastVisited] = useState<string | null>(null);
 
   const flatListRef = useRef<FlatList>(null);
@@ -211,23 +227,24 @@ export default function HelpScreen() {
         const response = await postSupportConversation(text, subject);
         const data = response.data;
         if (data && 'success' in data && data.success) {
-          // Show success modal instead of going to chat immediately
-          setSuccessModalVisible(true);
+          // Back to the list, with a short confirmation at the top of the screen
+          showToast('Feedback sent. You can check the status in the History section.', {
+            kind: 'success',
+            duration: 4000,
+          });
+          setView('list');
+          setCurrentConvId(null);
+          setSelectedTopic('');
+          setLastVisited(new Date().toISOString());
           loadConversations(); // Update list in background
         }
       }
     } catch (error) {
       console.error('Failed to send message:', error);
+      // Give the words back, so nothing typed is lost, and say it did not go
+      setInputText(text);
+      showToast("Couldn't send your message. Please try again.", { kind: 'error' });
     }
-  };
-
-  const handleSuccessModalClose = () => {
-    setSuccessModalVisible(false);
-    setView('list');
-    setCurrentConvId(null);
-    setSelectedTopic('');
-    setInputText('');
-    setLastVisited(new Date().toISOString());
   };
 
   // -- Render Helpers --
@@ -255,7 +272,7 @@ export default function HelpScreen() {
             {item.last_message_at ? new Date(item.last_message_at).toLocaleDateString() : 'New'}
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+        <Icon name="chevron-forward" size={iconSpecs.chevronSize} color={colors.textSecondary} />
       </Pressable>
     );
   };
@@ -266,7 +283,7 @@ export default function HelpScreen() {
       <View style={[styles.messageRow, isUser ? styles.userRow : styles.supportRow]}>
         {!isUser && (
           <View style={styles.supportAvatar}>
-            <Ionicons name="help-buoy" size={16} color={colors.goldText} />
+            <Icon name="help-buoy" size={iconSizes.small} color={colors.goldText} />
           </View>
         )}
         <View style={[styles.messageBubble, isUser ? styles.userBubble : styles.supportBubble]}>
@@ -274,7 +291,7 @@ export default function HelpScreen() {
             {item.text}
           </Text>
           {item.created_at && (
-            <Text style={[styles.timestamp, isUser && { color: 'rgba(255,255,255,0.7)' }]}>
+            <Text style={[styles.timestamp, isUser && styles.timestampUser]}>
               {new Date(item.created_at).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -291,22 +308,16 @@ export default function HelpScreen() {
       <>
         <Stack.Screen options={{ headerShown: false }} />
         <View style={styles.container}>
-          <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-            <Pressable onPress={() => router.back()} style={styles.backButton}>
-              <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-            </Pressable>
-            <Text style={styles.headerTitle}>Help & Feedback</Text>
-            <View style={styles.headerSpacer} />
-          </View>
+          <PageHeader title="Help & Feedback" onBack={() => router.back()} />
           <View style={styles.centerContent}>
-            <IconHelp width={64} height={64} color={colors.textTertiary} />
+            <Icon name="help-circle-outline" size={iconSizes.empty} color={colors.textDisabled} />
             <Text style={styles.emptyStateTitle}>Please sign in to contact support</Text>
             <Text style={styles.emptyStateSubtitle}>
               Get personalized assistance and track your conversation history
             </Text>
-            <Pressable style={styles.loginButton} onPress={() => router.push('/auth/login')}>
-              <Text style={styles.loginButtonText}>Login</Text>
-            </Pressable>
+            <Tappable style={styles.loginButton} onPress={() => router.push('/auth/login')}>
+              <Text style={styles.loginButtonText}>Log In</Text>
+            </Tappable>
           </View>
         </View>
       </>
@@ -318,19 +329,16 @@ export default function HelpScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.container}>
         {/* Header */}
-        <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-          <Pressable onPress={handleBackPress} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>
-            {view === 'chat'
+        <PageHeader
+          title={
+            view === 'chat'
               ? 'Conversation'
               : view === 'newChat'
                 ? 'Send Feedback'
-                : 'Help & Feedback'}
-          </Text>
-          <View style={styles.headerSpacer} />
-        </View>
+                : 'Help & Feedback'
+          }
+          onBack={handleBackPress}
+        />
 
         {view === 'list' ? (
           <View style={{ flex: 1 }}>
@@ -350,10 +358,17 @@ export default function HelpScreen() {
                 <View style={styles.listHeader}>
                   <Pressable
                     onPress={handleStartNewConversation}
-                    style={({ pressed }) => [styles.newChatButton, pressed && { opacity: 0.9 }]}
+                    style={({ pressed }) => [
+                      styles.newChatButton,
+                      pressed && { opacity: interaction.pressedOpacity },
+                    ]}
                   >
                     <View style={styles.newChatIconContainer}>
-                      <Ionicons name="chatbox-ellipses-outline" size={28} color={colors.onGold} />
+                      <Icon
+                        name="chatbox-ellipses-outline"
+                        size={iconSizes.header}
+                        color={colors.textPrimary}
+                      />
                     </View>
                     <View style={styles.newChatTextContainer}>
                       <Text style={styles.newChatTitleText}>Send Feedback</Text>
@@ -361,13 +376,16 @@ export default function HelpScreen() {
                         Ask a question or share your thoughts
                       </Text>
                     </View>
-                    <Ionicons name="arrow-forward" size={20} color={colors.background} />
+                    <Icon
+                      name="chevron-forward"
+                      size={iconSpecs.chevronSize}
+                      color={colors.textSecondary}
+                    />
                   </Pressable>
 
                   {conversations.length > 0 && (
                     <View style={styles.historySection}>
-                      <View style={styles.historyDivider} />
-                      <Text style={styles.sectionHeader}>History</Text>
+                      <SectionLabel style={styles.sectionHeader}>History</SectionLabel>
                       <Text style={styles.sectionSubtitle}>
                         View your past feedback or add more details to ongoing conversations.
                       </Text>
@@ -393,7 +411,7 @@ export default function HelpScreen() {
               style={styles.newChatContainer}
               contentContainerStyle={styles.newChatContent}
             >
-              <Text style={styles.newChatTitle}>How can we help?</Text>
+              {/* The header already says "Send Feedback": one line of intro, no second title */}
               <Text style={styles.newChatSubtitle}>
                 Select a topic and tell us what happened. We appreciate your feedback!
               </Text>
@@ -403,7 +421,7 @@ export default function HelpScreen() {
                 <Text style={styles.topicLabel}>
                   Topic<Text style={styles.requiredStar}>*</Text>
                 </Text>
-                <Pressable
+                <Tappable
                   style={styles.topicSelector}
                   onPress={() => setShowTopicPicker(!showTopicPicker)}
                 >
@@ -412,17 +430,17 @@ export default function HelpScreen() {
                   >
                     {selectedTopic || 'Select a topic'}
                   </Text>
-                  <Ionicons
+                  <Icon
                     name={showTopicPicker ? 'chevron-up' : 'chevron-down'}
-                    size={20}
+                    size={iconSpecs.chevronSize}
                     color={colors.textSecondary}
                   />
-                </Pressable>
+                </Tappable>
 
                 {showTopicPicker && (
                   <View style={styles.topicPicker}>
                     {SUPPORT_TOPICS.map((topic) => (
-                      <Pressable
+                      <Tappable
                         key={topic}
                         style={[
                           styles.topicOption,
@@ -439,9 +457,9 @@ export default function HelpScreen() {
                           {topic}
                         </Text>
                         {selectedTopic === topic && (
-                          <Ionicons name="checkmark" size={20} color={colors.goldText} />
+                          <Icon name="checkmark" size={iconSizes.control} color={colors.goldText} />
                         )}
-                      </Pressable>
+                      </Tappable>
                     ))}
                   </View>
                 )}
@@ -450,8 +468,9 @@ export default function HelpScreen() {
               {/* Message Input */}
               <View style={styles.messageInputContainer}>
                 <Text style={styles.messageLabel}>Your message</Text>
-                <TextInput
+                <FocusTextInput
                   style={styles.messageInput}
+                  accessibilityLabel="Your message"
                   value={inputText}
                   onChangeText={setInputText}
                   placeholder="Tell us what happened..."
@@ -465,8 +484,13 @@ export default function HelpScreen() {
             </ScrollView>
 
             {/* Submit Button */}
-            <View style={[styles.submitContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-              <Pressable
+            <View
+              style={[
+                styles.submitContainer,
+                { paddingBottom: Math.max(insets.bottom, spacing.lg) },
+              ]}
+            >
+              <Tappable
                 style={[
                   styles.submitButton,
                   (!selectedTopic || !inputText.trim()) && styles.submitButtonDisabled,
@@ -475,7 +499,7 @@ export default function HelpScreen() {
                 disabled={!selectedTopic || !inputText.trim()}
               >
                 <Text style={styles.submitButtonText}>Send Feedback</Text>
-              </Pressable>
+              </Tappable>
             </View>
           </KeyboardAvoidingView>
         ) : (
@@ -485,7 +509,7 @@ export default function HelpScreen() {
               data={messages}
               renderItem={renderMessage}
               keyExtractor={(item) => item.id}
-              contentContainerStyle={[styles.scrollContent, { paddingBottom: 20 }]}
+              contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.xl }]}
               onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
             />
 
@@ -493,9 +517,13 @@ export default function HelpScreen() {
               behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
               keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
             >
-              <View style={[styles.inputArea, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-                <View style={styles.inputWrapper}>
-                  <TextInput
+              <View
+                style={[styles.inputArea, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}
+              >
+                <View style={[styles.inputWrapper, chatFocused && { borderColor: colors.focus }]}>
+                  <FocusTextInput
+                    onFocusChange={setChatFocused}
+                    accessibilityLabel="Message"
                     style={styles.input}
                     value={inputText}
                     onChangeText={setInputText}
@@ -504,29 +532,25 @@ export default function HelpScreen() {
                     multiline
                     maxLength={500}
                   />
-                  <Pressable
+                  <Tappable
+                    accessibilityRole="button"
+                    accessibilityLabel="Send"
+                    hitSlop={12}
                     onPress={handleSend}
                     style={[styles.sendButton, !inputText.trim() && styles.sendButtonDisabled]}
                     disabled={!inputText.trim()}
                   >
-                    <Ionicons
+                    <Icon
                       name="send"
-                      size={20}
+                      size={iconSizes.control}
                       color={inputText.trim() ? colors.goldText : colors.textTertiary}
                     />
-                  </Pressable>
+                  </Tappable>
                 </View>
               </View>
             </KeyboardAvoidingView>
           </View>
         )}
-
-        <SuccessModal
-          visible={successModalVisible}
-          onClose={handleSuccessModalClose}
-          title="Feedback Sent"
-          message="Thanks for your feedback! We'll get back to you if we have any questions. You can check the status in the History section."
-        />
       </View>
     </>
   );
@@ -536,45 +560,24 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.background,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.md,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    backButton: {
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300',
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40,
+      // A page of cards, like Settings, Notes and Highlights: the same page colour
+      backgroundColor: colors.backgroundPage,
     },
     listContent: {
-      padding: 16,
-      gap: 12,
+      padding: pageSpecs.sidePadding,
+      gap: pageSpecs.itemGap,
     },
     convCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      padding: 16,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      padding: pageSpecs.boxPadding,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     convCardPressed: {
-      opacity: 0.7,
+      opacity: interaction.pressedOpacity,
     },
     convInfo: {
       flex: 1,
@@ -582,101 +585,89 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     convHeaderRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      marginBottom: 4,
+      gap: spacing.sm,
+      marginBottom: spacing.xs,
     },
     convSubject: {
-      fontSize: 16,
-      fontWeight: '500',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     convSubjectUnread: {
-      fontWeight: '700',
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
     },
     unreadDot: {
       width: 8,
       height: 8,
-      borderRadius: 4,
+      borderRadius: radii.full,
       backgroundColor: colors.gold,
     },
     convDate: {
-      fontSize: 12,
+      fontSize: fontSizes.caption,
       color: colors.textSecondary,
     },
     convDateUnread: {
       color: colors.goldText,
-      fontWeight: '500',
+      fontWeight: fontWeights.regular,
     },
-    listHeader: {
-      marginBottom: 24,
-    },
+    listHeader: {},
     newChatButton: {
       flexDirection: 'row',
       alignItems: 'center',
-      padding: 20,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 16,
+      padding: pageSpecs.boxPadding,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      gap: 16,
+      gap: spacing.lg,
     },
+    // A grey disc with a plain icon: gold is kept for what it marks elsewhere
     newChatIconContainer: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: colors.gold,
+      width: controlSpecs.height,
+      height: controlSpecs.height,
+      borderRadius: radii.full,
+      backgroundColor: colors.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     newChatTextContainer: {
       flex: 1,
-      gap: 4,
+      gap: 2,
     },
+    // A row title like any other: 16 regular
     newChatTitleText: {
-      fontSize: 18,
-      fontWeight: '600',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     newChatSubtitleText: {
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
+    // "History": the section label, one line of supporting text, then the rows. The list's own
+    // gap (12) follows it, so the text carries no bottom margin.
     sectionHeader: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: colors.textPrimary,
-      marginBottom: 8,
-      textAlign: 'center',
+      marginBottom: spacing.xs,
     },
     sectionSubtitle: {
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
-      marginBottom: 24,
-      lineHeight: 20,
-      textAlign: 'center',
-      paddingHorizontal: 24,
+      lineHeight: lineHeights.bodySmall,
     },
     historySection: {
-      marginTop: 32,
-      alignItems: 'center',
-    },
-    historyDivider: {
-      height: 1,
-      backgroundColor: colors.borderSecondary,
-      width: '100%',
-      marginBottom: 32,
+      marginTop: pageSpecs.sectionGap,
     },
     centerContent: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingTop: 100,
-      paddingHorizontal: 32,
+      // The same signed-out layout as Bookmarks, Notes and Highlights
+      paddingHorizontal: spacing.xl,
     },
     emptyText: {
       color: colors.textSecondary,
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
     },
     emptyStateTitle: {
       fontSize: fontSizes.heading2,
@@ -690,28 +681,29 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
       marginTop: spacing.sm,
       textAlign: 'center',
-      lineHeight: 24,
-      maxWidth: '80%',
+      lineHeight: lineHeights.body,
     },
     loginButton: {
       marginTop: spacing.xl,
-      paddingVertical: spacing.md,
       paddingHorizontal: spacing.xl,
       backgroundColor: colors.gold,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     loginButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
     scrollContent: {
-      paddingHorizontal: 16,
-      paddingTop: 16,
+      paddingHorizontal: pageSpecs.sidePadding,
+      paddingTop: pageSpecs.topGap,
     },
     messageRow: {
       flexDirection: 'row',
-      marginBottom: 16,
+      marginBottom: spacing.lg,
       maxWidth: '85%',
     },
     userRow: {
@@ -724,17 +716,17 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     supportAvatar: {
       width: 28,
       height: 28,
-      borderRadius: 14,
-      backgroundColor: colors.backgroundElevated,
+      borderRadius: radii.full,
+      backgroundColor: colors.card,
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: 8,
+      marginRight: spacing.sm,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     messageBubble: {
-      padding: 12,
-      borderRadius: 16,
+      padding: spacing.md,
+      borderRadius: radii.lg,
       borderWidth: 1,
     },
     userBubble: {
@@ -743,83 +735,89 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       borderBottomRightRadius: 4,
     },
     supportBubble: {
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.card,
       borderColor: colors.borderSecondary,
       borderBottomLeftRadius: 4,
     },
     messageText: {
-      fontSize: 15,
-      lineHeight: 20,
+      fontSize: fontSizes.body,
+      lineHeight: lineHeights.body,
     },
     userText: {
       color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     supportText: {
       color: colors.textPrimary,
     },
     timestamp: {
-      fontSize: 10,
-      marginTop: 4,
-      opacity: 0.5,
+      fontSize: fontSizes.caption,
+      marginTop: spacing.xs,
       alignSelf: 'flex-end',
-      color: colors.textSecondary,
+      color: colors.textTertiary,
     },
+    // On the gold bubble
+    timestampUser: {
+      color: colors.onGold,
+      opacity: 0.7,
+    },
+    // On the page's own surface, like the header: no band of a different colour
     inputArea: {
-      paddingHorizontal: 16,
-      paddingTop: 8,
-      backgroundColor: colors.background,
+      paddingHorizontal: pageSpecs.sidePadding,
+      paddingTop: spacing.sm,
     },
+    // A message box that grows to several lines: an input, not a pill
     inputWrapper: {
       flexDirection: 'row',
       alignItems: 'flex-end',
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 24,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
+      ...fieldSurfaceOf(colors, colors.card),
     },
     input: {
       flex: 1,
       maxHeight: 100,
-      paddingTop: Platform.OS === 'ios' ? 8 : 4,
-      paddingBottom: Platform.OS === 'ios' ? 8 : 4,
-      fontSize: 16,
+      paddingTop: Platform.OS === 'ios' ? spacing.sm : spacing.xs,
+      paddingBottom: Platform.OS === 'ios' ? spacing.sm : spacing.xs,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
     },
     sendButton: {
-      marginLeft: 8,
-      paddingBottom: 4,
+      marginLeft: spacing.sm,
+      paddingBottom: spacing.xs,
     },
     sendButtonDisabled: {
-      opacity: 0.5,
+      opacity: interaction.disabledOpacity,
     },
 
     // New Chat View Styles
+    // The same surface as the header and the list view (the page colour comes from the container)
     newChatContainer: {
       flex: 1,
-      backgroundColor: colors.background,
     },
     newChatContent: {
-      padding: 24,
-      gap: 24,
+      paddingTop: pageSpecs.topGap,
+      paddingBottom: spacing.xxl,
+      paddingHorizontal: pageSpecs.sidePadding,
+      gap: pageSpecs.fieldGap,
     },
-    newChatTitle: {
-      fontSize: 24,
-      fontWeight: 'bold',
-      color: colors.textPrimary,
-    },
+    // Intro line: ordinary supporting text, a little further from the form than fields are apart
     newChatSubtitle: {
-      fontSize: 16,
+      fontSize: fontSizes.body,
       color: colors.textSecondary,
-      lineHeight: 24,
+      lineHeight: lineHeights.body,
+      marginBottom: spacing.sm,
     },
     topicContainer: {
-      gap: 8,
+      gap: pageSpecs.fieldLabelGap,
     },
     topicLabel: {
-      fontSize: 13,
-      fontWeight: '500',
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.regular,
       color: colors.textSecondary,
     },
     requiredStar: {
@@ -829,87 +827,88 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      backgroundColor: colors.backgroundElevated,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 8,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      minHeight: 48,
+      borderRadius: controlSpecs.radius,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      minHeight: controlSpecs.height,
+      ...fieldSurfaceOf(colors, colors.card),
     },
     topicSelectorText: {
-      fontSize: 16,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
     },
     topicPlaceholder: {
       color: colors.textTertiary,
     },
     topicPicker: {
-      backgroundColor: colors.backgroundElevated,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
       overflow: 'hidden',
-      marginTop: 4,
+      marginTop: spacing.xs,
+      ...fieldSurfaceOf(colors, colors.card),
     },
     topicOption: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.borderSecondary,
+      paddingHorizontal: spacing.lg,
+      minHeight: controlSpecs.height,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
+    // Selected: grey fill and gold text, the same as the pickers in Settings
     topicOptionSelected: {
-      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+      backgroundColor: colors.control,
     },
     topicOptionText: {
-      fontSize: 16,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
     },
     topicOptionTextSelected: {
       color: colors.goldText,
-      fontWeight: '500',
+      fontWeight: fontWeights.regular,
     },
     messageInputContainer: {
-      gap: 8,
+      gap: pageSpecs.fieldLabelGap,
     },
     messageLabel: {
-      fontSize: 13,
-      fontWeight: '500',
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.regular,
       color: colors.textSecondary,
     },
     messageInput: {
-      backgroundColor: colors.backgroundElevated,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 8,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      fontSize: 16,
+      borderRadius: controlSpecs.radius,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
       minHeight: 120,
       textAlignVertical: 'top',
+      ...fieldSurfaceOf(colors, colors.card),
     },
+    // On the page's own surface, like the header
     submitContainer: {
-      paddingHorizontal: 24,
-      paddingTop: 16,
-      backgroundColor: colors.background,
+      paddingHorizontal: pageSpecs.sidePadding,
+      paddingTop: spacing.lg,
     },
     submitButton: {
       backgroundColor: colors.gold,
-      borderRadius: 12,
-      paddingVertical: 14,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
       justifyContent: 'center',
     },
     submitButtonDisabled: {
-      opacity: 0.5,
+      opacity: interaction.disabledOpacity,
     },
     submitButtonText: {
-      fontSize: 16,
-      fontWeight: '600',
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
   });

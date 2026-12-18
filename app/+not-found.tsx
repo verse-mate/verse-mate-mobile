@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
+import { fontSizes, fontWeights } from '@/theme/tokens';
 
 export default function NotFoundScreen() {
   const { colors } = useTheme();
@@ -27,24 +28,24 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   code: {
-    fontSize: 72,
-    fontWeight: '200',
+    fontSize: fontSizes.displayMedium,
+    fontWeight: fontWeights.regular,
     marginBottom: 8,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '600',
+    fontSize: fontSizes.heading1,
+    fontWeight: fontWeights.semibold,
     marginBottom: 12,
   },
   description: {
-    fontSize: 16,
+    fontSize: fontSizes.body,
     textAlign: 'center',
     marginBottom: 24,
     maxWidth: 400,
   },
   link: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: fontSizes.body,
+    fontWeight: fontWeights.semibold,
     textDecorationLine: 'underline',
   },
 });

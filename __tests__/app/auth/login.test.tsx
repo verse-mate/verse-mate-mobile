@@ -82,7 +82,7 @@ describe('Login Screen', () => {
     render(<Login />);
 
     expect(screen.getByText('Welcome back')).toBeTruthy();
-    expect(screen.getByText('Login into your account')).toBeTruthy();
+    expect(screen.getByText('Log in to your account')).toBeTruthy();
     expect(screen.getByTestId('login-email')).toBeTruthy();
     expect(screen.getByTestId('login-password')).toBeTruthy();
     expect(screen.getByTestId('login-submit')).toBeTruthy();

@@ -296,7 +296,7 @@ export function useNotes(): UseNotesResult {
         queryClient.setQueryData(notesQueryKey, context.previousNotes);
       }
       console.error('Failed to add note:', error);
-      showToast('Failed to save note. Please try again.');
+      showToast('Failed to save note. Please try again.', { kind: 'error' });
     },
     onSuccess: (_data, variables) => {
       // Track analytics: NOTE_CREATED event (never track note content)
@@ -376,7 +376,7 @@ export function useNotes(): UseNotesResult {
         queryClient.setQueryData(notesQueryKey, context.previousNotes);
       }
       console.error('Failed to update note:', error);
-      showToast('Failed to update note. Please try again.');
+      showToast('Failed to update note. Please try again.', { kind: 'error' });
     },
     onSuccess: async (_data, variables) => {
       // Track analytics: NOTE_EDITED event (never track note content)
@@ -451,7 +451,7 @@ export function useNotes(): UseNotesResult {
         queryClient.setQueryData(notesQueryKey, context.previousNotes);
       }
       console.error('Failed to delete note:', error);
-      showToast('Failed to delete note. Please try again.');
+      showToast('Failed to delete note. Please try again.', { kind: 'error' });
     },
     onSuccess: async (_data, variables) => {
       // Track analytics: NOTE_DELETED event

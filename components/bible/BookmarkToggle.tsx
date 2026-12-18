@@ -23,14 +23,15 @@
  * @example
  * ```tsx
  * <BookmarkToggle bookId={1} chapterNumber={1} />
- * <BookmarkToggle bookId={43} chapterNumber={3} size={20} color="#666" />
+ * <BookmarkToggle bookId={43} chapterNumber={3} size={20} color={colors.textSecondary} />
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useBookmarks } from '@/hooks/bible/use-bookmarks';
@@ -122,7 +123,7 @@ export function BookmarkToggle({ bookId, chapterNumber, size, color }: BookmarkT
   };
 
   return (
-    <Pressable
+    <Tappable
       onPress={handlePress}
       disabled={isLoading}
       style={styles.iconButton}
@@ -131,8 +132,8 @@ export function BookmarkToggle({ bookId, chapterNumber, size, color }: BookmarkT
       accessibilityState={{ selected: bookmarked }}
       testID={`bookmark-toggle-${bookId}-${chapterNumber}`}
     >
-      <Ionicons name={iconName} size={iconSize} color={iconColor} />
-    </Pressable>
+      <Icon name={iconName} size={iconSize} color={iconColor} />
+    </Tappable>
   );
 }
 

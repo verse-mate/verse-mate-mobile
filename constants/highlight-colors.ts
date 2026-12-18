@@ -62,7 +62,9 @@ export const HIGHLIGHT_COLORS_DARK: Record<HighlightColor, string> = {
   pink: '#F48FB1', // Brighter pink (Material Pink 200)
   purple: '#BA68C8', // Brighter purple (Material Purple 300)
   orange: '#FFB74D', // Brighter orange (Material Orange 300)
-  red: '#EF5350', // Brighter red (Material Red 400)
+  // Deeper than the other dark-mode colours on purpose (Material Red 700): the red highlight has
+  // to read as a different red from Jesus's Words, whose letters are the light red `redLetter`
+  red: '#D32F2F',
   teal: '#4DB6AC', // Brighter teal (Material Teal 300)
   brown: '#A1887F', // Brighter brown (Material Brown 300)
 } as const;

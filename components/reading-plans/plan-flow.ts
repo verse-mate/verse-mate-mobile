@@ -1,6 +1,21 @@
-import type { BadgeEarned, BadgeKind, PlanSegment, Run } from '@/lib/reading-plans/types';
+import type { BadgeEarned, BadgeKind, PlanSegment, Run, Streak } from '@/lib/reading-plans/types';
 
-export const BADGE_LEVELS = [1, 3, 5, 10, 25] as const;
+/**
+ * The streak once a plan day has been finished today. The dialog that says "Day complete" opens
+ * before the streak has been read again, so it counts today in itself; when the fresh streak
+ * arrives it already has today, and this changes nothing.
+ */
+export function streakWithToday(streak: Streak): Streak {
+  const today = streak.lastSeven.find((d) => d.date === streak.today);
+  if (!today || today.read) return streak;
+  const current = streak.current + 1;
+  return {
+    ...streak,
+    current,
+    best: Math.max(streak.best, current),
+    lastSeven: streak.lastSeven.map((d) => (d.date === streak.today ? { ...d, read: true } : d)),
+  };
+}
 
 export function continueDayAfter(run: Pick<Run, 'days'>, completedDay: number): number | null {
   const open = run.days.filter((d) => !d.complete && d.dayNumber !== completedDay);
@@ -27,11 +42,6 @@ export function passageInChapter(
   }
   const start = chapter === segment.chapterStart ? (segment.verseStart ?? 1) : 1;
   return { mark: { start, end: endVerse }, endVerse, last };
-}
-
-export function badgeProgress(level: number): { nextLevel: number; remaining: number } | null {
-  const nextLevel = BADGE_LEVELS.find((l) => l > level);
-  return nextLevel === undefined ? null : { nextLevel, remaining: nextLevel - level };
 }
 
 const KINDS: BadgeKind[] = ['plan_started', 'plan_completed'];

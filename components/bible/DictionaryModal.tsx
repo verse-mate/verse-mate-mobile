@@ -23,11 +23,11 @@
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -37,19 +37,33 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { useDrawerMotion } from '@/hooks/use-drawer-motion';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useNativeDictionary } from '@/hooks/use-native-dictionary';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { isValidStrongsNumber, lookup } from '@/services/lexicon-service';
 import { getStrongsNumber, hasStrongsNumber } from '@/services/word-mapping-service';
+import { floatingEdge } from '@/theme/recipes';
 import {
+  controlSpecs,
+  drawerSpecs,
   fontSizes,
   fontWeights,
   type getColors,
   getModalSpecs,
+  iconSizes,
+  iconSpecs,
+  lineHeights,
+  pillSpecs,
+  radii,
   spacing,
   type ThemeMode,
+  typography,
 } from '@/theme/tokens';
 import type { StrongsEntry } from '@/types/dictionary';
 
@@ -78,8 +92,9 @@ interface DictionaryState {
  * Bottom sheet modal for word definitions with native dictionary integration.
  */
 export function DictionaryModal({ visible, word, strongsNumber, onClose }: DictionaryModalProps) {
-  const { colors, mode } = useTheme();
-  const styles = createStyles(colors, mode);
+  const { colors, mode } = useElevatedTheme();
+  const insets = useSafeAreaInsets();
+  const styles = createStyles(colors, mode, insets.bottom);
   const { showDefinition, hasDefinition, isAvailable: nativeAvailable } = useNativeDictionary();
 
   const [state, setState] = useState<DictionaryState>({
@@ -159,6 +174,9 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
   /**
    * Handle close button press
    */
+  // The drawer rises on the shared spring and leaves the same way
+  const motion = useDrawerMotion(visible, onClose);
+
   const handleClose = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onClose();
@@ -181,104 +199,117 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
    */
   const displayWord = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
 
+  if (!motion.mounted) return null;
+
   return (
-    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
+    <Modal visible animationType="none" transparent={true} onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalContainer}
       >
-        <Pressable style={styles.backdrop} onPress={handleClose} testID="dictionary-backdrop" />
+        <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
+          <Pressable style={styles.backdrop} onPress={handleClose} testID="dictionary-backdrop">
+            <BlurredBackdrop />
+          </Pressable>
+        </Animated.View>
 
-        <View style={styles.modalContent}>
-          <SafeAreaView style={{ flex: 1 }}>
-            {/* Header */}
-            <View style={styles.header}>
-              <Text style={styles.wordTitle}>{displayWord}</Text>
-              <Pressable
-                onPress={handleClose}
-                style={styles.closeButton}
-                testID="dictionary-close-button"
-              >
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </Pressable>
-            </View>
+        <Animated.View style={[styles.modalContent, motion.sheetStyle]} {...motion.panHandlers}>
+          <DrawerHeader
+            title="Dictionary"
+            onClose={handleClose}
+            closeTestID="dictionary-close-button"
+          />
 
-            <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-              {/* Loading State */}
-              {state.loading && (
-                <View style={styles.loadingContainer}>
-                  <ActivityIndicator size="large" color={colors.goldText} />
-                  <Text style={styles.loadingText}>Looking up definition...</Text>
-                </View>
-              )}
+          <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+            <Text style={styles.wordTitle}>{displayWord}</Text>
 
-              {/* Error State */}
-              {!state.loading && state.error && !state.strongsEntry && !state.hasNative && (
-                <View style={styles.errorContainer}>
-                  <Ionicons name="alert-circle-outline" size={48} color={colors.textSecondary} />
-                  <Text style={styles.errorText}>{state.error}</Text>
-                </View>
-              )}
+            {/* Loading State */}
+            {state.loading && (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={colors.goldText} />
+                <Text style={styles.loadingText}>Looking up definition...</Text>
+              </View>
+            )}
 
-              {/* Strong's Definition */}
-              {!state.loading && state.strongsEntry && (
-                <View style={styles.section}>
-                  {/* Strong's Number Badge */}
+            {/* Error State */}
+            {!state.loading && state.error && !state.strongsEntry && !state.hasNative && (
+              <View style={styles.errorContainer}>
+                <Icon
+                  name="alert-circle-outline"
+                  size={iconSizes.dialog}
+                  color={colors.textSecondary}
+                />
+                <Text style={styles.errorText}>{state.error}</Text>
+              </View>
+            )}
+
+            {/* Strong's Definition */}
+            {!state.loading && state.strongsEntry && (
+              <View style={styles.section}>
+                {/* Strong's number, original word (lemma) and definition */}
+                <View style={styles.lemmaGroup}>
                   {state.strongsNum && (
                     <View style={styles.strongsBadge}>
                       <Text style={styles.strongsBadgeText}>{state.strongsNum}</Text>
                     </View>
                   )}
-
-                  {/* Original Word (Lemma) */}
                   <Text style={styles.lemmaText}>{state.strongsEntry.lemma}</Text>
-
-                  {/* Definition */}
                   <View style={styles.definitionBox}>
                     <Text style={styles.definitionText}>{state.strongsEntry.definition}</Text>
                   </View>
-
-                  {/* Derivation */}
-                  {state.strongsEntry.derivation && (
-                    <View style={styles.derivationContainer}>
-                      <Text style={styles.derivationLabel}>Derivation:</Text>
-                      <Text style={styles.derivationText}>{state.strongsEntry.derivation}</Text>
-                    </View>
-                  )}
-
-                  {/* KJV Translation */}
-                  {state.strongsEntry.kjvTranslation && (
-                    <View style={styles.kjvContainer}>
-                      <Text style={styles.kjvLabel}>KJV:</Text>
-                      <Text style={styles.kjvText}>{state.strongsEntry.kjvTranslation}</Text>
-                    </View>
-                  )}
                 </View>
-              )}
 
-              {/* Native Dictionary Button */}
-              {!state.loading && state.hasNative && (
-                <Pressable
-                  style={styles.nativeDictionaryButton}
-                  onPress={handleOpenNative}
-                  testID="open-native-dictionary"
-                >
-                  <Ionicons name="book" size={20} color={colors.goldText} />
-                  <Text style={styles.nativeDictionaryText}>
-                    Open in {Platform.OS === 'ios' ? 'iOS' : 'System'} Dictionary
-                  </Text>
-                  <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-                </Pressable>
-              )}
-            </ScrollView>
-          </SafeAreaView>
-        </View>
+                {/* Derivation */}
+                {state.strongsEntry.derivation && (
+                  <View>
+                    <Text style={styles.sectionLabel}>Derivation</Text>
+                    <Text style={styles.derivationText}>{state.strongsEntry.derivation}</Text>
+                  </View>
+                )}
+
+                {/* KJV Translation */}
+                {state.strongsEntry.kjvTranslation && (
+                  <View>
+                    <Text style={styles.sectionLabel}>KJV</Text>
+                    <Text style={styles.kjvText}>{state.strongsEntry.kjvTranslation}</Text>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {/* Native Dictionary Button */}
+            {!state.loading && state.hasNative && (
+              <Tappable
+                style={[
+                  styles.nativeDictionaryButton,
+                  state.strongsEntry ? styles.nativeDictionaryButtonAfterContent : null,
+                ]}
+                onPress={handleOpenNative}
+                testID="open-native-dictionary"
+              >
+                <Icon name="book" size={iconSizes.control} color={colors.goldText} />
+                <Text style={styles.nativeDictionaryText}>
+                  Open in {Platform.OS === 'ios' ? 'iOS' : 'System'} Dictionary
+                </Text>
+                <Icon
+                  name="chevron-forward"
+                  size={iconSpecs.chevronSize}
+                  color={colors.textSecondary}
+                />
+              </Tappable>
+            )}
+          </ScrollView>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
 
-const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => {
+const createStyles = (
+  colors: ReturnType<typeof getColors>,
+  mode: ThemeMode,
+  bottomInset: number
+) => {
   const modalSpecs = getModalSpecs(mode);
 
   return StyleSheet.create({
@@ -288,7 +319,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: modalSpecs.backdropColor,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     modalContent: {
       maxHeight: '70%',
@@ -296,29 +327,21 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
       backgroundColor: modalSpecs.backgroundColor,
       borderTopLeftRadius: modalSpecs.borderTopLeftRadius,
       borderTopRightRadius: modalSpecs.borderTopRightRadius,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    wordTitle: {
-      fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-      flex: 1,
-    },
-    closeButton: {
-      padding: spacing.xs,
+      ...floatingEdge(colors, 'bottom'),
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     scrollView: {
       flex: 1,
     },
     scrollContent: {
-      padding: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
+    },
+    wordTitle: {
+      fontSize: fontSizes.heading2,
+      fontWeight: fontWeights.semibold,
+      color: colors.textPrimary,
+      marginBottom: drawerSpecs.labelToContent,
     },
     loadingContainer: {
       alignItems: 'center',
@@ -342,63 +365,55 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
       textAlign: 'center',
     },
     section: {
-      marginBottom: spacing.lg,
+      gap: drawerSpecs.sectionGap,
+    },
+    lemmaGroup: {
+      gap: drawerSpecs.labelToContent,
     },
     strongsBadge: {
       alignSelf: 'flex-start',
       backgroundColor: colors.gold,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
-      borderRadius: 16,
-      marginBottom: spacing.md,
+      // A tag: the small pill
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      justifyContent: 'center',
+      borderRadius: pillSpecs.radius,
     },
     strongsBadgeText: {
       fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
     lemmaText: {
-      fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.medium,
+      fontSize: fontSizes.heading2,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
-      marginBottom: spacing.md,
     },
     definitionBox: {
-      backgroundColor: colors.gray50,
+      backgroundColor: colors.backgroundTint,
       padding: spacing.lg,
-      borderRadius: 12,
-      marginBottom: spacing.md,
+      borderRadius: radii.lg,
     },
     definitionText: {
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: fontSizes.body * 1.5,
+      lineHeight: lineHeights.body,
     },
-    derivationContainer: {
-      marginBottom: spacing.sm,
-    },
-    derivationLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+    // The app's one section label, grey here because the drawer's title is already gold
+    sectionLabel: {
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      marginBottom: spacing.xs,
+      marginBottom: drawerSpecs.labelToContent,
     },
     derivationText: {
-      fontSize: fontSizes.bodySmall,
+      fontSize: fontSizes.body,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
       fontStyle: 'italic',
     },
-    kjvContainer: {
-      marginTop: spacing.sm,
-    },
-    kjvLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
-      color: colors.textSecondary,
-      marginBottom: spacing.xs,
-    },
     kjvText: {
-      fontSize: fontSizes.bodySmall,
+      fontSize: fontSizes.body,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
     },
     nativeDictionaryButton: {
@@ -406,16 +421,19 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
       alignItems: 'center',
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      backgroundColor: colors.gray50,
-      borderRadius: 12,
+      backgroundColor: colors.control,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       gap: spacing.md,
-      marginTop: spacing.md,
+    },
+    nativeDictionaryButtonAfterContent: {
+      marginTop: drawerSpecs.contentToActions,
     },
     nativeDictionaryText: {
       flex: 1,
-      fontSize: fontSizes.body,
-      color: colors.goldText,
-      fontWeight: fontWeights.medium,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.textPrimary,
     },
   });
 };

@@ -133,7 +133,9 @@ describe('ScriptureAudioSection', () => {
     fireEvent.press(screen.getByTestId('scripture-audio-version-ENGESV'));
     await waitFor(() => expect(screen.getByTestId('scripture-audio-download-43')).toBeTruthy());
     fireEvent.press(screen.getByTestId('scripture-audio-download-43'));
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('John: 2 chapter(s) failed'));
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith('John: 2 chapter(s) failed', { kind: 'error' })
+    );
   });
 
   it('downloads an Old Testament book from the OT fileset, not the NT one', async () => {

@@ -23,8 +23,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type LayoutChangeEvent, Linking, type TextStyle, View } from 'react-native';
+import { type LayoutChangeEvent, Linking, Platform, type TextStyle, View } from 'react-native';
 import type { RenderRules } from 'react-native-markdown-display';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useNativeText } from '@/hooks/bible/use-native-text';
 import { getSharedParser, type MarkdownProps, ReactMarkdown } from '@/lib/markdown/ReactMarkdown';
 import { perfCount } from '@/lib/perf/monitor';
@@ -34,6 +35,7 @@ import {
   type MarkdownBlock,
   type MarkdownStyleConfig,
 } from '@/lib/text/compile-markdown';
+import { quoteRuleInsets } from '@/lib/text/quote-rule';
 import { wordAtOffset } from '@/lib/text/word-at-offset';
 import {
   isNativeTextAvailable,
@@ -41,6 +43,7 @@ import {
   type TextRange,
   VMText,
 } from '@/modules/versemate-text';
+import { fontSizes, fontWeights, radii, readingSpecs, shapeSpecs } from '@/theme/tokens';
 
 /**
  * Last measured content width, kept at module scope.
@@ -86,14 +89,22 @@ let lastContentWidth = 0;
  */
 const BLOCKS_PER_FRAME = 8;
 
-/** Vertical rhythm, in dp. Deliberately data rather than a stylesheet so blocks stay one view. */
-const GAP_PARAGRAPH = 12;
-const GAP_HEADING_TOP = 18;
-const GAP_HEADING_BOTTOM = 8;
+/**
+ * Vertical rhythm, in dp: the one rhythm of reading pages (`readingSpecs`). Deliberately data
+ * rather than a stylesheet so blocks stay one view. A document's first block has no gap above it:
+ * the space above a document belongs to whatever it sits in.
+ */
+const GAP_PARAGRAPH = readingSpecs.paragraphGap;
+const GAP_SECTION_HEADING_TOP = readingSpecs.sectionGap;
+const GAP_SUBHEADING_TOP = readingSpecs.subheadingGap;
+const GAP_HEADING_BOTTOM = readingSpecs.headingGap;
+/** Heading levels up to this one open a section; deeper ones are sub-headings */
+const SECTION_HEADING_MAX_LEVEL = 2;
 const GAP_LIST_ITEM = 6;
 const INDENT_PER_DEPTH = 14;
-const QUOTE_BORDER_WIDTH = 3;
-const QUOTE_PADDING = 10;
+const QUOTE_BORDER_WIDTH = shapeSpecs.quoteRuleWidth;
+const QUOTE_PADDING = shapeSpecs.quoteIndent - shapeSpecs.quoteRuleWidth;
+const QUOTE_TEXT_OPACITY = 0.85;
 const CODE_PADDING = 10;
 const RULE_HEIGHT = 1;
 
@@ -150,16 +161,52 @@ export function NativeMarkdown({
 }: NativeMarkdownProps) {
   const [contentWidth, setContentWidth] = useState(lastContentWidth);
   const { useNativeText: preferNative } = useNativeText();
+  const { colors } = useTheme();
 
   const { style, rules, renderer, onLinkPress } = markdownProps;
   const body = (style as Record<string, TextStyle> | undefined)?.body ?? {};
-  const fontSize = typeof body.fontSize === 'number' ? body.fontSize : 16;
+  const fontSize = typeof body.fontSize === 'number' ? body.fontSize : fontSizes.body;
   const lineHeight = typeof body.lineHeight === 'number' ? body.lineHeight : fontSize * 1.5;
-  const color = typeof body.color === 'string' ? body.color : '#000000';
+  const color = typeof body.color === 'string' ? body.color : colors.textPrimary;
+
+  // Heading sizes come from the caller's stylesheet (`heading1`..`heading6`), the same place the
+  // React renderer reads them, so a heading is one size whichever renderer draws it. A level the
+  // stylesheet leaves out keeps the default multiplier. Joined into a string so the memo below
+  // depends on the values, not on the stylesheet object.
+  const sheetHeadingScales = DEFAULT_MARKDOWN_STYLE.headingScales
+    .map((fallback, index) => {
+      const size = (style as Record<string, TextStyle> | undefined)?.[`heading${index + 1}`]
+        ?.fontSize;
+      return typeof size === 'number' && fontSize > 0 ? size / fontSize : fallback;
+    })
+    .join(',');
+
+  // Heading and bold colours also come from the caller's stylesheet, so the brighter headings of a
+  // reading page look the same whichever renderer draws them.
+  const sheet = style as Record<string, TextStyle> | undefined;
+  const sheetHeadingColor = [1, 2, 3, 4, 5, 6]
+    .map((level) => sheet?.[`heading${level}`]?.color)
+    .find((value): value is string => typeof value === 'string');
+  const sheetStrongColor =
+    typeof sheet?.strong?.color === 'string' ? sheet.strong.color : undefined;
 
   const styleConfig = useMemo<MarkdownStyleConfig>(
-    () => ({ ...DEFAULT_MARKDOWN_STYLE, ...markdownStyle }),
-    [markdownStyle]
+    () => ({
+      ...DEFAULT_MARKDOWN_STYLE,
+      // Theme values, so the native path matches the React renderer's markdown styles.
+      boldWeight: fontWeights.semibold,
+      linkColor: colors.goldText,
+      codeBackgroundColor: colors.backgroundTint,
+      headingScales: sheetHeadingScales.split(',').map(Number),
+      ...(sheetHeadingColor && sheetHeadingColor !== color
+        ? { headingColor: sheetHeadingColor }
+        : null),
+      ...(sheetStrongColor && sheetStrongColor !== color
+        ? { strongColor: sheetStrongColor }
+        : null),
+      ...markdownStyle,
+    }),
+    [markdownStyle, colors, sheetHeadingScales, sheetHeadingColor, sheetStrongColor, color]
   );
 
   /**
@@ -332,11 +379,13 @@ export function NativeMarkdown({
           key={`${block.kind}-${index}`}
           block={block}
           blockIndex={index}
+          gapAbove={index === 0 ? 0 : gapAbove(block, visibleBlocks[index - 1])}
           color={color}
           contentWidth={contentWidth}
           fontSize={fontSize}
           height={measured[index]}
           lineHeight={lineHeight}
+          quoteRuleColor={colors.gold}
           onBlockPress={onWordPress ? handleBlockPress : undefined}
           onRangeTap={handleRangeTap}
           styleConfig={styleConfig}
@@ -350,22 +399,27 @@ export function NativeMarkdown({
 function BlockView({
   block,
   blockIndex,
+  gapAbove: topGap,
   color,
   contentWidth,
   fontSize,
   height,
   lineHeight,
+  quoteRuleColor,
   onBlockPress,
   onRangeTap,
   styleConfig,
 }: {
   block: MarkdownBlock;
   blockIndex: number;
+  /** Space to add above the block, on top of what the block before it leaves under itself */
+  gapAbove: number;
   color: string;
   contentWidth: number;
   fontSize: number;
   height: number;
   lineHeight: number;
+  quoteRuleColor: string;
   onBlockPress?: (blockIndex: number, charOffset: number) => void;
   onRangeTap: (blockIndex: number, rangeIndex: number) => void;
   styleConfig: MarkdownStyleConfig;
@@ -396,6 +450,8 @@ function BlockView({
         color,
         fontSize: sizeFor(block, fontSize),
         lineHeight: block.kind === 'code' ? fontSize * 1.35 : lineHeight,
+        // Quoted text is dimmed; its gold rule is not, so the dimming sits on the text itself
+        ...(block.kind === 'blockquote' ? { opacity: QUOTE_TEXT_OPACITY } : null),
       }}
       text={block.text}
       width={width}
@@ -403,19 +459,34 @@ function BlockView({
   );
 
   // A quote needs a rule down its left edge and code needs a filled box; neither can be a span, so
-  // these two kinds pay for one wrapper view each. Every other kind stays at exactly one view.
+  // these two kinds pay for extra views (a wrapper each, plus the rule itself for a quote). Every
+  // other kind stays at exactly one view.
   if (block.kind === 'blockquote') {
+    // The rule hugs the letters. iOS sets them at the bottom of a tall line; elsewhere the spare
+    // room is shared out differently, so the rule keeps the full height there.
+    const rule =
+      Platform.OS === 'ios'
+        ? quoteRuleInsets(fontSize, lineHeight, 'bottom')
+        : { top: 0, bottom: 0 };
     return (
       <View
         style={{
-          borderLeftColor: color,
-          borderLeftWidth: QUOTE_BORDER_WIDTH,
           marginBottom: GAP_PARAGRAPH,
           marginLeft: inset - QUOTE_PADDING - QUOTE_BORDER_WIDTH,
-          opacity: 0.85,
-          paddingLeft: QUOTE_PADDING,
+          paddingLeft: QUOTE_PADDING + QUOTE_BORDER_WIDTH,
         }}
       >
+        <View
+          style={{
+            backgroundColor: quoteRuleColor,
+            borderRadius: QUOTE_BORDER_WIDTH / 2,
+            bottom: rule.bottom,
+            left: 0,
+            position: 'absolute',
+            top: rule.top,
+            width: QUOTE_BORDER_WIDTH,
+          }}
+        />
         {text}
       </View>
     );
@@ -426,7 +497,7 @@ function BlockView({
       <View
         style={{
           backgroundColor: styleConfig.codeBackgroundColor,
-          borderRadius: 6,
+          borderRadius: radii.lg,
           marginBottom: GAP_PARAGRAPH,
           padding: CODE_PADDING,
         }}
@@ -441,7 +512,7 @@ function BlockView({
       style={{
         marginBottom: block.kind === 'listItem' ? GAP_LIST_ITEM : GAP_PARAGRAPH,
         marginLeft: inset,
-        marginTop: block.kind === 'heading' ? GAP_HEADING_TOP : 0,
+        marginTop: topGap,
         ...(block.kind === 'heading' ? { marginBottom: GAP_HEADING_BOTTOM } : null),
       }}
     >
@@ -450,10 +521,31 @@ function BlockView({
   );
 }
 
+/** The gap a block leaves under itself. */
+function gapBelow(block: MarkdownBlock): number {
+  if (block.kind === 'heading') return GAP_HEADING_BOTTOM;
+  if (block.kind === 'listItem') return GAP_LIST_ITEM;
+  return GAP_PARAGRAPH;
+}
+
+/**
+ * What a block adds above itself. Only a heading asks for more room than the block before it
+ * already leaves, and the two overlap rather than add up, so the space above a section heading is
+ * `readingSpecs.sectionGap` whatever comes before it (wider than above a sub-heading).
+ */
+function gapAbove(block: MarkdownBlock, previous: MarkdownBlock): number {
+  if (block.kind !== 'heading') return 0;
+  const wanted =
+    block.headingLevel <= SECTION_HEADING_MAX_LEVEL ? GAP_SECTION_HEADING_TOP : GAP_SUBHEADING_TOP;
+  return Math.max(0, wanted - gapBelow(previous));
+}
+
 /** Left inset in dp for a block at its nesting depth. */
 function insetFor(block: MarkdownBlock): number {
   if (block.kind === 'blockquote') {
-    return Math.max(1, block.depth) * INDENT_PER_DEPTH + QUOTE_PADDING + QUOTE_BORDER_WIDTH;
+    // A top-level quote starts at the text's left edge, like every other quote in the app; only a
+    // quote nested in a list or another quote is pushed in.
+    return (Math.max(1, block.depth) - 1) * INDENT_PER_DEPTH + QUOTE_PADDING + QUOTE_BORDER_WIDTH;
   }
   if (block.kind === 'listItem') return block.depth * INDENT_PER_DEPTH;
   return 0;

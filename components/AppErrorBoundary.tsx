@@ -8,7 +8,9 @@
 import { router } from 'expo-router';
 import { usePostHog } from 'posthog-react-native';
 import { Component, type ErrorInfo, type ReactNode, useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Tappable } from '@/components/ui/Tappable';
+import { colors, controlSpecs, fontWeights, radii, spacing, typography } from '@/theme/tokens';
 
 interface Props {
   children: ReactNode;
@@ -99,16 +101,13 @@ class AppErrorBoundaryClass extends Component<Props, State> {
             </Text>
 
             <View style={styles.buttonContainer}>
-              <Pressable style={[styles.button, styles.primaryButton]} onPress={this.handleReset}>
+              <Tappable style={[styles.button, styles.primaryButton]} onPress={this.handleReset}>
                 <Text style={styles.buttonText}>Try Again</Text>
-              </Pressable>
+              </Tappable>
 
-              <Pressable
-                style={[styles.button, styles.secondaryButton]}
-                onPress={this.handleGoHome}
-              >
+              <Tappable style={[styles.button, styles.secondaryButton]} onPress={this.handleGoHome}>
                 <Text style={[styles.buttonText, styles.secondaryButtonText]}>Go to Home</Text>
-              </Pressable>
+              </Tappable>
             </View>
 
             {__DEV__ && this.state.errorInfo && (
@@ -128,13 +127,17 @@ class AppErrorBoundaryClass extends Component<Props, State> {
   }
 }
 
+// This screen is the last resort when rendering fails, so it does not read the theme
+// context (which may be what failed). It always uses the dark palette from the tokens.
+const palette = colors.dark;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: palette.background,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: spacing.xl,
   },
   content: {
     width: '100%',
@@ -142,64 +145,63 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 16,
+    ...typography.title,
+    color: palette.textPrimary,
+    marginBottom: spacing.lg,
     textAlign: 'center',
   },
   message: {
-    fontSize: 16,
-    color: '#ccc',
-    marginBottom: 32,
+    ...typography.body,
+    color: palette.textSecondary,
+    marginBottom: spacing.xxxl,
     textAlign: 'center',
-    lineHeight: 24,
   },
   buttonContainer: {
     width: '100%',
-    gap: 12,
+    gap: controlSpecs.gap,
   },
   button: {
-    paddingVertical: 16,
-    paddingHorizontal: 32,
-    borderRadius: 8,
+    paddingHorizontal: spacing.xxxl,
+    borderRadius: controlSpecs.radius,
+    minHeight: controlSpecs.height,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   primaryButton: {
-    backgroundColor: '#C19A6B',
+    backgroundColor: palette.gold,
   },
   secondaryButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: '#C19A6B',
+    // Button rule: grey fill, no outline
+    backgroundColor: palette.control,
   },
   buttonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#fff',
+    ...typography.body,
+    fontSize: controlSpecs.labelFontSize,
+    fontWeight: fontWeights.onGold,
+    color: palette.onGold,
   },
   secondaryButtonText: {
-    color: '#C19A6B',
+    color: palette.textPrimary,
+    fontWeight: controlSpecs.labelFontWeight,
   },
   debugContainer: {
-    marginTop: 32,
-    padding: 16,
-    backgroundColor: '#1a1a1a',
-    borderRadius: 8,
+    marginTop: spacing.xxxl,
+    padding: spacing.lg,
+    backgroundColor: palette.backgroundSecondary,
+    borderRadius: radii.lg,
     maxHeight: 300,
     width: '100%',
   },
   debugTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#C19A6B',
-    marginTop: 12,
-    marginBottom: 8,
+    ...typography.label,
+    fontWeight: fontWeights.semibold,
+    color: palette.goldText,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
   },
   debugText: {
-    fontSize: 12,
-    color: '#999',
+    ...typography.caption,
+    color: palette.textTertiary,
     fontFamily: 'monospace',
-    lineHeight: 18,
   },
 });

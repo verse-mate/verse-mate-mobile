@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
+import { controlSpecs, fontWeights, radii } from '@/theme/tokens';
 
 const APPLE_STORE_ID = '6756897180';
 
@@ -52,21 +53,21 @@ export function UpgradePromptScreen({
       left: 0,
       right: 0,
       bottom: 0,
-      backgroundColor: 'rgba(0,0,0,0.55)',
+      backgroundColor: colors.backdrop,
       justifyContent: 'center',
       alignItems: 'center',
       paddingHorizontal: spacing.lg,
     },
     card: {
       backgroundColor: colors.backgroundElevated,
-      borderRadius: 16,
+      borderRadius: radii.lg,
       padding: spacing.xl,
       width: '100%',
       maxWidth: 380,
       paddingBottom: insets.bottom > 0 ? insets.bottom + spacing.md : spacing.xl,
     },
     title: {
-      ...typography.heading2,
+      ...typography.heading,
       color: colors.textPrimary,
       marginBottom: spacing.sm,
     },
@@ -77,19 +78,22 @@ export function UpgradePromptScreen({
     },
     ctaButton: {
       backgroundColor: colors.gold,
-      borderRadius: 8,
-      paddingVertical: spacing.md,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
-      marginBottom: spacing.sm,
+      justifyContent: 'center',
+      marginBottom: controlSpecs.gap,
     },
     ctaText: {
       ...typography.body,
-      fontWeight: '600',
-      color: colors.white,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
+      color: colors.onGold,
     },
     dismissButton: {
+      minHeight: controlSpecs.height,
       alignItems: 'center',
-      paddingVertical: spacing.sm,
+      justifyContent: 'center',
     },
     dismissText: {
       ...typography.body,

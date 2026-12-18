@@ -31,20 +31,37 @@ import {
   Share,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CharacterCounter } from '@/components/bible/CharacterCounter';
 import { DeleteConfirmationModal } from '@/components/bible/DeleteConfirmationModal';
 import { MicrophoneButton } from '@/components/bible/MicrophoneButton';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { FocusTextInput } from '@/components/ui/FocusTextInput';
+import { Tappable } from '@/components/ui/Tappable';
 import { NOTES_CONFIG } from '@/constants/notes';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useNoteDraft } from '@/hooks/bible/use-note-draft';
 import { useNotes } from '@/hooks/bible/use-notes';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fieldSurfaceOf,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  interaction,
+  lineHeights,
+  radii,
+  shapeSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { Note } from '@/types/notes';
 import { generateChapterShareUrl } from '@/utils/sharing/generate-chapter-share-url';
 
@@ -67,7 +84,7 @@ export function NoteEditModal({
   onSave,
   onDelete,
 }: NoteEditModalProps) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
   const styles = createStyles(colors, insets.bottom);
   const { showToast } = useToast();
@@ -83,13 +100,13 @@ export function NoteEditModal({
       setContent((prev) => {
         const combined = prev ? `${prev} ${text}` : text;
         if (combined.length > NOTES_CONFIG.MAX_CONTENT_LENGTH) {
-          setTimeout(() => showToast('Character limit reached'), 0);
+          setTimeout(() => showToast('Character limit reached', { kind: 'info' }), 0);
           return combined.slice(0, NOTES_CONFIG.MAX_CONTENT_LENGTH);
         }
         return combined;
       });
     },
-    onError: (message) => showToast(message),
+    onError: (message) => showToast(message, { kind: 'error' }),
   });
   const { updateNote, isUpdatingNote } = useNotes();
   const { draftContent, isDraftRestored, saveDraft, clearDraft } = useNoteDraft(
@@ -245,7 +262,7 @@ export function NoteEditModal({
       // Note: we don't reset isSavingRef here because the component will unmount
     } catch (error) {
       console.error('Failed to update note:', error);
-      showToast('Failed to save note');
+      showToast('Failed to save note', { kind: 'error' });
       isSavingRef.current = false;
     }
   };
@@ -317,31 +334,31 @@ export function NoteEditModal({
           style={[styles.backdrop, { opacity: backdropOpacity }]}
           pointerEvents="box-none"
         >
+          <BlurredBackdrop />
           <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} />
         </Animated.View>
 
         {/* Sheet */}
         <Animated.View style={[styles.container, { transform: [{ translateY: slideAnim }] }]}>
-          {/* Header (Swipe Handle) */}
-          <View style={styles.header} {...panResponder.panHandlers}>
-            <View style={styles.handle} />
-            <Text style={styles.headerTitle}>
-              {bookName} {chapterNumber}
-            </Text>
-          </View>
+          {/* Header (swipe area); the close button runs the same dismiss as swipe and backdrop */}
+          <DrawerHeader
+            title={`${bookName} ${chapterNumber}`}
+            onClose={handleDismiss}
+            panHandlers={panResponder.panHandlers}
+          />
 
           {/* Content */}
           <View style={styles.contentContainer}>
-            {isDraftRestored && (
-              <View style={styles.draftIndicator}>
-                <Text style={styles.draftIndicatorText}>Draft restored</Text>
-              </View>
-            )}
-
             <ScrollView style={styles.scrollContainer} keyboardShouldPersistTaps="handled">
-              <Text style={styles.editNoteTitle}>Edit note:</Text>
+              {isDraftRestored && (
+                <View style={styles.draftIndicator}>
+                  <Text style={styles.draftIndicatorText}>Draft restored</Text>
+                </View>
+              )}
 
-              <TextInput
+              <Text style={styles.editNoteTitle}>Edit note</Text>
+
+              <FocusTextInput
                 ref={textInputRef}
                 style={styles.textArea}
                 multiline
@@ -375,7 +392,7 @@ export function NoteEditModal({
 
             {/* Actions Footer */}
             <View style={styles.actionsContainer}>
-              <Pressable
+              <Tappable
                 style={[styles.primaryButton, isSaveDisabled && styles.primaryButtonDisabled]}
                 onPress={handleSave}
                 disabled={isSaveDisabled}
@@ -384,11 +401,7 @@ export function NoteEditModal({
                 <Text style={styles.primaryButtonText}>
                   {isUpdatingNote ? 'Saving...' : 'Save Note'}
                 </Text>
-              </Pressable>
-
-              <Pressable style={styles.secondaryButton} onPress={handleDismiss}>
-                <Text style={styles.secondaryButtonText}>Cancel</Text>
-              </Pressable>
+              </Tappable>
             </View>
           </View>
         </Animated.View>
@@ -414,69 +427,55 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: colors.backdrop,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     container: {
       backgroundColor: colors.backgroundElevated,
-      borderTopLeftRadius: 30, // Updated radius
-      borderTopRightRadius: 30, // Updated radius
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
       maxHeight: '85%',
-      paddingBottom: bottomInset > 0 ? bottomInset : spacing.md,
-    },
-    header: {
-      alignItems: 'center',
-      paddingTop: spacing.md,
-      paddingBottom: spacing.sm,
-      // Removed border bottom for cleaner look as per design
-    },
-    handle: {
-      width: 72, // Updated width
-      height: 4,
-      backgroundColor: '#3A3A3A', // Updated color
-      borderRadius: 2,
-      marginBottom: spacing.md,
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: '300', // Light weight
-      color: colors.textPrimary,
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     contentContainer: {
+      paddingTop: drawerSpecs.titleToContent,
       flexShrink: 1,
     },
     scrollContainer: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
+      paddingHorizontal: drawerSpecs.sidePadding,
       flexGrow: 0,
     },
     textArea: {
+      // Multi-line input: keeps its own height, themed fill and hairline border
       borderWidth: 1,
-      borderColor: 'rgba(255,255,255,0.2)', // Updated border
-      backgroundColor: 'rgba(255,255,255,0.05)', // Updated background
-      borderRadius: 12, // Updated radius
+      borderColor: colors.border,
+      borderRadius: controlSpecs.radius,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
       fontSize: fontSizes.body,
-      lineHeight: fontSizes.body * 1.5,
+      lineHeight: lineHeights.body,
       color: colors.textPrimary,
       minHeight: 120,
       textAlignVertical: 'top',
+      ...fieldSurfaceOf(colors, colors.backgroundTint),
     },
+    // The app's one section label, grey here because the drawer's title is already gold
     editNoteTitle: {
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      marginBottom: spacing.sm,
-      marginLeft: spacing.xs,
+      marginBottom: drawerSpecs.labelToContent,
     },
     draftIndicator: {
-      backgroundColor: colors.info,
+      // A quiet note, not an alert: the grey fill, no blue
+      backgroundColor: colors.control,
+      borderRadius: radii.lg,
       padding: spacing.xs,
       alignItems: 'center',
+      marginBottom: drawerSpecs.labelToContent,
     },
     draftIndicatorText: {
       fontSize: fontSizes.bodySmall,
-      color: colors.white,
+      color: colors.textSecondary,
     },
     interimText: {
       fontSize: fontSizes.bodySmall,
@@ -493,43 +492,27 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
       gap: spacing.sm,
     },
     actionsContainer: {
-      gap: spacing.md, // Spacing between stacked buttons
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
-      paddingBottom: spacing.lg,
-      // Removed border top/bg since container has it
+      gap: controlSpecs.gap,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.contentToActions,
     },
-    // Removed actionButtonsRow and actionButton styles
     primaryButton: {
       backgroundColor: colors.gold,
       paddingVertical: 14,
-      borderRadius: 12,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
       justifyContent: 'center',
       width: '100%',
     },
+    // Disabled the same way as every control: the gold button, faded
     primaryButtonDisabled: {
-      backgroundColor: colors.textDisabled,
+      opacity: interaction.disabledOpacity,
     },
     primaryButtonText: {
       color: colors.onGold,
-      fontSize: 16,
-      fontWeight: '400',
-    },
-    secondaryButton: {
-      backgroundColor: 'transparent',
-      paddingVertical: 14,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: '100%',
-      borderWidth: 1,
-      borderColor: 'rgba(255,255,255,0.2)',
-    },
-    secondaryButtonText: {
-      color: colors.textPrimary,
-      fontSize: 16,
-      fontWeight: '400',
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
     },
   });
 };

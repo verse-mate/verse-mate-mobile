@@ -179,7 +179,7 @@ describe('WordDefinitionTooltip', () => {
       await waitFor(() => {
         expect(getByTestId('word-definition-copy-button')).toBeTruthy();
         expect(getByTestId('word-definition-share-button')).toBeTruthy();
-        expect(getByTestId('word-definition-cancel-button')).toBeTruthy();
+        expect(getByTestId('word-definition-close-button')).toBeTruthy();
       });
     });
   });
@@ -288,7 +288,7 @@ describe('WordDefinitionTooltip', () => {
       jest.runAllTimers();
 
       await waitFor(() => {
-        expect(getByText('Derivation:')).toBeTruthy();
+        expect(getByText('Derivation')).toBeTruthy();
         expect(getByText(mockStrongsEntry.derivation ?? '')).toBeTruthy();
       });
     });
@@ -299,7 +299,7 @@ describe('WordDefinitionTooltip', () => {
       jest.runAllTimers();
 
       await waitFor(() => {
-        expect(getByText('KJV:')).toBeTruthy();
+        expect(getByText('KJV')).toBeTruthy();
         expect(getByText(mockStrongsEntry.kjvTranslation ?? '')).toBeTruthy();
       });
     });
@@ -363,7 +363,7 @@ describe('WordDefinitionTooltip', () => {
 
       await waitFor(() => {
         expect(getByTestId('easton-scripture-refs')).toBeTruthy();
-        expect(getByText('Scripture References:')).toBeTruthy();
+        expect(getByText('Scripture References')).toBeTruthy();
         expect(getByText('John 21:16, John 21:17, 1 Cor 13')).toBeTruthy();
       });
     });
@@ -375,7 +375,7 @@ describe('WordDefinitionTooltip', () => {
 
       await waitFor(() => {
         expect(getByTestId('easton-see-also')).toBeTruthy();
-        expect(getByText('See Also:')).toBeTruthy();
+        expect(getByText('See Also')).toBeTruthy();
         expect(getByText('agape')).toBeTruthy();
         expect(getByText('charity')).toBeTruthy();
       });
@@ -660,17 +660,17 @@ describe('WordDefinitionTooltip', () => {
       expect(shareCall.message).toContain('Definition:');
     });
 
-    it('should call onClose when cancel button pressed', async () => {
+    it('should call onClose when the close button is pressed', async () => {
       const onClose = jest.fn();
       const { getByTestId } = render(<WordDefinitionTooltip {...defaultProps} onClose={onClose} />);
 
       jest.runAllTimers();
 
       await waitFor(() => {
-        expect(getByTestId('word-definition-cancel-button')).toBeTruthy();
+        expect(getByTestId('word-definition-close-button')).toBeTruthy();
       });
 
-      fireEvent.press(getByTestId('word-definition-cancel-button'));
+      fireEvent.press(getByTestId('word-definition-close-button'));
 
       // Allow animation to complete
       jest.runAllTimers();
@@ -729,7 +729,7 @@ describe('WordDefinitionTooltip', () => {
         expect(getByText(mockEastonEntry.definition)).toBeTruthy();
         // Should not show Strong's-specific UI elements
         expect(queryByText('G26')).toBeNull();
-        expect(queryByText('Derivation:')).toBeNull();
+        expect(queryByText('Derivation')).toBeNull();
       });
     });
   });

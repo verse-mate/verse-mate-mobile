@@ -9,15 +9,24 @@
  * Renders nothing at all when the chapter carries no events — most of the Old
  * Testament — so it costs an absent component rather than an empty heading.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { uniqueGospels } from '@/components/jesus/JesusParts';
+import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusForPassage } from '@/hooks/jesus';
-import { fontSizes, fontWeights, type getColors, radii, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSpecs,
+  interaction,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -65,7 +74,7 @@ export function JesusPassageLink({
               <Text style={styles.gospels}>{uniqueGospels(event.gospels).join(' · ')}</Text>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+          <Icon name="chevron-forward" size={iconSpecs.chevronSize} color={colors.textSecondary} />
         </Pressable>
       ))}
       {hidden > 0 ? (
@@ -97,16 +106,13 @@ function createStyles(colors: Colors) {
       // catalogued event and render nothing.
       marginBottom: 56 + 60,
       padding: spacing.md,
-      borderRadius: radii.md,
-      backgroundColor: colors.backgroundSecondary,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
       gap: spacing.xs,
     },
     heading: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.goldText,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
       marginBottom: spacing.xs,
     },
     row: {
@@ -115,12 +121,12 @@ function createStyles(colors: Colors) {
       paddingVertical: spacing.sm,
       gap: spacing.sm,
     },
-    pressed: { opacity: 0.7 },
+    pressed: { opacity: interaction.pressedOpacity },
     title: { fontSize: fontSizes.body, color: colors.textPrimary },
     more: {
       flex: 1,
       fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
       color: colors.goldText,
     },
     gospels: { fontSize: fontSizes.caption, color: colors.textTertiary },

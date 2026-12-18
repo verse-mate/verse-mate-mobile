@@ -1,4 +1,5 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
+import { colors } from '@/theme/tokens';
 
 export default function Root({ children }: { children: React.ReactNode }) {
   const { bodyAttributes, bodyNodes, htmlAttributes, headNodes } = useServerDocumentContext();
@@ -22,7 +23,8 @@ export default function Root({ children }: { children: React.ReactNode }) {
           name="description"
           content="Read the Bible with AI-powered explanations, commentary, and study tools. Available on web, iOS, and Android."
         />
-        <meta name="theme-color" content="#000000" />
+        {/* Static shell: rendered before the app theme exists, so it takes the token directly. */}
+        <meta name="theme-color" content={colors.light.black} />
 
         {/* Open Graph */}
         <meta property="og:type" content="website" />

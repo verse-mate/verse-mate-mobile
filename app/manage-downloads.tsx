@@ -11,31 +11,44 @@
  * - Toggle offline mode and auto-sync
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ErrorModal } from '@/components/bible/ErrorModal';
-import { SuccessModal } from '@/components/bible/SuccessModal';
 import { ScriptureAudioSection } from '@/components/bible-brain/ScriptureAudioSection';
 import { BibleVersionBookList } from '@/components/offline/BibleVersionBookList';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Switch } from '@/components/ui/Switch';
+import { Tappable } from '@/components/ui/Tappable';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/contexts/ToastContext';
 import type { DownloadInfo, DownloadStatus } from '@/services/offline';
-import { type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  iconSpecs,
+  pageSpecs,
+  pillSpecs,
+  radii,
+  spacing,
+} from '@/theme/tokens';
 
 export function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -57,15 +70,22 @@ function formatDate(dateString?: string): string {
 
 function getStatusColor(status: DownloadStatus, colors: ReturnType<typeof getColors>): string {
   switch (status) {
+    // "Done" is one of gold's jobs; green is not one of the app's colours
     case 'downloaded':
-      return colors.success || '#22c55e';
-    case 'update_available':
-      return colors.warning || '#f59e0b';
     case 'downloading':
       return colors.goldText;
+    case 'update_available':
+      return colors.warning;
     default:
       return colors.textTertiary;
   }
+}
+
+/** The wash behind a status label: the theme's gold wash for the gold ones, a faint tint otherwise */
+function getStatusFill(status: DownloadStatus, colors: ReturnType<typeof getColors>): string {
+  return status === 'downloaded' || status === 'downloading'
+    ? colors.goldTint
+    : `${getStatusColor(status, colors)}20`;
 }
 
 function getStatusText(status: DownloadStatus): string {
@@ -207,7 +227,7 @@ function DownloadItem({
   };
 
   return (
-    <Pressable
+    <Tappable
       style={styles.downloadItem}
       onPress={handlePress}
       disabled={isProcessing}
@@ -219,9 +239,7 @@ function DownloadItem({
         <Text style={styles.downloadItemName}>{name}</Text>
         {description ? <Text style={styles.bundleDescription}>{description}</Text> : null}
         <View style={styles.downloadItemMeta}>
-          <View
-            style={[styles.statusBadge, { backgroundColor: `${getStatusColor(status, colors)}20` }]}
-          >
+          <View style={[styles.statusBadge, { backgroundColor: getStatusFill(status, colors) }]}>
             <View style={[styles.statusDot, { backgroundColor: getStatusColor(status, colors) }]} />
             <Text style={[styles.statusText, { color: getStatusColor(status, colors) }]}>
               {getStatusText(status)}
@@ -234,18 +252,19 @@ function DownloadItem({
         {isProcessing ? (
           <ActivityIndicator size="small" color={colors.goldText} />
         ) : (
-          <Ionicons
+          <Icon
             name={isDownloaded ? 'trash-outline' : 'cloud-download-outline'}
-            size={22}
-            color={isDownloaded ? colors.error || '#ef4444' : colors.goldText}
+            size={iconSizes.control}
+            color={isDownloaded ? colors.error : colors.goldText}
           />
         )}
       </View>
-    </Pressable>
+    </Tappable>
   );
 }
 
 export default function ManageDownloadsScreen() {
+  const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { isAuthenticated } = useAuth();
@@ -281,12 +300,10 @@ export default function ManageDownloadsScreen() {
   const [expandedVersion, setExpandedVersion] = useState<string | null>(null);
 
   // Modal state
-  const [successModal, setSuccessModal] = useState<{ message: string } | null>(null);
-  const [errorModal, setErrorModal] = useState<{ message: string } | null>(null);
   const [confirmModal, setConfirmModal] = useState<{
     title: string;
     message: string;
-    icon?: keyof typeof Ionicons.glyphMap;
+    icon?: IconName;
     confirmText: string;
     onConfirm: () => void;
   } | null>(null);
@@ -298,7 +315,7 @@ export default function ManageDownloadsScreen() {
     (opts: {
       title: string;
       message: string;
-      icon?: keyof typeof Ionicons.glyphMap;
+      icon?: IconName;
       confirmText: string;
       onConfirm: () => void;
     }) => {
@@ -348,9 +365,9 @@ export default function ManageDownloadsScreen() {
   const handleCheckForUpdates = async () => {
     try {
       await checkForUpdates();
-      setSuccessModal({ message: 'Content is up to date!' });
+      showToast('Content is up to date!', { kind: 'success' });
     } catch {
-      setErrorModal({ message: 'Failed to check for updates. Please try again.' });
+      showToast('Failed to check for updates. Please try again.', { kind: 'error' });
     }
   };
 
@@ -367,9 +384,9 @@ export default function ManageDownloadsScreen() {
           if (setLastSyncTime) {
             setLastSyncTime(null);
           }
-          setSuccessModal({ message: 'All offline data has been deleted.' });
+          showToast('All offline data has been deleted.', { kind: 'success' });
         } catch {
-          setErrorModal({ message: 'Failed to delete offline data.' });
+          showToast('Failed to delete offline data.', { kind: 'error' });
         }
       },
     });
@@ -381,8 +398,8 @@ export default function ManageDownloadsScreen() {
       await downloadBibleVersion(versionKey);
     } catch (error) {
       console.error('Download failed:', error);
-      setErrorModal({
-        message: `Failed to download: ${error instanceof Error ? error.message : String(error)}`,
+      showToast(`Failed to download: ${error instanceof Error ? error.message : String(error)}`, {
+        kind: 'error',
       });
     } finally {
       setProcessingItem(null);
@@ -401,7 +418,7 @@ export default function ManageDownloadsScreen() {
         try {
           await deleteBibleVersion(versionKey);
         } catch {
-          setErrorModal({ message: 'Failed to delete Bible version.' });
+          showToast('Failed to delete Bible version.', { kind: 'error' });
         } finally {
           setProcessingItem(null);
         }
@@ -426,14 +443,15 @@ export default function ManageDownloadsScreen() {
       if (failed.length > 0) {
         const error = (failed[0] as PromiseRejectedResult).reason;
         console.error('Download partial failure:', error);
-        setErrorModal({
-          message: `Failed to download some content: ${error instanceof Error ? error.message : String(error)}`,
-        });
+        showToast(
+          `Failed to download some content: ${error instanceof Error ? error.message : String(error)}`,
+          { kind: 'error' }
+        );
       }
     } catch (error) {
       console.error('Download failed:', error);
-      setErrorModal({
-        message: `Failed to download: ${error instanceof Error ? error.message : String(error)}`,
+      showToast(`Failed to download: ${error instanceof Error ? error.message : String(error)}`, {
+        kind: 'error',
       });
     } finally {
       setProcessingItem(null);
@@ -457,10 +475,10 @@ export default function ManageDownloadsScreen() {
 
           const results = await Promise.allSettled(promises);
           if (results.some((r) => r.status === 'rejected')) {
-            setErrorModal({ message: 'Failed to delete some content.' });
+            showToast('Failed to delete some content.', { kind: 'error' });
           }
         } catch {
-          setErrorModal({ message: 'Failed to delete content.' });
+          showToast('Failed to delete content.', { kind: 'error' });
         } finally {
           setProcessingItem(null);
         }
@@ -472,9 +490,9 @@ export default function ManageDownloadsScreen() {
     setProcessingItem('user-data');
     try {
       await syncUserData();
-      setSuccessModal({ message: 'User data synced successfully!' });
+      showToast('User data synced successfully!', { kind: 'success' });
     } catch {
-      setErrorModal({ message: 'Failed to sync user data. Please try again.' });
+      showToast('Failed to sync user data. Please try again.', { kind: 'error' });
     } finally {
       setProcessingItem(null);
     }
@@ -497,20 +515,11 @@ export default function ManageDownloadsScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View
-        style={[styles.header, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
-      >
-        <Pressable
-          onPress={handleBackPress}
-          style={styles.backButton}
-          accessibilityLabel="Go back"
-          accessibilityRole="button"
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>Manage Downloads</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <PageHeader
+        title="Manage Downloads"
+        onBack={handleBackPress}
+        backAccessibilityLabel="Go back"
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -545,7 +554,7 @@ export default function ManageDownloadsScreen() {
         <View style={styles.section}>
           <View style={styles.storageCard}>
             <View style={styles.storageInfo}>
-              <Ionicons name="folder-outline" size={24} color={colors.goldText} />
+              <Icon name="folder-outline" size={iconSizes.header} color={colors.goldText} />
               <View style={styles.storageText}>
                 <Text style={styles.storageLabel}>Storage Used</Text>
                 <Text style={styles.storageValue}>{formatBytes(totalStorageUsed)}</Text>
@@ -561,39 +570,34 @@ export default function ManageDownloadsScreen() {
 
         {/* Settings */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Settings</Text>
+          <SectionLabel>Settings</SectionLabel>
           <View style={styles.settingsCard}>
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
                 <Text style={styles.settingLabel}>Auto-Sync</Text>
                 <Text style={styles.settingDescription}>Automatically check for updates daily</Text>
               </View>
-              <Switch
-                value={isAutoSyncEnabled}
-                onValueChange={setAutoSyncEnabled}
-                trackColor={{ false: colors.borderSecondary, true: colors.gold }}
-                thumbColor={colors.textPrimary}
-              />
+              <Switch value={isAutoSyncEnabled} onValueChange={setAutoSyncEnabled} />
             </View>
           </View>
         </View>
 
         {/* Actions */}
         <View style={styles.section}>
-          <Pressable
+          <Tappable
             style={styles.actionButton}
             onPress={handleCheckForUpdates}
             disabled={isSyncing}
           >
-            <Ionicons name="sync-outline" size={20} color={colors.goldText} />
+            <Icon name="sync-outline" size={iconSizes.control} color={colors.textPrimary} />
             <Text style={styles.actionButtonText}>Check for Updates</Text>
-          </Pressable>
+          </Tappable>
         </View>
 
         {/* User Data Sync (authenticated users only) */}
         {isAuthenticated && (
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>User Data</Text>
+            <SectionLabel>User Data</SectionLabel>
             <View style={styles.settingsCard}>
               <View style={styles.settingRow}>
                 <View style={styles.settingInfo}>
@@ -604,7 +608,8 @@ export default function ManageDownloadsScreen() {
                       : 'Not yet synced for offline use'}
                   </Text>
                 </View>
-                <Pressable
+                <Tappable
+                  hitSlop={8}
                   onPress={handleSyncUserData}
                   disabled={processingItem === 'user-data' || isSyncing}
                   style={styles.syncButton}
@@ -615,13 +620,13 @@ export default function ManageDownloadsScreen() {
                   {processingItem === 'user-data' ? (
                     <ActivityIndicator size="small" color={colors.goldText} />
                   ) : (
-                    <Ionicons
+                    <Icon
                       name={isUserDataSynced ? 'checkmark-circle' : 'sync-outline'}
-                      size={24}
-                      color={isUserDataSynced ? colors.success || '#22c55e' : colors.goldText}
+                      size={iconSizes.header}
+                      color={colors.goldText}
                     />
                   )}
-                </Pressable>
+                </Tappable>
               </View>
             </View>
           </View>
@@ -629,7 +634,7 @@ export default function ManageDownloadsScreen() {
 
         {/* Bible Versions */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Bible Versions</Text>
+          <SectionLabel>Bible Versions</SectionLabel>
           <View style={styles.downloadList}>
             {bibleVersionsInfo.length === 0 ? (
               <Text style={styles.emptyText}>No Bible versions available. Pull to refresh.</Text>
@@ -655,17 +660,20 @@ export default function ManageDownloadsScreen() {
                         />
                       </View>
                       {isDownloaded && (
-                        <Pressable
+                        <Tappable
+                          accessibilityRole="button"
+                          accessibilityLabel={isExpanded ? 'Collapse' : 'Expand'}
+                          hitSlop={12}
                           onPress={() => setExpandedVersion(isExpanded ? null : version.key)}
                           style={styles.expandButton}
                           testID={`expand-${version.key}`}
                         >
-                          <Ionicons
+                          <Icon
                             name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                            size={20}
-                            color={colors.textTertiary}
+                            size={iconSpecs.chevronSize}
+                            color={colors.textSecondary}
                           />
-                        </Pressable>
+                        </Tappable>
                       )}
                     </View>
                     {isExpanded && <BibleVersionBookList versionKey={version.key} />}
@@ -678,7 +686,7 @@ export default function ManageDownloadsScreen() {
 
         {/* Narrated Bible (Bible Brain audio) */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Narrated Bible</Text>
+          <SectionLabel>Narrated Bible</SectionLabel>
           <View style={styles.downloadList}>
             <ScriptureAudioSection />
           </View>
@@ -686,7 +694,7 @@ export default function ManageDownloadsScreen() {
 
         {/* Commentaries & Topics */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Commentaries & Topics</Text>
+          <SectionLabel>Commentaries & Topics</SectionLabel>
           <View style={styles.downloadList}>
             {commentaryTopicBundles.length === 0 ? (
               <Text style={styles.emptyText}>No content available. Pull to refresh.</Text>
@@ -710,26 +718,16 @@ export default function ManageDownloadsScreen() {
 
         {/* Danger Zone */}
         {totalStorageUsed > 0 && (
-          <View style={[styles.section, styles.dangerSection]}>
-            <Pressable style={styles.deleteAllButton} onPress={handleDeleteAll}>
-              <Ionicons name="trash-outline" size={20} color="#dc2626" />
-              <Text style={styles.deleteAllText}>Delete All Offline Data</Text>
-            </Pressable>
+          <View style={styles.section}>
+            <DrawerWideButton
+              icon="trash-outline"
+              label="Delete All Offline Data"
+              onPress={handleDeleteAll}
+              destructive
+            />
           </View>
         )}
       </ScrollView>
-
-      {/* Custom Modals */}
-      <SuccessModal
-        visible={successModal !== null}
-        message={successModal?.message ?? ''}
-        onClose={() => setSuccessModal(null)}
-      />
-      <ErrorModal
-        visible={errorModal !== null}
-        message={errorModal?.message ?? ''}
-        onClose={() => setErrorModal(null)}
-      />
       <ConfirmationModal
         visible={confirmModal !== null}
         title={confirmModal?.title ?? ''}
@@ -757,37 +755,16 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
+      backgroundColor: colors.backgroundPage,
     },
     centered: {
       justifyContent: 'center',
       alignItems: 'center',
     },
     loadingText: {
-      marginTop: 16,
-      fontSize: 16,
+      marginTop: spacing.lg,
+      fontSize: fontSizes.body,
       color: colors.textSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-    },
-    backButton: {
-      padding: spacing.xs,
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300',
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40,
     },
     scrollView: {
       flex: 1,
@@ -795,74 +772,68 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     contentContainer: {
       paddingVertical: spacing.lg,
     },
+    // One rhythm for every section: `pageSpecs` (label, 12, content, 32 to the next section)
     section: {
-      marginBottom: 24,
-      paddingHorizontal: 16,
-    },
-    sectionLabel: {
-      fontSize: 14,
-      fontWeight: '500',
-      color: colors.textSecondary,
-      marginLeft: 4,
-      marginBottom: 12,
+      marginBottom: pageSpecs.sectionGap,
+      paddingHorizontal: pageSpecs.sidePadding,
     },
     progressContainer: {
-      marginHorizontal: 16,
-      marginBottom: 24,
-      padding: 16,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      marginHorizontal: pageSpecs.sidePadding,
+      marginBottom: pageSpecs.sectionGap,
+      padding: pageSpecs.boxPadding,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     progressBar: {
       height: 8,
-      backgroundColor: colors.borderSecondary,
-      borderRadius: 4,
+      backgroundColor: colors.control,
+      borderRadius: radii.full,
       overflow: 'hidden',
     },
     progressFill: {
       height: '100%',
       backgroundColor: colors.gold,
-      borderRadius: 4,
+      borderRadius: radii.full,
     },
     progressText: {
-      marginTop: 8,
-      fontSize: 14,
+      marginTop: spacing.sm,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
       textAlign: 'center',
     },
     storageCard: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      padding: 16,
+      padding: pageSpecs.boxPadding,
     },
     storageInfo: {
       flexDirection: 'row',
       alignItems: 'center',
     },
     storageText: {
-      marginLeft: 12,
+      marginLeft: spacing.md,
     },
     storageLabel: {
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
     storageValue: {
-      fontSize: 20,
-      fontWeight: '600',
+      fontSize: fontSizes.heading2,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
     },
     lastSyncText: {
-      marginTop: 12,
-      fontSize: 12,
+      marginTop: spacing.md,
+      fontSize: fontSizes.caption,
       color: colors.textTertiary,
     },
     settingsCard: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
       overflow: 'hidden',
@@ -871,48 +842,50 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      padding: 16,
+      padding: pageSpecs.boxPadding,
     },
     settingInfo: {
       flex: 1,
-      marginRight: 12,
+      marginRight: spacing.md,
     },
     settingLabel: {
-      fontSize: 16,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
       marginBottom: 2,
     },
+    // Supporting text under a row title: 14, secondary
     settingDescription: {
-      fontSize: 12,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
     settingDivider: {
-      height: 1,
-      backgroundColor: colors.borderSecondary,
-      marginHorizontal: 16,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.border,
+      marginHorizontal: pageSpecs.sidePadding,
     },
     syncButton: {
       padding: 4,
     },
+    // The app's standard button: grey fill, no outline
     actionButton: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: colors.gold,
-      padding: 14,
-      gap: 8,
+      backgroundColor: colors.control,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      gap: spacing.xs,
     },
     actionButtonText: {
-      fontSize: 16,
-      fontWeight: '500',
-      color: colors.goldText,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.textPrimary,
     },
     downloadList: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
       overflow: 'hidden',
@@ -925,88 +898,72 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
     },
     expandButton: {
-      padding: 16,
+      padding: pageSpecs.boxPadding,
       justifyContent: 'center',
       alignItems: 'center',
+      // As tall as the row beside it and carrying the row's hairline on, so the line under a
+      // downloaded version runs to the card's edge instead of stopping at this button
+      alignSelf: 'stretch',
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
     downloadItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      padding: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.borderSecondary,
+      padding: pageSpecs.boxPadding,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
     downloadItemInfo: {
       flex: 1,
     },
     downloadItemName: {
-      fontSize: 16,
-      fontWeight: '500',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
       marginBottom: 2,
     },
     bundleDescription: {
-      fontSize: 12,
-      color: colors.textTertiary,
+      fontSize: fontSizes.bodySmall,
+      color: colors.textSecondary,
       marginBottom: 6,
     },
     downloadItemMeta: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      gap: spacing.md,
     },
+    // Tag: the one spec for status, count and reference labels
     statusBadge: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 12,
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
       gap: 4,
     },
     statusDot: {
       width: 6,
       height: 6,
-      borderRadius: 3,
+      borderRadius: radii.full,
     },
     statusText: {
-      fontSize: 12,
-      fontWeight: '500',
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
     },
     sizeText: {
-      fontSize: 12,
+      fontSize: fontSizes.caption,
       color: colors.textTertiary,
     },
     downloadItemAction: {
-      marginLeft: 12,
+      marginLeft: spacing.md,
       width: 32,
       alignItems: 'center',
     },
     emptyText: {
-      padding: 16,
-      fontSize: 14,
+      padding: pageSpecs.boxPadding,
+      fontSize: fontSizes.bodySmall,
       color: colors.textTertiary,
       textAlign: 'center',
-    },
-    dangerSection: {
-      marginTop: 24,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-      paddingTop: 24,
-    },
-    deleteAllButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: '#dc2626',
-      borderRadius: 12,
-      padding: 14,
-      gap: 8,
-    },
-    deleteAllText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: '#dc2626',
     },
   });

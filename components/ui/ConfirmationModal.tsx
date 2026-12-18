@@ -5,11 +5,23 @@
  * Replaces native OS Alert.alert for confirmation dialogs.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  dialogSpecs,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  shadowsOf,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 interface ConfirmationButton {
   text: string;
@@ -22,7 +34,7 @@ interface ConfirmationModalProps {
   visible: boolean;
   title: string;
   message: string;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   buttons: ConfirmationButton[];
   onClose?: () => void;
 }
@@ -35,7 +47,7 @@ export function ConfirmationModal({
   buttons,
   onClose,
 }: ConfirmationModalProps) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
 
   const handleButtonPress = (button: ConfirmationButton) => {
@@ -60,6 +72,7 @@ export function ConfirmationModal({
       hardwareAccelerated
     >
       <View style={styles.backdrop} onAccessibilityEscape={handleBackdropPress}>
+        <BlurredBackdrop />
         <Pressable
           accessible={false}
           focusable={false}
@@ -74,7 +87,7 @@ export function ConfirmationModal({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <Ionicons name={icon} size={64} color={colors.goldText} />
+            <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
           </View>
 
           <Text style={styles.title} accessibilityRole="header">
@@ -85,7 +98,7 @@ export function ConfirmationModal({
 
           <View style={buttons.length > 2 ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
-              <Pressable
+              <Tappable
                 key={button.text}
                 onPress={() => handleButtonPress(button)}
                 testID={button.testID}
@@ -107,7 +120,7 @@ export function ConfirmationModal({
                 >
                   {button.text}
                 </Text>
-              </Pressable>
+              </Tappable>
             ))}
           </View>
         </View>
@@ -120,81 +133,77 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     backdrop: {
       flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
       justifyContent: 'center',
       alignItems: 'center',
       padding: spacing.xl,
     },
     dialog: {
-      backgroundColor: colors.background,
-      borderRadius: 16,
+      backgroundColor: colors.backgroundElevated,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
       padding: spacing.xxl,
       width: '100%',
-      maxWidth: 340,
+      maxWidth: dialogSpecs.maxWidth,
       alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
+      ...shadowsOf(colors).dialog,
     },
     iconContainer: {
       marginBottom: spacing.lg,
     },
     title: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
+      ...typography.heading,
       color: colors.textPrimary,
       marginBottom: spacing.sm,
       textAlign: 'center',
     },
     message: {
-      fontSize: fontSizes.body,
+      ...typography.body,
       color: colors.textSecondary,
       textAlign: 'center',
       marginBottom: spacing.xl,
-      lineHeight: fontSizes.body * 1.5,
     },
     actionsHorizontal: {
       flexDirection: 'row',
       width: '100%',
-      gap: spacing.md,
+      gap: controlSpecs.gap,
     },
     actionsVertical: {
       flexDirection: 'column',
       width: '100%',
-      gap: spacing.sm,
+      gap: controlSpecs.gap,
     },
     button: {
       flex: 1,
-      paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
+      justifyContent: 'center',
       minWidth: 100,
     },
     defaultButton: {
       backgroundColor: colors.gold,
     },
     cancelButton: {
-      backgroundColor: colors.backgroundElevated,
-      borderWidth: 1,
-      borderColor: colors.border,
+      backgroundColor: colors.control,
     },
     destructiveButton: {
-      backgroundColor: colors.error,
+      // Rule: no red fills. A destructive button is the grey button with a red label
+      backgroundColor: colors.control,
     },
     buttonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
     },
     defaultButtonText: {
       color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     cancelButtonText: {
       color: colors.textPrimary,
     },
     destructiveButtonText: {
-      color: colors.onError,
+      color: colors.error,
     },
   });

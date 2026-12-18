@@ -9,7 +9,6 @@
  * @see Task 4.7 - Analytics tracking for AUTO_HIGHLIGHT_TOOLTIP_VIEWED
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -35,15 +34,30 @@ import Reanimated, {
   withSpring,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { createDrawerMarkdownStyles } from '@/components/ui/drawerMarkdownStyles';
 import type { HighlightColor } from '@/constants/highlight-colors';
 import { getHighlightColor } from '@/constants/highlight-colors';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useBibleByLine } from '@/src/api';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  radii,
+  shapeSpecs,
+  spacing,
+} from '@/theme/tokens';
 import type { AutoHighlight } from '@/types/auto-highlights';
 import {
   extractVerseTextFromByLine,
@@ -95,7 +109,8 @@ export function AutoHighlightTooltip({
   isLoggedIn,
   useModal = true,
 }: AutoHighlightTooltipProps) {
-  const { colors, mode } = useTheme();
+  const { showToast } = useToast();
+  const { colors, mode } = useElevatedTheme();
   const insets = useSafeAreaInsets();
   const { isTablet, isLandscape, useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
   const { width: windowWidth } = useWindowDimensions();
@@ -349,6 +364,7 @@ export function AutoHighlightTooltip({
     }
 
     await Clipboard.setStringAsync(payload);
+    showToast('Copied to clipboard');
 
     // Show toast without closing modal
     onCopy?.();
@@ -445,6 +461,7 @@ export function AutoHighlightTooltip({
         ]}
         pointerEvents="auto"
       >
+        <BlurredBackdrop />
         <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} />
       </Animated.View>
 
@@ -454,10 +471,11 @@ export function AutoHighlightTooltip({
         pointerEvents="auto"
       >
         {/* Header with pan responder for swipe */}
-        <View style={styles.header} {...panResponder.panHandlers}>
-          <View style={styles.handle} />
-          <Text style={styles.verseMateHeader}>Verse Insight</Text>
-        </View>
+        <DrawerHeader
+          title="Verse Insight"
+          onClose={handleDismiss}
+          panHandlers={panResponder.panHandlers}
+        />
 
         {/* Content — single scroll region so the full analysis is reachable (#9). */}
         <View style={styles.contentContainer}>
@@ -466,7 +484,7 @@ export function AutoHighlightTooltip({
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={{ paddingHorizontal: spacing.lg }}>
+            <View style={styles.verseSection}>
               {/* Title with optional color indicator */}
               <View style={styles.titleRow}>
                 <Text style={styles.title}>{autoHighlight.theme_name}</Text>
@@ -527,46 +545,27 @@ export function AutoHighlightTooltip({
           <View style={styles.actionsContainer}>
             {/* Action Buttons Row */}
             <View style={styles.actionButtonsRow}>
-              <Pressable style={styles.actionButton} onPress={handleCopy}>
-                <Ionicons name="copy-outline" size={20} color={colors.textPrimary} />
-                <Text style={styles.actionButtonText}>Copy</Text>
-              </Pressable>
+              <DrawerActionButton icon="copy-outline" label="Copy" onPress={handleCopy} />
 
-              <Pressable style={styles.actionButton} onPress={handleShare}>
-                <Ionicons name="share-outline" size={20} color={colors.textPrimary} />
-                <Text style={styles.actionButtonText}>Share</Text>
-              </Pressable>
+              <DrawerActionButton icon="share-outline" label="Share" onPress={handleShare} />
 
               {onAddNote && (
-                <Pressable style={styles.actionButton} onPress={handleAddNote}>
-                  <Ionicons name="create-outline" size={20} color={colors.textPrimary} />
-                  <Text style={styles.actionButtonText}>Note</Text>
-                </Pressable>
+                <DrawerActionButton icon="create-outline" label="Note" onPress={handleAddNote} />
               )}
+              {/* Signed out it stays visible but disabled; the note below explains why */}
+              <DrawerActionButton
+                icon="bookmark-outline"
+                label="Save"
+                onPress={handleSave}
+                disabled={!isLoggedIn}
+              />
             </View>
 
-            {isLoggedIn ? (
-              <>
-                <Pressable
-                  style={[
-                    styles.secondaryButton,
-                    { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center' },
-                  ]}
-                  onPress={handleSave}
-                >
-                  <Ionicons name="bookmark-outline" size={20} color={colors.textPrimary} />
-                  <Text style={styles.secondaryButtonText}>Save as My Highlight</Text>
-                </Pressable>
-                <Pressable style={styles.closeButton} onPress={handleDismiss}>
-                  <Text style={styles.closeButtonText}>Close</Text>
-                </Pressable>
-              </>
-            ) : (
-              <View style={styles.loginPrompt}>
-                <Text style={styles.loginPromptText}>
-                  Sign in to save this highlight to your collection
-                </Text>
-              </View>
+            {/* No sign-in flow here, so signed-out readers get a note instead of Save */}
+            {!isLoggedIn && (
+              <Text style={styles.loginPromptText}>
+                Sign in to save this highlight to your collection
+              </Text>
             )}
           </View>
         </View>
@@ -618,53 +617,38 @@ const createStyles = (
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: colors.backdrop,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     container: {
       backgroundColor: colors.backgroundElevated,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: tooltipWidth ? 0 : 16,
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: tooltipWidth ? 0 : shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
       maxHeight: '85%',
       width: tooltipWidth ?? '100%',
-      paddingBottom: bottomInset > 0 ? bottomInset : spacing.md,
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     contentContainer: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
-      flexShrink: 1, // Ensure container shrinks if max height is reached
+      paddingTop: drawerSpecs.titleToContent,
+      flexShrink: 1,
+    },
+    verseSection: {
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     scrollContainer: {
       flexShrink: 1, // Allow ScrollView to shrink to accommodate footer
-    },
-    header: {
-      alignItems: 'center',
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
-    },
-    handle: {
-      width: 40,
-      height: 4,
-      backgroundColor: colors.border,
-      borderRadius: 2,
-    },
-    verseMateHeader: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.medium,
-      color: colors.goldText,
-      letterSpacing: 0.5,
-      marginTop: spacing.sm,
     },
     title: {
       fontSize: fontSizes.heading2,
       fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      marginBottom: spacing.sm,
+      flex: 1,
     },
     titleRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: spacing.sm,
+      marginBottom: drawerSpecs.labelToContent,
       gap: spacing.sm,
     },
     infoContainer: {
@@ -673,9 +657,8 @@ const createStyles = (
     infoRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
+      // No dividers inside drawers: the rows are set apart by their spacing
       paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
     },
     label: {
       fontSize: fontSizes.body,
@@ -685,7 +668,7 @@ const createStyles = (
     value: {
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
     },
     colorBadge: {
       flexDirection: 'row',
@@ -701,129 +684,60 @@ const createStyles = (
     colorIndicator: {
       width: 16,
       height: 16,
-      borderRadius: 3,
+      borderRadius: radii.sm,
       borderWidth: 1,
       borderColor: colors.border,
     },
     colorText: {
       fontSize: fontSizes.bodySmall,
       color: colors.textPrimary,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
     },
     actionsContainer: {
-      gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.lg,
-      paddingBottom: bottomInset > 0 ? bottomInset + spacing.sm : spacing.xl,
-      borderTopWidth: 1,
-      borderTopColor: colors.divider,
+      gap: controlSpecs.gap,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.contentToActions,
+      paddingBottom: 0,
       backgroundColor: colors.backgroundElevated,
     },
     actionButtonsRow: {
       flexDirection: 'row',
       justifyContent: 'space-around',
-      gap: spacing.xs,
-      marginBottom: spacing.sm,
+      gap: controlSpecs.gap,
     },
-    actionButton: {
-      flex: 1,
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: spacing.xs,
-      paddingVertical: spacing.sm,
-      borderRadius: 8,
-      backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    actionButtonText: {
-      fontSize: fontSizes.caption,
-      color: colors.textPrimary,
-      fontWeight: fontWeights.medium,
-    },
-    primaryButton: {
-      flexDirection: 'row',
-      backgroundColor: colors.gold,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
-      borderRadius: 8,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    primaryButtonText: {
-      color: colors.onGold,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-    },
-    secondaryButton: {
-      backgroundColor: 'transparent',
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
-      borderRadius: 8,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    secondaryButtonText: {
-      color: colors.textPrimary,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-    },
-    closeButton: {
-      backgroundColor: colors.gold,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
-      borderRadius: 8,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.gold,
-    },
-    closeButtonText: {
-      color: colors.onGold,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-    },
-    loginPrompt: {
-      padding: spacing.lg,
-      backgroundColor: colors.background,
-      borderRadius: 8,
-      alignItems: 'center',
-    },
+    // Text button: gold label and icon, no box
     loginPromptText: {
-      fontSize: fontSizes.body,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
       textAlign: 'center',
     },
     insightContainer: {
-      marginBottom: spacing.lg,
-      borderTopWidth: 1,
-      borderTopColor: colors.divider,
-      paddingTop: spacing.lg,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.sectionGap,
       flexShrink: 1,
       minHeight: 0,
     },
     analysisTitle: {
-      fontSize: fontSizes.heading3,
+      // Small label: the box already shows this is the analysis
+      fontSize: fontSizes.bodySmall,
       fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.sm,
-      marginTop: spacing.xs,
+      color: colors.textSecondary,
+      marginBottom: drawerSpecs.labelToContent,
     },
     insightContentWrapper: {
       overflow: 'hidden',
       flexShrink: 1, // Allow wrapper to shrink
     },
     insightScroll: {
-      backgroundColor: colors.background,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: colors.border,
+      // Slight dark tint over the drawer, no border
+      backgroundColor: colors.backgroundTint,
+      borderRadius: radii.lg,
     },
     insightScrollContent: {
-      padding: spacing.md,
+      paddingTop: spacing.lg,
+      // Each paragraph ends with an 8 margin, so 12 here looks the same as the 16 on top
       paddingBottom: spacing.md,
+      paddingHorizontal: spacing.lg,
     },
     loadingContainer: {
       padding: spacing.lg,
@@ -832,13 +746,12 @@ const createStyles = (
     emptyInsightContainer: {
       padding: spacing.lg,
       alignItems: 'center',
-      backgroundColor: colors.background,
-      borderRadius: 8,
+      backgroundColor: colors.backgroundTint,
+      borderRadius: radii.lg,
     },
     insightEmptyText: {
       fontSize: fontSizes.body,
       color: colors.textSecondary,
-      fontStyle: 'italic',
       textAlign: 'center',
     },
   });
@@ -847,49 +760,8 @@ const createStyles = (
    * Markdown Styles
    * Adapts standard markdown styling for the tooltip context (smaller fonts)
    */
-  const markdownStyles = StyleSheet.create({
-    body: {
-      fontSize: fontSizes.body, // 16px
-      lineHeight: fontSizes.body * 1.5,
-      color: colors.textPrimary,
-    },
-    heading1: {
-      fontSize: fontSizes.heading3, // Smaller than main view
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-      marginBottom: spacing.xs,
-      marginTop: spacing.sm,
-    },
-    heading2: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.xs,
-      marginTop: spacing.sm,
-    },
-    paragraph: {
-      fontSize: fontSizes.body,
-      lineHeight: fontSizes.body * 1.5,
-      color: colors.textPrimary,
-      marginBottom: spacing.sm,
-    },
-    strong: {
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-    },
-    em: {
-      fontStyle: 'italic',
-      color: colors.textPrimary,
-    },
-    blockquote: {
-      backgroundColor: colors.background,
-      borderLeftWidth: 4,
-      borderLeftColor: colors.gold,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      marginBottom: spacing.sm,
-    },
-  });
+  // Shared with the other verse drawers
+  const markdownStyles = createDrawerMarkdownStyles(colors);
 
   return { styles, markdownStyles };
 };

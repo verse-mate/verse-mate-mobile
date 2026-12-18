@@ -78,13 +78,13 @@ describe('NotesModal', () => {
     renderWithTheme(<NotesModal {...defaultProps} />);
 
     expect(screen.getByText('Notes for Genesis 1')).toBeTruthy();
-    // Simplified modal no longer shows existing notes header or empty state list
-    expect(screen.queryByText(/Existing Notes/)).toBeNull();
+    // Nothing saved on the chapter: no notes list, only the field
+    expect(screen.queryByText('Notes on this chapter')).toBeNull();
     expect(screen.getByText('Add New Note')).toBeTruthy();
     expect(screen.getByPlaceholderText('Write your note here...')).toBeTruthy();
   });
 
-  it('should not render existing notes list anymore', () => {
+  it("should list the chapter's saved notes, so a filled notes icon leads to them", () => {
     const mockNotes: Note[] = [
       {
         note_id: 'note-1',
@@ -112,8 +112,9 @@ describe('NotesModal', () => {
 
     renderWithTheme(<NotesModal {...defaultProps} />);
 
-    // Existing notes section has been removed in simplified modal
-    expect(screen.queryByText(/Existing Notes/)).toBeNull();
+    expect(screen.getByText('Notes on this chapter')).toBeTruthy();
+    expect(screen.getByText('First note content')).toBeTruthy();
+    expect(screen.getByText('Second note content')).toBeTruthy();
     expect(screen.getByText('Add New Note')).toBeTruthy();
   });
 

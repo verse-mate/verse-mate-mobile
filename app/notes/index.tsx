@@ -17,7 +17,6 @@
  * @see Spec: agent-os/specs/2025-11-05-notes-functionality/spec.md
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -33,11 +32,27 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconDocument } from '@/components/ui/icons';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Tappable } from '@/components/ui/Tappable';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNotes } from '@/hooks/bible/use-notes';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  pillSpecs,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { Note } from '@/types/notes';
 
 /**
@@ -151,35 +166,22 @@ export default function NotesScreen() {
   if (!isAuthenticated || !user) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="notes-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('notes.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('notes.title')}
+          onBack={handleBackPress}
+          backTestID="notes-back-button"
+        />
         <View style={styles.centerContent}>
-          <IconDocument width={64} height={64} color={colors.textDisabled} />
+          <Icon name="document-text-outline" size={iconSizes.empty} color={colors.textDisabled} />
           <Text style={styles.emptyStateTitle}>{t('notes.login_required')}</Text>
           <Text style={styles.emptyStateSubtitle}>{t('notes.login_subtitle')}</Text>
-          <Pressable
+          <Tappable
             style={styles.loginButton}
             onPress={handleLoginPress}
             testID="notes-login-button"
           >
             <Text style={styles.loginButtonText}>{t('auth.login.submit')}</Text>
-          </Pressable>
+          </Tappable>
         </View>
       </View>
     );
@@ -189,24 +191,11 @@ export default function NotesScreen() {
   if (isFetchingNotes && notes.length === 0) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="notes-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('notes.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('notes.title')}
+          onBack={handleBackPress}
+          backTestID="notes-back-button"
+        />
         <View style={styles.centerContent}>
           <ActivityIndicator size="large" color={colors.goldText} testID="notes-loading" />
         </View>
@@ -221,24 +210,11 @@ export default function NotesScreen() {
   if (chapterGroups.length === 0) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="notes-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('notes.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('notes.title')}
+          onBack={handleBackPress}
+          backTestID="notes-back-button"
+        />
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -251,7 +227,7 @@ export default function NotesScreen() {
           }
         >
           <View style={styles.emptyStateContainer}>
-            <IconDocument width={64} height={64} color={colors.textDisabled} />
+            <Icon name="document-text-outline" size={iconSizes.empty} color={colors.textDisabled} />
             <Text style={styles.emptyStateTitle}>{t('notes.empty_title')}</Text>
             <Text style={styles.emptyStateSubtitle}>{t('notes.empty_subtitle')}</Text>
           </View>
@@ -263,21 +239,11 @@ export default function NotesScreen() {
   // Render notes list with card groups
   return (
     <View style={styles.container}>
-      <View
-        style={[styles.header, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
-      >
-        <Pressable
-          onPress={handleBackPress}
-          style={styles.backButton}
-          accessibilityLabel={t('common.go_back')}
-          accessibilityRole="button"
-          testID="notes-back-button"
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{t('notes.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <PageHeader
+        title={t('notes.title')}
+        onBack={handleBackPress}
+        backTestID="notes-back-button"
+      />
 
       <FlatList
         data={chapterGroups}
@@ -303,7 +269,11 @@ export default function NotesScreen() {
           >
             <View style={styles.noteItemContent}>
               <View style={styles.noteIconContainer}>
-                <IconDocument width={24} height={24} color={colors.goldText} />
+                <Icon
+                  name="document-text-outline"
+                  size={iconSizes.header}
+                  color={colors.goldText}
+                />
               </View>
               <Text style={styles.noteText}>
                 {group.bookName} {group.chapterNumber}
@@ -314,7 +284,11 @@ export default function NotesScreen() {
               <View style={styles.countBadge}>
                 <Text style={styles.countText}>{group.notes.length}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+              <Icon
+                name="chevron-forward"
+                size={iconSpecs.chevronSize}
+                color={colors.textSecondary}
+              />
             </View>
           </Pressable>
         )}
@@ -327,29 +301,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      marginBottom: 8,
-    },
-    backButton: {
-      padding: spacing.xs,
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300', // Light weight per Figma
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40, // Same width as back button for centering
+      backgroundColor: colors.backgroundPage,
     },
     centerContent: {
       flex: 1,
@@ -376,41 +328,47 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
       marginTop: spacing.sm,
       textAlign: 'center',
-      lineHeight: 24,
+      lineHeight: lineHeights.body,
     },
     loginButton: {
       marginTop: spacing.xl,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.xl,
       backgroundColor: colors.gold,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      // The label sits in the middle of the button
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     loginButtonText: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
     scrollView: {
       flex: 1,
     },
     scrollContent: {
-      paddingVertical: spacing.sm,
-      gap: 16, // Spacing between items
+      // The first row starts the same distance under the header as on every page
+      paddingTop: pageSpecs.topGap,
+      paddingBottom: spacing.sm,
+      gap: pageSpecs.itemGap, // Between rows, the same on every list
     },
     noteItem: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingVertical: 12, // Achieve ~48px total height
-      paddingHorizontal: 16,
-      marginHorizontal: 16,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      paddingVertical: spacing.md, // The same row as Bookmarks and Highlights
+      paddingHorizontal: pageSpecs.boxPadding,
+      marginHorizontal: pageSpecs.sidePadding,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     noteItemPressed: {
-      opacity: 0.7,
+      opacity: interaction.pressedOpacity,
     },
     noteItemContent: {
       flexDirection: 'row',
@@ -418,29 +376,32 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
     },
     noteIconContainer: {
-      marginRight: 8, // 8px gap between icon and text
+      marginRight: spacing.sm,
     },
     noteText: {
-      fontSize: 16,
-      fontWeight: '400',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     rightContent: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8, // 8px gap between badge and chevron
+      gap: spacing.sm,
     },
+    // Count tag: the quiet look of `pillSpecs.tag`
     countBadge: {
-      backgroundColor: 'rgba(176, 154, 109, 0.1)', // Gold with 10% opacity
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 4,
-      minWidth: 24,
+      backgroundColor: colors.control,
+      height: pillSpecs.tag.height,
+      minWidth: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     countText: {
-      fontSize: 12,
-      fontWeight: '600',
-      color: colors.textPrimary, // Or colors.gold if text should be gold
+      ...typography.caption,
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
+      color: colors.textSecondary,
     },
   });

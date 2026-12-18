@@ -8,17 +8,37 @@
  * @see verse-mate-mobile issue #77
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { Icon } from '@/components/ui/Icon';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
 import {
   animationDurations,
+  controlSpecs,
+  drawerSpecs,
   fontSizes,
   fontWeights,
   type getColors,
+  getFabSpecs,
+  getShadows,
+  iconSizes,
+  interaction,
+  shapeSpecs,
   spacing,
   type ThemeMode,
 } from '@/theme/tokens';
@@ -70,9 +90,15 @@ export function VerseJumpButton({
   onInteraction,
   testID = 'verse-jump-button',
 }: VerseJumpButtonProps) {
-  const { mode, colors } = useTheme();
+  const { mode, colors } = useElevatedTheme();
   const [open, setOpen] = useState(false);
-  const styles = createStyles(mode, colors, bottomOffset);
+  const bottomInset = useSafeAreaInsets().bottom;
+  // The number tiles fill the sheet's width: as many columns as fit at the least tile size, then
+  // each tile grows to share out what is left, so both sides line up with the sheet's margins
+  const gridWidth = useWindowDimensions().width - drawerSpecs.sidePadding * 2;
+  const columns = Math.max(1, Math.floor((gridWidth + CELL_GAP) / (CELL_MIN + CELL_GAP)));
+  const cellSize = Math.floor((gridWidth - CELL_GAP * (columns - 1)) / columns);
+  const styles = createStyles(mode, colors, bottomOffset, bottomInset, cellSize);
 
   // Mirror FloatingActionButtons fade — only the inner chrome animates so the
   // outer hit area remains tappable at opacity 0 (VERA-39 / VER-102).
@@ -118,7 +144,7 @@ export function VerseJumpButton({
         >
           {({ pressed }) => (
             <Animated.View style={[styles.fab, pressed && styles.fabPressed, animatedStyle]}>
-              <Ionicons name="list" size={22} color={colors.onGold} />
+              <Icon name="list" size={iconSizes.control} color={colors.onGold} />
               <Text style={styles.fabLabel} accessibilityElementsHidden>
                 Verse
               </Text>
@@ -139,9 +165,10 @@ export function VerseJumpButton({
           accessibilityLabel="Close verse list"
           testID={`${testID}-backdrop`}
         >
+          <BlurredBackdrop />
           {/* Inner pressable swallows taps so the sheet doesn't close. */}
           <Pressable style={styles.sheet} onPress={() => {}}>
-            <Text style={styles.title}>Jump to verse</Text>
+            <DrawerHeader title="Jump to verse" onClose={handleClose} />
             <ScrollView
               style={styles.gridScroll}
               contentContainerStyle={styles.grid}
@@ -167,24 +194,30 @@ export function VerseJumpButton({
   );
 }
 
-const FAB_SIZE = 52;
-const CELL_SIZE = 48;
+const CELL_MIN = 48;
+const CELL_GAP = spacing.xs;
 
 const createStyles = (
   mode: ThemeMode,
   colors: ReturnType<typeof getColors>,
-  bottomOffset?: number
-) =>
-  StyleSheet.create({
+  bottomOffset: number | undefined,
+  bottomInset: number,
+  cellSize: number
+) => {
+  // The same circle as the chapter arrows, so the two read as one set of controls
+  const fab = getFabSpecs(mode);
+  const FAB_SIZE = fab.size;
+  return StyleSheet.create({
     // Static positioning wrapper — never animated, so the hit area underneath
     // stays interactive at opacity 0 (VER-102, mirrors FloatingActionButtons).
     fabContainer: {
       position: 'absolute',
-      right: spacing.lg,
-      // Stack the pill ABOVE the chapter-nav FAB row by default (phone portrait
-      // path through ChapterPage). Hosts without a chapter-nav row beneath the
-      // ScrollView (split-view / desktop right panel) override via bottomOffset.
-      bottom: bottomOffset ?? spacing.lg + 60 + 56 + spacing.md,
+      // Same distance from the edge as the next-chapter arrow, so the centres line up
+      right: fab.sideOffset,
+      // Straight above the next-chapter arrow, one button gap away (phone portrait path
+      // through ChapterPage). Hosts without a chapter-nav row beneath the ScrollView
+      // (split-view / desktop right panel, plan reading) override via bottomOffset.
+      bottom: bottomOffset ?? fab.bottomOffset + fab.size + spacing.md,
       width: FAB_SIZE,
       height: FAB_SIZE,
     },
@@ -196,78 +229,61 @@ const createStyles = (
     fab: {
       width: FAB_SIZE,
       height: FAB_SIZE,
-      borderRadius: FAB_SIZE / 2,
-      backgroundColor: colors.gold,
+      borderRadius: fab.borderRadius,
+      backgroundColor: fab.backgroundColor,
       justifyContent: 'center',
       alignItems: 'center',
-      ...Platform.select({
-        ios: {
-          shadowColor: colors.shadow,
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: mode === 'dark' ? 0.4 : 0.2,
-          shadowRadius: 6,
-        },
-        android: {
-          elevation: 6,
-        },
-        default: {},
-      }),
+      ...getShadows(mode).floating,
     },
     fabPressed: {
-      opacity: 0.85,
+      opacity: interaction.pressedOpacity,
     },
+    // Icon and word sit as one centred stack inside the circle
     fabLabel: {
-      position: 'absolute',
-      bottom: 4,
-      fontSize: 9,
+      marginTop: -2,
+      fontSize: fontSizes.caption,
+      lineHeight: 14,
       color: colors.onGold,
       fontWeight: fontWeights.semibold,
     },
     backdrop: {
       flex: 1,
-      backgroundColor: colors.backdrop,
       justifyContent: 'flex-end',
     },
     sheet: {
       backgroundColor: colors.backgroundElevated,
-      borderTopLeftRadius: spacing.lg,
-      borderTopRightRadius: spacing.lg,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.xxl,
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
       maxHeight: '70%',
-    },
-    title: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.md,
     },
     gridScroll: {
       flexGrow: 0,
+      marginTop: drawerSpecs.titleToContent,
     },
     grid: {
+      paddingHorizontal: drawerSpecs.sidePadding,
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: spacing.xs,
+      gap: CELL_GAP,
     },
     cell: {
-      width: CELL_SIZE,
-      height: CELL_SIZE,
-      borderRadius: spacing.sm,
-      backgroundColor: colors.backgroundSecondary,
-      borderWidth: 1,
-      borderColor: colors.borderSecondary,
+      width: cellSize,
+      height: cellSize,
+      // The same number tile as in the chapter picker: button corners, grey fill
+      borderRadius: controlSpecs.radius,
+      backgroundColor: colors.control,
       justifyContent: 'center',
       alignItems: 'center',
     },
     cellPressed: {
       backgroundColor: colors.gold,
-      borderColor: colors.gold,
     },
     cellText: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
   });
+};

@@ -11,7 +11,7 @@
  * Visual Design:
  * - Icon: Ionicons bookmark/bookmark-outline
  * - Size: 24px (from theme/tokens headerSpecs.iconSize)
- * - Color: Gold (#D4AF37) when bookmarked, theme textPrimary when not
+ * - Color: theme goldText when bookmarked, theme textPrimary when not
  * - Position: Right of share button in explanations panel header
  *
  * @example
@@ -21,9 +21,10 @@
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useBookmarks } from '@/hooks/bible/use-bookmarks';
 import { getHeaderSpecs } from '@/theme/tokens';
@@ -78,7 +79,7 @@ export function InsightBookmarkButton({
   // Use provided props or default to theme values
   const iconSize = size ?? specs.iconSize;
   const iconColor = color ?? colors.textPrimary;
-  const bookmarkedColor = '#D4AF37'; // Gold color for bookmarked state
+  const bookmarkedColor = colors.goldText; // Gold icon for bookmarked state
 
   // Check if insight is bookmarked
   const bookmarked = isInsightBookmarked(bookId, chapterNumber, insightType);
@@ -111,7 +112,7 @@ export function InsightBookmarkButton({
   };
 
   return (
-    <Pressable
+    <Tappable
       onPress={handlePress}
       style={styles.iconButton}
       accessibilityLabel={`Bookmark ${insightType} insight`}
@@ -119,12 +120,12 @@ export function InsightBookmarkButton({
       accessibilityState={{ selected: bookmarked }}
       testID={testID || `insight-bookmark-button-${insightType}`}
     >
-      <Ionicons
+      <Icon
         name={bookmarked ? 'bookmark' : 'bookmark-outline'}
         size={iconSize}
         color={bookmarked ? bookmarkedColor : iconColor}
       />
-    </Pressable>
+    </Tappable>
   );
 }
 

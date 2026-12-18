@@ -2,6 +2,7 @@ import type React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { getColors } from '@/theme/tokens';
+import { fontSizes, fontWeights, lineHeights, radii } from '@/theme/tokens';
 
 /**
  * VerseCard Component
@@ -55,7 +56,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     card: {
       backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      borderRadius: radii.lg,
       padding: 16,
       marginVertical: 8,
       shadowColor: colors.shadow,
@@ -65,19 +66,19 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       elevation: 2,
     },
     cardHighlighted: {
-      backgroundColor: colors.goldLight,
+      backgroundColor: colors.gold,
       borderLeftWidth: 4,
       borderLeftColor: colors.gold,
     },
     reference: {
-      fontSize: 14,
-      fontWeight: '700',
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: 8,
     },
     text: {
-      fontSize: 16,
-      lineHeight: 24,
+      fontSize: fontSizes.body,
+      lineHeight: lineHeights.body,
       color: colors.textPrimary,
     },
   });

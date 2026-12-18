@@ -45,6 +45,7 @@ import {
   normalizeWord,
   splitWordEdges,
 } from '@/lib/text/tokenize';
+import { colors as palette } from '@/theme/tokens';
 import type { AutoHighlight } from '@/types/auto-highlights';
 
 /**
@@ -344,7 +345,9 @@ export function HighlightedText({
     return lexiconLookups.single.get(clean) ?? null;
   };
   // Get current theme mode for highlight color selection
-  const { mode } = useTheme();
+  const { mode, colors } = useTheme();
+  // Word / verse-tap selection wash, from the theme
+  const selectedStyle = useMemo(() => ({ backgroundColor: colors.selection }), [colors.selection]);
 
   // Debounce timer to distinguish single-tap from double-tap
   // When selectable={true}, double-tap triggers native text selection.
@@ -979,7 +982,7 @@ export function HighlightedText({
             >
               {firstLeading}
               <Text
-                style={[lexStyle, phraseSelected && selectionStyles.selected]}
+                style={[lexStyle, phraseSelected && selectedStyle]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   onLexiconWordPress({
@@ -1025,7 +1028,7 @@ export function HighlightedText({
           >
             {leading}
             <Text
-              style={[lexStyle, (isSelected || verseTapSelected) && selectionStyles.selected]}
+              style={[lexStyle, (isSelected || verseTapSelected) && selectedStyle]}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onLexiconWordPress({
@@ -1053,7 +1056,7 @@ export function HighlightedText({
       elements.push(
         <Text
           key={`word-${segment.key}-${token.startChar}`}
-          style={isSelected || verseTapSelected ? selectionStyles.selected : undefined}
+          style={isSelected || verseTapSelected ? selectedStyle : undefined}
           onPress={onPressHandler}
           onLongPress={
             longPressEnabled
@@ -1143,7 +1146,7 @@ export function HighlightedText({
                 suppressHighlighting={true}
               >
                 {selectionParts.before}
-                <Text style={selectionStyles.selected}>{selectionParts.selected}</Text>
+                <Text style={selectedStyle}>{selectionParts.selected}</Text>
                 {selectionParts.after}
               </Text>
             );
@@ -1157,11 +1160,7 @@ export function HighlightedText({
               onLongPress={(e) => detectWordFromLongPress(segment.text, segment.startChar, e)}
               suppressHighlighting={true}
             >
-              {verseTapSelected ? (
-                <Text style={selectionStyles.selected}>{segment.text}</Text>
-              ) : (
-                segment.text
-              )}
+              {verseTapSelected ? <Text style={selectedStyle}>{segment.text}</Text> : segment.text}
             </Text>
           );
         }
@@ -1182,7 +1181,7 @@ export function HighlightedText({
                 suppressHighlighting={true}
               >
                 {selectionParts.before}
-                <Text style={selectionStyles.selected}>{selectionParts.selected}</Text>
+                <Text style={selectedStyle}>{selectionParts.selected}</Text>
                 {selectionParts.after}
               </Text>
             );
@@ -1196,11 +1195,7 @@ export function HighlightedText({
               onLongPress={(e) => detectWordFromLongPress(segment.text, segment.startChar, e)}
               suppressHighlighting={true}
             >
-              {verseTapSelected ? (
-                <Text style={selectionStyles.selected}>{segment.text}</Text>
-              ) : (
-                segment.text
-              )}
+              {verseTapSelected ? <Text style={selectedStyle}>{segment.text}</Text> : segment.text}
             </Text>
           );
         }
@@ -1216,7 +1211,7 @@ export function HighlightedText({
               suppressHighlighting={true}
             >
               {selectionParts.before}
-              <Text style={selectionStyles.selected}>{selectionParts.selected}</Text>
+              <Text style={selectedStyle}>{selectionParts.selected}</Text>
               {selectionParts.after}
             </Text>
           );
@@ -1229,27 +1224,13 @@ export function HighlightedText({
             onLongPress={(e) => detectWordFromLongPress(segment.text, segment.startChar, e)}
             suppressHighlighting={true}
           >
-            {verseTapSelected ? (
-              <Text style={selectionStyles.selected}>{segment.text}</Text>
-            ) : (
-              segment.text
-            )}
+            {verseTapSelected ? <Text style={selectedStyle}>{segment.text}</Text> : segment.text}
           </Text>
         );
       })}
     </Text>
   );
 }
-
-/**
- * Styles for word selection highlight
- * Blue background similar to native text selection
- */
-const selectionStyles = StyleSheet.create({
-  selected: {
-    backgroundColor: '#3390FF40', // Light blue with transparency
-  },
-});
 
 /**
  * Styles for lexicon-covered words.
@@ -1283,8 +1264,8 @@ const selectionStyles = StyleSheet.create({
 // thickness cross-platform, so we lower the alpha to make the line read as
 // lighter/thinner. iOS honors textDecorationColor (Andy's platform); on Android
 // textDecorationColor is a no-op so the underline stays the system default.
-const LEX_UNDERLINE = 'rgba(176,154,109,0.55)';
-const LEX_UNDERLINE_THEME = 'rgba(199,176,116,0.75)';
+const LEX_UNDERLINE = palette.dark.lexiconUnderline;
+const LEX_UNDERLINE_THEME = palette.dark.lexiconUnderlineStrong;
 // Thin solid underline on both iOS and Android.
 //
 // We don't use `textDecorationStyle: 'dotted'` because it's iOS-only (RN

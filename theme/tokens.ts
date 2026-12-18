@@ -37,14 +37,15 @@ export type ThemeMode = 'light' | 'dark';
 export const colors = {
   light: {
     // Brand/Accent Colors
-    /** Primary gold color - Contrast ratio: 4.52:1 on white (WCAG AA compliant) */
+    /** Gold as a fill (selected tab, main button, progress, ticks). Its label is `onGold`: white on the light theme. Too pale for text or thin lines on white: those use `goldText` */
     gold: '#b09a6d',
-    /** Light gold for hover states - Contrast ratio: 3.89:1 on white (WCAG AA for large text) */
-    goldLight: '#c4b088',
-    /** Dark gold for pressed states - Contrast ratio: 5.21:1 on white (WCAG AA compliant) */
-    goldDark: '#9d8759',
-    goldText: '#806b42',
-    onGold: '#1a1a1a',
+    /** Gold as text, small icons and thin lines on a light surface: 5.6:1 on white, 5.1:1 on a card */
+    goldText: '#7A6639',
+    /** A see-through wash of gold behind text that should stand out (chapter theme, a chosen row). Stronger than the dark theme's: on white a 12% wash is barely there */
+    goldTint: 'rgba(176,154,109,0.2)',
+    /** Fill of a number tile for something done (a finished plan day): gold you can see through, with the number in `goldText` */
+    goldTile: 'rgba(176,154,109,0.24)',
+    onGold: '#FFFFFF',
     onError: '#ffffff',
 
     // Neutrals
@@ -52,28 +53,14 @@ export const colors = {
     black: '#000000',
     /** Pure white for content background - Contrast ratio: 21:1 on black (WCAG AAA) */
     white: '#ffffff',
-    /** Dark gray for primary text - Contrast ratio: 16.8:1 on white (WCAG AAA) */
-    gray900: '#1a1a1a',
-    /** Medium-dark gray for inactive tabs and secondary elements - Contrast ratio: 9.7:1 on white (WCAG AAA) */
-    gray700: '#4a4a4a',
-    /** Medium gray for tertiary text - Contrast ratio: 5.74:1 on white (WCAG AA) */
-    gray500: '#666666',
-    /** Light-medium gray for disabled text - Contrast ratio: 2.85:1 on white (WCAG AA for large text) */
-    gray300: '#999999',
-    /** Light gray for borders - Contrast ratio: 1.65:1 on white */
-    gray200: '#cccccc',
-    /** Very light gray for skeleton and progress track - Contrast ratio: 1.28:1 on white */
-    gray100: '#e0e0e0',
-    /** Nearly white for input backgrounds and quote blocks - Contrast ratio: 1.07:1 on white */
-    gray50: '#f5f5f5',
 
     // Figma-specific colors
     /** Book background - warm cream from Figma design */
     bookBackground: '#f6f3ec',
 
     // Semantic Colors
-    /** Success green - Contrast ratio: 4.76:1 on white (WCAG AA) */
-    success: '#4caf50',
+    /** Success green: 5.1:1 on white */
+    success: '#2E7D32',
     error: '#c62828',
     /** Warning orange - Contrast ratio: 3.05:1 on white (WCAG AA for large text) */
     warning: '#ff9800',
@@ -81,50 +68,81 @@ export const colors = {
     info: '#2196f3',
 
     // Overlay Colors
-    /** Modal backdrop - 50% opacity black */
-    backdrop: 'rgba(0, 0, 0, 0.5)',
+    /** Behind a drawer or dialog */
+    backdrop: 'rgba(0, 0, 0, 0.4)',
     /** Shadow color - 15% opacity black */
     shadow: 'rgba(0, 0, 0, 0.15)',
 
     // Semantic Aliases for Components
-    /** Background color for main content */
+    /** The page. One colour for every page, as in the dark theme */
     background: '#ffffff',
-    /** Background color for secondary containers (like drawers) */
-    backgroundSecondary: '#F2F2F7',
-    /** Background color for elevated surfaces (cards, modals) */
+    /** The side menu's panel: white, like every drawer, with soft grey rows */
+    backgroundSecondary: '#FFFFFF',
+    /** Background of a page of cards (Settings, Notes, Reading Plans): the page colour; the cards are one step grey */
+    backgroundPage: '#ffffff',
+    /** Surfaces that float above a page (drawers, dialogs, popovers, the plan bar): white, like the page. The dimmed, blurred page behind sets them apart. What sits on them is one soft grey: see `getElevatedColors` */
     backgroundElevated: '#FFFFFF',
-    /** Background color for overlay surfaces (sheets, tooltips) */
-    backgroundOverlay: '#ffffff',
+    /** A row of the side menu: the soft grey of a card, on the white panel */
+    menuRow: '#F5F5F5',
+    /** A toast: white, lifted by its shadow and a hairline */
+    toast: '#FFFFFF',
+    /** A switch that is off: a step darker than a button, so it still reads on a grey card */
+    switchTrack: '#DCDCDC',
+    /** A text field inside a dialog: the soft grey of every fill on a white surface */
+    dialogField: '#F5F5F5',
+    /** Anything you type into or pick from (text fields, search, selects): white with a stroke, so it reads as ready to use. A grey fill looked switched off. See `fieldSurfaceOf` */
+    field: '#FFFFFF',
+    /** The stroke of a field: a step stronger than a hairline, so the field holds its shape on white */
+    fieldBorder: '#DCDCDC',
+    /** A card, box or field that sits on a page: one step grey on the white page, the mirror of the dark theme */
+    card: '#F5F5F5',
+    /** A box inside reading content (Study, Jesus pages): the card colour, like every box on a page */
+    contentBox: '#F5F5F5',
+    /** A content box on a drawer (Analysis, definitions): the soft grey of a card */
+    backgroundTint: '#F5F5F5',
+    /** Fill of buttons, chips, number tiles, and of tab tracks and search pills inside a drawer */
+    control: '#E9E9E9',
+    /** A search pill on a page: the same fill as the tab track it sits under */
+    searchField: '#F5F5F5',
+    /** Track of a row of tabs on a page */
+    tabTrack: '#F5F5F5',
+    /** Words of Jesus (red-letter text) */
+    redLetter: '#C1121F',
+    /** Text selection */
+    selection: '#3390FF40',
+    /** The outline of a text field or search field while it is being typed in, and its cursor */
+    focus: '#806b42',
+    /** Underline under words that open the lexicon: gold at 55% so it reads thinner */
+    lexiconUnderline: 'rgba(176,154,109,0.55)',
+    /** The same underline when the word belongs to a highlighted theme: a brighter gold */
+    lexiconUnderlineStrong: 'rgba(199,176,116,0.75)',
     /** Primary text color */
     textPrimary: '#1a1a1a',
-    /** Secondary text color */
-    textSecondary: '#666666',
-    /** Tertiary text color */
-    textTertiary: '#999999',
+    /** Reading pages: titles and headings, and running text. On light both are the primary text colour. */
+    textHeading: '#1a1a1a',
+    textBody: '#1a1a1a',
+    /** Secondary text: 8.9:1 on white. Dark text on white looks thinner than white on dark, so the light greys sit a step darker than a straight mirror of the dark theme */
+    textSecondary: '#4A4A4A',
+    /** Tertiary text: 5.7:1 on white, 5.3:1 on a card */
+    textTertiary: '#666666',
     /** Disabled text color */
-    textDisabled: '#cccccc',
-    /** Border color */
-    border: '#cccccc',
-    /** Secondary border color for buttons/cards */
-    borderSecondary: '#E5E5E7',
-    /** Strong border color */
-    borderStrong: '#999999',
-    /** Divider color */
-    divider: '#e0e0e0',
-    /** Ripple effect color */
-    ripple: 'rgba(0, 0, 0, 0.12)',
-    /** Overlay color */
-    overlay: 'rgba(0, 0, 0, 0.7)',
+    textDisabled: '#B8B8B8',
+    /** Hairline inside a card or drawer */
+    border: '#E0E0E0',
+    /** The edge line and the handle of a floating surface (drawer, menu, dialog). See `floatingEdge` */
+    edge: '#E0E0E0',
+    /** Hairline on a page, and the outline of a card */
+    borderSecondary: '#EBEBEB',
   },
   dark: {
     // Brand/Accent Colors (adjusted for dark backgrounds)
     /** Primary gold color - Matches Figma design - Contrast ratio: 4.52:1 on #1b1b1b (WCAG AA compliant) */
     gold: '#b09a6d',
-    /** Light gold for hover states - Contrast ratio: 6.1:1 on #121212 (WCAG AA compliant) */
-    goldLight: '#E0B890',
-    /** Dark gold for pressed states - Contrast ratio: 4.5:1 on #121212 (WCAG AA compliant) */
-    goldDark: '#9d8759',
     goldText: '#b09a6d',
+    /** A see-through wash of gold behind text that should stand out (chapter theme, a chosen row) */
+    goldTint: 'rgba(176,154,109,0.12)',
+    /** Fill of a number tile for something done (a finished plan day): gold you can see through, with the number in `goldText` */
+    goldTile: 'rgba(176,154,109,0.26)',
     onGold: '#121212',
     onError: '#121212',
 
@@ -133,26 +151,7 @@ export const colors = {
     black: '#000000',
     /** Pure black for very dark elements */
     white: '#ffffff',
-    /** Primary text color - 87% white - Contrast ratio: 14.8:1 on #121212 (WCAG AAA) */
-    gray900: '#E8E8E8',
-    /** Secondary text color - 60% white - Contrast ratio: 7.5:1 on #121212 (WCAG AA) */
-    gray700: '#B8B8B8',
-    /** Tertiary text color - 38% white - Contrast ratio: 4.6:1 on #121212 (WCAG AA) */
-    gray500: '#909090',
-    /** Disabled text color */
-    gray300: '#606060',
-    /** Border color */
-    gray200: '#3A3A3A',
-    /** Subtle border/divider color */
-    gray100: '#2A2A2A',
-    /** Input/card background color */
-    gray50: '#1E1E1E',
 
-    // Figma-specific colors
-    /** Header background - from Figma design */
-    darkGrey: '#1b1b1b',
-    /** Secondary grey - from Figma design */
-    grey: '#818990',
 
     // Semantic Colors (adjusted for dark backgrounds)
     /** Success green - Contrast ratio: 4.8:1 on #121212 (WCAG AA) */
@@ -175,30 +174,81 @@ export const colors = {
     background: '#121212',
     /** Background color for secondary containers (like drawers) */
     backgroundSecondary: '#1A1A1A',
-    /** Background color for elevated surfaces (cards, modals) - Elevation +1 */
+    /**
+     * Background of a page of cards (Settings, Notes, Reading Plans). In the dark theme every
+     * page has the main background; only things on top of a page (cards, the menu, drawers) are lighter
+     */
+    backgroundPage: '#121212',
+    /**
+     * Background color for surfaces that float above a page (menu, drawers, dialogs, popovers):
+     * the lightest surface, so they read as above everything on the page
+     */
     backgroundElevated: '#222222',
-    /** Background color for overlay surfaces (sheets, tooltips) - Elevation +2 */
-    backgroundOverlay: '#2C2C2C',
+    /** A row of the side menu: one step lighter than its panel */
+    menuRow: '#222222',
+    /** A toast: the floating surface colour */
+    toast: '#222222',
+    /** A switch that is off: the button grey */
+    switchTrack: '#2D2D2D',
+    /** A text field inside a dialog: set into the dialog, darker than it */
+    dialogField: '#121212',
+    /** Fields on the dark theme keep the fill of the surface they sit on: see `fieldSurfaceOf` */
+    field: '#1C1C1C',
+    fieldBorder: '#2D2D2D',
+    /**
+     * A card, box or field that sits on a page. One step above the page (#121212) and one below
+     * the floating surfaces, so there are three clear levels: page, on the page, above the page
+     */
+    card: '#1C1C1C',
+    /** A box inside reading content (Study, Jesus pages): the card colour, like every box on a page */
+    contentBox: '#1C1C1C',
+    /** A content box on a card or drawer (Analysis, definitions): slightly darker than the surface */
+    backgroundTint: '#1E1E1E',
+    /** Fill of buttons, chips and tab-switcher tracks: one step lighter than a card */
+    control: '#2D2D2D',
+    /**
+     * A search pill on a page: the tab track's fill, not a button's. It is something you type
+     * into, like a text field, and it sits right under the tab track, so the two pills match
+     */
+    searchField: '#1C1C1C',
+    /**
+     * Track of a switcher that sits on the page itself (content tabs, the header Bible / Insight
+     * toggle), and the small pills on a page (reference pills, tags, number circles, filter
+     * chips): quieter than a control, the card grey. Inside a card or drawer they use `control`.
+     */
+    tabTrack: '#1C1C1C',
+    /** Words of Jesus (red-letter text) */
+    redLetter: '#FF6B6B',
+    /** Text selection */
+    selection: '#3390FF40',
+    /** The outline of a text field or search field while it is being typed in, and its cursor */
+    focus: '#b09a6d',
+    /** Underline under words that open the lexicon: gold at 55% so it reads thinner */
+    lexiconUnderline: 'rgba(176,154,109,0.55)',
+    /** The same underline when the word belongs to a highlighted theme: a brighter gold */
+    lexiconUnderlineStrong: 'rgba(199,176,116,0.75)',
     /** Primary text color - 87% white */
     textPrimary: '#E8E8E8',
+    /**
+     * Reading pages, three levels of text: titles, section headings and bold words are the brightest
+     * (`textHeading`), running text is one step softer (`textBody`) so the headings stand out and long
+     * reading glares less, and quoted verses stay on `textSecondary`. Buttons, rows and labels keep
+     * `textPrimary`.
+     */
+    textHeading: '#F5F5F5',
+    textBody: '#D9D9D9',
     /** Secondary text color - 60% white */
     textSecondary: '#B8B8B8',
     /** Tertiary text color - 38% white */
     textTertiary: '#909090',
     /** Disabled text color */
     textDisabled: '#606060',
-    /** Border color */
-    border: '#3A3A3A',
-    /** Secondary border color for buttons/cards */
-    borderSecondary: '#2D2D2D',
-    /** Strong border color */
-    borderStrong: '#4A4A4A',
-    /** Divider color */
-    divider: '#2A2A2A',
-    /** Ripple effect color */
-    ripple: 'rgba(255, 255, 255, 0.12)',
-    /** Overlay color */
-    overlay: 'rgba(0, 0, 0, 0.7)',
+    /** Border color: lines and edges. A tenth brighter than #3A3A3A, so hairlines hold on dark */
+    border: '#404040',
+    /** Secondary border color for buttons/cards and quieter hairlines. A tenth brighter than #2D2D2D */
+    borderSecondary: '#323232',
+    /** The edge line and the handle of a floating surface (drawer, menu, dialog). See `floatingEdge` */
+    edge: '#404040',
   },
 } as const;
 
@@ -207,143 +257,154 @@ export const colors = {
 // ============================================================================
 
 /**
- * Font sizes based on 16px base size
- * All values in pixels for React Native StyleSheet
+ * Text sizes: the only seven sizes the app uses.
+ * Screens never type a size as a raw number; they take one of these, or a
+ * whole named style from `typography` below.
  */
 export const fontSizes = {
-  /** Page headings - 36px */
-  displayLarge: 36,
-  /** Chapter titles - 32px */
+  /** Display - 32px: chapter title in the reader, onboarding headline */
   displayMedium: 32,
-  /** Section headings - 24px */
+  /** Title - 24px: screen and section titles, big numbers */
   heading1: 24,
-  /** Subsection headings - 20px */
+  /** Heading - 20px: headings inside a screen or drawer */
   heading2: 20,
-  /** Tertiary headings - 18px */
-  heading3: 18,
-  /** Main reading text - 18px */
+  /** 18px: scripture and commentary, and the screen title in the top bar */
   bodyLarge: 18,
-  /** Standard UI text - 16px (base) */
+  /** Body - 16px: app text, buttons, list rows */
   body: 16,
-  /** Secondary UI text - 14px */
+  /** Label - 14px: tabs, secondary text, small section labels */
   bodySmall: 14,
-  /** Verse numbers, labels - 12px */
+  /** Caption - 12px: meta, footnotes, pills and badges */
   caption: 12,
-  /** Progress text - 10px */
-  overline: 10,
 } as const;
 
 /**
- * Font weights
- * React Native supports '400', '500', '600', '700' as strings
+ * Font weights: regular and semibold only.
  */
 export const fontWeights = {
-  /** Regular text - 400 */
   regular: '400' as const,
-  /** Medium emphasis - 500 */
-  medium: '500' as const,
-  /** Semibold emphasis - 600 */
+  /**
+   * Only for a label on gold (gold buttons, the selected tab): dark ink on the dark theme, white on
+   * the light theme. Either way it sits on a mid-tone fill, so it goes one step up to stay crisp.
+   */
+  onGold: '500' as const,
   semibold: '600' as const,
-  /** Bold emphasis - 700 */
-  bold: '700' as const,
 } as const;
 
 /**
- * Line heights (unitless multipliers)
- * React Native applies these as multipliers of font size
+ * The weight of small interface labels that are plain text on the surface: header titles and the
+ * labels of tabs and chips that are not selected.
+ *
+ * Optical correction: dark text on white reads thinner than light text on dark at the same weight,
+ * so these go one step up on the light theme. Reading text, body copy and buttons do not change.
+ */
+export const labelWeights = {
+  light: '500' as const,
+  dark: fontWeights.regular,
+} as const;
+
+/**
+ * Line heights.
+ * One fixed line height (in px) per text size, keyed like `fontSizes`, plus two
+ * multipliers for text that follows the reader's font-size setting.
  */
 export const lineHeights = {
-  /** Display text line height - 1.2x */
-  display: 1.2,
-  /** Heading line height - 1.3x */
-  heading: 1.3,
-  /** Body text line height - 1.6x (optimal for reading) */
-  body: 1.6,
-  /** UI element line height - 1.4x */
-  ui: 1.4,
+  displayMedium: 40,
+  heading1: 32,
+  heading2: 28,
+  bodyLarge: 24,
+  body: 24,
+  bodySmall: 20,
+  caption: 16,
+  /** Multiplier for scripture and commentary (scaled text) */
+  /** Bible text: set more open than commentary, room for verse numbers, highlights and underlines */
+  scripture: 2.0,
+  reading: 1.6,
+  /** Multiplier for headings inside scaled reading text */
+  readingHeading: 1.3,
 } as const;
 
 /**
- * Letter spacing (in pixels)
- * Negative values for tighter tracking, positive for looser
+ * Letter spacing (in pixels): none, except the uppercase eyebrow label.
  */
 export const letterSpacing = {
-  /** Display text - tighter (-0.5px) */
-  display: -0.5,
-  /** Heading text - default (0px) */
-  heading: 0,
-  /** Body text - default (0px) */
-  body: 0,
-  /** UI text - slightly looser (0.25px) */
-  ui: 0.25,
-  /** Caption text - looser (0.5px) */
-  caption: 0.5,
+  none: 0,
+  eyebrow: 1,
 } as const;
 
 /**
- * Combined typography styles for common text types
- * These can be spread into StyleSheet.create() objects
+ * Named text styles. Spread one into a StyleSheet entry and add the colour.
+ *
+ *   title: { ...typography.heading, color: colors.textPrimary }
  */
 export const typography = {
-  displayLarge: {
-    fontSize: fontSizes.displayLarge,
-    fontWeight: fontWeights.bold,
-    lineHeight: fontSizes.displayLarge * lineHeights.display,
-    letterSpacing: letterSpacing.display,
-  },
-  displayMedium: {
+  /** Chapter title in the reader, onboarding headline */
+  display: {
     fontSize: fontSizes.displayMedium,
-    fontWeight: fontWeights.bold,
-    lineHeight: fontSizes.displayMedium * lineHeights.display,
-    letterSpacing: letterSpacing.display,
+    fontWeight: fontWeights.semibold,
+    lineHeight: lineHeights.displayMedium,
+    letterSpacing: letterSpacing.none,
   },
-  heading1: {
+  /** Screen and section titles, big numbers */
+  title: {
     fontSize: fontSizes.heading1,
-    fontWeight: fontWeights.bold,
-    lineHeight: fontSizes.heading1 * lineHeights.heading,
-    letterSpacing: letterSpacing.heading,
+    fontWeight: fontWeights.semibold,
+    lineHeight: lineHeights.heading1,
+    letterSpacing: letterSpacing.none,
   },
-  heading2: {
+  /** Headings inside a screen or drawer */
+  heading: {
     fontSize: fontSizes.heading2,
     fontWeight: fontWeights.semibold,
-    lineHeight: fontSizes.heading2 * lineHeights.heading,
-    letterSpacing: letterSpacing.heading,
+    lineHeight: lineHeights.heading2,
+    letterSpacing: letterSpacing.none,
   },
-  heading3: {
-    fontSize: fontSizes.heading3,
-    fontWeight: fontWeights.semibold,
-    lineHeight: fontSizes.heading3 * lineHeights.heading,
-    letterSpacing: letterSpacing.heading,
-  },
-  bodyLarge: {
+  /** The title in the top bar of every screen */
+  screenTitle: {
     fontSize: fontSizes.bodyLarge,
     fontWeight: fontWeights.regular,
-    lineHeight: fontSizes.bodyLarge * lineHeights.body,
-    letterSpacing: letterSpacing.body,
+    lineHeight: lineHeights.bodyLarge,
+    letterSpacing: letterSpacing.none,
   },
+  /** Scripture and commentary at the default reader size */
+  reading: {
+    fontSize: fontSizes.bodyLarge,
+    fontWeight: fontWeights.regular,
+    lineHeight: Math.round(fontSizes.bodyLarge * lineHeights.reading),
+    letterSpacing: letterSpacing.none,
+  },
+  /** App text, buttons, list rows */
   body: {
     fontSize: fontSizes.body,
     fontWeight: fontWeights.regular,
-    lineHeight: fontSizes.body * lineHeights.body,
-    letterSpacing: letterSpacing.body,
+    lineHeight: lineHeights.body,
+    letterSpacing: letterSpacing.none,
   },
-  bodySmall: {
+  /** Tabs, secondary text, small section labels */
+  label: {
     fontSize: fontSizes.bodySmall,
     fontWeight: fontWeights.regular,
-    lineHeight: fontSizes.bodySmall * lineHeights.ui,
-    letterSpacing: letterSpacing.ui,
+    lineHeight: lineHeights.bodySmall,
+    letterSpacing: letterSpacing.none,
   },
+  /** Meta, footnotes, pills and badges */
   caption: {
     fontSize: fontSizes.caption,
     fontWeight: fontWeights.regular,
-    lineHeight: fontSizes.caption * lineHeights.ui,
-    letterSpacing: letterSpacing.caption,
+    lineHeight: lineHeights.caption,
+    letterSpacing: letterSpacing.none,
   },
-  overline: {
-    fontSize: fontSizes.overline,
-    fontWeight: fontWeights.medium,
-    lineHeight: fontSizes.overline * lineHeights.ui,
-    letterSpacing: letterSpacing.caption,
+  /**
+   * The one label above a section or group, everywhere in the app: small capitals. Gold when it
+   * names a section on a page (`SectionLabel`), grey when it sits under a heading that is already
+   * gold (inside a drawer) or is a detail (a count, a card's reference).
+   */
+  eyebrow: {
+    fontSize: fontSizes.caption,
+    fontWeight: fontWeights.semibold,
+    lineHeight: lineHeights.caption,
+    letterSpacing: letterSpacing.eyebrow,
+    textTransform: 'uppercase',
   },
 } as const;
 
@@ -380,6 +441,239 @@ export const spacing = {
   huge: 48,
 } as const;
 
+/**
+ * Screens (RN-only). Everything on a page sits this far from the left and right edges:
+ * the header's label and icons, titles, text, tab tracks, lists and cards. A tap target may
+ * reach into the margin; what you see lines up on it. Drawers use `drawerSpecs.sidePadding`.
+ */
+/**
+ * The navigation icons that repeat on every screen, so they are the same glyph and size everywhere.
+ * Colour comes from the surface: the header's icon colour in a header, `textSecondary` on a row.
+ */
+export const iconSpecs = {
+  /** "Back" in a header: an arrow, never a chevron */
+  back: 'arrow-back',
+  backSize: 24,
+  /** A chevron on a row: "this opens" (forward) or "this expands" (down, up when open) */
+  chevronSize: 20,
+  /** The small chevron after a header title that opens a picker */
+  titleChevronSize: 16,
+} as const;
+
+/**
+ * Icon sizes: the only ones the app uses. Every icon is drawn by `components/ui/Icon.tsx`, one
+ * family (line icons) at one line weight, so an icon looks the same wherever it appears.
+ *
+ *   caption  beside 12 pt text, inside a small pill or a day circle
+ *   small    beside small text: a label, a tag, the chevron after a header title
+ *   control  on a row, in a button, in a text field: the default
+ *   header   in a header or on a round button: back, menu, close, the reader's title icons
+ *   dialog   above the title of a dialog or a short notice
+ *   empty    the picture of an empty page
+ */
+export const iconSizes = {
+  /** beside a caption or inside a small pill */
+  caption: 14,
+  small: 16,
+  control: 20,
+  header: 24,
+  /** A large control or mark: the play button of the full-screen player, a tick on a medal */
+  large: 32,
+  dialog: 48,
+  empty: 64,
+} as const;
+
+/**
+ * How thick an icon's lines are, in points, whatever its size: a big icon is not a heavier one.
+ * Small icons get a slightly lighter line so they stay open; the large ones a slightly stronger
+ * line so they do not look faint.
+ */
+export function iconStroke(size: number, mode: ThemeMode = 'dark'): number {
+  // Optical correction: a dark line on white looks thinner than a white line on dark
+  const lift = mode === 'light' ? 0.25 : 0;
+  if (size <= 14) return 1.25 + lift;
+  if (size <= 24) return 1.5 + lift;
+  if (size <= 40) return 1.75 + lift;
+  return 2 + lift;
+}
+
+/**
+ * What a control does when it is touched or cannot be used: one answer for the whole app.
+ * A pressed control fades to `pressedOpacity` for as long as the finger is down (`Tappable` does
+ * this); a disabled one stays at `disabledOpacity`. A list row or a card fades the same way.
+ */
+export const interaction = {
+  pressedOpacity: 0.7,
+  disabledOpacity: 0.4,
+  /** The smallest box a finger is asked to hit; smaller pictures get the difference as hit slop */
+  minTapSize: 44,
+} as const;
+
+/** Hit slop that makes a control of the given size as easy to hit as a 44 pt one */
+export function tapSlop(size: number): number {
+  return Math.max(0, Math.ceil((interaction.minTapSize - size) / 2));
+}
+
+/**
+ * Shadows (RN-only): four, by how far above the page a thing floats. The colour is plain black
+ * and the strength is here, so a shadow is never two opacities multiplied together.
+ */
+const SHADOW_COLOR = '#000000';
+export const shadows = {
+  light: {
+    /** A card or bar that lifts a little off the page */
+    raised: {
+      shadowColor: SHADOW_COLOR,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      elevation: 3,
+    },
+    /** Round buttons and bars that float over content (next / previous, the plan bar, a toast) */
+    floating: {
+      shadowColor: SHADOW_COLOR,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.14,
+      shadowRadius: 12,
+      elevation: 6,
+    },
+    /** Dialogs and popovers in the middle of the screen */
+    dialog: {
+      shadowColor: SHADOW_COLOR,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.16,
+      shadowRadius: 24,
+      elevation: 10,
+    },
+    /** Drawers and docked bars: the shadow falls upwards onto the page */
+    sheet: {
+      shadowColor: SHADOW_COLOR,
+      shadowOffset: { width: 0, height: -4 },
+      shadowOpacity: 0.08,
+      shadowRadius: 16,
+      elevation: 12,
+    },
+  },
+  dark: {
+    raised: {
+      shadowColor: SHADOW_COLOR,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 3,
+    },
+    floating: {
+      shadowColor: SHADOW_COLOR,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.4,
+      shadowRadius: 12,
+      elevation: 6,
+    },
+    dialog: {
+      shadowColor: SHADOW_COLOR,
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.5,
+      shadowRadius: 24,
+      elevation: 10,
+    },
+    sheet: {
+      shadowColor: SHADOW_COLOR,
+      shadowOffset: { width: 0, height: -4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 16,
+      elevation: 12,
+    },
+  },
+} as const;
+
+export function getShadows(mode: ThemeMode) {
+  return shadows[mode];
+}
+
+/**
+ * Whether a palette is a dark one: the page's, or the one for floating surfaces
+ * (`getElevatedColors`), which is a separate object. Told by the page colour, which both share,
+ * so a palette is never mistaken for light because it is not the very same object.
+ */
+function isDarkPalette(palette: (typeof colors)[ThemeMode]) {
+  return palette.background === colors.dark.background;
+}
+
+/**
+ * The shadows that go with a palette, for style factories that are handed `colors` and nothing
+ * else: `...shadowsOf(colors).dialog`.
+ */
+export function shadowsOf(palette: (typeof colors)[ThemeMode]) {
+  return isDarkPalette(palette) ? shadows.dark : shadows.light;
+}
+
+/** The weight of a small interface label for a palette (`labelWeights`): `fontWeight: labelWeightOf(colors)` */
+export function labelWeightOf(palette: (typeof colors)[ThemeMode]) {
+  return isDarkPalette(palette) ? labelWeights.dark : labelWeights.light;
+}
+
+/**
+ * The fill and stroke of anything you type into or pick from: text fields, search fields, selects.
+ * Spread it LAST in the field's style, after its own border lines:
+ *
+ *   input: { borderWidth: 1, borderColor: colors.borderSecondary, ...fieldSurfaceOf(colors, colors.card) }
+ *
+ *   light  white with a grey stroke, on every surface
+ *   dark   the fill you pass in (it differs by surface: page, drawer, dialog); the stroke is the
+ *          field's own
+ *
+ * The gold focus outline (`useInputFocus`) is applied on top of this, so it still wins.
+ */
+export function fieldSurfaceOf(palette: (typeof colors)[ThemeMode], darkFill: string) {
+  return isDarkPalette(palette)
+    ? { backgroundColor: darkFill }
+    : { backgroundColor: colors.light.field, borderColor: colors.light.fieldBorder };
+}
+
+/** Dialogs in the middle of the screen: one width, one padding, one corner */
+export const dialogSpecs = {
+  maxWidth: 340,
+  /** A dialog with a form in it (sign in, create account) */
+  formMaxWidth: 400,
+  padding: 24,
+  /** The same corner as a drawer (`shapeSpecs.drawerRadius`): both are surfaces that float over a page */
+  radius: 32,
+} as const;
+
+export const pageSpecs = {
+  sidePadding: spacing.lg,
+  /**
+   * How far below the header's hairline the first thing on a page starts, whatever it is: the tab
+   * track, a title, a search field, the first card. (Under a tab track, content starts
+   * `pillSpecs.switcher.contentGap` below it.) A full-width picture may start at the hairline.
+   */
+  topGap: spacing.lg,
+  /**
+   * Pages made of labelled sections (Settings, About, Help, lists grouped under a label): one
+   * rhythm. A section's label is `SectionLabel`; a field's own label sits `fieldLabelGap` above it.
+   */
+  /** Between one section and the next */
+  sectionGap: spacing.xxxl,
+  /** From a section's label to the first thing in the section: the same 8 as under any heading */
+  labelGap: spacing.sm,
+  /** Between boxes, rows or buttons in one section */
+  itemGap: spacing.md,
+  /** Between labelled fields in a form */
+  fieldGap: spacing.lg,
+  /** From a field's own label to the field */
+  fieldLabelGap: spacing.sm,
+  /**
+   * The picture that opens a section on About and Giving: full width between the page margins,
+   * with the soft, very round corners that are VerseMate's own.
+   */
+  heroImageHeight: 358,
+  heroImageRadius: 50,
+  /** Inside a box or row */
+  boxPadding: spacing.lg,
+  /** Icon at the start of a row */
+  rowIconSize: 20,
+} as const;
+
 // ============================================================================
 // Radius System
 // ============================================================================
@@ -397,8 +691,8 @@ export const radii = {
   sm: 4,
   /** Medium radius - 8px (Button default, Input default — recipe-level rounding) */
   md: 8,
-  /** Large radius - 16px (Card, modal corners) */
-  lg: 16,
+  /** Large radius - 14px (cards and content boxes; the same as buttons and inputs) */
+  lg: 14,
   /** Full pill — radius high enough to render fully rounded at any common width */
   full: 9999,
 } as const;
@@ -445,6 +739,17 @@ export const animations = {
   tabSwitch: {
     duration: 200,
   },
+  /**
+   * Tab switcher - the gold selected pill stretches towards the tab that was tapped, then its back
+   * edge follows on a soft spring and settles: the front edge eases out over `duration`, the back
+   * edge starts `trailDelay` later. The spring overshoots by a few points only, so it reads as a
+   * gentle squeeze into place, not a bounce.
+   */
+  tabSlide: {
+    duration: 280,
+    trailDelay: 70,
+    spring: { damping: 19, stiffness: 170, mass: 1 },
+  },
   /** Page transition - Slide + fade (300ms) */
   pageTransition: {
     duration: animationDurations.normal,
@@ -469,23 +774,65 @@ export const animations = {
 export const headerSpecs = {
   light: {
     height: 56,
-    backgroundColor: colors.light.black,
-    titleFontSize: 17,
-    titleFontWeight: fontWeights.medium,
-    titleColor: colors.light.white,
+    /**
+     * Height of the row inside a reading header (title, Bible / Insight toggle, menu), so the
+     * hairline and the tabs under it sit at the same height on a chapter, a topic and a Jesus page
+     */
+    rowHeight: 46,
+    backgroundColor: colors.light.background,
+    /** Header on list pages (Reading Plans): the page's own colour */
+    listBackgroundColor: colors.light.backgroundPage,
+    /** Hairline under the header */
+    lineColor: colors.light.borderSecondary,
+    titleFontSize: typography.screenTitle.fontSize,
+    /** One step up from the dark theme's: see `labelWeights` */
+    titleFontWeight: labelWeights.light,
+    subtitleFontWeight: labelWeights.light,
+    /** The label of the Bible / Insight toggle when it is not the selected one */
+    toggleLabelFontWeight: labelWeights.light,
+    titleColor: colors.light.textPrimary,
+    /** The small line under a reading header's title (the Bible version) */
+    subtitleColor: colors.light.textTertiary,
     iconSize: 24,
-    iconColor: colors.light.white,
+    iconColor: colors.light.textPrimary,
+    /**
+     * Bible / Insight toggle: the same track as the content tabs right below it, so the two
+     * switchers read as one family.
+     */
+    toggleTrackColor: colors.light.tabTrack,
+    toggleLabelColor: colors.light.textPrimary,
     padding: spacing.lg,
     maxFontScale: 1.3,
   },
   dark: {
     height: 56,
-    backgroundColor: colors.dark.darkGrey,
-    titleFontSize: 17,
-    titleFontWeight: fontWeights.medium,
+    /**
+     * Height of the row inside a reading header (title, Bible / Insight toggle, menu), so the
+     * hairline and the tabs under it sit at the same height on a chapter, a topic and a Jesus page
+     */
+    rowHeight: 46,
+    /** Same as the page under it, so the header and the text read as one surface */
+    backgroundColor: colors.dark.background,
+    /** Header on list pages (Reading Plans), whose page is `backgroundPage` */
+    listBackgroundColor: colors.dark.backgroundPage,
+    /** Hairline under the header: a faint grey that separates it from the page of the same colour */
+    lineColor: colors.dark.borderSecondary,
+    titleFontSize: typography.screenTitle.fontSize,
+    titleFontWeight: labelWeights.dark,
+    subtitleFontWeight: labelWeights.dark,
+    /** The label of the Bible / Insight toggle when it is not the selected one */
+    toggleLabelFontWeight: labelWeights.dark,
     titleColor: colors.dark.white,
+    /** The small line under a reading header's title (the Bible version) */
+    subtitleColor: colors.dark.textTertiary,
     iconSize: 24,
     iconColor: colors.dark.white,
+    /**
+     * Bible / Insight toggle: the header is dark in both themes, so its track and labels are too.
+     * Same track as the content tabs right below it, so the two switchers read as one family.
+     */
+    toggleTrackColor: colors.dark.tabTrack,
+    toggleLabelColor: colors.dark.textPrimary,
     padding: spacing.lg,
     maxFontScale: 1.3,
   },
@@ -496,28 +843,206 @@ export function getHeaderSpecs(mode: ThemeMode) {
 }
 
 /**
+ * Corner radii for drawers and controls (RN-only, like the other `*Specs`, so the
+ * `radii` scale shared with verse-mate-web stays as it is).
+ *
+ * Pills (tabs, chips, pill search fields, round icon buttons) keep `radii.full`
+ * or half their height, so they stay fully rounded.
+ */
+export const shapeSpecs = {
+  /** Drawers and bottom sheets: the corners facing the page (top corners; bottom ones for the book picker, which drops down) */
+  drawerRadius: 32,
+  /** The gold rule down the left edge of every quoted verse and quote block */
+  quoteRuleWidth: 2,
+  /** From the left edge of that rule to the quoted text (rule + gap) */
+  quoteIndent: 16,
+} as const;
+
+/**
+ * Buttons and one-line text inputs (RN-only). Text buttons use the same height
+ * so every tap target in a group lines up.
+ */
+/**
+ * Spacing inside drawers and bottom sheets (RN-only).
+ */
+/** Left and right margin of everything inside a drawer; the close button sits this far from the top too */
+const DRAWER_SIDE_PADDING = 24;
+const DRAWER_HANDLE_TOP = 8;
+const DRAWER_HANDLE_HEIGHT = 4;
+
+export const drawerSpecs = {
+  /** Drawer top edge to the handle */
+  handleTop: DRAWER_HANDLE_TOP,
+  /** Thickness of the handle */
+  handleHeight: DRAWER_HANDLE_HEIGHT,
+  /**
+   * Handle to the header row (drawer label and close button). Worked out, not chosen: it puts
+   * the close button as far from the drawer's top edge as it is from the right edge.
+   */
+  handleToTitle: DRAWER_SIDE_PADDING - DRAWER_HANDLE_TOP - DRAWER_HANDLE_HEIGHT,
+  /** Left and right margin of everything inside the drawer */
+  sidePadding: DRAWER_SIDE_PADDING,
+  /** Side menu: how much of the page stays visible beside it (the strip you tap to close it) */
+  menuPageStrip: 56,
+  /** Side menu: never wider than this, however wide the screen */
+  menuMaxWidth: 400,
+  /**
+   * How every bottom drawer comes in and goes out: it rises on a soft spring that settles without a
+   * bounce while the dimmed, blurred page fades in behind it, and leaves the same way.
+   */
+  motion: {
+    spring: { damping: 20, stiffness: 90 },
+    backdropInMs: 200,
+    backdropOutMs: 300,
+    /** After this long a closing drawer is off the screen and is taken away */
+    closeMs: 300,
+    /** Dragging the drawer down further than this closes it */
+    swipeToClose: 100,
+  },
+  /** Header row to the first content */
+  titleToContent: 24,
+  /** A heading or label to its own content (reference to quote, label to box) */
+  labelToContent: 8,
+  /** Between two content sections */
+  sectionGap: 24,
+  /** Last content to the buttons */
+  contentToActions: 24,
+  /** Minimum space under the last button. Matches the side margin; the home-indicator safe area is used instead when it is larger. */
+  bottomGap: 24,
+} as const;
+
+/**
+ * Buttons and one-line text inputs (RN-only). Text buttons use the same height
+ * so every tap target in a group lines up.
+ */
+export const controlSpecs = {
+  /** Height of buttons and one-line inputs (also the minimum tap size) */
+  height: 48,
+  /** Height of buttons with the icon stacked above the label (drawer actions such as Copy, Share, Save) */
+  stackedHeight: 64,
+  /** Corner radius of buttons and inputs */
+  radius: 14,
+  /** Space between neighbouring buttons, side by side or stacked */
+  gap: 12,
+  /** Button label: one size and weight for every button, text buttons included */
+  labelFontSize: fontSizes.body,
+  labelFontWeight: fontWeights.regular,
+} as const;
+
+/**
+ * A text input that sits beside a symbol or icon inside a field (the "$" in Giving, the magnifier
+ * in a search field). The rule: the input fills the field's height, with no vertical padding of
+ * its own, so its text is centred on the same line as the symbol. An input left at its own
+ * height draws its text about 2 pt lower than the symbol next to it.
+ */
+export const inlineInput = {
+  flex: 1,
+  alignSelf: 'stretch',
+  paddingVertical: 0,
+} as const;
+
+/**
+ * Pills (RN-only): fully rounded shapes. One spec per kind.
+ * Buttons are not pills; they follow `controlSpecs`.
+ */
+export const pillSpecs = {
+  radius: 9999,
+  /** Tab switcher (Bible / Insight, Summary / By Line / Study / Visuals, Old / New / Jesus / Topics) */
+  switcher: {
+    /** Height of the track */
+    height: 44,
+    /** Gap between the track edge and a tab */
+    inset: 4,
+    /** Height of one tab and of the gold selected indicator */
+    tabHeight: 36,
+    labelFontSize: fontSizes.bodySmall,
+    labelFontWeight: fontWeights.regular,
+    /** From the header to the top of the track: the tabs belong to the content, not to the header */
+    topGap: 16,
+    /** From the bottom of the track to the first line of content, on every screen with tabs */
+    contentGap: 20,
+    /** The part of that gap a fixed tab band keeps under its track; the scrolling content adds the rest */
+    bandGap: 8,
+  },
+  /** Tag: verse range, count, language, badge. Sits on its own line above a title, `titleGap` apart */
+  tag: {
+    height: 24,
+    paddingHorizontal: 8,
+    labelFontSize: fontSizes.caption,
+    labelFontWeight: fontWeights.semibold,
+    titleGap: 8,
+  },
+  /** Chip: a selectable filter or choice */
+  chip: {
+    height: 32,
+    paddingHorizontal: 12,
+    labelFontSize: fontSizes.bodySmall,
+    labelFontWeight: fontWeights.regular,
+  },
+  /** Search field: a pill, as tall as every other input and button (`controlSpecs.height`) */
+  search: {
+    height: 48,
+    paddingHorizontal: 16,
+    fontSize: fontSizes.body,
+  },
+} as const;
+
+/**
+ * Reading pages with content tabs (a chapter's Summary, By Line, Study and Visuals): one header,
+ * one heading scale and one vertical rhythm, so switching tabs keeps the reader in the same place.
+ *
+ * Sizes are the type scale, not new values:
+ *   title            `fontSizes.heading1` (24) semibold
+ *   section heading  `fontSizes.heading2` (20) semibold
+ *   sub-heading      `fontSizes.bodyLarge` (18) semibold
+ *   body             `fontSizes.bodyLarge` (18) regular
+ *   supporting text  `fontSizes.bodySmall` (14) regular, secondary colour
+ *
+ * Gold has three jobs on these pages: the selected tab, text that can be tapped, and the quote rule.
+ */
+export const readingSpecs = {
+  /** Title-row icons (share, copy): icon size, and the tap box that is centred on the first line */
+  titleIconSize: iconSizes.control,
+  titleIconBox: interaction.minTapSize,
+  /** Title to the line under it (subtitle on the left, text action on the right) */
+  metaGap: spacing.xs,
+  /** Header to the first line of content */
+  headerGap: spacing.xxl,
+  /** Above a section heading */
+  sectionGap: spacing.xxxl,
+  /** Above a sub-heading */
+  subheadingGap: spacing.xxl,
+  /** Below any heading */
+  headingGap: spacing.sm,
+  /** Between paragraphs */
+  paragraphGap: spacing.md,
+  /** Chevron of a row that folds */
+  chevronSize: iconSpecs.chevronSize,
+} as const;
+
+/**
  * Bottom sheet modal specifications
  */
 export const modalSpecs = {
   light: {
     height: '80%',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    backgroundColor: colors.light.white,
+    borderTopLeftRadius: shapeSpecs.drawerRadius,
+    borderTopRightRadius: shapeSpecs.drawerRadius,
+    backgroundColor: colors.light.backgroundElevated,
     backdropColor: colors.light.backdrop,
     handleWidth: 40,
     handleHeight: 4,
-    handleColor: colors.light.gray300,
+    handleColor: colors.light.edge,
   },
   dark: {
     height: '80%',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: shapeSpecs.drawerRadius,
+    borderTopRightRadius: shapeSpecs.drawerRadius,
     backgroundColor: colors.dark.backgroundElevated,
     backdropColor: colors.dark.backdrop,
     handleWidth: 40,
     handleHeight: 4,
-    handleColor: colors.dark.border,
+    handleColor: colors.dark.edge,
   },
 } as const;
 
@@ -532,10 +1057,10 @@ export const tabSpecs = {
   light: {
     active: {
       backgroundColor: colors.light.gold,
-      textColor: colors.light.gray900,
+      textColor: colors.light.onGold,
     },
     inactive: {
-      backgroundColor: colors.light.gray700,
+      backgroundColor: colors.light.textSecondary,
       textColor: colors.light.textSecondary,
     },
     borderRadius: 20,
@@ -546,7 +1071,7 @@ export const tabSpecs = {
   dark: {
     active: {
       backgroundColor: colors.dark.gold,
-      textColor: colors.dark.background,
+      textColor: colors.dark.onGold,
     },
     inactive: {
       backgroundColor: colors.dark.backgroundElevated,
@@ -575,9 +1100,6 @@ export const fabSpecs = {
     iconSize: 24,
     bottomOffset: 60,
     sideOffset: 20,
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    shadowColor: colors.light.shadow,
   },
   dark: {
     size: 56,
@@ -587,9 +1109,6 @@ export const fabSpecs = {
     iconSize: 24,
     bottomOffset: 60,
     sideOffset: 20,
-    shadowOpacity: 0.5,
-    shadowRadius: 8,
-    shadowColor: colors.dark.shadow,
   },
 } as const;
 
@@ -603,17 +1122,33 @@ export function getFabSpecs(mode: ThemeMode) {
 export const progressBarSpecs = {
   light: {
     height: 6,
-    backgroundColor: colors.light.gray100,
+    backgroundColor: colors.light.control,
+    /** The track when the bar sits on a card: the card's own hairline colour, so it still shows */
+    onCardBackgroundColor: colors.light.border,
     fillColor: colors.light.gold,
     percentageFontSize: fontSizes.caption,
     percentageColor: colors.light.goldText,
+    /** The reader's bar at the bottom of the screen: thin, and clear of the rounded corners */
+    readerHeight: 3,
+    /** Side inset: wider than the screen's corner curve at this height, so nothing is clipped */
+    readerSidePadding: 48,
+    /** Gap under the bar on phones with rounded corners */
+    readerBottomGap: 2,
   },
   dark: {
     height: 6,
     backgroundColor: colors.dark.backgroundElevated,
+    /** The track when the bar sits on a card: the card's own hairline colour, so it still shows */
+    onCardBackgroundColor: colors.dark.border,
     fillColor: colors.dark.gold,
     percentageFontSize: fontSizes.caption,
     percentageColor: colors.dark.goldText,
+    /** The reader's bar at the bottom of the screen: thin, and clear of the rounded corners */
+    readerHeight: 3,
+    /** Side inset: wider than the screen's corner curve at this height, so nothing is clipped */
+    readerSidePadding: 48,
+    /** Gap under the bar on phones with rounded corners */
+    readerBottomGap: 2,
   },
 } as const;
 
@@ -626,8 +1161,8 @@ export function getProgressBarSpecs(mode: ThemeMode) {
  */
 export const skeletonSpecs = {
   light: {
-    backgroundColor: colors.light.gray100,
-    shimmerColor: colors.light.white,
+    backgroundColor: colors.light.control,
+    shimmerColor: colors.light.card,
     borderRadius: 4,
     animationDuration: 1500,
     titleHeight: 32,
@@ -636,7 +1171,7 @@ export const skeletonSpecs = {
   },
   dark: {
     backgroundColor: colors.dark.backgroundElevated,
-    shimmerColor: colors.dark.backgroundOverlay,
+    shimmerColor: colors.dark.control,
     borderRadius: 4,
     animationDuration: 1500,
     titleHeight: 32,
@@ -687,6 +1222,34 @@ export type AnimationKey = keyof typeof animations;
  */
 export function getColors(mode: ThemeMode) {
   return colors[mode];
+}
+
+/**
+ * Light theme, on a floating surface (drawer, dialog, popover): the surface is white, and every
+ * fill on it (buttons, boxes, fields, tab tracks, number tiles) is the one soft grey of a card, so a
+ * drawer never shows two greys side by side. On a page a button is a step darker than that,
+ * because there it can sit on a card. The dark theme needs no such change.
+ */
+const elevatedLight = {
+  ...colors.light,
+  control: '#F5F5F5',
+} as unknown as (typeof colors)['light'];
+
+/**
+ * Dark theme, on a floating surface: the surface (#222222) is lighter than the page (#121212), so
+ * the page's line colours lose half their contrast on it. Lines here are brighter by the same
+ * amount the surface is, which keeps a hairline as visible in a drawer as on a page. The surface's
+ * own edge and handle keep `edge`.
+ */
+const elevatedDark = {
+  ...colors.dark,
+  border: '#505050',
+  borderSecondary: '#424242',
+} as unknown as (typeof colors)['dark'];
+
+/** Colours for what sits on a floating surface. Use through `useElevatedTheme()` */
+export function getElevatedColors(mode: ThemeMode) {
+  return mode === 'dark' ? elevatedDark : elevatedLight;
 }
 
 /**
@@ -751,33 +1314,24 @@ export const splitViewSpecs = {
     /** Divider drag handle size */
     dividerHandleSize: 28,
     /** Divider line color */
-    dividerColor: colors.light.gray200,
+    dividerColor: colors.light.border,
     /** Divider handle background when pressed */
-    dividerHandleActiveColor: colors.light.gray100,
+    dividerHandleActiveColor: colors.light.borderSecondary,
 
     // Header
     /** Panel header height (matches main header) */
     headerHeight: 56,
     /** Panel header background - dark grey from Figma */
-    headerBackground: '#1b1b1b',
+    headerBackground: colors.light.background,
     /** Panel header text color */
-    headerTextColor: colors.light.white,
+    headerTextColor: colors.light.textPrimary,
 
-    // Tab selector (in explanations panel header)
-    /** Active tab background - golden from Figma */
-    activeTabBackground: colors.light.gold,
-    /** Active tab text color */
-    activeTabTextColor: colors.light.black,
-    /** Inactive tab background - semi-transparent white */
-    inactiveTabBackground: 'rgba(255, 255, 255, 0.2)',
-    /** Inactive tab text color */
-    inactiveTabTextColor: colors.light.white,
 
     // Progress bar (bottom of left panel)
     /** Progress bar container height */
     progressBarHeight: 32,
     /** Progress bar track color */
-    progressBarTrackColor: '#eae6de',
+    progressBarTrackColor: colors.light.control,
     /** Progress bar fill color */
     progressBarFillColor: colors.light.gold,
 
@@ -785,7 +1339,7 @@ export const splitViewSpecs = {
     /** Navigation button size */
     navButtonSize: 44,
     /** Navigation button background */
-    navButtonBackground: 'rgba(0, 0, 0, 0.7)',
+    navButtonBackground: colors.dark.backdrop,
     /** Navigation button icon color */
     navButtonIconColor: colors.light.white,
   },
@@ -800,18 +1354,13 @@ export const splitViewSpecs = {
     dividerWidth: 1,
     dividerHandleSize: 28,
     dividerColor: colors.dark.border,
-    dividerHandleActiveColor: colors.dark.backgroundOverlay,
+    dividerHandleActiveColor: colors.dark.control,
 
     // Header
     headerHeight: 56,
-    headerBackground: colors.dark.darkGrey,
+    headerBackground: colors.dark.backgroundSecondary,
     headerTextColor: colors.dark.white,
 
-    // Tab selector
-    activeTabBackground: colors.dark.gold,
-    activeTabTextColor: colors.dark.background,
-    inactiveTabBackground: 'rgba(255, 255, 255, 0.2)',
-    inactiveTabTextColor: colors.dark.white,
 
     // Progress bar
     progressBarHeight: 32,
@@ -820,7 +1369,7 @@ export const splitViewSpecs = {
 
     // Navigation buttons
     navButtonSize: 44,
-    navButtonBackground: 'rgba(0, 0, 0, 0.7)',
+    navButtonBackground: colors.dark.backdrop,
     navButtonIconColor: colors.dark.white,
   },
 } as const;

@@ -5,11 +5,22 @@
  * Replaces native OS Alert.alert with themed modal.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  dialogSpecs,
+  type getColors,
+  iconSizes,
+  shadowsOf,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 interface DeleteConfirmationModalProps {
   visible: boolean;
@@ -28,7 +39,7 @@ export function DeleteConfirmationModal({
   title,
   message,
 }: DeleteConfirmationModalProps) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
 
   const handleCancel = () => {
@@ -44,6 +55,7 @@ export function DeleteConfirmationModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
       <View style={styles.backdrop} onAccessibilityEscape={handleCancel}>
+        <BlurredBackdrop />
         <Pressable
           accessible={false}
           focusable={false}
@@ -58,7 +70,7 @@ export function DeleteConfirmationModal({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <Ionicons name="trash-outline" size={48} color={colors.error} />
+            <Icon name="trash-outline" size={iconSizes.dialog} color={colors.error} />
           </View>
 
           <Text style={styles.title} accessibilityRole="header">
@@ -68,23 +80,23 @@ export function DeleteConfirmationModal({
           <Text style={styles.message}>{message}</Text>
 
           <View style={styles.actions}>
-            <Pressable
+            <Tappable
               onPress={handleCancel}
               accessibilityRole="button"
               style={[styles.button, styles.cancelButton]}
               disabled={isDeleting}
             >
               <Text style={styles.cancelButtonText}>Cancel</Text>
-            </Pressable>
+            </Tappable>
 
-            <Pressable
+            <Tappable
               onPress={handleConfirm}
               accessibilityRole="button"
               style={[styles.button, styles.deleteButton]}
               disabled={isDeleting}
             >
               <Text style={styles.deleteButtonText}>{isDeleting ? 'Deleting...' : 'Delete'}</Text>
-            </Pressable>
+            </Tappable>
           </View>
         </View>
       </View>
@@ -96,69 +108,66 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     backdrop: {
       flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
       justifyContent: 'center',
       alignItems: 'center',
       padding: spacing.xl,
     },
     dialog: {
-      backgroundColor: colors.background,
-      borderRadius: 16,
+      backgroundColor: colors.backgroundElevated,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
       padding: spacing.xxl,
       marginHorizontal: spacing.xl,
       alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
+      ...shadowsOf(colors).dialog,
       width: '100%',
-      maxWidth: 400,
+      maxWidth: dialogSpecs.maxWidth,
     },
     iconContainer: {
       marginBottom: spacing.lg,
     },
     title: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
+      ...typography.heading,
       color: colors.textPrimary,
       marginBottom: spacing.sm,
       textAlign: 'center',
     },
     message: {
-      fontSize: fontSizes.body,
+      ...typography.body,
       color: colors.textSecondary,
       textAlign: 'center',
       marginBottom: spacing.xl,
     },
     actions: {
       flexDirection: 'row',
-      gap: spacing.md,
+      gap: controlSpecs.gap,
       width: '100%',
     },
     button: {
       flex: 1,
-      paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     cancelButton: {
-      backgroundColor: colors.backgroundElevated,
-      borderWidth: 1,
-      borderColor: colors.border,
+      backgroundColor: colors.control,
     },
     cancelButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
       color: colors.textPrimary,
     },
     deleteButton: {
-      backgroundColor: colors.error,
+      // Rule: no red fills. A destructive button is the grey button with a red label
+      backgroundColor: colors.control,
     },
     deleteButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-      color: colors.onError,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.error,
     },
   });

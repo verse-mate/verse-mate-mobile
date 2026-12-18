@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 import { fetchScriptureCopyright } from '@/lib/bible-brain/api';
-import { fontSizes, spacing } from '@/theme/tokens';
+import { fontSizes, lineHeights, spacing } from '@/theme/tokens';
 
 export interface ScriptureCopyrightProps {
   /** Bible id, e.g. `ENGESV`. */
@@ -51,6 +51,6 @@ const styles = StyleSheet.create({
   },
   notice: {
     fontSize: fontSizes.caption,
-    lineHeight: 16,
+    lineHeight: lineHeights.caption,
   },
 });

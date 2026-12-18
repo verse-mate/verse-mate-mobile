@@ -23,7 +23,6 @@
  * @see components/topics/SimpleTopicPager.tsx - V3 3-page pager with circular navigation
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { t } from 'i18next';
@@ -37,7 +36,7 @@ import {
   useTransition,
 } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
-import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -55,14 +54,17 @@ import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { OfflineIndicator } from '@/components/bible/OfflineIndicator';
 import { SkeletonLoader } from '@/components/bible/SkeletonLoader';
 import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
-import { LightStatusBar } from '@/components/reading-plans/ui';
+import { PageStatusBar } from '@/components/reading-plans/ui';
 import { SimpleTopicPager } from '@/components/topics/SimpleTopicPager';
 import { TopicContentPanel } from '@/components/topics/TopicContentPanel';
 import { TopicExplanationsPanel } from '@/components/topics/TopicExplanationsPanel';
 import { TopicPage } from '@/components/topics/TopicPage';
 import type { VersePress } from '@/components/topics/TopicText';
 import { TopicVerseTooltip } from '@/components/topics/TopicVerseTooltip';
+import { Icon } from '@/components/ui/Icon';
 import { SplitView } from '@/components/ui/SplitView';
+import { tabCoverage, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useActiveTab, useActiveView, useLastReadPosition } from '@/hooks/bible';
@@ -73,7 +75,17 @@ import { useAuth } from '@/hooks/use-auth';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { useTopicById } from '@/src/api';
-import { fontSizes, fontWeights, type getColors, getHeaderSpecs, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  getHeaderSpecs,
+  iconSpecs,
+  pillSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { ContentTabType } from '@/types/bible';
 import type { TopicCategory } from '@/types/topics';
 import { generateTopicShareUrl } from '@/utils/sharing/generate-topic-share-url';
@@ -165,8 +177,12 @@ export default function TopicDetailScreen() {
     return () => clearTimeout(timer);
   }, [activeTopicId, currentTopicCategory, params.topicId]);
 
-  // Get active tab from persistence (reuse Bible tab hook)
-  const { activeTab, setActiveTab } = useActiveTab();
+  // Get active tab from persistence (reuse Bible tab hook). The stored tab is shared with the
+  // chapter reader, which also has Study and Visuals; a topic has neither, and showing one of
+  // those left the Insight view blank until a tab was tapped. Anything a topic lacks is Summary.
+  const { activeTab: storedTab, setActiveTab } = useActiveTab();
+  const activeTab: ContentTabType =
+    storedTab === 'byline' || storedTab === 'detailed' ? storedTab : 'summary';
 
   // Get active view from persistence (Bible references vs Explanations view)
   const { activeView, setActiveView } = useActiveView();
@@ -416,11 +432,11 @@ export default function TopicDetailScreen() {
     } catch (error) {
       console.error('Share failed:', error);
       // Show error alert
-      Alert.alert('Share Failed', 'Unable to share this topic. Please try again.');
+      showToast('Unable to share this topic. Please try again.', { kind: 'error' });
       // Trigger error haptic feedback
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
-  }, [topicData, currentTopicCategory]);
+  }, [topicData, currentTopicCategory, showToast]);
 
   /**
    * Handle verse press from TopicText component
@@ -526,7 +542,7 @@ export default function TopicDetailScreen() {
   if (isInitialLoad) {
     return (
       <View style={styles.container}>
-        <LightStatusBar />
+        <PageStatusBar />
         <TopicHeader
           topicName="Loading..."
           activeView={activeView}
@@ -544,7 +560,7 @@ export default function TopicDetailScreen() {
   if ((topicError || !topicData) && !isTopicLoading) {
     return (
       <View style={styles.container}>
-        <LightStatusBar />
+        <PageStatusBar />
         <TopicHeader
           topicName="Error"
           activeView={activeView}
@@ -555,9 +571,9 @@ export default function TopicDetailScreen() {
         />
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>Failed to load topic</Text>
-          <Pressable onPress={handleBack} style={styles.errorButton}>
+          <Tappable onPress={handleBack} style={styles.errorButton}>
             <Text style={styles.errorButtonText}>Go Back</Text>
-          </Pressable>
+          </Tappable>
         </View>
       </View>
     );
@@ -565,7 +581,7 @@ export default function TopicDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <LightStatusBar />
+      <PageStatusBar />
       {/* Split View Layout for Landscape/Tablet */}
       {useSplitView ? (
         <SplitView
@@ -751,6 +767,13 @@ function TopicHeader({
   const [bibleButtonWidth, setBibleButtonWidth] = useState(0);
   const [insightButtonWidth, setInsightButtonWidth] = useState(0);
 
+  // The same stretch-and-settle pill as every switcher. It starts the moment toggleProgress starts
+  // to move (UI thread), without waiting for the view to re-render.
+  const { left: pillLeft, right: pillRight } = useSwitcherSlide(activeView === 'bible' ? 0 : 1, 2, {
+    toggleProgress,
+  });
+  const switcherInset = pillSpecs.switcher.inset;
+
   // Measure individual button widths
   const handleBibleLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
@@ -767,27 +790,38 @@ function TopicHeader({
   // synchronously on tap, so the pill slides in the same frame.
   const indicatorAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
-    const translateX = toggleProgress.value * Math.max(0, bibleButtonWidth + 4);
-    const width = bibleButtonWidth + toggleProgress.value * (insightButtonWidth - bibleButtonWidth);
+    // The indicator moves one tab width plus the gap between the two tabs.
+    // The pill's edges: it stretches towards the tapped side, then the back edge springs after it
+    const translateX = pillLeft.value * (bibleButtonWidth + switcherInset);
+    const end = bibleButtonWidth + pillRight.value * (switcherInset + insightButtonWidth);
+    const width = end - translateX;
     return {
       transform: [{ translateX }],
       width: Math.max(0, width),
     };
-  }, [bibleButtonWidth, insightButtonWidth]);
+  }, [bibleButtonWidth, insightButtonWidth, switcherInset]);
 
   // Animated text colors — flip on the UI thread alongside the pill.
-  const inactiveColor = headerSpecs.titleColor;
-  const activeColor = colors.black;
+  const inactiveColor = headerSpecs.toggleLabelColor;
+  const activeColor = colors.onGold;
   const bibleTextStyle = useAnimatedStyle(() => {
     'worklet';
     return {
-      color: interpolateColor(toggleProgress.value, [0, 1], [activeColor, inactiveColor]),
+      color: interpolateColor(
+        tabCoverage(pillLeft.value, pillRight.value, 0),
+        [0, 1],
+        [inactiveColor, activeColor]
+      ),
     };
   });
   const insightTextStyle = useAnimatedStyle(() => {
     'worklet';
     return {
-      color: interpolateColor(toggleProgress.value, [0, 1], [inactiveColor, activeColor]),
+      color: interpolateColor(
+        tabCoverage(pillLeft.value, pillRight.value, 1),
+        [0, 1],
+        [inactiveColor, activeColor]
+      ),
     };
   });
 
@@ -803,7 +837,7 @@ function TopicHeader({
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.md }]} testID="topic-header">
       {/* Topic Title Button (clickable to open navigation) */}
-      <Pressable
+      <Tappable
         onPress={handleNavigationPress}
         style={styles.topicButton}
         accessibilityLabel={`Select topic, currently ${topicName}`}
@@ -819,9 +853,13 @@ function TopicHeader({
           >
             {topicName}
           </Text>
-          <Ionicons name="chevron-down" size={16} color={headerSpecs.titleColor} />
+          <Icon
+            name="chevron-down"
+            size={iconSpecs.titleChevronSize}
+            color={headerSpecs.titleColor}
+          />
         </View>
-      </Pressable>
+      </Tappable>
 
       {/* Action Icons */}
       <View style={styles.headerActions}>
@@ -831,7 +869,8 @@ function TopicHeader({
             synchronously on tap so the animation runs the same frame. */}
         <View style={styles.toggleContainer}>
           <Animated.View style={[styles.toggleIndicator, indicatorAnimatedStyle]} />
-          <Pressable
+          <Tappable
+            hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => onViewChange('bible')}
             style={styles.toggleButton}
             onLayout={handleBibleLayout}
@@ -841,14 +880,19 @@ function TopicHeader({
             testID="bible-view-toggle"
           >
             <Animated.Text
-              style={[styles.toggleText, bibleTextStyle]}
+              style={[
+                styles.toggleText,
+                activeView === 'bible' && styles.toggleTextOnGold,
+                bibleTextStyle,
+              ]}
               numberOfLines={1}
               maxFontSizeMultiplier={headerSpecs.maxFontScale}
             >
               Bible
             </Animated.Text>
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
+            hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => onViewChange('explanations')}
             style={styles.toggleButton}
             onLayout={handleInsightLayout}
@@ -858,28 +902,33 @@ function TopicHeader({
             testID="insight-view-toggle"
           >
             <Animated.Text
-              style={[styles.toggleText, insightTextStyle]}
+              style={[
+                styles.toggleText,
+                activeView === 'explanations' && styles.toggleTextOnGold,
+                insightTextStyle,
+              ]}
               numberOfLines={1}
               maxFontSizeMultiplier={headerSpecs.maxFontScale}
             >
               Insight
             </Animated.Text>
-          </Pressable>
+          </Tappable>
         </View>
 
         {/* Offline Indicator */}
         <OfflineIndicator />
 
         {/* Hamburger Menu Icon */}
-        <Pressable
+        <Tappable
+          hitSlop={6}
           onPress={onMenuPress}
           style={styles.iconButton}
           accessibilityLabel="Open menu"
           accessibilityRole="button"
           testID="hamburger-menu-button"
         >
-          <Ionicons name="menu" size={headerSpecs.iconSize} color={headerSpecs.iconColor} />
-        </Pressable>
+          <Icon name="menu" size={headerSpecs.iconSize} color={headerSpecs.iconColor} />
+        </Tappable>
       </View>
     </View>
   );
@@ -896,16 +945,22 @@ const createHeaderStyles = (
     header: {
       minHeight: headerSpecs.height,
       backgroundColor: headerSpecs.backgroundColor,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: headerSpecs.lineColor,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: headerSpecs.padding,
-      paddingBottom: spacing.md,
+      paddingBottom: spacing.sm,
     },
     topicButton: {
       flexShrink: 1,
       marginRight: spacing.sm,
       padding: spacing.xs,
+      // The label, not its tap area, sits on the page margin
+      marginLeft: -spacing.xs,
+      minHeight: headerSpecs.rowHeight,
+      justifyContent: 'center',
     },
     topicButtonContent: {
       flexDirection: 'row',
@@ -913,7 +968,7 @@ const createHeaderStyles = (
       gap: spacing.xs,
     },
     headerTitle: {
-      fontSize: headerSpecs.titleFontSize,
+      ...typography.screenTitle,
       fontWeight: headerSpecs.titleFontWeight,
       color: headerSpecs.titleColor,
       maxWidth: '90%',
@@ -922,28 +977,30 @@ const createHeaderStyles = (
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.lg,
+      // The menu icon, not its tap area, sits on the page margin
+      marginRight: -spacing.xs,
     },
     toggleContainer: {
-      backgroundColor: '#323232',
-      borderRadius: 100,
-      padding: 4,
+      backgroundColor: headerSpecs.toggleTrackColor,
+      borderRadius: pillSpecs.radius,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
       flexDirection: 'row',
-      gap: 4,
+      gap: pillSpecs.switcher.inset,
       position: 'relative',
     },
     toggleIndicator: {
       position: 'absolute',
-      height: 28,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: themeColors.gold,
-      borderRadius: 100,
-      top: 4,
-      left: 4,
+      borderRadius: pillSpecs.radius,
+      top: pillSpecs.switcher.inset,
+      left: pillSpecs.switcher.inset,
     },
     toggleButton: {
       paddingHorizontal: 10,
-      paddingVertical: 2,
-      borderRadius: 100,
-      minHeight: 28,
+      borderRadius: pillSpecs.radius,
+      height: pillSpecs.switcher.tabHeight,
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: 'transparent',
@@ -953,13 +1010,12 @@ const createHeaderStyles = (
       backgroundColor: 'transparent',
     },
     toggleText: {
-      fontSize: 14,
-      color: headerSpecs.titleColor,
-      fontWeight: '400',
+      fontSize: pillSpecs.switcher.labelFontSize,
+      color: themeColors.textPrimary,
+      fontWeight: headerSpecs.toggleLabelFontWeight,
     },
-    toggleTextActive: {
-      color: themeColors.black,
-    },
+    // The selected side is dark text on gold
+    toggleTextOnGold: { fontWeight: fontWeights.onGold },
     iconButton: {
       padding: spacing.xs,
       justifyContent: 'center',
@@ -1008,11 +1064,14 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       backgroundColor: colors.gold,
       paddingHorizontal: spacing.xl,
       paddingVertical: spacing.md,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     errorButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
   });

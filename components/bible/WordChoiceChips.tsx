@@ -17,12 +17,10 @@
  * 2026-10-31). The sheets read the theme where it exists and pass it down.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Pressable,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
@@ -30,7 +28,17 @@ import {
   View,
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { type getColors, spacing } from '@/theme/tokens';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import {
+  fontWeights,
+  type getColors,
+  iconSizes,
+  labelWeightOf,
+  lineHeights,
+  pillSpecs,
+  spacing,
+} from '@/theme/tokens';
 
 export interface WordChoiceChipsProps {
   /** The sheet's theme colours (see the note above on why not `useTheme()`). */
@@ -112,7 +120,8 @@ export function WordChoiceChips({
         {words.map((word, index) => {
           const selected = index === active;
           return (
-            <Pressable
+            <Tappable
+              hitSlop={{ top: 6, bottom: 6 }}
               // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed for the sheet's life
               key={`${index}-${word}`}
               onPress={() => !selected && onChoose(index)}
@@ -127,7 +136,7 @@ export function WordChoiceChips({
               >
                 {word}
               </Text>
-            </Pressable>
+            </Tappable>
           );
         })}
       </ScrollView>
@@ -198,7 +207,7 @@ function EdgeFade({
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
       </Svg>
-      <Pressable
+      <Tappable
         onPress={onPress}
         style={styles.arrow}
         hitSlop={8}
@@ -206,12 +215,12 @@ function EdgeFade({
         accessibilityLabel={side === 'left' ? 'Show earlier words' : 'Show more words'}
         testID={testID}
       >
-        <Ionicons
+        <Icon
           name={side === 'left' ? 'chevron-back' : 'chevron-forward'}
-          size={16}
+          size={iconSizes.small}
           color={iconColor}
         />
-      </Pressable>
+      </Tappable>
     </View>
   );
 }
@@ -225,25 +234,27 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       gap: spacing.sm,
       paddingVertical: spacing.sm,
     },
+    // Word chips (pillSpecs.chip): a control fill, gold when selected.
     chip: {
-      height: 32,
-      paddingHorizontal: spacing.md,
-      borderRadius: 100,
-      borderWidth: 1,
-      borderColor: colors.border,
+      height: pillSpecs.chip.height,
+      paddingHorizontal: pillSpecs.chip.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      backgroundColor: colors.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     chipSelected: {
       backgroundColor: colors.gold,
-      borderColor: colors.gold,
     },
     chipText: {
-      fontSize: 13,
+      fontSize: pillSpecs.chip.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      lineHeight: lineHeights.bodySmall,
       color: colors.textPrimary,
     },
     chipTextSelected: {
-      color: colors.black,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     edge: {
       position: 'absolute',
@@ -263,7 +274,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     arrow: {
       width: 28,
       height: 28,
-      borderRadius: 14,
+      borderRadius: pillSpecs.radius,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.backgroundElevated,

@@ -1,18 +1,25 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { useTheme } from '@/contexts/ThemeContext';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { FocusTextInput } from '@/components/ui/FocusTextInput';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useLogin } from '@/hooks/useLogin';
-import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  dialogSpecs,
+  fieldSurfaceOf,
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  interaction,
+  shadowsOf,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 interface SignInModalProps {
   visible: boolean;
@@ -48,9 +55,10 @@ export default function SignInModal({
   password,
   setPassword,
 }: SignInModalProps) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   // Local UI state
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const { mutate: login, isPending, error: loginError } = useLogin();
   const {
     signInWithGoogle,
@@ -115,62 +123,73 @@ export default function SignInModal({
 
   const content = (
     <View style={styles.modalContainer}>
+      <BlurredBackdrop />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       <View style={styles.modalContent}>
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>Sign In</Text>
-          <Pressable
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel="Close"
             onPress={() => {
               resetSSOError();
               onClose();
             }}
             hitSlop={10}
           >
-            <Ionicons name="close" size={24} color={colors.textPrimary} />
-          </Pressable>
+            <Icon name="close" size={iconSizes.header} color={colors.textPrimary} />
+          </Tappable>
         </View>
 
         {/* Email/Password Form */}
         <View style={styles.form}>
-          <TextInput
+          <FocusTextInput
             style={styles.input}
+            accessibilityLabel="Email"
+            autoCorrect={false}
             placeholder="Email"
-            placeholderTextColor={colors.textSecondary}
+            placeholderTextColor={colors.textTertiary}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
             editable={!isPending && !isGoogleLoading && !isAppleLoading}
           />
-          <View style={styles.passwordContainer}>
-            <TextInput
+          <View
+            style={[styles.passwordContainer, passwordFocused && { borderColor: colors.focus }]}
+          >
+            <FocusTextInput
+              onFocusChange={setPasswordFocused}
               style={styles.passwordInput}
+              accessibilityLabel="Password"
               placeholder="Password"
-              placeholderTextColor={colors.textSecondary}
+              placeholderTextColor={colors.textTertiary}
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
               editable={!isPending && !isGoogleLoading && !isAppleLoading}
             />
-            <Pressable
+            <Tappable
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               style={styles.eyeIcon}
               onPress={() => setShowPassword(!showPassword)}
               hitSlop={10}
             >
-              <Ionicons
+              <Icon
                 name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
+                size={iconSizes.control}
                 color={colors.textSecondary}
               />
-            </Pressable>
+            </Tappable>
           </View>
 
           {/* Error Message */}
           {displayError && <Text style={styles.errorText}>{displayError}</Text>}
 
           {/* Sign In Button */}
-          <Pressable
+          <Tappable
             style={[
               styles.signInButton,
               (isPending || !email || !password || isGoogleLoading || isAppleLoading) &&
@@ -184,7 +203,7 @@ export default function SignInModal({
             ) : (
               <Text style={styles.signInButtonText}>Sign In</Text>
             )}
-          </Pressable>
+          </Tappable>
         </View>
 
         {/* Divider */}
@@ -200,7 +219,7 @@ export default function SignInModal({
         <View style={styles.ssoContainer}>
           {/* Google Sign-In */}
           {isGoogleAvailable && (
-            <Pressable
+            <Tappable
               style={[
                 styles.ssoButton,
                 (isPending || isGoogleLoading || isAppleLoading) && styles.ssoButtonDisabled,
@@ -212,16 +231,16 @@ export default function SignInModal({
                 <ActivityIndicator color={colors.textPrimary} />
               ) : (
                 <>
-                  <Ionicons name="logo-google" size={20} color={colors.textPrimary} />
+                  <Icon name="logo-google" size={iconSizes.control} color={colors.textPrimary} />
                   <Text style={styles.ssoButtonText}>Continue with Google</Text>
                 </>
               )}
-            </Pressable>
+            </Tappable>
           )}
 
           {/* Apple Sign-In */}
           {isAppleAvailable && (
-            <Pressable
+            <Tappable
               style={[
                 styles.ssoButton,
                 (isPending || isGoogleLoading || isAppleLoading) && styles.ssoButtonDisabled,
@@ -233,18 +252,18 @@ export default function SignInModal({
                 <ActivityIndicator color={colors.textPrimary} />
               ) : (
                 <>
-                  <Ionicons name="logo-apple" size={20} color={colors.textPrimary} />
+                  <Icon name="logo-apple" size={iconSizes.control} color={colors.textPrimary} />
                   <Text style={styles.ssoButtonText}>Continue with Apple</Text>
                 </>
               )}
-            </Pressable>
+            </Tappable>
           )}
         </View>
 
         {/* Switch to Sign Up */}
         <View style={styles.switchContainer}>
           <Text style={styles.switchText}>Don&apos;t have an account? </Text>
-          <Pressable
+          <Tappable
             onPress={() => {
               resetSSOError();
               onSwitchToSignUp();
@@ -252,7 +271,7 @@ export default function SignInModal({
             hitSlop={10}
           >
             <Text style={styles.switchLink}>Sign Up</Text>
-          </Pressable>
+          </Tappable>
         </View>
       </View>
     </View>
@@ -284,20 +303,16 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: 'rgba(0, 0, 0, 0.7)',
-      padding: spacing.lg,
+      padding: spacing.xl,
     },
     modalContent: {
       width: '100%',
-      maxWidth: 400,
-      backgroundColor: colors.backgroundOverlay,
-      borderRadius: 12,
-      padding: spacing.xl,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.25,
-      shadowRadius: 8,
-      elevation: 5,
+      maxWidth: dialogSpecs.formMaxWidth,
+      backgroundColor: colors.backgroundElevated,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
+      padding: spacing.xxl,
+      ...shadowsOf(colors).dialog,
     },
     header: {
       flexDirection: 'row',
@@ -306,33 +321,32 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
       marginBottom: spacing.lg,
     },
     title: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
+      ...typography.heading,
       color: colors.textPrimary,
     },
     form: {
       marginBottom: spacing.lg,
     },
     input: {
-      height: 48,
+      height: controlSpecs.height,
       borderColor: colors.border,
       borderWidth: 1,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
       marginBottom: spacing.md,
       paddingHorizontal: spacing.md,
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      backgroundColor: colors.background,
+      ...fieldSurfaceOf(colors, colors.dialogField),
     },
     passwordContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      height: 48,
+      height: controlSpecs.height,
       borderColor: colors.border,
       borderWidth: 1,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
       marginBottom: spacing.md,
-      backgroundColor: colors.background,
+      ...fieldSurfaceOf(colors, colors.dialogField),
     },
     passwordInput: {
       flex: 1,
@@ -354,18 +368,18 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
     signInButton: {
       backgroundColor: colors.gold,
       paddingVertical: spacing.md,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: 48,
+      minHeight: controlSpecs.height,
     },
     signInButtonDisabled: {
-      opacity: 0.6,
+      opacity: interaction.disabledOpacity,
     },
     signInButtonText: {
       color: colors.onGold,
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontWeight: fontWeights.onGold,
     },
     divider: {
       flexDirection: 'row',
@@ -374,8 +388,8 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
     },
     dividerLine: {
       flex: 1,
-      height: 1,
-      backgroundColor: colors.divider,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.border,
     },
     dividerText: {
       marginHorizontal: spacing.md,
@@ -391,19 +405,19 @@ function createStyles(colors: ReturnType<typeof import('@/theme/tokens').getColo
       justifyContent: 'center',
       gap: spacing.sm,
       paddingVertical: spacing.md,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.background,
-      minHeight: 48,
+      minHeight: controlSpecs.height,
     },
     ssoButtonDisabled: {
-      opacity: 0.5,
+      opacity: interaction.disabledOpacity,
     },
     ssoButtonText: {
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      fontWeight: fontWeights.medium,
+      fontWeight: controlSpecs.labelFontWeight,
     },
     ssoButtonTextDisabled: {
       color: colors.textSecondary,

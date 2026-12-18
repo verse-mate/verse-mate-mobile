@@ -5,12 +5,25 @@
  * Follows the same UI pattern as Bible Version picker in settings screen.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Tappable } from '@/components/ui/Tappable';
 import type { ThemePreference } from '@/contexts/ThemeContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import {
+  controlSpecs,
+  fieldSurfaceOf,
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  iconSpecs,
+  pageSpecs,
+  radii,
+  spacing,
+} from '@/theme/tokens';
 
 // ============================================================================
 // Types
@@ -20,6 +33,8 @@ interface ThemeOption {
   value: ThemePreference;
   label: string;
   description: string;
+  /** Shown before the label, in the field and in the list */
+  icon: IconName;
 }
 
 // ============================================================================
@@ -31,26 +46,31 @@ const themeOptions: ThemeOption[] = [
     value: 'auto',
     label: 'Auto (Follow System)',
     description: 'Matches your device settings',
+    icon: 'theme-auto-outline',
   },
   {
     value: 'sunrise_sunset',
     label: 'Auto (Sunrise / Sunset)',
     description: 'Switch based on your location',
+    icon: 'sunrise-outline',
   },
   {
     value: 'ambient',
     label: 'Auto (Ambient Light)',
     description: 'Switch based on light levels',
+    icon: 'theme-ambient-outline',
   },
   {
     value: 'light',
     label: 'Light',
     description: 'Always use light theme',
+    icon: 'sunny-outline',
   },
   {
     value: 'dark',
     label: 'Dark',
     description: 'Always use dark theme',
+    icon: 'moon-outline',
   },
 ];
 
@@ -81,26 +101,36 @@ export function ThemeSelector() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionLabel}>Theme</Text>
-      <Pressable
+      <SectionLabel>Theme</SectionLabel>
+      <Tappable
         style={styles.selectButton}
         onPress={() => setShowPicker(!showPicker)}
         accessibilityLabel="Select theme preference"
         accessibilityRole="button"
         testID="theme-selector-button"
       >
-        <Text style={styles.selectButtonText}>{selectedOption?.label || 'Select Theme'}</Text>
-        <Ionicons
+        {selectedOption && (
+          <Icon
+            name={selectedOption.icon}
+            size={pageSpecs.rowIconSize}
+            color={colors.textPrimary}
+            style={styles.optionIcon}
+          />
+        )}
+        <Text style={styles.selectButtonText} numberOfLines={1}>
+          {selectedOption?.label || 'Select Theme'}
+        </Text>
+        <Icon
           name={showPicker ? 'chevron-up' : 'chevron-down'}
-          size={20}
-          color={colors.gray700}
+          size={iconSpecs.chevronSize}
+          color={colors.textSecondary}
         />
-      </Pressable>
+      </Tappable>
 
       {showPicker && (
         <View style={styles.pickerContainer}>
           {visibleOptions.map((option) => (
-            <Pressable
+            <Tappable
               key={option.value}
               style={[styles.pickerItem, option.value === preference && styles.pickerItemSelected]}
               onPress={() => handleThemeChange(option.value)}
@@ -109,6 +139,12 @@ export function ThemeSelector() {
               accessibilityState={{ checked: option.value === preference }}
               testID={`theme-option-${option.value}`}
             >
+              <Icon
+                name={option.icon}
+                size={pageSpecs.rowIconSize}
+                color={option.value === preference ? colors.goldText : colors.textPrimary}
+                style={styles.optionIcon}
+              />
               <View style={styles.pickerItemContent}>
                 <Text
                   style={[
@@ -121,9 +157,9 @@ export function ThemeSelector() {
                 <Text style={styles.pickerItemDescription}>{option.description}</Text>
               </View>
               {option.value === preference && (
-                <Ionicons name="checkmark" size={20} color={colors.goldText} />
+                <Icon name="checkmark" size={iconSizes.control} color={colors.goldText} />
               )}
-            </Pressable>
+            </Tappable>
           ))}
         </View>
       )}
@@ -138,69 +174,67 @@ export function ThemeSelector() {
 const createStyles = (colors: ReturnType<typeof import('@/theme/tokens').getColors>) =>
   StyleSheet.create({
     container: {
-      marginBottom: 24,
-      paddingHorizontal: 16,
-    },
-    sectionLabel: {
-      fontSize: 14,
-      fontWeight: '400',
-      color: colors.textSecondary,
-      marginBottom: 12,
-      marginLeft: 4,
+      marginBottom: pageSpecs.sectionGap,
+      paddingHorizontal: pageSpecs.sidePadding,
     },
     selectButton: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      borderRadius: controlSpecs.radius,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      height: 48,
+      height: controlSpecs.height,
+      ...fieldSurfaceOf(colors, colors.card),
+    },
+    // The same icon, size and gap as the other Settings rows (widget, notification, downloads)
+    optionIcon: {
+      marginRight: spacing.md,
     },
     selectButtonText: {
-      fontSize: 16,
-      fontWeight: '400',
+      flex: 1,
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     pickerContainer: {
-      marginTop: 8,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      marginTop: spacing.sm,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
       overflow: 'hidden',
+      ...fieldSurfaceOf(colors, colors.card),
     },
     pickerItem: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.borderSecondary,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
     pickerItemSelected: {
-      backgroundColor: 'rgba(255,255,255,0.05)',
+      backgroundColor: colors.control,
     },
     pickerItemContent: {
       flex: 1,
-      marginRight: 16,
+      marginRight: spacing.lg,
     },
     pickerItemText: {
-      fontSize: 16,
-      fontWeight: '400',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
       marginBottom: 2,
     },
     pickerItemTextSelected: {
-      fontWeight: '500',
+      fontWeight: fontWeights.regular,
       color: colors.goldText,
     },
     pickerItemDescription: {
-      fontSize: 12,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
   });

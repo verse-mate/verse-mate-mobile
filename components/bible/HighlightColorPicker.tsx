@@ -1,45 +1,51 @@
 /**
  * HighlightColorPicker Component
  *
- * Displays a 3x3 grid of color buttons for selecting highlight color.
- * Used in both creation (light variant) and edit (dark variant) contexts.
+ * The nine highlight colours as a 3 x 3 grid of wide swatches that fills the drawer's width, so
+ * the swatches line up with the buttons under them instead of floating with wide gaps between.
  *
  * Features:
- * - 9 color buttons in 3 rows of 3 columns
- * - Selected color shows checkmark icon overlay
- * - Border color adapts to variant (blue for light, white for dark)
+ * - 9 swatches in 3 rows of 3, each a third of the width
+ * - The chosen colour has a dark tick and a ring set off from the swatch by a thin gap, so the
+ *   selection reads on every colour (a white frame and tick disappeared on yellow)
  * - Haptic feedback on color selection
- * - Minimum 44x44pt touch targets
+ * - Touch targets taller than 44pt
  * - Theme-aware color previews (brighter colors in dark mode)
  *
  * @see Spec: .agent-os/specs/2025-11-06-highlight-feature/spec.md (lines 54-75)
- * @see Visual: .agent-os/specs/2025-11-06-highlight-feature/planning/visuals/selected-text-popup.png
  *
  * @example
  * ```tsx
  * <HighlightColorPicker
  *   selectedColor="yellow"
  *   onColorSelect={(color) => console.log(color)}
- *   variant="light"
  * />
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import {
   getHighlightColor,
   HIGHLIGHT_COLOR_ORDER,
   type HighlightColor,
 } from '@/constants/highlight-colors';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { controlSpecs, iconSizes } from '@/theme/tokens';
+
+/** Swatches per row: three, so each column lines up with one of the three buttons under it */
+const COLUMNS = 3;
+/** Height of a swatch: lower than a button, since it carries no label */
+const SWATCH_HEIGHT = 44;
+/** Width of the selection ring, and of the gap between the ring and the swatch */
+const RING = 2;
 
 /**
  * Props for HighlightColorPicker component
  */
 export interface HighlightColorPickerProps {
-  /** Currently selected color */
   /**
    * The colour shown as chosen, if any. Leave it out when nothing is applied yet: a creating sheet
    * that showed yellow ticked read as "already highlighted yellow" (Andy, 2026-11-02).
@@ -47,22 +53,18 @@ export interface HighlightColorPickerProps {
   selectedColor?: HighlightColor;
   /** Callback when color is selected */
   onColorSelect: (color: HighlightColor) => void;
-  /** Visual variant - light for creation sheet, dark for edit menu */
-  variant: 'light' | 'dark';
+}
+
+const ROWS: HighlightColor[][] = [];
+for (let index = 0; index < HIGHLIGHT_COLOR_ORDER.length; index += COLUMNS) {
+  ROWS.push(HIGHLIGHT_COLOR_ORDER.slice(index, index + COLUMNS));
 }
 
 /**
  * Color picker component for highlight selection
- *
- * Renders 9 color buttons in 3x3 grid layout.
- * Selected color shows checkmark icon and border.
  */
-export function HighlightColorPicker({
-  selectedColor,
-  onColorSelect,
-  variant,
-}: HighlightColorPickerProps) {
-  const { colors, mode } = useTheme();
+export function HighlightColorPicker({ selectedColor, onColorSelect }: HighlightColorPickerProps) {
+  const { colors, mode } = useElevatedTheme();
 
   /**
    * Handle color button press
@@ -73,117 +75,66 @@ export function HighlightColorPicker({
     onColorSelect(color);
   };
 
-  // Border color based on variant
-  const borderColor = variant === 'light' ? colors.info : colors.white;
-
   return (
     <View style={styles.container}>
-      {/* Row 1: Yellow, Green, Blue */}
-      <View style={styles.row}>
-        {HIGHLIGHT_COLOR_ORDER.slice(0, 3).map((color) => (
-          <Pressable
-            key={color}
-            style={[
-              styles.colorButton,
-              { backgroundColor: getHighlightColor(color, mode) },
-              selectedColor === color && { borderColor, borderWidth: 3 },
-            ]}
-            onPress={() => handleColorPress(color)}
-            testID={`color-button-${color}`}
-            accessibilityRole="button"
-            accessibilityLabel={`${color} highlight color`}
-            accessibilityState={{ selected: selectedColor === color }}
-          >
-            {selectedColor === color && (
-              <Ionicons
-                name="checkmark"
-                size={28}
-                color={variant === 'light' ? colors.info : colors.white}
-                testID={`checkmark-${color}`}
-              />
-            )}
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Row 2: Pink, Purple, Orange */}
-      <View style={styles.row}>
-        {HIGHLIGHT_COLOR_ORDER.slice(3, 6).map((color) => (
-          <Pressable
-            key={color}
-            style={[
-              styles.colorButton,
-              { backgroundColor: getHighlightColor(color, mode) },
-              selectedColor === color && { borderColor, borderWidth: 3 },
-            ]}
-            onPress={() => handleColorPress(color)}
-            testID={`color-button-${color}`}
-            accessibilityRole="button"
-            accessibilityLabel={`${color} highlight color`}
-            accessibilityState={{ selected: selectedColor === color }}
-          >
-            {selectedColor === color && (
-              <Ionicons
-                name="checkmark"
-                size={28}
-                color={variant === 'light' ? colors.info : colors.white}
-                testID={`checkmark-${color}`}
-              />
-            )}
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Row 3: Red, Teal, Brown */}
-      <View style={styles.row}>
-        {HIGHLIGHT_COLOR_ORDER.slice(6, 9).map((color) => (
-          <Pressable
-            key={color}
-            style={[
-              styles.colorButton,
-              { backgroundColor: getHighlightColor(color, mode) },
-              selectedColor === color && { borderColor, borderWidth: 3 },
-            ]}
-            onPress={() => handleColorPress(color)}
-            testID={`color-button-${color}`}
-            accessibilityRole="button"
-            accessibilityLabel={`${color} highlight color`}
-            accessibilityState={{ selected: selectedColor === color }}
-          >
-            {selectedColor === color && (
-              <Ionicons
-                name="checkmark"
-                size={28}
-                color={variant === 'light' ? colors.info : colors.white}
-                testID={`checkmark-${color}`}
-              />
-            )}
-          </Pressable>
-        ))}
-      </View>
+      {ROWS.map((row) => (
+        <View key={row[0]} style={styles.row}>
+          {row.map((color) => {
+            const selected = selectedColor === color;
+            return (
+              <Tappable
+                key={color}
+                // The ring is always there (transparent until chosen), so nothing moves on select
+                style={[styles.ring, selected && { borderColor: colors.textPrimary }]}
+                onPress={() => handleColorPress(color)}
+                testID={`color-button-${color}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${color} highlight color`}
+                accessibilityState={{ selected }}
+              >
+                <View style={[styles.swatch, { backgroundColor: getHighlightColor(color, mode) }]}>
+                  {selected && (
+                    // The same dark ink as a label on gold: readable on all nine colours
+                    <Icon
+                      name="checkmark"
+                      size={iconSizes.header}
+                      color={colors.onGold}
+                      testID={`checkmark-${color}`}
+                    />
+                  )}
+                </View>
+              </Tappable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    gap: controlSpecs.gap - RING * 2,
+    // The transparent ring and its gap surround every swatch; pull them back so the colours
+    // themselves line up with the drawer's side margin and sit one button gap apart
+    margin: -RING * 2,
   },
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
+    gap: controlSpecs.gap - RING * 2,
   },
-  colorButton: {
-    width: 50,
-    height: 50,
-    minWidth: 44, // Minimum touch target
-    minHeight: 44, // Minimum touch target
-    borderRadius: 8,
+  ring: {
+    flex: 1,
+    height: SWATCH_HEIGHT + RING * 4,
+    padding: RING,
+    borderWidth: RING,
+    borderColor: 'transparent',
+    borderRadius: controlSpecs.radius + RING * 2,
+  },
+  swatch: {
+    flex: 1,
+    borderRadius: controlSpecs.radius,
     justifyContent: 'center',
     alignItems: 'center',
-    // Default transparent border to maintain layout when selected
-    borderWidth: 3,
-    borderColor: 'transparent',
   },
 });
