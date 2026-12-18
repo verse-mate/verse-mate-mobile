@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as SQLite from 'expo-sqlite';
 import { authenticatedFetch } from '@/lib/api/authenticated-fetch';
-import { processSyncQueue } from '../offline-sync-service';
+import { processSyncQueue, whenSyncQueueIdle } from '../offline-sync-service';
 import * as sqliteManager from '../sqlite-manager';
 import {
   addLocalHighlight,
@@ -70,7 +70,8 @@ type Outcome =
   | 'forbidden'
   | 'unauthorized'
   | 'rate-limited'
-  | 'html';
+  | 'html'
+  | 'refused';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 const LOCAL_TEMP_HIGHLIGHT_ID = 1_700_000_000_000;
@@ -102,6 +103,7 @@ const server = {
   outcomes: [] as Outcome[],
   readOutcomes: [] as Outcome[],
   onRead: undefined as (() => void) | undefined,
+  onWrite: undefined as (() => Promise<void>) | undefined,
 };
 
 const answer = (body: unknown, status = 200) =>
@@ -129,7 +131,22 @@ function handle(method: string, path: string, body: Record<string, unknown>): Re
     return answer({ success: true });
   }
   if (path.startsWith('/bible/book/note/remove')) {
-    return answer({ success: false });
+    const noteId = new URLSearchParams(path.split('?')[1]).get('note_id');
+    const before = server.notes.length;
+    server.notes = server.notes.filter((n) => n.note_id !== noteId);
+    return answer({ success: server.notes.length < before });
+  }
+  const highlightPath = path.match(/^\/bible\/highlight\/(\d+)$/);
+  if (highlightPath) {
+    const id = Number(highlightPath[1]);
+    const highlight = server.highlights.find((h) => h.highlight_id === id);
+    if (!highlight) return answer({ success: false });
+    if (method === 'DELETE') {
+      server.highlights = server.highlights.filter((h) => h !== highlight);
+    } else {
+      highlight.color = String(body.color);
+    }
+    return answer({ success: true });
   }
   if (path === '/bible/book/bookmark/add') {
     if (
@@ -186,12 +203,14 @@ async function fakeFetch(url: string, init: RequestInit = {}): Promise<Response>
   const queue = method === 'GET' ? server.readOutcomes : server.outcomes;
   const outcome = queue.shift() ?? 'answer';
   if (method === 'GET') server.onRead?.();
+  else await server.onWrite?.();
   if (outcome === 'drop-before') throw new TypeError('Network request failed');
   if (outcome === 'server-error') return answer({ error: 'unavailable' }, 503);
   if (outcome === 'invalid') return answer({ error: 'Missing required fields' }, 400);
   if (outcome === 'forbidden') return answer({ error: 'Forbidden' }, 403);
   if (outcome === 'unauthorized') return answer({ error: 'Unauthorized' }, 401);
   if (outcome === 'rate-limited') return answer({ error: 'Slow down' }, 429);
+  if (outcome === 'refused') return answer({ success: false });
   if (outcome === 'html') {
     return {
       ok: true,
@@ -266,6 +285,7 @@ describe('offline sync queue retries', () => {
     server.outcomes = [];
     server.readOutcomes = [];
     server.onRead = undefined;
+    server.onWrite = undefined;
     now = Date.parse('2026-12-18T10:00:00.000Z');
     jest.spyOn(Date, 'now').mockImplementation(() => now);
     jest.spyOn(Math, 'random').mockReturnValue(1);
@@ -432,10 +452,33 @@ describe('offline sync queue retries', () => {
       expect(server.notes).toHaveLength(1);
     });
 
+    it('lets an online write wait until the change being sent has landed', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      let land: () => void = () => {};
+      server.onWrite = () =>
+        new Promise<void>((resolve) => {
+          land = resolve;
+        });
+      const run = processSyncQueue();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      let idle = false;
+      const waiting = whenSyncQueueIdle().then(() => {
+        idle = true;
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(idle).toBe(false);
+      land();
+      await run;
+      await waiting;
+
+      expect(idle).toBe(true);
+    });
+
     it('still runs after a run that failed outright', async () => {
       await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
       jest
-        .spyOn(sqliteManager, 'getPendingSyncActions')
+        .spyOn(sqliteManager, 'nextSyncAction')
         .mockRejectedValueOnce(new Error('database is locked'));
 
       await expect(processSyncQueue()).rejects.toThrow('database is locked');
@@ -450,7 +493,8 @@ describe('offline sync queue retries', () => {
       await addSyncAction('NOTE', 'CREATE', { ...noteBody, content: '' });
       await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
       server.outcomes = ['invalid'];
-      await processSyncQueue();
+      const first = await processSyncQueue();
+      expect(first.rejected).toBe(1);
       const writesAfterRejection = writes().length;
 
       now += 30 * 24 * LATER;
@@ -711,6 +755,168 @@ describe('offline sync queue retries', () => {
     });
   });
 
+  describe('changes made while a run is sending', () => {
+    it('does not send a queued edit that an online edit replaced during the run', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Offline, older' });
+      server.onWrite = async () => {
+        server.onWrite = undefined;
+        await dropQueuedSyncChanges('NOTE', 'UPDATE', { note_id: 'n1', content: 'Online' });
+      };
+
+      await processSyncQueue();
+
+      expect(writes()).toEqual(['POST /bible/book/bookmark/add']);
+    });
+
+    it('sends the latest text of a note edited offline during the run', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      server.onWrite = async () => {
+        server.onWrite = undefined;
+        await addSyncAction('NOTE', 'UPDATE', { note_id: 'temp-1', content: 'Edited' });
+      };
+
+      await processSyncQueue();
+
+      expect(server.notes.map((n) => n.content)).toEqual(['Edited']);
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('does not send a note deleted offline during the run', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      server.onWrite = async () => {
+        server.onWrite = undefined;
+        await addSyncAction('NOTE', 'DELETE', { note_id: 'temp-1' });
+      };
+
+      await processSyncQueue();
+
+      expect(writes()).toEqual(['POST /bible/book/bookmark/add']);
+    });
+
+    it('sends a change queued after the run started in the same run', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      server.onWrite = async () => {
+        server.onWrite = undefined;
+        await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      };
+
+      await processSyncQueue();
+
+      expect(server.notes).toHaveLength(1);
+    });
+  });
+
+  describe('edits of an item whose creation may already be on the server', () => {
+    async function creationCutOff(type: 'NOTE' | 'HIGHLIGHT') {
+      if (type === 'NOTE') await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      else {
+        await localTempHighlight();
+        await addSyncAction('HIGHLIGHT', 'CREATE', highlightBody, LOCAL_TEMP_HIGHLIGHT_ID);
+      }
+      server.outcomes = ['drop-after'];
+      await processSyncQueue();
+      now += LATER;
+    }
+
+    it('applies an offline edit to the note the server already took, without a duplicate', async () => {
+      await creationCutOff('NOTE');
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'temp-1', content: 'Edited' });
+
+      await processSyncQueue();
+
+      expect(server.notes.map((n) => n.content)).toEqual(['Edited']);
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('deletes the note the server already took when it is deleted offline', async () => {
+      await creationCutOff('NOTE');
+      await addSyncAction('NOTE', 'DELETE', { note_id: 'temp-1' });
+
+      await processSyncQueue();
+
+      expect(server.notes).toEqual([]);
+    });
+
+    it('applies an offline colour change to the highlight the server already took', async () => {
+      await creationCutOff('HIGHLIGHT');
+      await addSyncAction('HIGHLIGHT', 'UPDATE', {
+        color: 'green',
+        highlight_id: LOCAL_TEMP_HIGHLIGHT_ID,
+      });
+
+      await processSyncQueue();
+
+      expect(server.highlights.map((h) => h.color)).toEqual(['green']);
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('deletes the highlight the server already took when it is deleted offline', async () => {
+      await creationCutOff('HIGHLIGHT');
+      await addSyncAction('HIGHLIGHT', 'DELETE', { highlight_id: LOCAL_TEMP_HIGHLIGHT_ID });
+
+      await processSyncQueue();
+
+      expect(server.highlights).toEqual([]);
+    });
+  });
+
+  describe('answers that do not say why the server refused', () => {
+    it('retries a bookmark the server answers with success false a few times before parking it', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      const statuses: string[] = [];
+      for (let attempt = 0; attempt < 3; attempt++) {
+        server.outcomes = ['refused'];
+        await processSyncQueue();
+        statuses.push((await queueRows())[0].status);
+        now += LATER;
+      }
+
+      expect(statuses).toEqual(['FAILED', 'FAILED', 'REJECTED']);
+    });
+
+    it('retries a highlight removal the server answers with success false, then counts it done', async () => {
+      await addSyncAction('HIGHLIGHT', 'DELETE', { highlight_id: 42 });
+      for (let attempt = 0; attempt < 2; attempt++) {
+        server.outcomes = ['refused'];
+        await processSyncQueue();
+        expect((await queueRows())[0].status).toBe('FAILED');
+        now += LATER;
+      }
+
+      server.outcomes = ['refused'];
+      await processSyncQueue();
+
+      expect(await queueRows()).toEqual([]);
+    });
+  });
+
+  describe('attempts', () => {
+    it('keeps retrying past the attempt limit while the session is refused', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      const database = await getDatabase();
+      database.runSync("UPDATE offline_sync_queue SET status = 'FAILED', retry_count = 30");
+      server.outcomes = ['unauthorized'];
+
+      await processSyncQueue();
+
+      expect((await queueRows())[0].status).toBe('FAILED');
+    });
+
+    it('counts a send the app died during as an attempt', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      const database = await getDatabase();
+      database.runSync("UPDATE offline_sync_queue SET status = 'SYNCING', retry_count = 23");
+
+      await processSyncQueue();
+
+      expect(server.requests).toEqual([]);
+      expect((await queueRows())[0].status).toBe('REJECTED');
+    });
+  });
+
   describe('a device upgrading from a build without retries', () => {
     async function legacyQueue(rows: [string, string, string, string, number][]) {
       await closeDatabase();
@@ -734,21 +940,48 @@ describe('offline sync queue retries', () => {
       await getDatabase();
     }
 
-    it('replays a stranded creation but parks stranded edits and deletes that could overwrite newer data', async () => {
+    it('replays stranded creations and deletes by id, but parks stranded edits and bookmark removals that could overwrite newer data', async () => {
       await legacyQueue([
         ['NOTE', 'UPDATE', JSON.stringify({ note_id: 'n1', content: 'June' }), 'FAILED', 1],
         ['BOOKMARK', 'CREATE', JSON.stringify(bookmarkBody), 'FAILED', 1],
         ['HIGHLIGHT', 'DELETE', JSON.stringify({ highlight_id: 7 }), 'SYNCING', 0],
+        ['BOOKMARK', 'DELETE', JSON.stringify({ book_id: 2, chapter_number: 1 }), 'FAILED', 1],
         ['NOTE', 'CREATE', JSON.stringify(noteBody), 'PENDING', 0],
       ]);
+      server.highlights.push({
+        highlight_id: 7,
+        book_id: 1,
+        chapter_number: 1,
+        start_verse: 9,
+        end_verse: 9,
+        color: 'yellow',
+        start_char: null,
+        end_char: null,
+        updated_at: '2026-06-01T00:00:00.000Z',
+      });
 
       await processSyncQueue();
 
-      expect((await queueRows()).map((r) => [r.action, r.status])).toEqual([
-        ['UPDATE', 'REJECTED'],
-        ['DELETE', 'REJECTED'],
+      expect((await queueRows()).map((r) => [r.type, r.action, r.status])).toEqual([
+        ['NOTE', 'UPDATE', 'REJECTED'],
+        ['BOOKMARK', 'DELETE', 'REJECTED'],
       ]);
-      expect(writes()).toEqual(['POST /bible/book/bookmark/add', 'POST /bible/book/note/add']);
+      expect(writes()).toEqual([
+        'POST /bible/book/bookmark/add',
+        'DELETE /bible/highlight/7',
+        'POST /bible/book/note/add',
+      ]);
+      expect(server.highlights).toEqual([]);
+    });
+
+    it('lets an online edit replace an edit queued before the upgrade', async () => {
+      await legacyQueue([
+        ['NOTE', 'UPDATE', JSON.stringify({ note_id: 'n1', content: 'Queued' }), 'PENDING', 0],
+      ]);
+
+      await dropQueuedSyncChanges('NOTE', 'UPDATE', { note_id: 'n1', content: 'Online' });
+
+      expect(await queueRows()).toEqual([]);
     });
 
     it('records the retry time of a failure on the upgraded table', async () => {

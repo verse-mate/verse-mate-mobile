@@ -396,6 +396,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
           const lastSync = await getLastSyncTime();
           const needsSync =
             queueResult.succeeded > 0 ||
+            queueResult.rejected > 0 ||
             !lastSync ||
             Date.now() - lastSync.getTime() >= SYNC_THROTTLE;
 

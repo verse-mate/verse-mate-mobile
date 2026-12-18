@@ -306,12 +306,15 @@ function performInitSync(): SQLite.SQLiteDatabase {
         database.withTransactionSync(() => {
           database.execSync('ALTER TABLE offline_sync_queue ADD COLUMN next_attempt_at INTEGER');
           database.execSync(
-            "UPDATE offline_sync_queue SET status = 'REJECTED' WHERE status IN ('FAILED', 'SYNCING') AND action != 'CREATE'"
+            "UPDATE offline_sync_queue SET status = 'REJECTED' WHERE status IN ('FAILED', 'SYNCING') AND (action = 'UPDATE' OR (type = 'BOOKMARK' AND action = 'DELETE'))"
           );
         });
       }
       if (!queueCols.some((c) => c.name === 'entity_key')) {
-        database.execSync('ALTER TABLE offline_sync_queue ADD COLUMN entity_key TEXT');
+        database.withTransactionSync(() => {
+          database.execSync('ALTER TABLE offline_sync_queue ADD COLUMN entity_key TEXT');
+          backfillSyncEntityKeys(database);
+        });
       }
     } catch (error) {
       console.error('[Offline DB] Could not upgrade the sync queue table', error);
@@ -1433,6 +1436,32 @@ function syncEntityKey(
 }
 
 const UNSENT = "status != 'REJECTED'";
+const NEVER_SENT_CREATE = "action = 'CREATE' AND status = 'PENDING' AND retry_count = 0";
+
+function parsePayload(payload: string): SyncPayload | null {
+  try {
+    const parsed = JSON.parse(payload);
+    return parsed && typeof parsed === 'object' ? (parsed as SyncPayload) : null;
+  } catch {
+    return null;
+  }
+}
+
+function backfillSyncEntityKeys(database: SQLite.SQLiteDatabase): void {
+  const rows = database.getAllSync<{
+    id: number;
+    type: SyncActionType;
+    action: SyncActionOperation;
+    payload: string;
+  }>("SELECT id, type, action, payload FROM offline_sync_queue WHERE action != 'CREATE'");
+  for (const row of rows) {
+    const payload = parsePayload(row.payload);
+    const key = payload ? syncEntityKey(row.type, row.action, payload) : null;
+    if (key !== null) {
+      database.runSync('UPDATE offline_sync_queue SET entity_key = ? WHERE id = ?', [key, row.id]);
+    }
+  }
+}
 
 export function addSyncAction(
   type: SyncActionType,
@@ -1451,18 +1480,18 @@ export function addSyncAction(
         );
       } else if (key !== null && action !== 'CREATE') {
         const create = database.getFirstSync<{ id: number; payload: string }>(
-          `SELECT id, payload FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action = 'CREATE' AND ${UNSENT} ORDER BY id DESC LIMIT 1`,
+          `SELECT id, payload FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND ${NEVER_SENT_CREATE} ORDER BY id DESC LIMIT 1`,
           [type, key]
         );
-        if (create && action === 'DELETE') {
+        const merged = create ? parsePayload(create.payload) : null;
+        if (create && merged && action === 'DELETE') {
           database.runSync(
             `DELETE FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND ${UNSENT}`,
             [type, key]
           );
           return;
         }
-        if (create) {
-          const merged = JSON.parse(create.payload) as SyncPayload;
+        if (create && merged) {
           for (const field of EDITABLE_FIELDS[type]) {
             if (fields[field] !== undefined) merged[field] = fields[field];
           }
@@ -1473,7 +1502,7 @@ export function addSyncAction(
           return;
         }
         database.runSync(
-          `DELETE FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action = 'UPDATE' AND ${UNSENT}`,
+          `DELETE FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action = 'UPDATE' AND status != 'SYNCING' AND ${UNSENT}`,
           [type, key]
         );
       }
@@ -1506,6 +1535,59 @@ export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {
   return database.getAllSync<OfflineSyncAction>(
     `SELECT * FROM offline_sync_queue WHERE ${UNSENT} ORDER BY id ASC`
   );
+}
+
+export async function nextSyncAction(afterId: number): Promise<OfflineSyncAction | null> {
+  const database = await initDatabase();
+  return database.getFirstSync<OfflineSyncAction>(
+    `SELECT * FROM offline_sync_queue WHERE id > ? AND ${UNSENT} ORDER BY id ASC LIMIT 1`,
+    [afterId]
+  );
+}
+
+export function startSyncAction(id: number): Promise<OfflineSyncAction | null> {
+  return lockedWrite((database) => {
+    database.runSync(
+      `UPDATE offline_sync_queue SET retry_count = retry_count + (CASE WHEN status = 'SYNCING' THEN 1 ELSE 0 END), status = 'SYNCING' WHERE id = ? AND ${UNSENT}`,
+      [id]
+    );
+    return database.getFirstSync<OfflineSyncAction>(
+      `SELECT * FROM offline_sync_queue WHERE id = ? AND ${UNSENT}`,
+      [id]
+    );
+  });
+}
+
+export function finishSyncAction(
+  action: OfflineSyncAction,
+  serverId?: string | number
+): Promise<void> {
+  return lockedWrite((database) => {
+    database.withTransactionSync(() => {
+      database.runSync('DELETE FROM offline_sync_queue WHERE id = ? AND payload = ?', [
+        action.id,
+        action.payload,
+      ]);
+      const localKey = action.entity_key;
+      if (action.action !== 'CREATE' || action.type === 'BOOKMARK') return;
+      if (serverId === undefined || localKey == null) return;
+      const idField = action.type === 'NOTE' ? 'note_id' : 'highlight_id';
+      const dependents = database.getAllSync<{ id: number; payload: string }>(
+        `SELECT id, payload FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action != 'CREATE' AND ${UNSENT}`,
+        [action.type, localKey]
+      );
+      for (const dependent of dependents) {
+        const payload = parsePayload(dependent.payload);
+        if (!payload) continue;
+        payload[idField] = serverId;
+        database.runSync('UPDATE offline_sync_queue SET payload = ?, entity_key = ? WHERE id = ?', [
+          JSON.stringify(payload),
+          String(serverId),
+          dependent.id,
+        ]);
+      }
+    });
+  });
 }
 
 export function updateSyncActionStatus(

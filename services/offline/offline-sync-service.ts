@@ -12,11 +12,10 @@ import {
   deleteBibleBook,
   deleteBibleVersion,
   deleteCommentaries,
-  deleteSyncAction,
   deleteTopics,
+  finishSyncAction,
   getAllMetadata,
   getMetadata,
-  getPendingSyncActions,
   insertBibleVerses,
   insertBibleVersesForBook,
   insertCommentaries,
@@ -24,8 +23,10 @@ import {
   isBibleVersionDownloaded,
   isCommentaryDownloaded,
   isTopicsDownloaded,
+  nextSyncAction,
   saveMetadata,
   settleSyncedLocalHighlight,
+  startSyncAction,
   storeDownloadedUserData,
   updateSyncActionStatus,
 } from './sqlite-manager';
@@ -884,15 +885,42 @@ export interface SyncQueueResult {
   total: number;
   succeeded: number;
   failed: number;
+  rejected: number;
   nextRetryAt: number | null;
 }
 
 const FIRST_RETRY_DELAY_MS = 30_000;
 const LONGEST_RETRY_DELAY_MS = 60 * 60 * 1000;
 const MAX_SEND_ATTEMPTS = 24;
+const UNCLEAR_REFUSAL_ATTEMPTS = 3;
 const RETRYABLE_CLIENT_STATUSES = new Set([401, 408, 425, 429]);
 
 class SyncRejectedError extends Error {}
+
+class SyncTransientError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number
+  ) {
+    super(message);
+  }
+}
+
+type RefusalOutcome = 'reject' | 'done';
+
+class SyncUnclearRefusalError extends Error {
+  constructor(
+    message: string,
+    readonly outcome: RefusalOutcome
+  ) {
+    super(message);
+  }
+}
+
+interface Refusal {
+  outcome: RefusalOutcome;
+  unclear: boolean;
+}
 
 function retryDelay(failures: number): number {
   const delay = Math.min(FIRST_RETRY_DELAY_MS * 2 ** (failures - 1), LONGEST_RETRY_DELAY_MS);
@@ -911,7 +939,9 @@ function failureFor(response: Response, request: string): Error {
     response.status >= 400 &&
     response.status < 500 &&
     !RETRYABLE_CLIENT_STATUSES.has(response.status);
-  return refused ? new SyncRejectedError(message) : new Error(message);
+  return refused
+    ? new SyncRejectedError(message)
+    : new SyncTransientError(message, response.status);
 }
 
 async function readJson<T>(response: Response, request: string): Promise<T> {
@@ -919,22 +949,28 @@ async function readJson<T>(response: Response, request: string): Promise<T> {
     .then(() => response.json())
     .catch(() => undefined);
   if (body === undefined || body === null || typeof body !== 'object') {
-    throw new Error(`Sync request got an unreadable answer for ${request}`);
+    throw new SyncTransientError(`Sync request got an unreadable answer for ${request}`);
   }
   return body as T;
 }
 
-async function sendSyncRequest(path: string, init: RequestInit): Promise<void> {
+async function sendSyncRequest<T extends { success?: boolean }>(
+  path: string,
+  init: RequestInit,
+  refusal: Refusal
+): Promise<T | undefined> {
   const request = `${init.method} ${path.split('?')[0]}`;
   const response = await authenticatedFetch(`${API_URL}${path}`, init);
   if (!response.ok) {
-    if (init.method === 'DELETE' && response.status === 404) return;
+    if (init.method === 'DELETE' && response.status === 404) return undefined;
     throw failureFor(response, request);
   }
-  const result = await readJson<{ success?: boolean }>(response, request);
-  if (result.success === false && init.method !== 'DELETE') {
-    throw new SyncRejectedError(`Sync request refused by the server for ${request}`);
-  }
+  const result = await readJson<T>(response, request);
+  if (result.success !== false) return result;
+  const message = `Sync request refused by the server for ${request}`;
+  if (refusal.unclear) throw new SyncUnclearRefusalError(message, refusal.outcome);
+  if (refusal.outcome === 'reject') throw new SyncRejectedError(message);
+  return undefined;
 }
 
 interface QueuedHighlight {
@@ -967,7 +1003,10 @@ function isSameWholeVerseHighlight(queued: QueuedHighlight, row: OfflineHighligh
   );
 }
 
-async function syncHighlightCreate(payload: QueuedHighlight, epoch: number): Promise<void> {
+async function syncHighlightCreate(
+  payload: QueuedHighlight,
+  epoch: number
+): Promise<number | undefined> {
   const request = 'POST /bible/highlight/add';
   const response = await authenticatedFetch(`${API_URL}/bible/highlight/add`, {
     method: 'POST',
@@ -987,11 +1026,12 @@ async function syncHighlightCreate(payload: QueuedHighlight, epoch: number): Pro
       [],
       epoch
     );
-    return;
+    return alreadySaved.highlight_id;
   }
   if (result.highlight) {
     await settleSyncedLocalHighlight(result.highlight, result.merged_highlight_ids ?? [], epoch);
   }
+  return result.highlight?.highlight_id;
 }
 
 interface QueuedNote {
@@ -1003,6 +1043,7 @@ interface QueuedNote {
 }
 
 interface SavedNote {
+  note_id?: string;
   book_id: number;
   chapter_number: number;
   verse_number?: number | null;
@@ -1024,8 +1065,8 @@ async function fetchSavedNotes(userId: string): Promise<SavedNote[]> {
   return notes ?? [];
 }
 
-async function isNoteAlreadyOnServer(note: QueuedNote, run: SyncRun): Promise<boolean> {
-  if (!note.user_id) return false;
+async function findNoteOnServer(note: QueuedNote, run: SyncRun): Promise<SavedNote | undefined> {
+  if (!note.user_id) return undefined;
   let saved = run.savedNotes.get(note.user_id);
   if (!saved) {
     saved = fetchSavedNotes(note.user_id);
@@ -1037,7 +1078,7 @@ async function isNoteAlreadyOnServer(note: QueuedNote, run: SyncRun): Promise<bo
     throw new Error('The account changed while checking for an earlier send');
   }
   const content = note.content.trim();
-  return notes.some(
+  return notes.find(
     (existing) =>
       existing.book_id === note.book_id &&
       existing.chapter_number === note.chapter_number &&
@@ -1054,52 +1095,62 @@ function readPayload(action: OfflineSyncAction) {
   }
 }
 
+const REJECT: Refusal = { outcome: 'reject', unclear: false };
+const DONE: Refusal = { outcome: 'done', unclear: false };
+const UNCLEAR_REJECT: Refusal = { outcome: 'reject', unclear: true };
+const UNCLEAR_DONE: Refusal = { outcome: 'done', unclear: true };
+
 async function sendSyncAction(
   action: OfflineSyncAction,
   run: SyncRun,
   mayHaveReachedServer: boolean
-): Promise<void> {
+): Promise<string | number | undefined> {
   const payload = readPayload(action);
 
   if (action.type === 'NOTE') {
     if (action.action === 'CREATE') {
-      if (mayHaveReachedServer && (await isNoteAlreadyOnServer(payload, run))) return;
-      await sendSyncRequest('/bible/book/note/add', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-    } else if (action.action === 'UPDATE') {
-      await sendSyncRequest('/bible/book/note/update', {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
+      if (mayHaveReachedServer) {
+        const existing = await findNoteOnServer(payload, run);
+        if (existing) return existing.note_id;
+      }
+      const result = await sendSyncRequest<{ success?: boolean; note?: { note_id?: string } }>(
+        '/bible/book/note/add',
+        { method: 'POST', body: JSON.stringify(payload) },
+        REJECT
+      );
+      return result?.note?.note_id;
+    }
+    if (action.action === 'UPDATE') {
+      await sendSyncRequest(
+        '/bible/book/note/update',
+        { method: 'PUT', body: JSON.stringify(payload) },
+        REJECT
+      );
     } else if (action.action === 'DELETE') {
       await sendSyncRequest(
         `/bible/book/note/remove?note_id=${encodeURIComponent(String(payload.note_id))}`,
-        { method: 'DELETE' }
+        { method: 'DELETE' },
+        DONE
       );
     }
   } else if (action.type === 'HIGHLIGHT') {
     if (action.action === 'CREATE') {
-      await syncHighlightCreate(payload, run.epoch);
-    } else if (action.action === 'UPDATE') {
-      const { highlight_id, ...body } = payload;
-      await sendSyncRequest(`/bible/highlight/${encodeURIComponent(String(highlight_id))}`, {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      });
+      return syncHighlightCreate(payload, run.epoch);
+    }
+    const path = `/bible/highlight/${encodeURIComponent(String(payload.highlight_id))}`;
+    if (action.action === 'UPDATE') {
+      const { highlight_id: _id, ...body } = payload;
+      await sendSyncRequest(path, { method: 'PUT', body: JSON.stringify(body) }, UNCLEAR_REJECT);
     } else if (action.action === 'DELETE') {
-      const { highlight_id } = payload;
-      await sendSyncRequest(`/bible/highlight/${encodeURIComponent(String(highlight_id))}`, {
-        method: 'DELETE',
-      });
+      await sendSyncRequest(path, { method: 'DELETE' }, UNCLEAR_DONE);
     }
   } else if (action.type === 'BOOKMARK') {
     if (action.action === 'CREATE') {
-      await sendSyncRequest('/bible/book/bookmark/add', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      await sendSyncRequest(
+        '/bible/book/bookmark/add',
+        { method: 'POST', body: JSON.stringify(payload) },
+        UNCLEAR_REJECT
+      );
     } else if (action.action === 'DELETE') {
       const query = new URLSearchParams();
       if (payload.favorite_id) query.append('favorite_id', String(payload.favorite_id));
@@ -1108,52 +1159,80 @@ async function sendSyncAction(
       if (payload.insight_type) query.append('insight_type', String(payload.insight_type));
       if (payload.user_id) query.append('user_id', String(payload.user_id));
 
-      await sendSyncRequest(`/bible/book/bookmark/remove?${query.toString()}`, {
-        method: 'DELETE',
-      });
+      await sendSyncRequest(
+        `/bible/book/bookmark/remove?${query.toString()}`,
+        { method: 'DELETE' },
+        UNCLEAR_DONE
+      );
     }
   }
+  return undefined;
+}
+
+function giveUpAfter(error: unknown, failures: number): RefusalOutcome | null {
+  if (error instanceof SyncRejectedError) return 'reject';
+  if (error instanceof SyncUnclearRefusalError) {
+    return failures >= UNCLEAR_REFUSAL_ATTEMPTS ? error.outcome : null;
+  }
+  if (error instanceof SyncTransientError && error.status === 401) return null;
+  return failures >= MAX_SEND_ATTEMPTS ? 'reject' : null;
 }
 
 async function runSyncQueue(): Promise<SyncQueueResult> {
   const run: SyncRun = { epoch: currentUserDataEpoch(), savedNotes: new Map() };
-  const actions = await getPendingSyncActions();
   let total = 0;
   let succeeded = 0;
   let failed = 0;
+  let rejected = 0;
   let nextRetryAt: number | null = null;
+  let cursor = 0;
 
-  for (const action of actions) {
-    if (run.epoch !== currentUserDataEpoch()) break;
-    if (!isDue(action, Date.now())) {
-      nextRetryAt = action.next_attempt_at ?? null;
+  while (run.epoch === currentUserDataEpoch()) {
+    const queued = await nextSyncAction(cursor);
+    if (!queued) break;
+    cursor = queued.id;
+    if (!isDue(queued, Date.now())) {
+      nextRetryAt = queued.next_attempt_at ?? null;
       break;
     }
+    const mayHaveReachedServer = queued.status === 'SYNCING' || queued.retry_count > 0;
+    const action = await startSyncAction(queued.id);
+    if (!action) continue;
     total++;
-    const mayHaveReachedServer = action.status === 'SYNCING' || action.retry_count > 0;
+    if (queued.status === 'SYNCING' && action.retry_count >= MAX_SEND_ATTEMPTS) {
+      rejected++;
+      await updateSyncActionStatus(action.id, 'REJECTED', action.retry_count);
+      continue;
+    }
     try {
-      await updateSyncActionStatus(action.id, 'SYNCING');
       if (run.epoch !== currentUserDataEpoch()) break;
-      await sendSyncAction(action, run, mayHaveReachedServer);
+      const serverId = await sendSyncAction(action, run, mayHaveReachedServer);
       if (run.epoch !== currentUserDataEpoch()) break;
-      await deleteSyncAction(action.id);
+      await finishSyncAction(action, serverId);
       succeeded++;
     } catch (e) {
       if (run.epoch !== currentUserDataEpoch()) break;
       console.error(`[Offline Sync] ${action.type} ${action.action} ${action.id} failed:`, e);
-      failed++;
       const failures = action.retry_count + 1;
-      if (e instanceof SyncRejectedError || failures >= MAX_SEND_ATTEMPTS) {
+      const outcome = giveUpAfter(e, failures);
+      if (outcome === 'done') {
+        await finishSyncAction(action);
+        succeeded++;
+        continue;
+      }
+      if (outcome === 'reject') {
+        rejected++;
         await updateSyncActionStatus(action.id, 'REJECTED', failures);
         continue;
       }
+      failed++;
       nextRetryAt = Date.now() + retryDelay(failures);
       await updateSyncActionStatus(action.id, 'FAILED', failures, nextRetryAt);
       break;
     }
   }
 
-  return { total, succeeded, failed, nextRetryAt };
+  return { total, succeeded, failed, rejected, nextRetryAt };
 }
 
 let queueRun: Promise<unknown> = Promise.resolve();
@@ -1162,4 +1241,8 @@ export function processSyncQueue(): Promise<SyncQueueResult> {
   const run = queueRun.then(runSyncQueue);
   queueRun = run.catch(() => undefined);
   return run;
+}
+
+export function whenSyncQueueIdle(): Promise<void> {
+  return queueRun.then(() => undefined);
 }

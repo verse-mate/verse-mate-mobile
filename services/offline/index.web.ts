@@ -312,8 +312,10 @@ export interface SyncQueueResult {
   total: number;
   succeeded: number;
   failed: number;
+  rejected: number;
   nextRetryAt: number | null;
 }
 export async function processSyncQueue(): Promise<SyncQueueResult> {
-  return { total: 0, succeeded: 0, failed: 0, nextRetryAt: null };
+  return { total: 0, succeeded: 0, failed: 0, rejected: 0, nextRetryAt: null };
 }
+export async function whenSyncQueueIdle(): Promise<void> {}

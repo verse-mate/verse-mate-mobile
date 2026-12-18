@@ -57,7 +57,7 @@ jest.mock('@/services/offline', () => ({
   buildLanguageBundles: jest.fn().mockReturnValue([]),
   processSyncQueue: jest
     .fn()
-    .mockResolvedValue({ total: 0, succeeded: 0, failed: 0, nextRetryAt: null }),
+    .mockResolvedValue({ total: 0, succeeded: 0, failed: 0, rejected: 0, nextRetryAt: null }),
   downloadUserData: jest.fn().mockResolvedValue(true),
   deleteAllOfflineData: jest.fn().mockResolvedValue(undefined),
   getLanguageBundleStatus: jest.fn().mockResolvedValue('not_downloaded'),
@@ -72,6 +72,7 @@ describe('OfflineContext', () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: false });
     mockUseNetInfo.mockReturnValue({ isConnected: true });
     (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(null);
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -266,6 +267,33 @@ describe('OfflineContext', () => {
     await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2), {
       timeout: 2000,
     });
+  });
+
+  it('refreshes the user data when the server refused a queued change', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 0,
+      failed: 0,
+      rejected: 1,
+      nextRetryAt: null,
+    });
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+  });
+
+  it('skips the refresh after a recent sync when nothing in the queue changed', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+
+    renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(offlineService.downloadUserData).not.toHaveBeenCalled();
   });
 
   it('schedules no retry when the queue result carries no retry time', async () => {

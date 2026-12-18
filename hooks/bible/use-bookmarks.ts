@@ -42,6 +42,7 @@ import {
   deleteLocalBookmarkByChapter,
   dropQueuedSyncChanges,
   getLocalBookmarks,
+  whenSyncQueueIdle,
 } from '@/services/offline';
 import {
   deleteBibleBookBookmarkRemoveMutation,
@@ -212,6 +213,7 @@ export function useBookmarks(): UseBookmarksResult {
       const fn = postBibleBookBookmarkAddMutation().mutationFn;
 
       if (!fn) throw new Error('Mutation function missing');
+      await whenSyncQueueIdle();
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
       const response = await fn(variables, undefined as any);
       if (variables.body)
@@ -336,6 +338,7 @@ export function useBookmarks(): UseBookmarksResult {
       const fn = deleteBibleBookBookmarkRemoveMutation().mutationFn;
 
       if (!fn) throw new Error('Mutation function missing');
+      await whenSyncQueueIdle();
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
       const response = await fn(variables, undefined as any);
       if (variables.query)

@@ -196,4 +196,5 @@ export interface OfflineSyncAction {
   status: SyncActionStatus;
   retry_count: number;
   next_attempt_at?: number | null;
+  entity_key?: string | null;
 }

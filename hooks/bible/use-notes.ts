@@ -53,6 +53,7 @@ import {
   dropQueuedSyncChanges,
   getLocalAllNotes,
   updateLocalNote,
+  whenSyncQueueIdle,
 } from '@/services/offline';
 import {
   deleteBibleBookNoteRemoveMutation,
@@ -365,6 +366,7 @@ export function useNotes(): UseNotesResult {
       const fn = putBibleBookNoteUpdateMutation().mutationFn;
       if (!fn) throw new Error('Mutation function missing');
 
+      await whenSyncQueueIdle();
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
       const response = await fn(variables, undefined as any);
       if (variables.body)
@@ -451,6 +453,7 @@ export function useNotes(): UseNotesResult {
       const fn = deleteBibleBookNoteRemoveMutation().mutationFn;
       if (!fn) throw new Error('Mutation function missing');
 
+      await whenSyncQueueIdle();
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
       const response = await fn(variables, undefined as any);
       if (variables.query)

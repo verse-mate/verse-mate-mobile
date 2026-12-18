@@ -59,6 +59,7 @@ import {
   getLocalAllHighlights,
   getLocalHighlights,
   updateLocalHighlightColor,
+  whenSyncQueueIdle,
 } from '@/services/offline';
 import type { OfflineHighlight } from '@/services/offline/types';
 import {
@@ -569,6 +570,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       const fn = putBibleHighlightByHighlightIdMutation().mutationFn;
       if (!fn) throw new Error('Mutation function missing');
 
+      await whenSyncQueueIdle();
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
       const response = await fn(variables, undefined as any);
       if (variables.path)
@@ -680,6 +682,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       const fn = deleteBibleHighlightByHighlightIdMutation().mutationFn;
       if (!fn) throw new Error('Mutation function missing');
 
+      await whenSyncQueueIdle();
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
       const response = await fn(variables, undefined as any);
       if (variables.path)
