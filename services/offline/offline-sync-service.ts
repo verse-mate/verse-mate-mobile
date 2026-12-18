@@ -21,14 +21,12 @@ import {
   insertBibleVersesForBook,
   insertCommentaries,
   insertTopics,
-  insertUserBookmarks,
-  insertUserHighlights,
-  insertUserNotes,
   isBibleVersionDownloaded,
   isCommentaryDownloaded,
   isTopicsDownloaded,
   saveMetadata,
   settleSyncedLocalHighlight,
+  storeDownloadedUserData,
   updateSyncActionStatus,
 } from './sqlite-manager';
 import type {
@@ -45,6 +43,7 @@ import type {
   TopicsDownloadData,
   UserDataDownload,
 } from './types';
+import { currentUserDataEpoch } from './user-data-epoch';
 
 const API_URL = resolveApiBaseUrl();
 const LAST_SYNC_KEY = 'versemate:offline:last_sync';
@@ -843,7 +842,8 @@ export async function deleteLanguageBundle(
 /**
  * Download and store user data (notes, highlights, bookmarks)
  */
-export async function downloadUserData(onProgress?: ProgressCallback): Promise<void> {
+export async function downloadUserData(onProgress?: ProgressCallback): Promise<boolean> {
+  const epoch = currentUserDataEpoch();
   onProgress?.({ current: 0, total: 100, message: 'Syncing user data...' });
 
   const response = await authenticatedFetch(`${API_URL}/offline/user-data`, {
@@ -861,26 +861,18 @@ export async function downloadUserData(onProgress?: ProgressCallback): Promise<v
   const text = await response.text();
   const data: UserDataDownload = JSON.parse(text);
 
-  onProgress?.({ current: 50, total: 100, message: 'Storing notes...' });
-  await insertUserNotes(data.notes);
+  onProgress?.({ current: 50, total: 100, message: 'Storing user data...' });
 
-  onProgress?.({ current: 70, total: 100, message: 'Storing highlights...' });
-  await insertUserHighlights(data.highlights);
-
-  onProgress?.({ current: 85, total: 100, message: 'Storing bookmarks...' });
-  await insertUserBookmarks(data.bookmarks);
-
-  onProgress?.({ current: 95, total: 100, message: 'Saving metadata...' });
-
-  const estimatedSize = JSON.stringify(data).length;
-  await saveMetadata({
+  const now = new Date().toISOString();
+  const stored = await storeDownloadedUserData(epoch, data, {
     resource_key: 'user-data',
-    last_updated_at: new Date().toISOString(),
-    downloaded_at: new Date().toISOString(),
-    size_bytes: estimatedSize,
+    last_updated_at: now,
+    downloaded_at: now,
+    size_bytes: JSON.stringify(data).length,
   });
 
   onProgress?.({ current: 100, total: 100, message: 'User data synced!' });
+  return stored;
 }
 
 // ============================================================================
@@ -914,7 +906,7 @@ async function sendSyncRequest(url: string, init: RequestInit): Promise<void> {
  * temporary local row and any highlights the server merged into this one are replaced by the
  * server's row.
  */
-async function syncHighlightCreate(payload: unknown): Promise<void> {
+async function syncHighlightCreate(payload: unknown, epoch: number): Promise<void> {
   const response = await authenticatedFetch(`${API_URL}/bible/highlight/add`, {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -932,11 +924,12 @@ async function syncHighlightCreate(payload: unknown): Promise<void> {
     throw new Error(`Highlight refused by the server: ${result.error ?? 'no reason given'}`);
   }
   if (result?.highlight) {
-    await settleSyncedLocalHighlight(result.highlight, result.merged_highlight_ids ?? []);
+    await settleSyncedLocalHighlight(result.highlight, result.merged_highlight_ids ?? [], epoch);
   }
 }
 
 export async function processSyncQueue(): Promise<SyncQueueResult> {
+  const epoch = currentUserDataEpoch();
   const actions = await getPendingSyncActions();
   if (actions.length === 0) return { total: 0, succeeded: 0, failed: 0 };
 
@@ -947,6 +940,7 @@ export async function processSyncQueue(): Promise<SyncQueueResult> {
 
   // Process sequentially to ensure order
   for (const action of actions) {
+    if (epoch !== currentUserDataEpoch()) break;
     try {
       await updateSyncActionStatus(action.id, 'SYNCING');
       const payload = JSON.parse(action.payload);
@@ -969,7 +963,7 @@ export async function processSyncQueue(): Promise<SyncQueueResult> {
         }
       } else if (action.type === 'HIGHLIGHT') {
         if (action.action === 'CREATE') {
-          await syncHighlightCreate(payload);
+          await syncHighlightCreate(payload, epoch);
         } else if (action.action === 'UPDATE') {
           // payload includes highlight_id for path param
           const { highlight_id, ...body } = payload;
@@ -1005,9 +999,11 @@ export async function processSyncQueue(): Promise<SyncQueueResult> {
         }
       }
 
+      if (epoch !== currentUserDataEpoch()) break;
       await deleteSyncAction(action.id);
       succeeded++;
     } catch (e) {
+      if (epoch !== currentUserDataEpoch()) break;
       console.error(`[Offline Sync] Action ${action.id} failed:`, e);
       // Mark as failed and increment retry count
       await updateSyncActionStatus(action.id, 'FAILED', action.retry_count + 1);

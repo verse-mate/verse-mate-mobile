@@ -117,6 +117,35 @@ describe('useRecentBooks', () => {
     expect(AsyncStorage.getItem).toHaveBeenCalledWith(STORAGE_KEYS.RECENT_BOOKS);
   });
 
+  it('does not write back a sync that answers after the account changed', async () => {
+    const storedBooks = [{ bookId: 1, timestamp: Date.now() }];
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) =>
+      key === STORAGE_KEYS.RECENT_BOOKS ? JSON.stringify(storedBooks) : null
+    );
+    let answerSync: () => void = () => {};
+    let syncAsked = false;
+    server.use(
+      http.post(`${API_BASE_URL}/user/recently-viewed-books/sync`, async () => {
+        syncAsked = true;
+        await new Promise<void>((resolve) => {
+          answerSync = resolve;
+        });
+        return HttpResponse.json({ bookIds: ['1', '40'] });
+      })
+    );
+    const { unmount } = renderHook(() => useRecentBooks(), { wrapper: createWrapper() });
+    await waitFor(() => expect(syncAsked).toBe(true));
+
+    unmount();
+    answerSync();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(AsyncStorage.setItem).not.toHaveBeenCalledWith(
+      STORAGE_KEYS.RECENT_BOOKS,
+      expect.stringContaining('"bookId":40')
+    );
+  });
+
   it('should filter out expired books (> 30 days)', async () => {
     const now = Date.now();
     const expiryMs = RECENT_BOOKS_EXPIRY_DAYS * 24 * 60 * 60 * 1000;

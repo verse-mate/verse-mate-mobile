@@ -69,6 +69,8 @@ export function useRecentBooks(): UseRecentBooksResult {
 
   // Load from AsyncStorage and sync with backend on mount
   useEffect(() => {
+    let superseded = false;
+
     async function loadAndSyncRecentBooks() {
       try {
         setIsLoading(true);
@@ -122,7 +124,7 @@ export function useRecentBooks(): UseRecentBooksResult {
               },
             });
 
-            if (response) {
+            if (response && !superseded) {
               // Merge backend response with local data
               const mergedBookIds = response.bookIds || [];
               const mergedBooks: RecentBook[] = mergedBookIds.map((bookId: string) => {
@@ -156,6 +158,9 @@ export function useRecentBooks(): UseRecentBooksResult {
     }
 
     loadAndSyncRecentBooks();
+    return () => {
+      superseded = true;
+    };
   }, [isAuthenticated, user?.id, syncMutation.mutateAsync]); // Re-run when auth state changes
 
   /**
