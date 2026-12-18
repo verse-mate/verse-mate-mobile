@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { clearTokenCache } from '@/lib/api/client-interceptors';
 import * as tokenStorage from '@/lib/auth/token-storage';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { planKeys } from '@/lib/reading-plans/query-keys';
@@ -25,6 +26,10 @@ import {
 
 // Mock dependencies
 jest.mock('@/lib/auth/token-storage');
+jest.mock('@/lib/api/client-interceptors', () => ({
+  ...jest.requireActual('@/lib/api/client-interceptors'),
+  clearTokenCache: jest.fn(),
+}));
 jest.mock('@/src/api/generated/sdk.gen');
 jest.mock('@/lib/notifications/plan-reminders', () => ({
   clearPlanReminders: jest.fn().mockResolvedValue(undefined),
@@ -54,6 +59,12 @@ describe('AuthContext', () => {
 
     // Reset all mocks
     jest.clearAllMocks();
+    mockPostAuthLogin.mockReset();
+    mockPostAuthSignup.mockReset();
+    mockGetAuthSession.mockReset();
+    mockTokenStorage.getAccessToken.mockReset();
+    mockTokenStorage.setAccessToken.mockReset();
+    mockTokenStorage.clearTokens.mockReset();
 
     // Default mock implementations
     mockTokenStorage.getAccessToken.mockResolvedValue(null);
@@ -616,52 +627,48 @@ describe('AuthContext', () => {
     warn.mockRestore();
   });
 
-  it.each([
-    ['logout', 'sign out'],
-    ['forgetSession', 'refused session'],
-  ])('removes the cached profile before the token at a %s', async (_name, path) => {
-    mockTokenStorage.getAccessToken.mockResolvedValue('access-token');
-    mockGetAuthSession.mockResolvedValueOnce({
-      data: { id: '1', email: 'a@example.com', pendingEmail: null },
-      error: undefined,
-      request: {} as Request,
-      response: { status: 200 } as Response,
-    } as never);
-    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
-    expect(await AsyncStorage.getItem('versemate_cached_user')).not.toBeNull();
-    const cachedWhenTokenCleared: (string | null)[] = [];
-    mockTokenStorage.clearTokens.mockImplementation(async () => {
-      cachedWhenTokenCleared.push(await AsyncStorage.getItem('versemate_cached_user'));
-    });
-
-    if (path === 'sign out') {
-      mockPostAuthLogout.mockResolvedValue({} as never);
-      await act(async () => {
-        await result.current.logout();
-      });
-    } else {
+  it.each(['sign out', 'refused session'])(
+    'removes the cached profile before the token at a %s',
+    async (path) => {
+      mockTokenStorage.getAccessToken.mockResolvedValue('access-token');
       mockGetAuthSession.mockResolvedValueOnce({
-        data: undefined,
-        error: { message: 'Unauthorized' },
+        data: { id: '1', email: 'a@example.com', pendingEmail: null },
+        error: undefined,
         request: {} as Request,
-        response: { status: 401 } as Response,
+        response: { status: 200 } as Response,
       } as never);
-      await act(async () => {
-        await result.current.restoreSession();
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+      expect(await AsyncStorage.getItem('versemate_cached_user')).not.toBeNull();
+      const cachedWhenTokenCleared: (string | null)[] = [];
+      mockTokenStorage.clearTokens.mockImplementation(async () => {
+        cachedWhenTokenCleared.push(await AsyncStorage.getItem('versemate_cached_user'));
       });
+
+      if (path === 'sign out') {
+        mockPostAuthLogout.mockResolvedValue({} as never);
+        await act(async () => {
+          await result.current.logout();
+        });
+      } else {
+        mockGetAuthSession.mockResolvedValueOnce({
+          data: undefined,
+          error: { message: 'Unauthorized' },
+          request: {} as Request,
+          response: { status: 401 } as Response,
+        } as never);
+        await act(async () => {
+          await result.current.restoreSession();
+        });
+      }
+
+      expect(cachedWhenTokenCleared).toEqual([null]);
     }
+  );
 
-    expect(cachedWhenTokenCleared).toEqual([null]);
-  });
-
-  it.each([
-    ['login', 'login'],
-    ['signup', 'signup'],
-    ['SSO', 'sso'],
-  ])(
+  it.each(['login', 'signup', 'sso'])(
     'a %s whose session fetch fails offline leaves no token for the next start to pair with an earlier cached profile',
-    async (_name, method) => {
+    async (method) => {
       let storedToken: string | null = null;
       mockTokenStorage.getAccessToken.mockImplementation(async () => storedToken);
       mockTokenStorage.setAccessToken.mockImplementation(async (token: string) => {
@@ -675,35 +682,123 @@ describe('AuthContext', () => {
         JSON.stringify({ id: 'account-a', email: 'a@example.com', pendingEmail: null })
       );
       const tokenBody = { accessToken: 'account-b-token', verified: true };
-      mockPostAuthLogin.mockResolvedValue({ data: tokenBody, error: undefined } as never);
-      mockPostAuthSignup.mockResolvedValue({ data: tokenBody, error: undefined } as never);
+      mockPostAuthLogin.mockResolvedValueOnce({ data: tokenBody, error: undefined } as never);
+      mockPostAuthSignup.mockResolvedValueOnce({ data: tokenBody, error: undefined } as never);
       const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
         ok: true,
         json: () => Promise.resolve(tokenBody),
       } as Response);
-      mockGetAuthSession.mockRejectedValue(new TypeError('Network request failed'));
-      const signIn = renderHook(() => useAuth(), { wrapper: createWrapper() });
-      await waitFor(() => expect(signIn.result.current.isLoading).toBe(false));
+      try {
+        const signIn = renderHook(() => useAuth(), { wrapper: createWrapper() });
+        await waitFor(() => expect(signIn.result.current.isLoading).toBe(false));
+        mockGetAuthSession.mockRejectedValueOnce(new TypeError('Network request failed'));
 
-      await act(async () => {
-        const attempt =
-          method === 'login'
-            ? signIn.result.current.login('b@example.com', 'password')
-            : method === 'signup'
-              ? signIn.result.current.signup('B', 'User', 'b@example.com', 'password')
-              : signIn.result.current.loginWithSSO('google', 'id-token');
-        await expect(attempt).rejects.toBeDefined();
-      });
-      signIn.unmount();
+        await act(async () => {
+          const attempt =
+            method === 'login'
+              ? signIn.result.current.login('b@example.com', 'password')
+              : method === 'signup'
+                ? signIn.result.current.signup('B', 'User', 'b@example.com', 'password')
+                : signIn.result.current.loginWithSSO('google', 'id-token');
+          await expect(attempt).rejects.toBeDefined();
+        });
+        signIn.unmount();
 
-      const nextStart = renderHook(() => useAuth(), { wrapper: createWrapper() });
-      await waitFor(() => expect(nextStart.result.current.isLoading).toBe(false));
+        mockGetAuthSession.mockRejectedValueOnce(new TypeError('Network request failed'));
+        const nextStart = renderHook(() => useAuth(), { wrapper: createWrapper() });
+        await waitFor(() => expect(nextStart.result.current.isLoading).toBe(false));
 
-      expect(storedToken).toBeNull();
-      expect(nextStart.result.current.user).toBeNull();
-      fetchSpy.mockRestore();
+        expect(storedToken).toBeNull();
+        expect(nextStart.result.current.user).toBeNull();
+      } finally {
+        fetchSpy.mockRestore();
+      }
     }
   );
+
+  it('an app killed while a sign in waits for its session cannot restore an earlier cached profile with the new token', async () => {
+    let storedToken: string | null = null;
+    mockTokenStorage.getAccessToken.mockImplementation(async () => storedToken);
+    mockTokenStorage.setAccessToken.mockImplementation(async (token: string) => {
+      storedToken = token;
+    });
+    await AsyncStorage.setItem(
+      'versemate_cached_user',
+      JSON.stringify({ id: 'account-a', email: 'a@example.com', pendingEmail: null })
+    );
+    const signIn = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(signIn.result.current.isLoading).toBe(false));
+    await AsyncStorage.setItem(
+      'versemate_cached_user',
+      JSON.stringify({ id: 'account-a', email: 'a@example.com', pendingEmail: null })
+    );
+    mockPostAuthLogin.mockResolvedValueOnce({
+      data: { accessToken: 'account-b-token', verified: true },
+      error: undefined,
+    } as never);
+    mockGetAuthSession.mockReturnValueOnce(new Promise(() => {}) as never);
+
+    void signIn.result.current.login('b@example.com', 'password');
+    await waitFor(() => expect(storedToken).toBe('account-b-token'));
+    signIn.unmount();
+
+    mockGetAuthSession.mockRejectedValueOnce(new TypeError('Network request failed'));
+    const nextStart = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(nextStart.result.current.isLoading).toBe(false));
+
+    expect(nextStart.result.current.user).toBeNull();
+  });
+
+  it('a start with no token forgets a profile an interrupted sign out left behind', async () => {
+    await AsyncStorage.setItem(
+      'versemate_cached_user',
+      JSON.stringify({ id: 'account-a', email: 'a@example.com', pendingEmail: null })
+    );
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await waitFor(async () =>
+      expect(await AsyncStorage.getItem('versemate_cached_user')).toBeNull()
+    );
+  });
+
+  it('a sign in keeps its own error and drops the in-memory token when the token store cannot be cleared', async () => {
+    mockPostAuthLogin.mockResolvedValueOnce({
+      data: { accessToken: 'account-b-token', verified: true },
+      error: undefined,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const networkError = new TypeError('Network request failed');
+    mockGetAuthSession.mockRejectedValueOnce(networkError);
+    mockTokenStorage.clearTokens.mockRejectedValueOnce(new Error('keychain unavailable'));
+
+    await act(async () => {
+      await expect(result.current.login('b@example.com', 'password')).rejects.toBe(networkError);
+    });
+    expect(clearTokenCache).toHaveBeenCalled();
+  });
+
+  it('a sign out still clears the token when the cached profile cannot be removed', async () => {
+    mockTokenStorage.getAccessToken.mockResolvedValue('access-token');
+    mockGetAuthSession.mockResolvedValueOnce({
+      data: { id: '1', email: 'a@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: { status: 200 } as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    mockPostAuthLogout.mockResolvedValue({} as never);
+    (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error('storage unavailable'));
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
+    expect(result.current.isAuthenticated).toBe(false);
+  });
 
   // Test 6: Session restore should handle missing tokens gracefully
   it('should remain unauthenticated when no tokens exist', async () => {
