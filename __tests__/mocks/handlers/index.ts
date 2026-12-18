@@ -11,6 +11,7 @@
 import { authHandlers } from './auth';
 import { authSsoHandlers } from './auth-sso';
 import { autoHighlightsHandlers } from './auto-highlights';
+import { badgeActivityHandlers } from './badge-activity.handlers';
 import { bibleHandlers } from './bible.handlers';
 import { bibleBrainHandlers } from './bible-brain.handlers';
 import { bibleSearchHandlers } from './bible-search.handlers';
@@ -42,6 +43,7 @@ export const handlers = [
   ...autoHighlightsHandlers, // Must come before bibleHandlers
   ...notesHandlers, // Must come before bibleHandlers
   ...recentlyViewedBooksHandlers, // User-level handlers
+  ...badgeActivityHandlers,
   ...languagesHandlers, // Languages API handlers
   ...userPreferencesHandlers, // User preferences handlers
   ...topicsHandlers, // Topics API handlers

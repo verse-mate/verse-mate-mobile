@@ -2,6 +2,7 @@ import '@testing-library/jest-native/extend-expect';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { FormData, fetch, Headers, Request, Response } from 'undici';
+import { resetBadgeActivityServer } from './__tests__/mocks/handlers/badge-activity.handlers';
 import { resetPostHogMock } from './__tests__/mocks/posthog-mock';
 import { server } from './__tests__/mocks/server';
 import en from './locales/en.json';
@@ -176,6 +177,7 @@ beforeAll(() => {
 
 afterEach(() => {
   server.resetHandlers();
+  resetBadgeActivityServer();
   // Reset PostHog mock to ensure test isolation
   resetPostHogMock();
   // Restore console methods after each test in case tests modify them
