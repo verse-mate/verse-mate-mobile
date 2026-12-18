@@ -47,10 +47,11 @@ import {
 } from '@/services/offline';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { importJesusSeed } from '@/services/offline/jesus-store';
+import { syncBadgeActivity } from '@/lib/badges/activity';
 import { perfSpan } from '@/lib/perf';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useQueryClient } from '@tanstack/react-query';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import React, {
   createContext,
   useCallback,
@@ -390,6 +391,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       let nextRetryAt: number | null = null;
 
       try {
+        if (isAuthenticated) void syncBadgeActivity();
         if (isAuthenticated && dbReady.current) {
           const queueResult = await processSyncQueue();
           nextRetryAt = typeof queueResult.nextRetryAt === 'number' ? queueResult.nextRetryAt : null;
@@ -429,6 +431,14 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       clearTimeout(syncRetryTimer.current);
     };
   }, [isOnline, isInitialized, isAuthenticated, syncRetryDue]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') void syncBadgeActivity();
+    });
+    return () => subscription.remove();
+  }, [isAuthenticated]);
 
   // Set auto-sync
   const setAutoSyncEnabled = (enabled: boolean) => {

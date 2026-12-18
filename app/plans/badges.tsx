@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -37,16 +37,13 @@ import {
   usePlanBadges,
   usePlanStreak,
 } from '@/hooks/reading-plans/use-plan-progress';
-import { BIBLE_CHAPTERS, useBadgeActivity } from '@/lib/badges/activity';
+import { BIBLE_CHAPTERS, syncBadgeActivity, useBadgeActivity } from '@/lib/badges/activity';
 import type { Badge } from '@/lib/reading-plans/types';
 import { drawerSpecs, fontWeights, iconSizes, radii, spacing } from '@/theme/tokens';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
 
 const MEDAL_SIZE = 72;
-
-/** The three badges this phone counts by itself (`lib/badges/activity.ts`) */
-const COUNTED_HERE: BadgeEmblemKind[] = ['whole_bible', 'listener', 'word_study'];
 
 /** The words for an amount of what each badge counts ("3 plans", "7 days in a row", "10% read") */
 const AMOUNT_KEYS: Record<BadgeEmblemKind, string> = {
@@ -84,6 +81,9 @@ function useBadgeTiles(planBadges: Badge[]): { title: string; tiles: Tile[] }[] 
   const bookmarks = useBookmarks().bookmarks.length;
   const notes = useNotes().notes.length;
   const activity = useBadgeActivity();
+  useEffect(() => {
+    void syncBadgeActivity();
+  }, []);
 
   // A badge that counts one thing: its level and its line both come from that number
   const counted = (kind: BadgeEmblemKind, name: string, count: number, first: string): Tile => ({
@@ -359,11 +359,6 @@ function BadgeDetailsBody({ tile }: { tile: Tile }) {
             chapters: BIBLE_CHAPTERS.toLocaleString('en-US'),
           })}
         </Text>
-        {COUNTED_HERE.includes(tile.kind) ? (
-          <Text style={[text.caption, styles.center, { color: colors.textTertiary }]}>
-            {t('reading_plans.badges.countedHere')}
-          </Text>
-        ) : null}
       </View>
       <View style={styles.detailProgress}>
         {next ? <PlanProgress percent={percent} label={toNext ?? undefined} /> : null}
