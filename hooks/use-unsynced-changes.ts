@@ -15,6 +15,7 @@ export function useUnsyncedSummary() {
   const query = useQuery({
     queryKey: unsyncedKeys.summary(user?.id ?? null),
     queryFn: getUnsyncedSummary,
+    networkMode: 'always',
     enabled,
   });
   return {
@@ -42,6 +43,7 @@ export function useLogoutWithUnsavedChanges() {
                 queryKey: unsyncedKeys.summary(user?.id ?? null),
                 queryFn: getUnsyncedSummary,
                 staleTime: 0,
+                networkMode: 'always',
               })
               .catch(() => NOTHING_UNSYNCED);
       const count = summary.entries.length + summary.waiting;
