@@ -265,6 +265,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // Fetch highlights from local storage when offline or fallback
   const { data: localAllHighlights, isFetching: isLocalAllFetching } = useQuery({
     queryKey: ['local-all-highlights-offline-fallback'],
+    networkMode: 'always',
     queryFn: () => getLocalAllHighlights(),
     enabled: (isDeviceOffline || isUserDataSynced) && fetchAllHighlights,
     staleTime: Number.POSITIVE_INFINITY,
@@ -272,6 +273,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
 
   const { data: localChapterHighlights, isFetching: isLocalChapterFetching } = useQuery({
     queryKey: ['local-chapter-highlights-offline-fallback', bookId, chapterNumber],
+    networkMode: 'always',
     queryFn: () => getLocalHighlights(bookId, chapterNumber),
     enabled:
       (isDeviceOffline || isUserDataSynced) && !fetchAllHighlights && !!bookId && !!chapterNumber,
@@ -298,6 +300,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // Add highlight mutation
   const addMutation = useMutation({
     ...postBibleHighlightAddMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
       if (!isOnline) {
         if (!variables.body) throw new Error('Missing body');
@@ -537,6 +540,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // Update highlight color mutation
   const updateMutation = useMutation({
     ...putBibleHighlightByHighlightIdMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
       if (!isOnline) {
         if (!variables.body || !variables.path) throw new Error('Missing body/path');
@@ -669,6 +673,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // Delete highlight mutation
   const deleteMutation = useMutation({
     ...deleteBibleHighlightByHighlightIdMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
       if (!isOnline) {
         if (!variables.path) throw new Error('Missing path');

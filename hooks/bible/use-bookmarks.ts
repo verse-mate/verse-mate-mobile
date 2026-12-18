@@ -155,6 +155,7 @@ export function useBookmarks(): UseBookmarksResult {
   // Fetch bookmarks from local storage when offline or fallback
   const { data: localBookmarksData, isFetching: isLocalFetching } = useQuery({
     queryKey: ['local-bookmarks-offline-fallback'],
+    networkMode: 'always',
     queryFn: async () => {
       const localBookmarks = await getLocalBookmarks();
       return localBookmarks.map((b) => ({
@@ -183,6 +184,7 @@ export function useBookmarks(): UseBookmarksResult {
   // Add bookmark mutation
   const addMutation = useMutation({
     ...postBibleBookBookmarkAddMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
       if (!isOnline) {
         if (!variables.body) throw new Error('Missing body');
@@ -320,6 +322,7 @@ export function useBookmarks(): UseBookmarksResult {
   // Remove bookmark mutation
   const removeMutation = useMutation({
     ...deleteBibleBookBookmarkRemoveMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
       if (!isOnline) {
         if (!variables.query) throw new Error('Missing query');

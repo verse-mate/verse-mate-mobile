@@ -170,6 +170,7 @@ export function useNotes(): UseNotesResult {
   // Fetch notes from local storage when offline or just to have fallback
   const { data: localNotesData, isFetching: isLocalFetching } = useQuery({
     queryKey: LOCAL_NOTES_KEY,
+    networkMode: 'always',
     queryFn: async () => {
       const localNotes = await getLocalAllNotes();
       return localNotes.map((n) => ({
@@ -201,6 +202,7 @@ export function useNotes(): UseNotesResult {
   // Add note mutation
   const addMutation = useMutation({
     ...postBibleBookNoteAddMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
       if (!isOnline) {
         if (!variables.body) throw new Error('Missing body');
@@ -344,6 +346,7 @@ export function useNotes(): UseNotesResult {
   // Update note mutation
   const updateMutation = useMutation({
     ...putBibleBookNoteUpdateMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
       if (!isOnline) {
         if (!variables.body) throw new Error('Missing body');
@@ -442,6 +445,7 @@ export function useNotes(): UseNotesResult {
   // Delete note mutation
   const deleteMutation = useMutation({
     ...deleteBibleBookNoteRemoveMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
       if (!isOnline) {
         if (!variables.query) throw new Error('Missing query');
