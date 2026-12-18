@@ -1,5 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { forgetOfflineUserData, onOfflineUserDataForgotten } from '../forget-user-data';
+import {
+  forgetOfflineUserData,
+  forgetReadingHistory,
+  onOfflineUserDataForgotten,
+} from '../forget-user-data';
 import { deleteAllUserData } from '../sqlite-manager';
 import { currentUserDataEpoch } from '../user-data-epoch';
 
@@ -40,6 +44,42 @@ describe('forgetOfflineUserData', () => {
     expect(epochAtDelete).toBe(before + 1);
   });
 
+  it('tells listeners once the stored data is gone', async () => {
+    const events: string[] = [];
+    (deleteAllUserData as jest.Mock).mockImplementation(async () => {
+      events.push('deleted');
+    });
+    const stop = onOfflineUserDataForgotten(() => events.push('told'));
+
+    await forgetOfflineUserData();
+
+    expect(events).toEqual(['deleted', 'told']);
+    stop();
+  });
+
+  it('waits for the delete before telling listeners when the drafts cannot be read', async () => {
+    const events: string[] = [];
+    let finishDelete: () => void = () => {};
+    (deleteAllUserData as jest.Mock).mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishDelete = () => {
+          events.push('deleted');
+          resolve();
+        };
+      })
+    );
+    jest.spyOn(AsyncStorage, 'getAllKeys').mockRejectedValueOnce(new Error('storage unavailable'));
+    const stop = onOfflineUserDataForgotten(() => events.push('told'));
+
+    const forgetting = forgetOfflineUserData();
+    await Promise.resolve();
+    finishDelete();
+
+    await expect(forgetting).rejects.toThrow('storage unavailable');
+    expect(events).toEqual(['deleted', 'told']);
+    stop();
+  });
+
   it('tells listeners even when the delete fails, and still rejects', async () => {
     const listener = jest.fn();
     const stop = onOfflineUserDataForgotten(listener);
@@ -59,5 +99,21 @@ describe('forgetOfflineUserData', () => {
     await forgetOfflineUserData();
 
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('forgetReadingHistory', () => {
+  it('forgets the recently viewed books and the last read position, and keeps other values', async () => {
+    await AsyncStorage.multiSet([
+      ['@verse-mate/recent-books', '[{"bookId":43,"timestamp":1}]'],
+      ['@verse-mate/last-read-position', '{"bookId":43,"chapterNumber":3}'],
+      ['versemate:offline:auto_sync_enabled', 'true'],
+    ]);
+
+    await forgetReadingHistory();
+
+    expect(await AsyncStorage.getItem('@verse-mate/recent-books')).toBeNull();
+    expect(await AsyncStorage.getItem('@verse-mate/last-read-position')).toBeNull();
+    expect(await AsyncStorage.getItem('versemate:offline:auto_sync_enabled')).toBe('true');
   });
 });

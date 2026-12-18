@@ -999,9 +999,11 @@ export async function processSyncQueue(): Promise<SyncQueueResult> {
         }
       }
 
+      if (epoch !== currentUserDataEpoch()) break;
       await deleteSyncAction(action.id);
       succeeded++;
     } catch (e) {
+      if (epoch !== currentUserDataEpoch()) break;
       console.error(`[Offline Sync] Action ${action.id} failed:`, e);
       // Mark as failed and increment retry count
       await updateSyncActionStatus(action.id, 'FAILED', action.retry_count + 1);

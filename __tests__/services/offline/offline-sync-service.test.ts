@@ -125,6 +125,7 @@ describe('OfflineSyncService', () => {
 
       expect(authenticatedFetch).toHaveBeenCalledTimes(1);
       expect(sqliteManager.updateSyncActionStatus).not.toHaveBeenCalledWith(2, 'SYNCING');
+      expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
     });
 
     it('processes a pending note creation', async () => {
@@ -603,7 +604,7 @@ describe('OfflineSyncService', () => {
 
     it('hands the store the epoch from before the request, so a sign out during it drops the data', async () => {
       const epochAtStart = currentUserDataEpoch();
-      (authenticatedFetch as jest.Mock).mockImplementation(async () => {
+      (authenticatedFetch as jest.Mock).mockImplementationOnce(async () => {
         advanceUserDataEpoch();
         return {
           ok: true,

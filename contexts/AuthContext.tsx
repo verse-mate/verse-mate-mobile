@@ -30,7 +30,7 @@ import {
   postAuthSignup,
 } from '@/src/api/generated/sdk.gen';
 import type { GetAuthSessionResponse } from '@/src/api/generated/types.gen';
-import { forgetOfflineUserData } from '@/services/offline/forget-user-data';
+import { forgetOfflineUserData, forgetReadingHistory } from '@/services/offline/forget-user-data';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -41,10 +41,16 @@ import { usePostHog } from 'posthog-react-native';
 const SERVER_SIGN_OUT_LIMIT_MS = 5000;
 const CACHED_USER_KEY = 'versemate_cached_user';
 
+function warnForgetFailure(error: unknown): void {
+  console.warn('[Auth] Failed to forget the signed-out account data:', error);
+}
+
 function forgetLocalUserData(): Promise<void> {
-  return forgetOfflineUserData().catch((error) => {
-    console.warn('[Auth] Failed to forget the offline user data:', error);
-  });
+  return forgetOfflineUserData().catch(warnForgetFailure);
+}
+
+async function forgetSignedOutAccount(): Promise<void> {
+  await Promise.all([forgetLocalUserData(), forgetReadingHistory().catch(warnForgetFailure)]);
 }
 
 async function getCachedUser<T>(): Promise<T | null> {
@@ -293,11 +299,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(errorMessage);
     }
 
-    // Store tokens
-    await setAccessToken(data.accessToken);
-    // Fetch and update user session
-    const userSession = await fetchUserSession();
     await forgetLocalUserData();
+    await setAccessToken(data.accessToken);
+    const userSession = await fetchUserSession();
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -339,11 +343,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(error?.message || 'Signup failed');
     }
 
-    // Store tokens
-    await setAccessToken(data.accessToken);
-    // Fetch and update user session
-    const userSession = await fetchUserSession();
     await forgetLocalUserData();
+    await setAccessToken(data.accessToken);
+    const userSession = await fetchUserSession();
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -392,11 +394,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(error?.message || 'SSO login failed');
     }
 
-    // Store tokens
-    await setAccessToken(data.accessToken);
-    // Fetch and update user session
-    const userSession = await fetchUserSession();
     await forgetLocalUserData();
+    await setAccessToken(data.accessToken);
+    const userSession = await fetchUserSession();
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -454,7 +454,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
-    await forgetLocalUserData();
+    await forgetSignedOutAccount();
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
 
@@ -476,7 +476,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
-    await forgetLocalUserData();
+    await forgetSignedOutAccount();
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
     setUser(null);
@@ -490,7 +490,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const accessToken = await getAccessToken();
 
       if (!accessToken) {
-        await forgetLocalUserData();
+        void forgetLocalUserData();
         return;
       }
 

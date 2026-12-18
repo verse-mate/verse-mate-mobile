@@ -396,7 +396,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
             !lastSync ||
             Date.now() - lastSync.getTime() >= SYNC_THROTTLE;
 
-          if (needsSync && (await downloadUserDataService())) {
+          const epoch = currentUserDataEpoch();
+          if (needsSync && (await downloadUserDataService()) && epoch === currentUserDataEpoch()) {
             setIsUserDataSynced(true);
             setLastSyncTime(new Date());
           } else if (__DEV__) {
@@ -610,7 +611,10 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const syncUserData = async () => {
     setIsSyncing(true);
     try {
-      if (await downloadUserDataService(setSyncProgress)) setIsUserDataSynced(true);
+      const epoch = currentUserDataEpoch();
+      if ((await downloadUserDataService(setSyncProgress)) && epoch === currentUserDataEpoch()) {
+        setIsUserDataSynced(true);
+      }
 
       const storage = await getTotalStorageUsed();
       setTotalStorageUsed(storage);

@@ -15,7 +15,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import * as tokenStorage from '@/lib/auth/token-storage';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { planKeys } from '@/lib/reading-plans/query-keys';
-import { forgetOfflineUserData } from '@/services/offline/forget-user-data';
+import { forgetOfflineUserData, forgetReadingHistory } from '@/services/offline/forget-user-data';
 import {
   getAuthSession,
   postAuthLogin,
@@ -31,6 +31,7 @@ jest.mock('@/lib/notifications/plan-reminders', () => ({
 }));
 jest.mock('@/services/offline/forget-user-data', () => ({
   forgetOfflineUserData: jest.fn().mockResolvedValue(undefined),
+  forgetReadingHistory: jest.fn().mockResolvedValue(undefined),
 }));
 
 const mockTokenStorage = tokenStorage as jest.Mocked<typeof tokenStorage>;
@@ -174,8 +175,13 @@ describe('AuthContext', () => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    // Perform signup
+    (forgetOfflineUserData as jest.Mock).mockClear();
     await result.current.signup('New', 'User', 'newuser@example.com', 'password123');
+
+    expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect((forgetOfflineUserData as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      mockTokenStorage.setAccessToken.mock.invocationCallOrder[0]
+    );
 
     // Verify tokens were stored
     expect(mockTokenStorage.setAccessToken).toHaveBeenCalledWith('mock-access-token');
@@ -241,6 +247,7 @@ describe('AuthContext', () => {
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetReadingHistory).toHaveBeenCalledTimes(1);
 
     // Verify state was reset
     await waitFor(() => {
@@ -394,6 +401,8 @@ describe('AuthContext', () => {
     // Verify state was restored
     expect(result.current.isAuthenticated).toBe(true);
     expect(result.current.user).toEqual(mockUser);
+    expect(forgetOfflineUserData).not.toHaveBeenCalled();
+    expect(forgetReadingHistory).not.toHaveBeenCalled();
   });
 
   it('restores the pending email from the cached user while offline, and clears it at the next load', async () => {
@@ -499,6 +508,7 @@ describe('AuthContext', () => {
     });
     expect(result.current.isAuthenticated).toBe(true);
     expect(mockTokenStorage.clearTokens).not.toHaveBeenCalled();
+    expect(forgetOfflineUserData).not.toHaveBeenCalled();
   });
 
   it('forgets offline user data left by an earlier account when a new account signs in', async () => {
@@ -523,7 +533,38 @@ describe('AuthContext', () => {
     });
 
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect((forgetOfflineUserData as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      mockTokenStorage.setAccessToken.mock.invocationCallOrder[0]
+    );
     expect(result.current.user?.id).toBe('2');
+  });
+
+  it('forgets offline user data left by an earlier account before an SSO sign in stores its token', async () => {
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ accessToken: 'sso-access-token' }),
+    } as Response);
+    mockGetAuthSession.mockResolvedValue({
+      data: { id: '3', email: 'c@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    (forgetOfflineUserData as jest.Mock).mockClear();
+
+    await act(async () => {
+      await result.current.loginWithSSO('google', 'id-token');
+    });
+
+    expect(mockTokenStorage.setAccessToken).toHaveBeenCalledWith('sso-access-token');
+    expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect((forgetOfflineUserData as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      mockTokenStorage.setAccessToken.mock.invocationCallOrder[0]
+    );
+    expect(result.current.user?.id).toBe('3');
+    fetchSpy.mockRestore();
   });
 
   it('still signs out when the offline user data cannot be forgotten', async () => {
@@ -546,7 +587,10 @@ describe('AuthContext', () => {
 
     expect(result.current.isAuthenticated).toBe(false);
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
-    expect(warn).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      '[Auth] Failed to forget the signed-out account data:',
+      expect.any(Error)
+    );
     warn.mockRestore();
   });
 
@@ -564,6 +608,7 @@ describe('AuthContext', () => {
     expect(result.current.user).toBeNull();
     expect(mockGetAuthSession).not.toHaveBeenCalled();
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetReadingHistory).not.toHaveBeenCalled();
   });
 
   // Test 7: Login failure should not update auth state

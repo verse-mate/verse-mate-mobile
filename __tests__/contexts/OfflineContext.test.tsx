@@ -229,6 +229,17 @@ describe('OfflineContext', () => {
     expect(result.current.isUserDataSynced).toBe(false);
   });
 
+  it('does not mark the user data synced when the auto-sync download was dropped by a sign out', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockResolvedValueOnce(false);
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+    expect(result.current.isUserDataSynced).toBe(false);
+  });
+
   it('does not mark the user data synced when the download was dropped by a sign out', async () => {
     (offlineService.downloadUserData as jest.Mock).mockResolvedValueOnce(false);
     const { result } = renderHook(() => useOfflineContext(), { wrapper });

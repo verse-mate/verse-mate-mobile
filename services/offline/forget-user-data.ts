@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NOTES_CONFIG } from '@/constants/notes';
+import { STORAGE_KEYS } from '@/types/bible';
 import { deleteAllUserData } from './sqlite-manager';
 import { advanceUserDataEpoch } from './user-data-epoch';
 
@@ -22,9 +23,12 @@ async function forgetNoteDrafts(): Promise<void> {
 
 export async function forgetOfflineUserData(): Promise<void> {
   advanceUserDataEpoch();
-  try {
-    await Promise.all([deleteAllUserData(), forgetNoteDrafts()]);
-  } finally {
-    for (const listener of listeners) listener();
-  }
+  const results = await Promise.allSettled([deleteAllUserData(), forgetNoteDrafts()]);
+  for (const listener of listeners) listener();
+  const failure = results.find((result) => result.status === 'rejected');
+  if (failure) throw failure.reason;
+}
+
+export async function forgetReadingHistory(): Promise<void> {
+  await AsyncStorage.multiRemove([STORAGE_KEYS.RECENT_BOOKS, STORAGE_KEYS.LAST_READ_POSITION]);
 }

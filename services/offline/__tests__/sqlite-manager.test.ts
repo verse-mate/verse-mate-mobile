@@ -139,6 +139,55 @@ describe('SQLite Manager', () => {
       expect(writes()).toEqual([]);
     });
 
+    it('settles a synced highlight for the account still signed in', async () => {
+      jest.clearAllMocks();
+
+      await settleSyncedLocalHighlight(highlight, [], currentUserDataEpoch());
+
+      expect(writes().some((sql) => sql.includes('INTO offline_highlights'))).toBe(true);
+    });
+
+    it('finishes a download already inside the lock before a forget deletes it', async () => {
+      jest.clearAllMocks();
+      const withEveryKind = {
+        notes: download.notes,
+        highlights: [highlight],
+        bookmarks: [{ favorite_id: 9, book_id: 1, chapter_number: 1, created_at: '' }],
+      };
+
+      const storing = storeDownloadedUserData(currentUserDataEpoch(), withEveryKind, metadata);
+      for (
+        let tick = 0;
+        tick < 50 && !writes().some((sql) => sql.includes('INTO offline_notes'));
+        tick++
+      ) {
+        await Promise.resolve();
+      }
+      expect(writes().some((sql) => sql.includes('INTO offline_notes'))).toBe(true);
+      advanceUserDataEpoch();
+      const deleting = deleteAllUserData();
+      await Promise.all([storing, deleting]);
+
+      const order = [...mockExecSync.mock.calls, ...mockRunSync.mock.calls]
+        .map((call: any[], index) => ({
+          sql: String(call[0]),
+          at:
+            index < mockExecSync.mock.calls.length
+              ? mockExecSync.mock.invocationCallOrder[index]
+              : mockRunSync.mock.invocationCallOrder[index - mockExecSync.mock.calls.length],
+        }))
+        .sort((a, b) => a.at - b.at)
+        .map(({ sql }) => sql);
+      const firstDelete = order.findIndex((sql) => sql.includes('DELETE FROM offline_notes'));
+      const lastInsert = order.reduce(
+        (last, sql, index) =>
+          /INTO offline_(notes|highlights|bookmarks|metadata)/.test(sql) ? index : last,
+        -1
+      );
+      expect(firstDelete).toBeGreaterThan(lastInsert);
+      expect(lastInsert).toBeGreaterThan(-1);
+    });
+
     it('drops a synced highlight that settles after the user data was forgotten', async () => {
       const epoch = currentUserDataEpoch();
       advanceUserDataEpoch();
