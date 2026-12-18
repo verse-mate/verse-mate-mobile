@@ -213,9 +213,10 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
           </Pressable>
         </Animated.View>
 
-        <Animated.View style={[styles.modalContent, motion.sheetStyle]} {...motion.panHandlers}>
+        <Animated.View style={[styles.modalContent, motion.sheetStyle]}>
           <DrawerHeader
             title="Dictionary"
+            panHandlers={motion.panHandlers}
             onClose={handleClose}
             closeTestID="dictionary-close-button"
           />

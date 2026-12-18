@@ -30,7 +30,7 @@ export interface DrawerMotion {
   backdropStyle: { opacity: Animated.Value };
   /** For the drawer itself */
   sheetStyle: { transform: { translateY: Animated.Value }[] };
-  /** Spread on the drawer so it can be dragged down to close */
+  /** Spread on the drawer so it can be dragged down to close; on its DrawerHeader when it scrolls */
   panHandlers: PanResponderInstance['panHandlers'];
   /** Animate out, then call `onClose` (or `after`, when given) */
   dismiss: (after?: () => void) => void;
@@ -139,6 +139,9 @@ export function useDrawerMotion(visible: boolean, onClose: () => void): DrawerMo
           } else if (gesture.dy > 0) {
             Animated.spring(translateY, { toValue: 0, useNativeDriver: true, ...spring }).start();
           }
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(translateY, { toValue: 0, useNativeDriver: true, ...spring }).start();
         },
       }),
     [translateY]

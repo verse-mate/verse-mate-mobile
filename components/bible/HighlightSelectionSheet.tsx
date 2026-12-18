@@ -306,9 +306,10 @@ export function HighlightSelectionSheet({
         </Pressable>
       </Animated.View>
 
-      <Animated.View style={[styles.modalContent, motion.sheetStyle]} {...motion.panHandlers}>
+      <Animated.View style={[styles.modalContent, motion.sheetStyle]}>
         <DrawerHeader
           title={verseRangeLabel}
+          panHandlers={motion.panHandlers}
           onClose={handleBackdropPress}
           closeTestID="close-button"
         />

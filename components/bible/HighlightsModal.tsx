@@ -121,9 +121,10 @@ export function HighlightsModal({
           </Pressable>
         </Animated.View>
 
-        <Animated.View style={[styles.modalContent, motion.sheetStyle]} {...motion.panHandlers}>
+        <Animated.View style={[styles.modalContent, motion.sheetStyle]}>
           <DrawerHeader
             title={`${bookName} ${chapterNumber}`}
+            panHandlers={motion.panHandlers}
             onClose={onClose}
             closeTestID="close-button"
           />

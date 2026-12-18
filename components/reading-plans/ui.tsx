@@ -668,11 +668,11 @@ export function Sheet({
           floatingEdge(colors, 'bottom'),
           motion.sheetStyle,
         ]}
-        {...motion.panHandlers}
       >
         <DrawerHeader
           title={title}
           onClose={close}
+          panHandlers={motion.panHandlers}
           closeAccessibilityLabel={t('reading_plans.common.close')}
           closeTestID="plans-sheet-close"
         />
