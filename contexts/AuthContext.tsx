@@ -31,7 +31,11 @@ import {
   postAuthSignup,
 } from '@/src/api/generated/sdk.gen';
 import type { GetAuthSessionResponse } from '@/src/api/generated/types.gen';
-import { forgetOfflineUserData, forgetReadingHistory } from '@/services/offline/forget-user-data';
+import {
+  adoptKeptSyncQueue,
+  forgetOfflineUserData,
+  forgetReadingHistory,
+} from '@/services/offline/forget-user-data';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -46,12 +50,17 @@ function warnForgetFailure(error: unknown): void {
   console.warn('[Auth] Failed to forget the signed-out account data:', error);
 }
 
-function forgetLocalUserData(): Promise<void> {
-  return forgetOfflineUserData().catch(warnForgetFailure);
+function forgetLocalUserData(
+  options?: Parameters<typeof forgetOfflineUserData>[0]
+): Promise<void> {
+  return forgetOfflineUserData(options).catch(warnForgetFailure);
 }
 
-async function forgetSignedOutAccount(): Promise<void> {
-  await Promise.all([forgetLocalUserData(), forgetReadingHistory().catch(warnForgetFailure)]);
+async function forgetSignedOutAccount(keepQueueFor?: string): Promise<void> {
+  await Promise.all([
+    forgetLocalUserData({ keepQueueFor }),
+    forgetReadingHistory().catch(warnForgetFailure),
+  ]);
 }
 
 async function getCachedUser<T>(): Promise<T | null> {
@@ -289,11 +298,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const startSession = async (accessToken: string): Promise<User> => {
-    await forgetLocalUserData();
+    await forgetLocalUserData({ keepRecordedOwnersQueue: true });
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await setAccessToken(accessToken);
     try {
-      return await fetchUserSession();
+      const account = await fetchUserSession();
+      await adoptKeptSyncQueue(account.id).catch(warnForgetFailure);
+      return account;
     } catch (error) {
       clearTokenCache();
       await clearTokens().catch(warnForgetFailure);
@@ -485,11 +496,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Note: Does NOT set last_login_at — session restore is not a new login.
    */
   const forgetSession = async () => {
+    const expiredAccount = await getCachedUser<User>();
     await AsyncStorage.removeItem(CACHED_USER_KEY).catch(warnForgetFailure);
     clearTokenCache();
     await clearTokens();
     await clearPlanReminders().catch(() => {});
-    await forgetSignedOutAccount();
+    await forgetSignedOutAccount(expiredAccount?.id);
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
     setBadgeActivityOwner(null);
@@ -504,7 +516,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const accessToken = await getAccessToken();
 
       if (!accessToken) {
-        void forgetLocalUserData();
+        void forgetLocalUserData({ keepRecordedOwnersQueue: true });
         await AsyncStorage.removeItem(CACHED_USER_KEY).catch(warnForgetFailure);
         return;
       }

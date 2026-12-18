@@ -78,6 +78,7 @@ describe('SQLite Manager', () => {
         "DELETE FROM offline_metadata WHERE resource_key = 'user-data'",
         'DELETE FROM offline_notes',
         'DELETE FROM offline_sync_queue',
+        'DELETE FROM offline_user_data_owner',
       ].sort()
     );
   });

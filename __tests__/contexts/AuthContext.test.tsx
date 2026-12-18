@@ -23,7 +23,11 @@ import {
 } from '@/lib/badges/activity';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { planKeys } from '@/lib/reading-plans/query-keys';
-import { forgetOfflineUserData, forgetReadingHistory } from '@/services/offline/forget-user-data';
+import {
+  adoptKeptSyncQueue,
+  forgetOfflineUserData,
+  forgetReadingHistory,
+} from '@/services/offline/forget-user-data';
 import {
   getAuthSession,
   postAuthLogin,
@@ -45,6 +49,7 @@ jest.mock('@/lib/notifications/plan-reminders', () => ({
 jest.mock('@/services/offline/forget-user-data', () => ({
   forgetOfflineUserData: jest.fn().mockResolvedValue(undefined),
   forgetReadingHistory: jest.fn().mockResolvedValue(undefined),
+  adoptKeptSyncQueue: jest.fn().mockResolvedValue(undefined),
 }));
 
 const mockTokenStorage = tokenStorage as jest.Mocked<typeof tokenStorage>;
@@ -282,6 +287,7 @@ describe('AuthContext', () => {
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepQueueFor: undefined });
     expect(forgetReadingHistory).toHaveBeenCalledTimes(1);
 
     // Verify state was reset
@@ -503,6 +509,20 @@ describe('AuthContext', () => {
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepQueueFor: '1' });
+  });
+
+  it('forgets everything, queue included, when a refused session left no cached user', async () => {
+    mockTokenStorage.getAccessToken.mockResolvedValue('revoked-access-token');
+    mockGetAuthSession.mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Unauthorized' },
+      request: {} as Request,
+      response: { status: 401 } as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepQueueFor: undefined });
   });
 
   it('signs out a signed-in user whose session is refused at a later load', async () => {
@@ -586,9 +606,11 @@ describe('AuthContext', () => {
     });
 
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepRecordedOwnersQueue: true });
     expect((forgetOfflineUserData as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
       mockTokenStorage.setAccessToken.mock.invocationCallOrder[0]
     );
+    expect(adoptKeptSyncQueue).toHaveBeenCalledWith('2');
     expect(result.current.user?.id).toBe('2');
   });
 
@@ -852,6 +874,7 @@ describe('AuthContext', () => {
     expect(result.current.user).toBeNull();
     expect(mockGetAuthSession).not.toHaveBeenCalled();
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepRecordedOwnersQueue: true });
     expect(forgetReadingHistory).not.toHaveBeenCalled();
   });
 
