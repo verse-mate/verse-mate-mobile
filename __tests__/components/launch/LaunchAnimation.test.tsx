@@ -5,7 +5,9 @@
 import { act, render, screen } from '@testing-library/react-native';
 import {
   LAUNCH_ANIMATION_MS,
+  LAUNCH_FADE_MS,
   LAUNCH_HOLD_MS,
+  LAUNCH_PAUSE_MS,
   LaunchAnimation,
 } from '@/components/launch/LaunchAnimation';
 
@@ -33,7 +35,7 @@ describe('LaunchAnimation', () => {
     const onDone = jest.fn();
     render(<LaunchAnimation playing onDone={onDone} />);
     act(() => {
-      jest.advanceTimersByTime(LAUNCH_ANIMATION_MS + LAUNCH_HOLD_MS - 100);
+      jest.advanceTimersByTime(LAUNCH_PAUSE_MS + LAUNCH_ANIMATION_MS + LAUNCH_HOLD_MS - 100);
     });
     expect(onDone).not.toHaveBeenCalled();
   });
@@ -47,8 +49,10 @@ describe('LaunchAnimation', () => {
     expect(onDone).toHaveBeenCalled();
   });
 
-  it('plays for 2.8 seconds and holds for one more', () => {
-    expect(LAUNCH_ANIMATION_MS).toBe(2800);
-    expect(LAUNCH_HOLD_MS).toBe(1000);
+  it('stays blank for 0.4 seconds, draws for 1.5, holds for 0.45, fades in 0.25', () => {
+    expect(LAUNCH_PAUSE_MS).toBe(400);
+    expect(LAUNCH_ANIMATION_MS).toBe(1500);
+    expect(LAUNCH_HOLD_MS).toBe(450);
+    expect(LAUNCH_FADE_MS).toBe(250);
   });
 });
