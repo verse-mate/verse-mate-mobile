@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import {
   closeDatabase,
+  deleteAllUserData,
   deleteBibleVersion,
   deleteTopics,
   getDatabase,
@@ -11,7 +12,10 @@ import {
   insertUserBookmarks,
   insertUserHighlights,
   insertUserNotes,
+  settleSyncedLocalHighlight,
+  storeDownloadedUserData,
 } from '../sqlite-manager';
+import { advanceUserDataEpoch, currentUserDataEpoch } from '../user-data-epoch';
 
 // Mock expo-sqlite — sync API
 const mockExecSync = jest.fn();
@@ -54,6 +58,146 @@ describe('SQLite Manager', () => {
     );
     // Test write to validate DB is usable
     expect(mockExecSync).toHaveBeenCalledWith(expect.stringContaining('_init'));
+  });
+
+  it('forgets the user data and its pending sync actions, and keeps downloaded content', async () => {
+    jest.clearAllMocks();
+
+    await deleteAllUserData();
+
+    const statements = [...mockExecSync.mock.calls, ...mockRunSync.mock.calls].flatMap(
+      (call: any[]) =>
+        String(call[0])
+          .split(';')
+          .map((statement) => statement.trim())
+          .filter(Boolean)
+    );
+    expect(statements.sort()).toEqual(
+      [
+        'DELETE FROM offline_bookmarks',
+        'DELETE FROM offline_highlights',
+        "DELETE FROM offline_metadata WHERE resource_key = 'user-data'",
+        'DELETE FROM offline_notes',
+        'DELETE FROM offline_sync_queue',
+      ].sort()
+    );
+  });
+
+  describe('a sign out while user data is on its way', () => {
+    const download = {
+      notes: [
+        {
+          note_id: 'n1',
+          book_id: 1,
+          chapter_number: 1,
+          verse_number: 1,
+          content: 'A',
+          updated_at: '',
+        },
+      ],
+      highlights: [],
+      bookmarks: [],
+    };
+    const metadata = {
+      resource_key: 'user-data',
+      last_updated_at: '',
+      downloaded_at: '',
+      size_bytes: 1,
+    };
+    const highlight = {
+      highlight_id: 5,
+      book_id: 1,
+      chapter_number: 1,
+      start_verse: 1,
+      end_verse: 1,
+      color: 'yellow',
+      start_char: null,
+      end_char: null,
+      updated_at: '',
+    };
+    const writes = () =>
+      [...mockExecSync.mock.calls, ...mockRunSync.mock.calls].map((call: any[]) => String(call[0]));
+    const writesInCallOrder = () =>
+      [mockExecSync, mockRunSync]
+        .flatMap((mock) =>
+          mock.mock.calls.map((call: any[], index: number) => ({
+            sql: String(call[0]),
+            at: mock.mock.invocationCallOrder[index],
+          }))
+        )
+        .sort((a, b) => a.at - b.at)
+        .map(({ sql }) => sql);
+
+    it('stores a download started by the account still signed in', async () => {
+      jest.clearAllMocks();
+
+      const stored = await storeDownloadedUserData(currentUserDataEpoch(), download, metadata);
+
+      expect(stored).toBe(true);
+      expect(writes().some((sql) => sql.includes('INTO offline_notes'))).toBe(true);
+      expect(writes().some((sql) => sql.includes('INTO offline_metadata'))).toBe(true);
+    });
+
+    it('drops a download started before the user data was forgotten', async () => {
+      const epoch = currentUserDataEpoch();
+      advanceUserDataEpoch();
+      jest.clearAllMocks();
+
+      const stored = await storeDownloadedUserData(epoch, download, metadata);
+
+      expect(stored).toBe(false);
+      expect(writes()).toEqual([]);
+    });
+
+    it('settles a synced highlight for the account still signed in', async () => {
+      jest.clearAllMocks();
+
+      await settleSyncedLocalHighlight(highlight, [], currentUserDataEpoch());
+
+      expect(writes().some((sql) => sql.includes('INTO offline_highlights'))).toBe(true);
+    });
+
+    it('finishes a download already inside the lock before a forget deletes it', async () => {
+      jest.clearAllMocks();
+      const withEveryKind = {
+        notes: download.notes,
+        highlights: [highlight],
+        bookmarks: [{ favorite_id: 9, book_id: 1, chapter_number: 1, created_at: '' }],
+      };
+
+      const storing = storeDownloadedUserData(currentUserDataEpoch(), withEveryKind, metadata);
+      for (
+        let tick = 0;
+        tick < 50 && !writes().some((sql) => sql.includes('INTO offline_notes'));
+        tick++
+      ) {
+        await Promise.resolve();
+      }
+      expect(writes().some((sql) => sql.includes('INTO offline_notes'))).toBe(true);
+      advanceUserDataEpoch();
+      const deleting = deleteAllUserData();
+      await Promise.all([storing, deleting]);
+
+      const order = writesInCallOrder();
+      const firstDelete = order.findIndex((sql) => sql.includes('DELETE FROM offline_notes'));
+      const lastInsert = order.reduce(
+        (last, sql, index) =>
+          /INTO offline_(notes|highlights|bookmarks|metadata)/.test(sql) ? index : last,
+        -1
+      );
+      expect(firstDelete).toBeGreaterThan(lastInsert);
+      expect(lastInsert).toBeGreaterThan(-1);
+    });
+
+    it('drops a synced highlight that settles after the user data was forgotten', async () => {
+      const epoch = currentUserDataEpoch();
+      advanceUserDataEpoch();
+      jest.clearAllMocks();
+
+      await settleSyncedLocalHighlight(highlight, [], epoch);
+
+      expect(writes()).toEqual([]);
+    });
   });
 
   it('should insert bible verses with DELETE in first chunk for atomicity', async () => {

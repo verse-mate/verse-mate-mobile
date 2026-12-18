@@ -26,7 +26,9 @@ import type {
   TopicReferenceData,
 } from './types';
 
+export { forgetOfflineUserData, onOfflineUserDataForgotten } from './forget-user-data';
 export * from './types';
+export { currentUserDataEpoch } from './user-data-epoch';
 export { parseAndInjectVerses } from './verse-parser.service';
 
 type ProgressCallback = (progress: SyncProgress) => void;
@@ -189,7 +191,8 @@ export async function deleteLocalHighlight(_highlightId: number): Promise<void> 
 export const LOCAL_TEMP_HIGHLIGHT_ID_MIN = 1_000_000_000_000;
 export async function settleSyncedLocalHighlight(
   _server: OfflineHighlight,
-  _mergedIds: number[]
+  _mergedIds: number[],
+  _epoch: number
 ): Promise<void> {}
 export async function addLocalBookmark(_bookmark: OfflineBookmark): Promise<void> {}
 export async function deleteLocalBookmark(_bookmarkId: number): Promise<void> {}
@@ -295,7 +298,9 @@ export async function deleteLanguageBundle(
   _languageCode: string,
   _manifest: OfflineManifest
 ): Promise<void> {}
-export async function downloadUserData(_onProgress?: ProgressCallback): Promise<void> {}
+export async function downloadUserData(_onProgress?: ProgressCallback): Promise<boolean> {
+  return false;
+}
 
 export interface SyncQueueResult {
   total: number;

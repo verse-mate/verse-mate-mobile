@@ -42,6 +42,8 @@ import {
   type LanguageBundle,
   type OfflineManifest,
   type SyncProgress,
+  currentUserDataEpoch,
+  onOfflineUserDataForgotten,
 } from '@/services/offline';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { importJesusSeed } from '@/services/offline/jesus-store';
@@ -61,6 +63,18 @@ import React, {
 import { runAfterInteractions } from '@/utils/after-interactions';
 
 const AUTO_SYNC_KEY = 'versemate:offline:auto_sync_enabled';
+const LOCAL_USER_DATA_QUERY_ROOTS = new Set([
+  'local-notes-offline-fallback',
+  'local-bookmarks-offline-fallback',
+  'local-all-highlights-offline-fallback',
+  'local-chapter-highlights-offline-fallback',
+  'local-user-data-available',
+  'local-notes',
+  'local-all-notes',
+  'local-highlights',
+  'local-all-highlights',
+  'local-bookmarks',
+]);
 
 export interface OfflineContextType {
   // Mode
@@ -210,6 +224,17 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   // User data
   const [isUserDataSynced, setIsUserDataSynced] = useState(false);
 
+  useEffect(
+    () =>
+      onOfflineUserDataForgotten(() => {
+        setIsUserDataSynced(false);
+        queryClient.removeQueries({
+          predicate: (query) => LOCAL_USER_DATA_QUERY_ROOTS.has(String(query.queryKey[0])),
+        });
+      }),
+    [queryClient]
+  );
+
   // Sync state
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
@@ -311,6 +336,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         setDownloadedBibleBooks(Object.fromEntries(bookEntries));
 
         const endStorage = perfSpan('startup.storageStats');
+        const userDataEpoch = currentUserDataEpoch();
         const [syncTime, storage, userDataSynced] = await Promise.all([
           getLastSyncTime(),
           getTotalStorageUsed(),
@@ -320,7 +346,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
         setLastSyncTime(syncTime);
         setTotalStorageUsed(storage);
-        setIsUserDataSynced(userDataSynced);
+        setIsUserDataSynced(userDataSynced && userDataEpoch === currentUserDataEpoch());
 
         setIsInitialized(true);
         dbReady.current = true;
@@ -370,8 +396,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
             !lastSync ||
             Date.now() - lastSync.getTime() >= SYNC_THROTTLE;
 
-          if (needsSync) {
-            await downloadUserDataService();
+          const epoch = currentUserDataEpoch();
+          if (needsSync && (await downloadUserDataService()) && epoch === currentUserDataEpoch()) {
             setIsUserDataSynced(true);
             setLastSyncTime(new Date());
           } else if (__DEV__) {
@@ -585,8 +611,10 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const syncUserData = async () => {
     setIsSyncing(true);
     try {
-      await downloadUserDataService(setSyncProgress);
-      setIsUserDataSynced(true);
+      const epoch = currentUserDataEpoch();
+      if ((await downloadUserDataService(setSyncProgress)) && epoch === currentUserDataEpoch()) {
+        setIsUserDataSynced(true);
+      }
 
       const storage = await getTotalStorageUsed();
       setTotalStorageUsed(storage);
