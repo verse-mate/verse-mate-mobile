@@ -458,8 +458,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearTimeout(timer);
 
     await AsyncStorage.removeItem(CACHED_USER_KEY).catch(warnForgetFailure);
-    await clearTokens();
     clearTokenCache();
+    await clearTokens();
     await clearPlanReminders().catch(() => {});
     await forgetSignedOutAccount();
     forgetPlanCaches(queryClient);
@@ -480,8 +480,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
    */
   const forgetSession = async () => {
     await AsyncStorage.removeItem(CACHED_USER_KEY).catch(warnForgetFailure);
-    await clearTokens();
     clearTokenCache();
+    await clearTokens();
     await clearPlanReminders().catch(() => {});
     await forgetSignedOutAccount();
     forgetPlanCaches(queryClient);

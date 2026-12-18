@@ -722,10 +722,6 @@ describe('AuthContext', () => {
     mockTokenStorage.setAccessToken.mockImplementation(async (token: string) => {
       storedToken = token;
     });
-    await AsyncStorage.setItem(
-      'versemate_cached_user',
-      JSON.stringify({ id: 'account-a', email: 'a@example.com', pendingEmail: null })
-    );
     const signIn = renderHook(() => useAuth(), { wrapper: createWrapper() });
     await waitFor(() => expect(signIn.result.current.isLoading).toBe(false));
     await AsyncStorage.setItem(
