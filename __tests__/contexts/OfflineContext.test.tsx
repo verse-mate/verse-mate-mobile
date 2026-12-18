@@ -146,6 +146,27 @@ describe('OfflineContext', () => {
     );
   });
 
+  it('reads the notes kept on the phone again once the account data is downloaded', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    queryClient.setQueryData(['local-notes-offline-fallback'], []);
+    const { result } = renderHook(() => useOfflineContext(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <OfflineProvider>{children}</OfflineProvider>
+        </QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+    await act(async () => {
+      await result.current.syncUserData();
+    });
+
+    expect(queryClient.getQueryState(['local-notes-offline-fallback'])?.isInvalidated).toBe(true);
+  });
+
   it('resets all data correctly', async () => {
     const { result } = renderHook(() => useOfflineContext(), { wrapper });
     await waitFor(() => expect(result.current.isInitialized).toBe(true));

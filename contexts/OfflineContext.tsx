@@ -372,6 +372,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
           if (needsSync) {
             await downloadUserDataService();
+            queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
             setIsUserDataSynced(true);
             setLastSyncTime(new Date());
           } else if (__DEV__) {
@@ -586,6 +587,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     setIsSyncing(true);
     try {
       await downloadUserDataService(setSyncProgress);
+      queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
       setIsUserDataSynced(true);
 
       const storage = await getTotalStorageUsed();

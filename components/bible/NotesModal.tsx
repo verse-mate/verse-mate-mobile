@@ -49,6 +49,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { useNotes } from '@/hooks/bible/use-notes';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
+import { isNoteSaving } from '@/lib/notes/saving';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -434,7 +435,7 @@ export function NotesModal({
                         accessibilityRole="button"
                         accessibilityLabel="More options"
                         onPress={() => handleNoteMenuPress(note)}
-                        disabled={isAddingNote && note.note_id.startsWith('temp-')}
+                        disabled={isNoteSaving(note)}
                         dimWhenDisabled
                         style={styles.noteMenuButton}
                         hitSlop={12}

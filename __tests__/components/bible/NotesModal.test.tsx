@@ -186,8 +186,8 @@ describe('NotesModal', () => {
   });
 
   it('offers no options on a note until it is saved and has its own id', async () => {
-    const saving: Note = {
-      note_id: 'temp-1700000000000',
+    const note: Note = {
+      note_id: 'saving-1700000000000-1',
       content: 'Still saving',
       created_at: '2025-01-01T12:00:00Z',
       updated_at: '2025-01-01T12:00:00Z',
@@ -196,13 +196,7 @@ describe('NotesModal', () => {
       book_name: 'Genesis',
       verse_number: null,
     };
-    mockGetNotesByChapter.mockReturnValue([saving]);
-    (useNotes as jest.Mock).mockReturnValue({
-      addNote: mockAddNote,
-      getNotesByChapter: mockGetNotesByChapter,
-      isAddingNote: true,
-      deleteNote: mockDeleteNote,
-    });
+    mockGetNotesByChapter.mockReturnValue([note]);
     const { unmount } = renderWithTheme(<NotesModal {...defaultProps} />);
 
     await act(async () => {
@@ -210,15 +204,36 @@ describe('NotesModal', () => {
     });
     expect(screen.queryByText('Note Options')).toBeNull();
 
-    mockGetNotesByChapter.mockReturnValue([{ ...saving, note_id: 'server-1' }]);
+    unmount();
+    mockGetNotesByChapter.mockReturnValue([{ ...note, note_id: 'server-1' }]);
+    renderWithTheme(<NotesModal {...defaultProps} />);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('More options'));
+    });
+    expect(screen.getByText('Note Options')).toBeTruthy();
+  });
+
+  it('offers options on a note written offline, while another note saves', async () => {
+    mockGetNotesByChapter.mockReturnValue([
+      {
+        note_id: 'temp-1700000000000',
+        content: 'Written offline',
+        created_at: '2025-01-01T12:00:00Z',
+        updated_at: '2025-01-01T12:00:00Z',
+        chapter_number: 1,
+        book_id: 1,
+        book_name: 'Genesis',
+        verse_number: null,
+      },
+    ]);
     (useNotes as jest.Mock).mockReturnValue({
       addNote: mockAddNote,
       getNotesByChapter: mockGetNotesByChapter,
-      isAddingNote: false,
+      isAddingNote: true,
       deleteNote: mockDeleteNote,
     });
-    unmount();
     renderWithTheme(<NotesModal {...defaultProps} />);
+
     await act(async () => {
       fireEvent.press(screen.getByLabelText('More options'));
     });

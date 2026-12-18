@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useNotes } from '@/hooks/bible/use-notes';
+import { isNoteSaving } from '@/lib/notes/saving';
 import { fontSizes, type getColors, pageSpecs, spacing } from '@/theme/tokens';
 import type { Note } from '@/types/notes';
 
@@ -52,6 +53,7 @@ export default function ChapterNotesScreen() {
   };
 
   const handleMenuPress = async (note: Note) => {
+    if (isNoteSaving(note)) return;
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSelectedNote(note);
     setOptionsModalVisible(true);

@@ -45,6 +45,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useToast } from '@/contexts/ToastContext';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
+import { newSavingId } from '@/lib/notes/saving';
 import {
   addLocalNote,
   addSyncAction,
@@ -262,7 +263,7 @@ export function useNotes(): UseNotesResult {
         queryClient.getQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey);
       const previousLocalNotes = queryClient.getQueryData<Note[]>(LOCAL_NOTES_KEY);
 
-      const optimisticId = `temp-${Date.now()}`;
+      const optimisticId = newSavingId();
 
       if (variables.body) {
         const { book_id, chapter_number, content } = variables.body;
@@ -292,12 +293,14 @@ export function useNotes(): UseNotesResult {
       return { previousNotes, previousLocalNotes, optimisticId };
     },
     onError: (error, _variables, context) => {
-      if (context?.previousNotes) {
-        queryClient.setQueryData(notesQueryKey, context.previousNotes);
-      }
-      if (context?.previousLocalNotes) {
-        queryClient.setQueryData(LOCAL_NOTES_KEY, context.previousLocalNotes);
-      }
+      const optimisticId = context?.optimisticId;
+      const withoutOptimistic = (note: Note) => note.note_id !== optimisticId;
+      queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, (current) =>
+        current ? { ...current, notes: current.notes.filter(withoutOptimistic) } : current
+      );
+      queryClient.setQueryData<Note[]>(LOCAL_NOTES_KEY, (current) =>
+        current?.filter(withoutOptimistic)
+      );
       console.error('Failed to add note:', error);
       showToast('Failed to save note. Please try again.', { kind: 'error' });
     },
@@ -330,7 +333,7 @@ export function useNotes(): UseNotesResult {
       }
 
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
-      if (!context?.previousLocalNotes) {
+      if (!context?.previousLocalNotes || !savedNote) {
         queryClient.invalidateQueries({ queryKey: LOCAL_NOTES_KEY });
       }
     },

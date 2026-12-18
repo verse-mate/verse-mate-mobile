@@ -17,20 +17,24 @@ jest.mock('@/lib/auth/token-storage', () => ({
   clearTokens: jest.fn().mockResolvedValue(undefined),
 }));
 
+const mockOffline = { isOnline: true, isUserDataSynced: true };
 jest.mock('@/contexts/OfflineContext', () => ({
-  useOfflineContext: () => ({ isOnline: true, isUserDataSynced: true }),
+  useOfflineContext: () => mockOffline,
 }));
 
 jest.mock('@/services/offline', () => ({
   ...jest.requireActual('@/services/offline'),
   getLocalAllNotes: jest.fn().mockResolvedValue([]),
   addLocalNote: jest.fn().mockResolvedValue(undefined),
+  addSyncAction: jest.fn().mockResolvedValue(undefined),
 }));
 
 describe('useNotes with the account data kept on the phone', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
+    jest.clearAllMocks();
+    mockOffline.isOnline = true;
     resetNotesStore();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -108,5 +112,72 @@ describe('useNotes with the account data kept on the phone', () => {
     const copies = result.current.notes.filter((note) => note.content === 'Saved but not copied');
     expect(copies).toHaveLength(1);
     expect(copies[0].note_id).not.toMatch(/^temp-/);
+  });
+
+  it('takes only the failed note out of the list when a save fails', async () => {
+    const result = await ready();
+    queryClient.setQueryData(
+      ['local-notes-offline-fallback'],
+      [{ note_id: 'kept-1', content: 'Already here', book_id: 1, chapter_number: 1 }]
+    );
+    let answer: () => void = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.post(`${API_BASE_URL}/bible/book/note/add`, async () => {
+        await answered;
+        return HttpResponse.json({ message: 'nope' }, { status: 500 });
+      })
+    );
+
+    let adding: Promise<unknown> = Promise.resolve();
+    act(() => {
+      adding = result.current.addNote(1, 1, 'Will fail').catch(() => {});
+    });
+    await waitFor(() =>
+      expect(result.current.notes.map((note) => note.content)).toContain('Will fail')
+    );
+    queryClient.setQueryData<{ note_id: string; content: string }[]>(
+      ['local-notes-offline-fallback'],
+      (current) => [{ note_id: 'other-1', content: 'Added meanwhile' }, ...(current ?? [])]
+    );
+    answer();
+    await act(async () => {
+      await adding;
+    });
+
+    expect(result.current.notes.map((note) => note.content)).toEqual([
+      'Added meanwhile',
+      'Already here',
+    ]);
+  });
+
+  it('reads the list again when the save answers without the note', async () => {
+    const result = await ready();
+    server.use(
+      http.post(`${API_BASE_URL}/bible/book/note/add`, () => HttpResponse.json({ success: true }))
+    );
+
+    await act(async () => {
+      await result.current.addNote(1, 1, 'No note in the answer');
+    });
+
+    await waitFor(() =>
+      expect(result.current.notes.filter((note) => note.note_id.startsWith('temp-'))).toEqual([])
+    );
+  });
+
+  it('lists a note written offline once, under the id it is kept by on the phone', async () => {
+    mockOffline.isOnline = false;
+    const result = await ready();
+
+    await act(async () => {
+      await result.current.addNote(1, 1, 'Written offline');
+    });
+
+    const copies = result.current.notes.filter((note) => note.content === 'Written offline');
+    expect(copies).toHaveLength(1);
+    expect(copies[0].note_id).toBe(jest.mocked(addLocalNote).mock.calls[0][0].note_id);
   });
 });
