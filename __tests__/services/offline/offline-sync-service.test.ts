@@ -14,35 +14,47 @@ jest.mock('@/lib/api/authenticated-fetch', () => ({
   authenticatedFetch: jest.fn(),
 }));
 
-jest.mock('@/services/offline/sqlite-manager', () => ({
-  getPendingSyncActions: jest.fn(),
-  updateSyncActionStatus: jest.fn(),
-  deleteSyncAction: jest.fn(),
-  addSyncAction: jest.fn(),
-  insertBibleVerses: jest.fn(),
-  saveMetadata: jest.fn(),
-  isBibleVersionDownloaded: jest.fn(),
-  isCommentaryDownloaded: jest.fn(),
-  isTopicsDownloaded: jest.fn(),
-  insertCommentaries: jest.fn(),
-  insertTopics: jest.fn(),
-  insertUserNotes: jest.fn(),
-  insertUserHighlights: jest.fn(),
-  insertUserBookmarks: jest.fn(),
-  getLastSyncTime: jest.fn(),
-  getTotalStorageUsed: jest.fn(),
-  initDatabase: jest.fn().mockResolvedValue({}),
-  downloadUserData: jest.fn().mockResolvedValue(undefined),
-  deleteCommentaries: jest.fn(),
-  deleteTopics: jest.fn(),
-  deleteBibleVersion: jest.fn(),
-  deleteBibleBook: jest.fn(),
-  insertBibleVersesForBook: jest.fn(),
-  getAllMetadata: jest.fn(),
-  getMetadata: jest.fn(),
-  settleSyncedLocalHighlight: jest.fn(),
-  storeDownloadedUserData: jest.fn(),
-}));
+jest.mock('@/services/offline/sqlite-manager', () => {
+  const getPendingSyncActions = jest.fn();
+  const deleteSyncAction = jest.fn();
+  const queued = async (): Promise<{ id: number }[]> => (await getPendingSyncActions()) ?? [];
+  return {
+    getPendingSyncActions,
+    nextSyncAction: jest.fn(
+      async (afterId: number) => (await queued()).find((row) => row.id > afterId) ?? null
+    ),
+    startSyncAction: jest.fn(
+      async (id: number) => (await queued()).find((row) => row.id === id) ?? null
+    ),
+    finishSyncAction: jest.fn(async (action: { id: number }) => deleteSyncAction(action.id)),
+    updateSyncActionStatus: jest.fn(),
+    deleteSyncAction,
+    addSyncAction: jest.fn(),
+    insertBibleVerses: jest.fn(),
+    saveMetadata: jest.fn(),
+    isBibleVersionDownloaded: jest.fn(),
+    isCommentaryDownloaded: jest.fn(),
+    isTopicsDownloaded: jest.fn(),
+    insertCommentaries: jest.fn(),
+    insertTopics: jest.fn(),
+    insertUserNotes: jest.fn(),
+    insertUserHighlights: jest.fn(),
+    insertUserBookmarks: jest.fn(),
+    getLastSyncTime: jest.fn(),
+    getTotalStorageUsed: jest.fn(),
+    initDatabase: jest.fn().mockResolvedValue({}),
+    downloadUserData: jest.fn().mockResolvedValue(undefined),
+    deleteCommentaries: jest.fn(),
+    deleteTopics: jest.fn(),
+    deleteBibleVersion: jest.fn(),
+    deleteBibleBook: jest.fn(),
+    insertBibleVersesForBook: jest.fn(),
+    getAllMetadata: jest.fn(),
+    getMetadata: jest.fn(),
+    settleSyncedLocalHighlight: jest.fn(),
+    storeDownloadedUserData: jest.fn(),
+  };
+});
 
 // Mock global fetch
 const mockFetch = jest.fn();
@@ -104,7 +116,7 @@ describe('OfflineSyncService', () => {
       const result = await syncService.processSyncQueue();
 
       expect(authenticatedFetch).not.toHaveBeenCalled();
-      expect(result).toEqual({ total: 0, succeeded: 0, failed: 0 });
+      expect(result).toEqual({ total: 0, succeeded: 0, failed: 0, rejected: 0, nextRetryAt: null });
     });
 
     it('stops replaying the queue once the user data is forgotten by a sign out', async () => {
@@ -161,7 +173,7 @@ describe('OfflineSyncService', () => {
 
       await syncService.processSyncQueue();
 
-      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(1, 'SYNCING');
+      expect(sqliteManager.startSyncAction).toHaveBeenCalledWith(1);
       expect(authenticatedFetch).toHaveBeenCalledWith(
         expect.stringContaining('/bible/book/note/add'),
         expect.objectContaining({
@@ -222,11 +234,16 @@ describe('OfflineSyncService', () => {
           currentUserDataEpoch()
         );
         expect(sqliteManager.deleteSyncAction).toHaveBeenCalledWith(7);
-        expect(result).toEqual({ total: 1, succeeded: 1, failed: 0 });
+        expect(result).toEqual({
+          total: 1,
+          succeeded: 1,
+          failed: 0,
+          rejected: 0,
+          nextRetryAt: null,
+        });
       });
 
-      it('counts a refusal (HTTP 200, success: false) as a failure, not a sync', async () => {
-        // Treating every 200 as synced deleted the queued highlight while the server had refused it.
+      it('counts a refusal (HTTP 200, success: false) as rejected, not a sync', async () => {
         (sqliteManager.getPendingSyncActions as jest.Mock).mockResolvedValue([queued(8)]);
         (authenticatedFetch as jest.Mock).mockResolvedValueOnce({
           ok: true,
@@ -236,10 +253,16 @@ describe('OfflineSyncService', () => {
 
         const result = await syncService.processSyncQueue();
 
-        expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(8, 'FAILED', 1);
+        expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(8, 'REJECTED', 1);
         expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
         expect(sqliteManager.settleSyncedLocalHighlight).not.toHaveBeenCalled();
-        expect(result).toEqual({ total: 1, succeeded: 0, failed: 1 });
+        expect(result).toEqual({
+          total: 1,
+          succeeded: 0,
+          failed: 0,
+          rejected: 1,
+          nextRetryAt: null,
+        });
       });
     });
 
@@ -296,7 +319,12 @@ describe('OfflineSyncService', () => {
 
       await syncService.processSyncQueue();
 
-      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(4, 'FAILED', 2);
+      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(
+        4,
+        'FAILED',
+        2,
+        expect.any(Number)
+      );
       expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
     });
 
@@ -314,9 +342,15 @@ describe('OfflineSyncService', () => {
 
       const result = await syncService.processSyncQueue();
 
-      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(5, 'FAILED', 1);
+      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(5, 'REJECTED', 1);
       expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
-      expect(result).toEqual({ total: 1, succeeded: 0, failed: 1 });
+      expect(result).toEqual({
+        total: 1,
+        succeeded: 0,
+        failed: 0,
+        rejected: 1,
+        nextRetryAt: null,
+      });
     });
 
     it('treats a delete of something already gone (404) as synced', async () => {
@@ -358,7 +392,7 @@ describe('OfflineSyncService', () => {
 
       const result = await syncService.processSyncQueue();
 
-      expect(result).toEqual({ total: 2, succeeded: 2, failed: 0 });
+      expect(result).toEqual({ total: 2, succeeded: 2, failed: 0, rejected: 0, nextRetryAt: null });
     });
 
     it('[T-004] returns correct counts when some actions fail', async () => {
@@ -387,7 +421,13 @@ describe('OfflineSyncService', () => {
 
       const result = await syncService.processSyncQueue();
 
-      expect(result).toEqual({ total: 2, succeeded: 1, failed: 1 });
+      expect(result).toEqual({
+        total: 2,
+        succeeded: 1,
+        failed: 1,
+        rejected: 0,
+        nextRetryAt: expect.any(Number),
+      });
     });
   });
 

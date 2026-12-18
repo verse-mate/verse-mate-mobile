@@ -172,6 +172,12 @@ export async function getAllMetadata(): Promise<OfflineMetadata[]> {
 export async function addSyncAction(
   _type: string,
   _action: string,
+  _payload: object,
+  _localId?: string | number
+): Promise<void> {}
+export async function dropQueuedSyncChanges(
+  _type: string,
+  _action: string,
   _payload: object
 ): Promise<void> {}
 export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {
@@ -304,9 +310,12 @@ export async function downloadUserData(_onProgress?: ProgressCallback): Promise<
 
 export interface SyncQueueResult {
   total: number;
-  synced: number;
+  succeeded: number;
   failed: number;
+  rejected: number;
+  nextRetryAt: number | null;
 }
 export async function processSyncQueue(): Promise<SyncQueueResult> {
-  return { total: 0, synced: 0, failed: 0 };
+  return { total: 0, succeeded: 0, failed: 0, rejected: 0, nextRetryAt: null };
 }
+export async function whenSyncQueueIdle(): Promise<void> {}

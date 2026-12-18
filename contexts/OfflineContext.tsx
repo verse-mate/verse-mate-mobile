@@ -203,8 +203,11 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   // Initialization state
   const [isInitialized, setIsInitialized] = useState(false);
+  const [syncRetryDue, setSyncRetryDue] = useState(0);
   const dbReady = useRef(false);
   const userDataSyncInProgress = useRef(false);
+  const reconnectSyncLive = useRef(false);
+  const syncRetryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [manifest, setManifest] = useState<OfflineManifest | null>(null);
 
   // Downloaded content
@@ -377,22 +380,23 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isOnline || !isInitialized) return;
 
-    const SYNC_THROTTLE = 60 * 60 * 1000; // 1 hour
+    const SYNC_THROTTLE = 60 * 60 * 1000;
+    const RETRY_TIMER_SLACK_MS = 50;
+    reconnectSyncLive.current = true;
 
     const syncOnReconnect = async () => {
       if (userDataSyncInProgress.current) return;
       userDataSyncInProgress.current = true;
+      let nextRetryAt: number | null = null;
 
       try {
-        // 1. Process any pending sync queue first
-        const queueResult = await processSyncQueue();
-
-        // 2. Then sync user data if authenticated
         if (isAuthenticated && dbReady.current) {
+          const queueResult = await processSyncQueue();
+          nextRetryAt = typeof queueResult.nextRetryAt === 'number' ? queueResult.nextRetryAt : null;
           const lastSync = await getLastSyncTime();
-          // Force sync if queue had items (local IDs need refresh), otherwise throttle
           const needsSync =
-            queueResult.total > 0 ||
+            queueResult.succeeded > 0 ||
+            queueResult.rejected > 0 ||
             !lastSync ||
             Date.now() - lastSync.getTime() >= SYNC_THROTTLE;
 
@@ -409,11 +413,22 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         console.warn('[Offline Context] Reconnect sync failed:', error);
       } finally {
         userDataSyncInProgress.current = false;
+        if (nextRetryAt !== null && reconnectSyncLive.current) {
+          clearTimeout(syncRetryTimer.current);
+          syncRetryTimer.current = setTimeout(
+            () => setSyncRetryDue((due) => due + 1),
+            Math.max(0, nextRetryAt - Date.now()) + RETRY_TIMER_SLACK_MS
+          );
+        }
       }
     };
 
     syncOnReconnect();
-  }, [isOnline, isInitialized, isAuthenticated]);
+    return () => {
+      reconnectSyncLive.current = false;
+      clearTimeout(syncRetryTimer.current);
+    };
+  }, [isOnline, isInitialized, isAuthenticated, syncRetryDue]);
 
   // Set auto-sync
   const setAutoSyncEnabled = (enabled: boolean) => {

@@ -283,6 +283,8 @@ describe('useBookmarks', () => {
         ]),
         addLocalBookmark: jest.fn(),
         addSyncAction: jest.fn(),
+        dropQueuedSyncChanges: jest.fn().mockResolvedValue(undefined),
+        whenSyncQueueIdle: jest.fn().mockResolvedValue(undefined),
         deleteLocalBookmarkByChapter: jest.fn(),
       }));
     });

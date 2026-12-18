@@ -47,6 +47,8 @@ jest.mock('@/lib/analytics', () => ({
 jest.mock('@/services/offline', () => ({
   addLocalHighlight: jest.fn(),
   addSyncAction: jest.fn(),
+  dropQueuedSyncChanges: jest.fn().mockResolvedValue(undefined),
+  whenSyncQueueIdle: jest.fn().mockResolvedValue(undefined),
   deleteLocalHighlight: jest.fn(),
   getLocalAllHighlights: jest.fn().mockResolvedValue([]),
   getLocalHighlights: jest.fn().mockResolvedValue([]),

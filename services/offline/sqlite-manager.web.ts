@@ -142,6 +142,12 @@ export async function getAllMetadata(): Promise<OfflineMetadata[]> {
 export async function addSyncAction(
   _type: string,
   _action: string,
+  _payload: object,
+  _localId?: string | number
+): Promise<void> {}
+export async function dropQueuedSyncChanges(
+  _type: string,
+  _action: string,
   _payload: object
 ): Promise<void> {}
 export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {

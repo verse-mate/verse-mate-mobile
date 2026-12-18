@@ -55,7 +55,9 @@ jest.mock('@/services/offline', () => ({
   getCommentaryDownloadInfo: jest.fn().mockResolvedValue([]),
   getTopicsDownloadInfo: jest.fn().mockResolvedValue([]),
   buildLanguageBundles: jest.fn().mockReturnValue([]),
-  processSyncQueue: jest.fn().mockResolvedValue({ total: 0, succeeded: 0, failed: 0 }),
+  processSyncQueue: jest
+    .fn()
+    .mockResolvedValue({ total: 0, succeeded: 0, failed: 0, rejected: 0, nextRetryAt: null }),
   downloadUserData: jest.fn().mockResolvedValue(true),
   deleteAllOfflineData: jest.fn().mockResolvedValue(undefined),
   getLanguageBundleStatus: jest.fn().mockResolvedValue('not_downloaded'),
@@ -70,6 +72,7 @@ describe('OfflineContext', () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: false });
     mockUseNetInfo.mockReturnValue({ isConnected: true });
     (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(null);
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -141,7 +144,7 @@ describe('OfflineContext', () => {
   });
 
   it('processes sync queue when coming online', async () => {
-    // Start offline
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
     mockUseNetInfo.mockReturnValue({ isConnected: false });
 
     const { result, rerender } = renderHook(() => useOfflineContext(), { wrapper });
@@ -149,16 +152,20 @@ describe('OfflineContext', () => {
 
     expect(offlineService.processSyncQueue).not.toHaveBeenCalled();
 
-    // Go online
     mockUseNetInfo.mockReturnValue({ isConnected: true });
     rerender({});
 
-    await waitFor(
-      () => {
-        expect(offlineService.processSyncQueue).toHaveBeenCalled();
-      },
-      { timeout: 2000 }
-    );
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalled(), {
+      timeout: 2000,
+    });
+  });
+
+  it('does not send the sync queue while nobody is signed in', async () => {
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(offlineService.processSyncQueue).not.toHaveBeenCalled();
   });
 
   it('reads the notes kept on the phone again once the account data is downloaded', async () => {
@@ -180,6 +187,128 @@ describe('OfflineContext', () => {
     });
 
     expect(queryClient.getQueryState(['local-notes-offline-fallback'])?.isInvalidated).toBe(true);
+  });
+
+  it('runs the sync queue again when a failed change is due for its retry', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 0,
+      failed: 1,
+      nextRetryAt: Date.now() + 50,
+    });
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2), {
+      timeout: 2000,
+    });
+  });
+
+  it('keeps one retry after the device goes offline and back before it is due', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 0,
+      failed: 1,
+      nextRetryAt: Date.now() + 150,
+    });
+    const { rerender } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+
+    mockUseNetInfo.mockReturnValue({ isConnected: false });
+    rerender({});
+    mockUseNetInfo.mockReturnValue({ isConnected: true });
+    rerender({});
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry the sync queue while the device is offline', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 0,
+      failed: 1,
+      nextRetryAt: Date.now() + 150,
+    });
+    const { rerender } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+
+    mockUseNetInfo.mockReturnValue({ isConnected: false });
+    rerender({});
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the retry of a run that ends after the device went offline and back', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    let finishFirstRun: (value: unknown) => void = () => {};
+    (offlineService.processSyncQueue as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishFirstRun = resolve;
+        })
+    );
+    const { rerender } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+
+    mockUseNetInfo.mockReturnValue({ isConnected: false });
+    rerender({});
+    mockUseNetInfo.mockReturnValue({ isConnected: true });
+    rerender({});
+    await act(async () => {
+      finishFirstRun({ total: 1, succeeded: 0, failed: 1, nextRetryAt: Date.now() + 50 });
+    });
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2), {
+      timeout: 2000,
+    });
+  });
+
+  it('refreshes the user data when the server refused a queued change', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 0,
+      failed: 0,
+      rejected: 1,
+      nextRetryAt: null,
+    });
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+  });
+
+  it('skips the refresh after a recent sync when nothing in the queue changed', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+
+    renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(offlineService.downloadUserData).not.toHaveBeenCalled();
+  });
+
+  it('schedules no retry when the queue result carries no retry time', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 0,
+      succeeded: 0,
+      failed: 0,
+    });
+
+    renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1);
   });
 
   it('resets all data correctly', async () => {
@@ -343,7 +472,7 @@ describe('OfflineContext', () => {
     });
 
     it('[REGRESSION] sync queue is processed exactly once when coming back online', async () => {
-      // Start offline
+      mockUseAuth.mockReturnValue({ isAuthenticated: true });
       mockUseNetInfo.mockReturnValue({ isConnected: false });
 
       const { result, rerender } = renderHook(() => useOfflineContext(), { wrapper });
@@ -351,18 +480,13 @@ describe('OfflineContext', () => {
 
       expect(offlineService.processSyncQueue).not.toHaveBeenCalled();
 
-      // Go online
       mockUseNetInfo.mockReturnValue({ isConnected: true });
       rerender({});
 
-      await waitFor(
-        () => {
-          expect(offlineService.processSyncQueue).toHaveBeenCalled();
-        },
-        { timeout: 2000 }
-      );
+      await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalled(), {
+        timeout: 2000,
+      });
 
-      // Verify exactly once
       expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1);
     });
   });
