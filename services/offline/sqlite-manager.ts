@@ -1220,7 +1220,12 @@ async function writeInsertUserNotes(notes: OfflineNote[]): Promise<void> {
           `(${escapeSQL(n.note_id)}, ${escapeSQL(n.book_id)}, ${escapeSQL(n.chapter_number)}, ${escapeSQL(n.verse_number)}, ${escapeSQL(n.content)}, ${escapeSQL(n.updated_at)})`
       )
       .join(', ');
+    const leftoverCopies = batch.map(
+      (n) =>
+        `DELETE FROM offline_notes WHERE note_id LIKE 'temp-%' AND book_id = ${escapeSQL(n.book_id)} AND chapter_number = ${escapeSQL(n.chapter_number)} AND verse_number IS ${escapeSQL(n.verse_number)} AND content = ${escapeSQL(n.content)} AND note_id NOT IN (SELECT entity_key FROM offline_sync_queue WHERE type = 'NOTE' AND entity_key IS NOT NULL)`
+    );
     inserts.push(
+      ...leftoverCopies,
       `INSERT OR REPLACE INTO offline_notes (note_id, book_id, chapter_number, verse_number, content, updated_at) VALUES ${values}`
     );
   }
@@ -1279,7 +1284,12 @@ async function writeInsertUserBookmarks(bookmarks: OfflineBookmark[]): Promise<v
           `(${escapeSQL(b.favorite_id)}, ${escapeSQL(b.book_id)}, ${escapeSQL(b.chapter_number)}, ${escapeSQL(b.created_at)}, ${escapeSQL(b.insight_type)})`
       )
       .join(', ');
+    const replaced = batch.map(
+      (b) =>
+        `DELETE FROM offline_bookmarks WHERE book_id = ${escapeSQL(b.book_id)} AND chapter_number = ${escapeSQL(b.chapter_number)} AND IFNULL(insight_type, '') = IFNULL(${escapeSQL(b.insight_type)}, '') AND favorite_id != ${escapeSQL(b.favorite_id)}`
+    );
     inserts.push(
+      ...replaced,
       `INSERT OR REPLACE INTO offline_bookmarks (favorite_id, book_id, chapter_number, created_at, insight_type) VALUES ${values}`
     );
   }
@@ -1336,7 +1346,7 @@ export async function getLocalAllHighlights(): Promise<OfflineHighlight[]> {
 export async function getLocalBookmarks(): Promise<OfflineBookmark[]> {
   const database = await initDatabase();
   return database.getAllSync<OfflineBookmark>(
-    'SELECT favorite_id, book_id, chapter_number, created_at FROM offline_bookmarks ORDER BY created_at DESC'
+    'SELECT favorite_id, book_id, chapter_number, created_at, insight_type FROM offline_bookmarks ORDER BY created_at DESC'
   );
 }
 
@@ -1571,6 +1581,12 @@ export function finishSyncAction(
       const localKey = action.entity_key;
       if (action.action !== 'CREATE' || action.type === 'BOOKMARK') return;
       if (serverId === undefined || localKey == null) return;
+      if (action.type === 'NOTE') {
+        database.runSync('UPDATE OR REPLACE offline_notes SET note_id = ? WHERE note_id = ?', [
+          String(serverId),
+          localKey,
+        ]);
+      }
       const idField = action.type === 'NOTE' ? 'note_id' : 'highlight_id';
       const dependents = database.getAllSync<{ id: number; payload: string }>(
         `SELECT id, payload FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action != 'CREATE' AND ${UNSENT}`,
