@@ -32,11 +32,47 @@ const signIn = (userId: string | null) => {
 
 const stored = async (key: string) => JSON.parse((await AsyncStorage.getItem(key)) ?? 'null');
 
+const held = () => {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { gate, release };
+};
+
+const holdPosts = () => {
+  const realFetch = global.fetch;
+  const hold = held();
+  const posts: string[] = [];
+  const spy = jest.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
+    if (init?.method === 'POST') {
+      posts.push(String(init.body));
+      await hold.gate;
+    }
+    return realFetch(input, init);
+  });
+  return { ...hold, posts, restore: () => spy.mockRestore() };
+};
+
+const countPosts = () => {
+  const realFetch = global.fetch;
+  const posts: string[] = [];
+  const spy = jest.spyOn(global, 'fetch').mockImplementation((input, init) => {
+    if (init?.method === 'POST') posts.push(String(init.body));
+    return realFetch(input, init);
+  });
+  return { posts, restore: () => spy.mockRestore() };
+};
+
 beforeEach(async () => {
   await AsyncStorage.clear();
   resetBadgeActivity();
   resetBadgeActivityServer();
   mockToken = null;
+});
+
+afterEach(async () => {
+  await act(() => syncBadgeActivity());
 });
 
 describe('badge activity kept with the account', () => {
@@ -94,18 +130,175 @@ describe('badge activity kept with the account', () => {
     expect(result.current.wordsLookedUp).toEqual(['H0430']);
   });
 
-  it('counts once what this phone did again after another device sent it', async () => {
+  it('counts once what this phone did again, unsent, after another device sent it', async () => {
+    await AsyncStorage.setItem(
+      `${BADGE_ACTIVITY_KEY}:a`,
+      JSON.stringify({ chaptersRead: [], chaptersHeard: ['JHN:3'], wordsLookedUp: ['G26'] })
+    );
     seedBadgeActivityServer('token-a', {
       chapters_heard: [{ book_id: 43, chapter_number: 3 }],
       words_looked_up: ['G0026'],
     });
+    failBadgeActivityServer(503, 'POST');
     signIn('a');
     const { result } = renderHook(() => useBadgeActivity());
-    await act(() => recordChapterHeard('JHN', 3));
+    await act(() => syncBadgeActivity());
+    expect((await stored(`${BADGE_ACTIVITY_KEY}:a`)).chaptersHeard).toEqual(['JHN:3']);
+    expect(result.current.chaptersHeard).toEqual(['43:3']);
+    expect(result.current.wordsLookedUp).toEqual(['G0026']);
+  });
+
+  it('does not send again what the account already has', async () => {
+    seedBadgeActivityServer('token-a', { chapters_read: [{ book_id: 1, chapter_number: 1 }] });
+    signIn('a');
+    await act(() => syncBadgeActivity());
+    const sent = countPosts();
+    await act(() => recordChapterRead(1, 1));
+    await act(() => syncBadgeActivity());
+    sent.restore();
+    expect(sent.posts).toEqual([]);
+  });
+
+  it('sends a record without being asked to', async () => {
+    signIn('a');
+    await act(() => recordChapterRead(41, 1));
+    await waitFor(() =>
+      expect(badgeActivityOnServer('token-a').chapters_read).toEqual([
+        { book_id: 41, chapter_number: 1 },
+      ])
+    );
+  });
+
+  it('keeps what it recorded while an account switch was writing, under the account that made it', async () => {
+    signIn('a');
+    failBadgeActivityServer(503);
+    const { result } = renderHook(() => useBadgeActivity());
+    await act(() => syncBadgeActivity());
+    const slowRemove = held();
+    const realRemove = AsyncStorage.multiRemove;
+    AsyncStorage.multiRemove = async (keys) => {
+      AsyncStorage.multiRemove = realRemove;
+      await slowRemove.gate;
+      return realRemove(keys);
+    };
+    void deleteBadgeActivity('someone-else');
+    let recording: Promise<void> = Promise.resolve();
+    act(() => {
+      recording = recordChapterRead(1, 1);
+    });
+    await waitFor(() => expect(result.current.chaptersRead).toEqual(['1:1']));
+    signIn(null);
+    slowRemove.release();
+    await act(() => recording);
+    expect((await stored(`${BADGE_ACTIVITY_KEY}:a`)).chaptersRead).toEqual(['1:1']);
+  });
+
+  it('sends a record made while a send is on its way, and loses neither', async () => {
+    signIn('a');
+    const posts = holdPosts();
+    let first: Promise<void> = Promise.resolve();
+    act(() => {
+      first = recordChapterRead(1, 1);
+    });
+    await waitFor(() => expect(posts.posts).toHaveLength(1));
+    await act(() => recordChapterRead(1, 2));
+    posts.release();
+    await act(() => first);
+    await act(() => syncBadgeActivity());
+    posts.restore();
+    expect(badgeActivityOnServer('token-a').chapters_read).toEqual([
+      { book_id: 1, chapter_number: 1 },
+      { book_id: 1, chapter_number: 2 },
+    ]);
+    expect((await stored(`${BADGE_ACTIVITY_KEY}:a`)).chaptersRead).toEqual([]);
+  });
+
+  it('keeps nothing of an account deleted while its counts were being sent', async () => {
+    signIn('a');
+    failBadgeActivityServer(503);
+    await act(() => recordChapterRead(1, 1));
+    failBadgeActivityServer(null);
+    const posts = holdPosts();
+    const syncing = syncBadgeActivity();
+    await waitFor(() => expect(posts.posts).toHaveLength(1));
+    await act(() => deleteBadgeActivity('a'));
+    posts.release();
+    await act(() => syncing);
+    posts.restore();
+    expect(await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:a`)).toBeNull();
+    expect(await AsyncStorage.getItem(`${BADGE_SERVER_KEY}:a`)).toBeNull();
+  });
+
+  it('keeps showing what was sent when reading the account back fails', async () => {
+    signIn('a');
+    failBadgeActivityServer(503, 'GET');
+    const { result } = renderHook(() => useBadgeActivity());
     await act(() => recordWordLookup('G26'));
     await act(() => syncBadgeActivity());
-    expect(result.current.chaptersHeard).toHaveLength(1);
-    expect(result.current.wordsLookedUp).toHaveLength(1);
+    expect(badgeActivityOnServer('token-a').words_looked_up).toEqual(['G0026']);
+    expect((await stored(`${BADGE_ACTIVITY_KEY}:a`)).wordsLookedUp).toEqual([]);
+    expect(result.current.wordsLookedUp).toEqual(['G0026']);
+    expect((await stored(`${BADGE_SERVER_KEY}:a`)).wordsLookedUp).toEqual(['G0026']);
+  });
+
+  it('keeps what a signed-out answer did not save', async () => {
+    signIn('a');
+    mockToken = null;
+    await act(() => recordChapterRead(41, 1));
+    await act(() => syncBadgeActivity());
+    expect((await stored(`${BADGE_ACTIVITY_KEY}:a`)).chaptersRead).toEqual(['41:1']);
+  });
+
+  it('drops a send the server refuses, so the rest of the account keeps syncing', async () => {
+    signIn('a');
+    failBadgeActivityServer(422, 'POST');
+    await act(() => recordChapterRead(1, 1));
+    await act(() => syncBadgeActivity());
+    expect((await stored(`${BADGE_ACTIVITY_KEY}:a`)).chaptersRead).toEqual([]);
+    failBadgeActivityServer(null);
+    seedBadgeActivityServer('token-a', { chapters_read: [{ book_id: 2, chapter_number: 1 }] });
+    await act(() => recordChapterRead(1, 3));
+    await act(() => syncBadgeActivity());
+    expect(badgeActivityOnServer('token-a').chapters_read).toEqual([
+      { book_id: 2, chapter_number: 1 },
+      { book_id: 1, chapter_number: 3 },
+    ]);
+  });
+
+  it('never sends what it cannot read, and sends the rest', async () => {
+    await AsyncStorage.setItem(
+      `${BADGE_ACTIVITY_KEY}:a`,
+      JSON.stringify({
+        chaptersRead: ['1:1', 'x:2'],
+        chaptersHeard: [],
+        wordsLookedUp: ['G26', `G${'1'.repeat(70)}`],
+      })
+    );
+    signIn('a');
+    await act(() => syncBadgeActivity());
+    expect(badgeActivityOnServer('token-a')).toMatchObject({
+      chapters_read: [{ book_id: 1, chapter_number: 1 }],
+      words_looked_up: ['G0026'],
+    });
+    expect(await stored(`${BADGE_ACTIVITY_KEY}:a`)).toEqual({
+      chaptersRead: [],
+      chaptersHeard: [],
+      wordsLookedUp: [],
+    });
+  });
+
+  it('sends more chapters than one send takes in several sends', async () => {
+    const all = Array.from(
+      { length: 1500 },
+      (_, i) => `${Math.floor(i / 150) + 1}:${(i % 150) + 1}`
+    );
+    await AsyncStorage.setItem(
+      `${BADGE_ACTIVITY_KEY}:a`,
+      JSON.stringify({ chaptersRead: all, chaptersHeard: [], wordsLookedUp: [] })
+    );
+    signIn('a');
+    await act(() => syncBadgeActivity());
+    expect(badgeActivityOnServer('token-a').chapters_read).toHaveLength(1500);
   });
 
   it('shows what another device added once it reads the account again', async () => {
