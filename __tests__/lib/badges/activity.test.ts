@@ -32,7 +32,7 @@ describe('badge activity kept on the phone', () => {
 
     const { result } = renderHook(() => useBadgeActivity());
     await waitFor(() => expect(result.current.chaptersRead).toEqual(['1:1', '1:2']));
-    expect(result.current.chaptersHeard).toEqual(['GEN:1']);
+    expect(result.current.chaptersHeard).toEqual(['1:1']);
     expect(result.current.wordsLookedUp).toEqual(['H0776']);
   });
 

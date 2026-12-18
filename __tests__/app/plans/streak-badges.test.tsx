@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactElement, ReactNode } from 'react';
@@ -7,7 +7,14 @@ import BadgesView from '@/app/plans/badges';
 import StreakView from '@/app/plans/streak';
 import { DayCompleteModal } from '@/components/reading-plans/moments';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
+import * as tokenStorage from '@/lib/auth/token-storage';
+import {
+  resetBadgeActivity,
+  setBadgeActivityOwner,
+  syncBadgeActivity,
+} from '@/lib/badges/activity';
 import type { Run } from '@/lib/reading-plans/types';
+import { seedBadgeActivityServer } from '../../mocks/handlers/badge-activity.handlers';
 import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
@@ -229,18 +236,33 @@ describe('badges view', () => {
     );
   });
 
-  it('says in the details that Whole Bible is counted on this phone, in percent', async () => {
+  it('shows Whole Bible levels in percent in the details', async () => {
     renderView(<BadgesView />);
 
     fireEvent.press(await screen.findByTestId('plans-badge-whole_bible'));
     const details = await screen.findByTestId('plans-badge-details');
-    expect(within(details).getByText('Counted on this phone.')).toBeTruthy();
     expect(within(details).getByTestId('plans-badge-step-bronze').props.accessibilityLabel).toBe(
       'Bronze, 10% read, 10% to go'
     );
   });
 
-  it('shows the three badges counted on the phone as not started', async () => {
+  it('shows the words the account looked up on another device when it opens', async () => {
+    const token = jest.spyOn(tokenStorage, 'getAccessToken').mockResolvedValue('token-v');
+    act(() => setBadgeActivityOwner('v'));
+    await act(() => syncBadgeActivity());
+    seedBadgeActivityServer('token-v', { words_looked_up: ['G26'] });
+    renderView(<BadgesView />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId('plans-badge-word_study').props.accessibilityLabel).not.toContain(
+        'Not earned yet'
+      )
+    );
+    token.mockRestore();
+    resetBadgeActivity();
+  });
+
+  it('shows Whole Bible, Listener and Word Study as not started', async () => {
     renderView(<BadgesView />);
 
     expect((await screen.findByTestId('plans-badge-whole_bible')).props.accessibilityLabel).toBe(

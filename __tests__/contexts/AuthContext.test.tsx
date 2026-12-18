@@ -29,6 +29,7 @@ import {
   postAuthLogout,
   postAuthSignup,
 } from '@/src/api/generated/sdk.gen';
+import { badgeActivityOnServer } from '../mocks/handlers/badge-activity.handlers';
 
 // Mock dependencies
 jest.mock('@/lib/auth/token-storage');
@@ -526,9 +527,13 @@ describe('AuthContext', () => {
     });
     expect(result.current.isAuthenticated).toBe(false);
     await recordWordLookup('G0026');
-    expect(JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:1`)) ?? '{}')).toEqual(
-      expect.objectContaining({ wordsLookedUp: ['H0776', 'H0216'] })
-    );
+    const pending = JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:1`)) ?? '{}');
+    const accountWords = [
+      ...(pending.wordsLookedUp ?? []),
+      ...badgeActivityOnServer('access-token').words_looked_up,
+    ];
+    expect(accountWords).toEqual(expect.arrayContaining(['H0776', 'H0216']));
+    expect(accountWords).not.toContain('G0026');
   });
 
   it('keeps the session through a server error', async () => {
