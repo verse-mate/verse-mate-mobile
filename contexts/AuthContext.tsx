@@ -447,7 +447,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     await clearTokens();
     clearTokenCache();
-    setBadgeActivityOwner(null);
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     forgetPlanCaches(queryClient);
@@ -457,6 +456,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     posthog?.reset();
 
     // Reset state
+    setBadgeActivityOwner(null);
     setUser(null);
   };
 
@@ -469,11 +469,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const forgetSession = async () => {
     await clearTokens();
     clearTokenCache();
-    setBadgeActivityOwner(null);
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
+    setBadgeActivityOwner(null);
     setUser(null);
   };
 

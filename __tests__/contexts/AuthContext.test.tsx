@@ -13,7 +13,12 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import * as tokenStorage from '@/lib/auth/token-storage';
-import { BADGE_ACTIVITY_KEY, recordWordLookup, resetBadgeActivity } from '@/lib/badges/activity';
+import {
+  BADGE_ACTIVITY_KEY,
+  BADGE_GUEST_KEY,
+  recordWordLookup,
+  resetBadgeActivity,
+} from '@/lib/badges/activity';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { planKeys } from '@/lib/reading-plans/query-keys';
 import {
@@ -231,13 +236,19 @@ describe('AuthContext', () => {
     });
 
     await recordWordLookup('H0776');
+    jest.mocked(clearPlanReminders).mockImplementationOnce(async () => {
+      await recordWordLookup('H0216');
+    });
 
     // Logout
     await result.current.logout();
 
     await recordWordLookup('G0026');
     expect(JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:123`)) ?? '{}')).toEqual(
-      expect.objectContaining({ wordsLookedUp: ['H0776'] })
+      expect.objectContaining({ wordsLookedUp: ['H0776', 'H0216'] })
+    );
+    expect(JSON.parse((await AsyncStorage.getItem(BADGE_GUEST_KEY)) ?? '{}')).toEqual(
+      expect.objectContaining({ wordsLookedUp: ['G0026'] })
     );
 
     expect(mockPostAuthLogout).toHaveBeenCalledTimes(1);
