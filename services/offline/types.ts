@@ -199,6 +199,7 @@ export interface OfflineSyncAction {
   entity_key?: string | null;
   park_reason?: ParkReason | null;
   superseded?: number;
+  item_ref?: string | null;
 }
 
 export type ParkReason = 'refused' | 'gave_up' | 'upgrade';

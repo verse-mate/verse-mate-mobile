@@ -1147,6 +1147,32 @@ describe('offline sync queue retries', () => {
       expect(server.highlights[0].color).toBe('blue');
     });
 
+    it('keeps the reference after the account download has dropped the local copy', async () => {
+      await addLocalHighlight(savedHighlight);
+      await addLocalNote({
+        note_id: 'gone',
+        book_id: 1,
+        chapter_number: 2,
+        verse_number: 4,
+        content: 'before',
+        updated_at: '2026-12-18T09:00:00.000Z',
+      });
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'after' });
+      const database = await getDatabase();
+      database.execSync('DELETE FROM offline_highlights; DELETE FROM offline_notes');
+      server.outcomes = ['invalid', 'invalid'];
+      await processSyncQueue();
+
+      const { entries } = await getUnsyncedSummary();
+      expect(
+        entries.map((e) => [e.type, e.bookId, e.chapterNumber, e.verseStart, e.verseEnd])
+      ).toEqual([
+        ['HIGHLIGHT', 1, 1, 9, 9],
+        ['NOTE', 1, 2, 4, 4],
+      ]);
+    });
+
     it('lists one entry per item with its reference, and counts the items still waiting', async () => {
       await addLocalHighlight(savedHighlight);
       server.outcomes = ['invalid', 'invalid'];
