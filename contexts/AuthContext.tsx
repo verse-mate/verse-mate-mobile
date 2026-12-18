@@ -34,7 +34,7 @@ import type { GetAuthSessionResponse } from '@/src/api/generated/types.gen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { usePostHog } from 'posthog-react-native';
 
@@ -253,7 +253,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void AsyncStorage.getItem('@versemate:preferred_language').then(syncWidgetStrings);
   }, [widgetUserId, isLoading]);
 
-  useEffect(() => setBadgeActivityOwner(widgetUserId), [widgetUserId]);
+  useLayoutEffect(() => {
+    setBadgeActivityOwner(widgetUserId);
+  }, [widgetUserId]);
 
   /**
    * Fetch user session from backend and cache the result for offline use.
