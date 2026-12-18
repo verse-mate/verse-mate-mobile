@@ -233,7 +233,10 @@ describe('AuthContext', () => {
     // Logout
     await result.current.logout();
 
-    expect(await AsyncStorage.getItem(BADGE_ACTIVITY_KEY)).toBeNull();
+    await recordWordLookup('G0026');
+    expect(JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:123`)) ?? '{}')).toEqual(
+      expect.objectContaining({ wordsLookedUp: ['H0776'] })
+    );
 
     expect(mockPostAuthLogout).toHaveBeenCalledTimes(1);
     expect(mockPostAuthLogout.mock.invocationCallOrder[0]).toBeLessThan(
@@ -442,7 +445,7 @@ describe('AuthContext', () => {
       'versemate_cached_user',
       JSON.stringify({ id: '1', pendingEmail: 'a@example.com' })
     );
-    await recordWordLookup('H0776');
+    await AsyncStorage.setItem(`${BADGE_ACTIVITY_KEY}:1`, '{"wordsLookedUp":["H0776"]}');
     mockGetAuthSession.mockResolvedValueOnce({
       data: undefined,
       error: { message: 'Unauthorized' },
@@ -452,7 +455,7 @@ describe('AuthContext', () => {
     const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(await AsyncStorage.getItem('versemate_cached_user')).toBeNull();
-    expect(await AsyncStorage.getItem(BADGE_ACTIVITY_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:1`)).not.toBeNull();
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
   });

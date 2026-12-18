@@ -17,7 +17,7 @@ import {
 } from '@/lib/auth/token-storage';
 import { clearTokenCache } from '@/lib/api/client-interceptors';
 import { analytics, AnalyticsEvent } from '@/lib/analytics';
-import { clearBadgeActivity } from '@/lib/badges/activity';
+import { setBadgeActivityOwner } from '@/lib/badges/activity';
 import { backfillPreferredBibleVersion } from '@/hooks/use-bible-version';
 import { syncWidgetStrings, syncWidgetUserId } from '@/hooks/use-shared-widget-prefs';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
@@ -253,6 +253,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void AsyncStorage.getItem('@versemate:preferred_language').then(syncWidgetStrings);
   }, [widgetUserId, isLoading]);
 
+  useEffect(() => setBadgeActivityOwner(widgetUserId), [widgetUserId]);
+
   /**
    * Fetch user session from backend and cache the result for offline use.
    * Throws the raw SDK error so callers can distinguish network vs auth failures.
@@ -443,7 +445,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     await clearTokens();
     clearTokenCache();
-    await clearBadgeActivity();
+    setBadgeActivityOwner(null);
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     forgetPlanCaches(queryClient);
@@ -465,7 +467,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const forgetSession = async () => {
     await clearTokens();
     clearTokenCache();
-    await clearBadgeActivity();
+    setBadgeActivityOwner(null);
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     forgetPlanCaches(queryClient);
