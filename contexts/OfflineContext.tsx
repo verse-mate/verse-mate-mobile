@@ -65,7 +65,7 @@ import React, {
 import { runAfterInteractions } from '@/utils/after-interactions';
 
 const AUTO_SYNC_KEY = 'versemate:offline:auto_sync_enabled';
-const LOCAL_USER_DATA_QUERY_ROOTS = new Set([
+export const LOCAL_USER_DATA_QUERY_ROOTS = new Set([
   'local-notes-offline-fallback',
   'local-bookmarks-offline-fallback',
   'local-all-highlights-offline-fallback',

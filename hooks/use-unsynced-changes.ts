@@ -1,0 +1,64 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert, Platform } from 'react-native';
+import { useAuth } from '@/contexts/AuthContext';
+import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
+import { getUnsyncedSummary, type UnsyncedSummary } from '@/services/offline';
+
+const NOTHING_UNSYNCED: UnsyncedSummary = { entries: [], waiting: 0 };
+
+export function useUnsyncedSummary() {
+  const { user, isAuthenticated } = useAuth();
+  const enabled = isAuthenticated && Platform.OS !== 'web';
+  const query = useQuery({
+    queryKey: unsyncedKeys.summary(user?.id ?? null),
+    queryFn: getUnsyncedSummary,
+    enabled,
+  });
+  return {
+    summary: enabled ? (query.data ?? NOTHING_UNSYNCED) : NOTHING_UNSYNCED,
+    isLoading: enabled && query.isLoading,
+  };
+}
+
+export function useLogoutWithUnsavedChanges() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { t } = useTranslation();
+
+  return useCallback(
+    async (
+      logOut: () => void,
+      nothingUnsaved: () => void,
+      review: () => void = () => router.push('/unsynced-changes')
+    ) => {
+      const summary =
+        Platform.OS === 'web'
+          ? NOTHING_UNSYNCED
+          : await queryClient
+              .fetchQuery({
+                queryKey: unsyncedKeys.summary(user?.id ?? null),
+                queryFn: getUnsyncedSummary,
+                staleTime: 0,
+              })
+              .catch(() => NOTHING_UNSYNCED);
+      const count = summary.entries.length + summary.waiting;
+      if (count === 0) {
+        nothingUnsaved();
+        return;
+      }
+      Alert.alert(
+        t('settings.unsynced.logout_title'),
+        t('settings.unsynced.logout_message', { count }),
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('settings.unsynced.review'), onPress: review },
+          { text: t('settings.logout'), style: 'destructive', onPress: logOut },
+        ]
+      );
+    },
+    [queryClient, user?.id, t]
+  );
+}
