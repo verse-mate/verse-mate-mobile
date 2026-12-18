@@ -117,6 +117,16 @@ describe('SQLite Manager', () => {
     };
     const writes = () =>
       [...mockExecSync.mock.calls, ...mockRunSync.mock.calls].map((call: any[]) => String(call[0]));
+    const writesInCallOrder = () =>
+      [mockExecSync, mockRunSync]
+        .flatMap((mock) =>
+          mock.mock.calls.map((call: any[], index: number) => ({
+            sql: String(call[0]),
+            at: mock.mock.invocationCallOrder[index],
+          }))
+        )
+        .sort((a, b) => a.at - b.at)
+        .map(({ sql }) => sql);
 
     it('stores a download started by the account still signed in', async () => {
       jest.clearAllMocks();
@@ -168,16 +178,7 @@ describe('SQLite Manager', () => {
       const deleting = deleteAllUserData();
       await Promise.all([storing, deleting]);
 
-      const order = [...mockExecSync.mock.calls, ...mockRunSync.mock.calls]
-        .map((call: any[], index) => ({
-          sql: String(call[0]),
-          at:
-            index < mockExecSync.mock.calls.length
-              ? mockExecSync.mock.invocationCallOrder[index]
-              : mockRunSync.mock.invocationCallOrder[index - mockExecSync.mock.calls.length],
-        }))
-        .sort((a, b) => a.at - b.at)
-        .map(({ sql }) => sql);
+      const order = writesInCallOrder();
       const firstDelete = order.findIndex((sql) => sql.includes('DELETE FROM offline_notes'));
       const lastInsert = order.reduce(
         (last, sql, index) =>

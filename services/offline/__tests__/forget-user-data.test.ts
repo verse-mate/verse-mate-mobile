@@ -72,7 +72,8 @@ describe('forgetOfflineUserData', () => {
     const stop = onOfflineUserDataForgotten(() => events.push('told'));
 
     const forgetting = forgetOfflineUserData();
-    await Promise.resolve();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(events).toEqual([]);
     finishDelete();
 
     await expect(forgetting).rejects.toThrow('storage unavailable');

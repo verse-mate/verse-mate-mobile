@@ -128,6 +128,26 @@ describe('OfflineSyncService', () => {
       expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
     });
 
+    it('leaves the queue rows alone when a sign out lands while an action fails', async () => {
+      (sqliteManager.getPendingSyncActions as jest.Mock).mockResolvedValue([
+        {
+          id: 3,
+          type: 'NOTE',
+          action: 'CREATE',
+          payload: JSON.stringify({ book_id: 1, chapter_number: 1, content: 'Note 3' }),
+          retry_count: 0,
+        },
+      ]);
+      (authenticatedFetch as jest.Mock).mockImplementationOnce(async () => {
+        advanceUserDataEpoch();
+        throw new TypeError('Network request failed');
+      });
+
+      await syncService.processSyncQueue();
+
+      expect(sqliteManager.updateSyncActionStatus).not.toHaveBeenCalledWith(3, 'FAILED', 1);
+    });
+
     it('processes a pending note creation', async () => {
       const mockAction = {
         id: 1,

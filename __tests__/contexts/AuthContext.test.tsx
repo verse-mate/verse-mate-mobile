@@ -594,6 +594,28 @@ describe('AuthContext', () => {
     warn.mockRestore();
   });
 
+  it('still signs out when the reading history cannot be forgotten', async () => {
+    mockTokenStorage.getAccessToken.mockResolvedValue('access-token');
+    mockGetAuthSession.mockResolvedValueOnce({
+      data: { id: '1', email: 'a@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: { status: 200 } as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    mockPostAuthLogout.mockResolvedValue({} as never);
+    (forgetReadingHistory as jest.Mock).mockRejectedValueOnce(new Error('storage unavailable'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    expect(result.current.isAuthenticated).toBe(false);
+    warn.mockRestore();
+  });
+
   // Test 6: Session restore should handle missing tokens gracefully
   it('should remain unauthenticated when no tokens exist', async () => {
     mockTokenStorage.getAccessToken.mockResolvedValue(null);

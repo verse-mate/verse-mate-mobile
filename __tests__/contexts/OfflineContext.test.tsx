@@ -252,6 +252,35 @@ describe('OfflineContext', () => {
     expect(result.current.isUserDataSynced).toBe(false);
   });
 
+  it('does not mark the user data synced when a sign out lands right after the auto-sync stored it', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockImplementationOnce(async () => {
+      mockUserDataEpoch += 1;
+      return true;
+    });
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+    expect(result.current.isUserDataSynced).toBe(false);
+  });
+
+  it('does not mark the user data synced when a sign out lands right after a manual sync stored it', async () => {
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+    (offlineService.downloadUserData as jest.Mock).mockImplementationOnce(async () => {
+      mockUserDataEpoch += 1;
+      return true;
+    });
+
+    await act(async () => {
+      await result.current.syncUserData();
+    });
+
+    expect(result.current.isUserDataSynced).toBe(false);
+  });
+
   /**
    * Reconnect race prevention (TDD)
    *
