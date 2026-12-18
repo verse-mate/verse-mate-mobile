@@ -182,6 +182,17 @@ describe('badge activity kept on the phone', () => {
     );
   });
 
+  it('counts nothing for a deleted account, nor for the signed-out bucket, until it signs out', async () => {
+    await recordWordLookup('H0776');
+    await deleteBadgeActivity('a');
+
+    await recordWordLookup('G0026');
+    setBadgeActivityOwner(null);
+
+    expect(await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:a`)).toBeNull();
+    expect(await signedOutIds()).toEqual([]);
+  });
+
   it('deletes only the deleted account counts, on screen and on the phone', async () => {
     await recordWordLookup('H0776');
     setBadgeActivityOwner('b');

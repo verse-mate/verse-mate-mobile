@@ -487,6 +487,9 @@ describe('AuthContext', () => {
     const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
     await recordWordLookup('H0776');
+    jest.mocked(clearPlanReminders).mockImplementationOnce(async () => {
+      await recordWordLookup('H0216');
+    });
     mockGetAuthSession.mockResolvedValueOnce({
       data: undefined,
       error: { message: 'Bearer token not in redis' },
@@ -499,7 +502,7 @@ describe('AuthContext', () => {
     expect(result.current.isAuthenticated).toBe(false);
     await recordWordLookup('G0026');
     expect(JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:1`)) ?? '{}')).toEqual(
-      expect.objectContaining({ wordsLookedUp: ['H0776'] })
+      expect.objectContaining({ wordsLookedUp: ['H0776', 'H0216'] })
     );
   });
 

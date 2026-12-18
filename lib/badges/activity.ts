@@ -28,6 +28,7 @@ export type BadgeActivity = {
 const EMPTY: BadgeActivity = { chaptersRead: [], chaptersHeard: [], wordsLookedUp: [] };
 
 let owner: string | null = null;
+const deleted = new Set<string>();
 let state: BadgeActivity = EMPTY;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -110,7 +111,7 @@ function load(): Promise<void> {
 async function add(kind: keyof BadgeActivity, id: string): Promise<void> {
   const reading = load();
   await reading;
-  if (loading !== reading || state[kind].includes(id)) return;
+  if (loading !== reading || (owner && deleted.has(owner)) || state[kind].includes(id)) return;
   state = { ...state, [kind]: [...state[kind], id] };
   notify();
   await AsyncStorage.setItem(keyOf(owner), JSON.stringify(state)).catch(() => {});
@@ -136,7 +137,11 @@ export function setBadgeActivityOwner(userId: string | null) {
 
 /** Delete an account's counts from the phone, when the account itself is deleted */
 export async function deleteBadgeActivity(userId: string): Promise<void> {
-  if (userId === owner) setBadgeActivityOwner(null);
+  deleted.add(userId);
+  if (userId === owner) {
+    state = EMPTY;
+    notify();
+  }
   await inTurn(() => AsyncStorage.removeItem(keyOf(userId))).catch(() => {});
 }
 
@@ -159,6 +164,7 @@ export const useBadgeActivity = (): BadgeActivity =>
 /** Tests only: forget what was loaded, so the next read comes from storage again */
 export function resetBadgeActivity() {
   owner = null;
+  deleted.clear();
   storage = Promise.resolve();
   state = EMPTY;
   loading = null;
