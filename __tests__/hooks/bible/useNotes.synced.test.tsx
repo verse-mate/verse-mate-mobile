@@ -4,8 +4,8 @@ import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { useNotes } from '@/hooks/bible/use-notes';
-import { isNoteSaving } from '@/lib/notes/saving';
-import { addLocalNote } from '@/services/offline';
+import { isNoteSaving, newSavingId } from '@/lib/notes/saving';
+import { addLocalNote, getLocalAllNotes } from '@/services/offline';
 import { resetNotesStore } from '../../mocks/handlers/notes.handlers';
 import { server } from '../../mocks/server';
 
@@ -36,6 +36,12 @@ describe('useNotes with the account data kept on the phone', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockOffline.isOnline = true;
+    mockOffline.isUserDataSynced = true;
+    const onPhone: unknown[] = [];
+    jest.mocked(addLocalNote).mockImplementation(async (note) => {
+      onPhone.push(note);
+    });
+    jest.mocked(getLocalAllNotes).mockImplementation(async () => [...onPhone] as never);
     resetNotesStore();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -172,6 +178,98 @@ describe('useNotes with the account data kept on the phone', () => {
     });
 
     await waitFor(() => expect(result.current.notes.filter(isNoteSaving)).toEqual([]));
+  });
+
+  it('lists a saved note when the phone list is read again while it saves', async () => {
+    let answer: () => void = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.post(`${API_BASE_URL}/bible/book/note/add`, async ({ request }) => {
+        const body = (await request.json()) as { content: string };
+        await answered;
+        const now = new Date().toISOString();
+        return HttpResponse.json({
+          success: true,
+          note: { note_id: 'note-held', content: body.content, created_at: now, updated_at: now },
+        });
+      })
+    );
+    const result = await ready();
+
+    let adding: Promise<unknown> = Promise.resolve();
+    act(() => {
+      adding = result.current.addNote(1, 1, 'Read again meanwhile');
+    });
+    await waitFor(() =>
+      expect(result.current.notes.map((note) => note.content)).toContain('Read again meanwhile')
+    );
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
+    });
+    await waitFor(() => expect(result.current.notes).toEqual([]));
+
+    answer();
+    await act(async () => {
+      await adding;
+    });
+    await waitFor(() =>
+      expect(result.current.notes.map((note) => note.note_id)).toEqual(['note-held'])
+    );
+  });
+
+  it('sends nothing for a note that is still saving', async () => {
+    const sent = jest.fn();
+    server.use(
+      http.delete(`${API_BASE_URL}/bible/book/note/remove`, () => {
+        sent();
+        return HttpResponse.json({ success: true });
+      }),
+      http.put(`${API_BASE_URL}/bible/book/note/update`, () => {
+        sent();
+        return HttpResponse.json({ success: true });
+      })
+    );
+    const result = await ready();
+
+    await act(async () => {
+      await expect(result.current.deleteNote(newSavingId())).rejects.toThrow();
+      await expect(result.current.updateNote(newSavingId(), 'Edited too early')).rejects.toThrow();
+    });
+
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it('keeps a note saving online out of the phone list when the account data is not on it', async () => {
+    mockOffline.isUserDataSynced = false;
+    queryClient.setQueryData(['local-notes-offline-fallback'], []);
+    let answer: () => void = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.post(`${API_BASE_URL}/bible/book/note/add`, async () => {
+        await answered;
+        return HttpResponse.json({ success: true });
+      })
+    );
+    const { result } = renderHook(() => ({ ...useNotes(), signedIn: useAuth().isAuthenticated }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.signedIn).toBe(true));
+
+    let adding: Promise<unknown> = Promise.resolve();
+    act(() => {
+      adding = result.current.addNote(1, 1, 'Not on the phone');
+    });
+    await waitFor(() => expect(result.current.isAddingNote).toBe(true));
+
+    expect(queryClient.getQueryData(['local-notes-offline-fallback'])).toEqual([]);
+    answer();
+    await act(async () => {
+      await adding;
+    });
   });
 
   it('lists a note written offline once, under the id it is kept by on the phone', async () => {

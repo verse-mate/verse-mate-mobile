@@ -45,7 +45,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useToast } from '@/contexts/ToastContext';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
-import { newSavingId } from '@/lib/notes/saving';
+import { isNoteSaving, newSavingId } from '@/lib/notes/saving';
 import {
   addLocalNote,
   addSyncAction,
@@ -69,6 +69,8 @@ import type {
 import type { Note } from '@/types/notes';
 
 const LOCAL_NOTES_KEY = ['local-notes-offline-fallback'];
+
+const notCopiedToPhone = new WeakSet<object>();
 
 /**
  * The add body with the verse a note is on. The backend takes `verse_number` (it resolves the
@@ -246,10 +248,8 @@ export function useNotes(): UseNotesResult {
             updated_at: response.note.updated_at,
           });
         } catch (err) {
-          // Don't fail the mutation if the local mirror write fails —
-          // the server is still the source of truth and invalidateQueries
-          // below will eventually reconcile.
           console.warn('[notes] failed to mirror new note into local cache', err);
+          notCopiedToPhone.add(response);
         }
       }
 
@@ -282,7 +282,7 @@ export function useNotes(): UseNotesResult {
             notes: [optimisticNote, ...previousNotes.notes],
           });
         }
-        if (previousLocalNotes) {
+        if (previousLocalNotes && (isUserDataSynced || !isOnline)) {
           queryClient.setQueryData<Note[]>(LOCAL_NOTES_KEY, [
             optimisticNote,
             ...previousLocalNotes,
@@ -333,7 +333,7 @@ export function useNotes(): UseNotesResult {
       }
 
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
-      if (!context?.previousLocalNotes || !savedNote) {
+      if (!data || !notCopiedToPhone.has(data)) {
         queryClient.invalidateQueries({ queryKey: LOCAL_NOTES_KEY });
       }
     },
@@ -569,6 +569,8 @@ export function useNotes(): UseNotesResult {
    * Update a note with optimistic update
    */
   const updateNote = async (noteId: string, content: string): Promise<void> => {
+    if (isNoteSaving({ note_id: noteId })) throw new Error('The note is still being saved');
+
     // Check authentication
     if (!isAuthenticated || !user?.id) {
       console.error('User must be authenticated to update notes');
@@ -594,6 +596,8 @@ export function useNotes(): UseNotesResult {
    * Delete a note with optimistic update
    */
   const deleteNote = async (noteId: string): Promise<void> => {
+    if (isNoteSaving({ note_id: noteId })) throw new Error('The note is still being saved');
+
     // Check authentication
     if (!isAuthenticated || !user?.id) {
       console.error('User must be authenticated to delete notes');
