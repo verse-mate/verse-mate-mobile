@@ -17,6 +17,7 @@ import * as tokenStorage from '@/lib/auth/token-storage';
 import {
   BADGE_ACTIVITY_KEY,
   BADGE_GUEST_KEY,
+  BADGE_SERVER_KEY,
   recordWordLookup,
   resetBadgeActivity,
 } from '@/lib/badges/activity';
@@ -258,6 +259,7 @@ describe('AuthContext', () => {
     });
 
     await recordWordLookup('H0776');
+    await AsyncStorage.setItem(`${BADGE_SERVER_KEY}:123`, '{"wordsLookedUp":["G0001"]}');
     jest.mocked(clearPlanReminders).mockImplementationOnce(async () => {
       await recordWordLookup('H0216');
     });
@@ -271,6 +273,7 @@ describe('AuthContext', () => {
     expect(JSON.parse((await AsyncStorage.getItem(BADGE_GUEST_KEY)) ?? '{}')).toEqual(
       expect.objectContaining({ wordsLookedUp: ['G0026'] })
     );
+    expect(await AsyncStorage.getItem(`${BADGE_SERVER_KEY}:123`)).toBeNull();
 
     expect(mockPostAuthLogout).toHaveBeenCalledTimes(1);
     expect(mockPostAuthLogout.mock.invocationCallOrder[0]).toBeLessThan(
@@ -534,6 +537,7 @@ describe('AuthContext', () => {
     ];
     expect(accountWords).toEqual(expect.arrayContaining(['H0776', 'H0216']));
     expect(accountWords).not.toContain('G0026');
+    expect(await AsyncStorage.getItem(`${BADGE_SERVER_KEY}:1`)).toBeNull();
   });
 
   it('keeps the session through a server error', async () => {

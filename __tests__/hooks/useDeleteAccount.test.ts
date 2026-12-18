@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { getAccessToken } from '@/lib/auth/token-storage';
-import { BADGE_ACTIVITY_KEY } from '@/lib/badges/activity';
+import { BADGE_ACTIVITY_KEY, BADGE_SERVER_KEY } from '@/lib/badges/activity';
 
 jest.mock('@/contexts/AuthContext');
 jest.mock('@/lib/auth/token-storage');
@@ -16,6 +16,8 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   await AsyncStorage.setItem(`${BADGE_ACTIVITY_KEY}:u1`, '{"wordsLookedUp":["H0776"]}');
   await AsyncStorage.setItem(`${BADGE_ACTIVITY_KEY}:u2`, '{"wordsLookedUp":["G0026"]}');
+  await AsyncStorage.setItem(`${BADGE_SERVER_KEY}:u1`, '{"wordsLookedUp":["H0430"]}');
+  await AsyncStorage.setItem(`${BADGE_SERVER_KEY}:u2`, '{"wordsLookedUp":["G0025"]}');
   jest.mocked(useAuth).mockReturnValue({ user: { id: 'u1' }, logout } as never);
   jest.mocked(getAccessToken).mockResolvedValue('token');
 });
@@ -34,6 +36,8 @@ describe('useDeleteAccount', () => {
 
     expect(await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:u1`)).toBeNull();
     expect(await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:u2`)).not.toBeNull();
+    expect(await AsyncStorage.getItem(`${BADGE_SERVER_KEY}:u1`)).toBeNull();
+    expect(await AsyncStorage.getItem(`${BADGE_SERVER_KEY}:u2`)).not.toBeNull();
     expect(logout).toHaveBeenCalled();
   });
 

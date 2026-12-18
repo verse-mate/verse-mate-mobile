@@ -3,8 +3,10 @@ import { useNetInfo } from '@react-native-community/netinfo';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type React from 'react';
+import { AppState } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { OfflineProvider, useOfflineContext } from '@/contexts/OfflineContext';
+import { syncBadgeActivity } from '@/lib/badges/activity';
 import * as offlineService from '@/services/offline';
 
 // Unmock the context that is globally mocked in test-setup.ts
@@ -19,6 +21,10 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 
 jest.mock('@react-native-community/netinfo', () => ({
   useNetInfo: jest.fn(),
+}));
+
+jest.mock('@/lib/badges/activity', () => ({
+  syncBadgeActivity: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('@/contexts/AuthContext', () => ({
@@ -488,6 +494,37 @@ describe('OfflineContext', () => {
       });
 
       expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('badge counts', () => {
+    it('sends the badge counts again when a signed-in reader comes back online', async () => {
+      mockUseAuth.mockReturnValue({ isAuthenticated: true });
+      const { rerender } = renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(syncBadgeActivity).toHaveBeenCalledTimes(1));
+      mockUseNetInfo.mockReturnValue({ isConnected: false });
+      rerender({});
+      mockUseNetInfo.mockReturnValue({ isConnected: true });
+      rerender({});
+      await waitFor(() => expect(syncBadgeActivity).toHaveBeenCalledTimes(2));
+    });
+
+    it('sends the badge counts when a signed-in reader brings the app back to the front', async () => {
+      mockUseAuth.mockReturnValue({ isAuthenticated: true });
+      const listeners: ((state: string) => void)[] = [];
+      const appState = jest
+        .spyOn(AppState, 'addEventListener')
+        .mockImplementation((_, listener) => {
+          listeners.push(listener as (state: string) => void);
+          return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
+        });
+      renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(syncBadgeActivity).toHaveBeenCalledTimes(1));
+      act(() => {
+        for (const listener of listeners) listener('active');
+      });
+      appState.mockRestore();
+      expect(syncBadgeActivity).toHaveBeenCalledTimes(2);
     });
   });
 });
