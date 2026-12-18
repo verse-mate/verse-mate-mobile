@@ -191,8 +191,15 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     afterClose?.();
   }, []);
 
+  const isFocused = useIsFocused();
+  const shown = visible && isFocused;
   useEffect(() => {
-    if (visible) {
+    if (visible && !isFocused) onClose();
+  }, [visible, isFocused, onClose]);
+
+  useEffect(() => {
+    if (shown) {
+      afterCloseRef.current = null;
       translateX.value = 0;
       setRendered(true);
       openProgress.value = withTiming(1, {
@@ -208,12 +215,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
         if (finished) runOnJS(finishClose)();
       }
     );
-  }, [visible, openProgress, translateX, finishClose]);
-
-  const isFocused = useIsFocused();
-  useEffect(() => {
-    if (visible && !isFocused) onClose();
-  }, [visible, isFocused, onClose]);
+  }, [shown, openProgress, translateX, finishClose]);
 
   /** Close the menu, then run `next` once it has slid away (for anything that opens over it) */
   const closeThen = useCallback(
