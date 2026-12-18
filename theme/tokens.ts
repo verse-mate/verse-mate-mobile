@@ -37,7 +37,7 @@ export type ThemeMode = 'light' | 'dark';
 export const colors = {
   light: {
     // Brand/Accent Colors
-    /** Gold as a fill (selected tab, main button, progress, ticks). Its label is `onGold`: white on the light theme. Too pale for text or thin lines on white: those use `goldText` */
+    /** Gold as a fill (selected tab, main button, progress, ticks). Its label is `onGold`, dark ink in both themes. Too pale for text or thin lines on white: those use `goldText` */
     gold: '#b09a6d',
     /** Gold as text, small icons and thin lines on a light surface: 5.6:1 on white, 5.1:1 on a card */
     goldText: '#7A6639',
@@ -45,7 +45,7 @@ export const colors = {
     goldTint: 'rgba(176,154,109,0.2)',
     /** Fill of a number tile for something done (a finished plan day): gold you can see through, with the number in `goldText` */
     goldTile: 'rgba(176,154,109,0.24)',
-    onGold: '#FFFFFF',
+    onGold: '#121212',
     onError: '#ffffff',
 
     // Neutrals
@@ -284,8 +284,8 @@ export const fontSizes = {
 export const fontWeights = {
   regular: '400' as const,
   /**
-   * Only for a label on gold (gold buttons, the selected tab): dark ink on the dark theme, white on
-   * the light theme. Either way it sits on a mid-tone fill, so it goes one step up to stay crisp.
+   * Only for a label on gold (gold buttons, the selected tab): dark ink on a mid-tone fill, one
+   * step up to stay crisp.
    */
   onGold: '500' as const,
   semibold: '600' as const,
