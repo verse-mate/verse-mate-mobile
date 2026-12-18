@@ -2,8 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
-import { AuthProvider } from '@/contexts/AuthContext';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { useNotes } from '@/hooks/bible/use-notes';
+import { isNoteSaving } from '@/lib/notes/saving';
 import { addLocalNote } from '@/services/offline';
 import { resetNotesStore } from '../../mocks/handlers/notes.handlers';
 import { server } from '../../mocks/server';
@@ -58,7 +59,10 @@ describe('useNotes with the account data kept on the phone', () => {
   );
 
   const ready = async () => {
-    const { result } = renderHook(() => useNotes(), { wrapper });
+    const { result } = renderHook(() => ({ ...useNotes(), signedIn: useAuth().isAuthenticated }), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.signedIn).toBe(true));
     await waitFor(() =>
       expect(queryClient.getQueryData(['local-notes-offline-fallback'])).toEqual([])
     );
@@ -95,9 +99,13 @@ describe('useNotes with the account data kept on the phone', () => {
     await act(async () => {
       await adding;
     });
-    const copies = result.current.notes.filter((note) => note.content === 'Written while saving');
-    expect(copies).toHaveLength(1);
-    expect(copies[0].note_id).not.toMatch(/^temp-/);
+    await waitFor(() =>
+      expect(
+        result.current.notes
+          .filter((note) => note.content === 'Written while saving')
+          .map((note) => note.note_id)
+      ).toEqual(['note-held'])
+    );
   });
 
   it('keeps a saved note listed when copying it to the phone fails', async () => {
@@ -111,7 +119,7 @@ describe('useNotes with the account data kept on the phone', () => {
 
     const copies = result.current.notes.filter((note) => note.content === 'Saved but not copied');
     expect(copies).toHaveLength(1);
-    expect(copies[0].note_id).not.toMatch(/^temp-/);
+    expect(isNoteSaving(copies[0])).toBe(false);
   });
 
   it('takes only the failed note out of the list when a save fails', async () => {
@@ -163,9 +171,7 @@ describe('useNotes with the account data kept on the phone', () => {
       await result.current.addNote(1, 1, 'No note in the answer');
     });
 
-    await waitFor(() =>
-      expect(result.current.notes.filter((note) => note.note_id.startsWith('temp-'))).toEqual([])
-    );
+    await waitFor(() => expect(result.current.notes.filter(isNoteSaving)).toEqual([]));
   });
 
   it('lists a note written offline once, under the id it is kept by on the phone', async () => {
@@ -176,8 +182,13 @@ describe('useNotes with the account data kept on the phone', () => {
       await result.current.addNote(1, 1, 'Written offline');
     });
 
-    const copies = result.current.notes.filter((note) => note.content === 'Written offline');
-    expect(copies).toHaveLength(1);
-    expect(copies[0].note_id).toBe(jest.mocked(addLocalNote).mock.calls[0][0].note_id);
+    const keptAs = jest.mocked(addLocalNote).mock.calls[0][0].note_id;
+    await waitFor(() =>
+      expect(
+        result.current.notes
+          .filter((note) => note.content === 'Written offline')
+          .map((note) => note.note_id)
+      ).toEqual([keptAs])
+    );
   });
 });
