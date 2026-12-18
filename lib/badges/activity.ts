@@ -2,15 +2,16 @@
  * What three of the badges count: chapters read to the end, Bible chapters listened to the end,
  * and Greek and Hebrew words looked up.
  *
- * The server does not record any of this yet, so it is kept on the phone, per account, and only
- * while someone is signed in: it is not shared with the account's other devices and is lost when
- * the app is removed. When the server starts recording it, these three badges should read it
+ * The server does not record any of this yet, so it is kept on the phone, per account: it is not
+ * shared with the account's other devices and is lost when the app is removed. What is done while
+ * signed out is kept apart and given once to the next account that signs in on this phone. When the server starts recording it, these three badges should read it
  * from there like the plan badges do, and this file can go. Each thing is counted once, however often it is done again.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 export const BADGE_ACTIVITY_KEY = 'BADGE_ACTIVITY_V1';
+export const BADGE_GUEST_KEY = 'BADGE_ACTIVITY_GUEST_V1';
 
 /** Chapters in the Bible (66 books), the goal of the Whole Bible badge */
 export const BIBLE_CHAPTERS = 1189;
@@ -31,7 +32,8 @@ let state: BadgeActivity = EMPTY;
 let loading: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
-const keyOf = (userId: string) => `${BADGE_ACTIVITY_KEY}:${userId}`;
+const keyOf = (userId: string | null) =>
+  userId ? `${BADGE_ACTIVITY_KEY}:${userId}` : BADGE_GUEST_KEY;
 
 const notify = () => {
   for (const listener of listeners) listener();
@@ -40,21 +42,47 @@ const notify = () => {
 const list = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 
+function read(stored: string | null | undefined): BadgeActivity {
+  if (!stored) return EMPTY;
+  try {
+    const saved = JSON.parse(stored) as Partial<BadgeActivity>;
+    return {
+      chaptersRead: list(saved.chaptersRead),
+      chaptersHeard: list(saved.chaptersHeard),
+      wordsLookedUp: list(saved.wordsLookedUp),
+    };
+  } catch {
+    return EMPTY;
+  }
+}
+
+const merge = (own: BadgeActivity, guest: BadgeActivity): BadgeActivity => ({
+  chaptersRead: [...new Set([...own.chaptersRead, ...guest.chaptersRead])],
+  chaptersHeard: [...new Set([...own.chaptersHeard, ...guest.chaptersHeard])],
+  wordsLookedUp: [...new Set([...own.wordsLookedUp, ...guest.wordsLookedUp])],
+});
+
+const isEmpty = (activity: BadgeActivity) =>
+  Object.values(activity).every((ids: string[]) => ids.length === 0);
+
+async function readFor(userId: string | null): Promise<BadgeActivity> {
+  const key = keyOf(userId);
+  if (!userId) return read(await AsyncStorage.getItem(key));
+  const [[, own], [, guest]] = await AsyncStorage.multiGet([key, BADGE_GUEST_KEY]);
+  const guestActivity = read(guest);
+  if (isEmpty(guestActivity)) return read(own);
+  const merged = merge(read(own), guestActivity);
+  await AsyncStorage.setItem(key, JSON.stringify(merged));
+  await AsyncStorage.removeItem(BADGE_GUEST_KEY);
+  return merged;
+}
+
 function load(): Promise<void> {
   if (loading) return loading;
-  if (!owner) {
-    loading = Promise.resolve();
-    return loading;
-  }
-  const reading: Promise<void> = AsyncStorage.getItem(keyOf(owner))
-    .then((stored) => {
-      if (!stored || loading !== reading) return;
-      const saved = JSON.parse(stored) as Partial<BadgeActivity>;
-      state = {
-        chaptersRead: list(saved.chaptersRead),
-        chaptersHeard: list(saved.chaptersHeard),
-        wordsLookedUp: list(saved.wordsLookedUp),
-      };
+  const reading: Promise<void> = readFor(owner)
+    .then((loaded) => {
+      if (loading !== reading || loaded === EMPTY) return;
+      state = loaded;
       notify();
     })
     // A badge count is never worth an error on screen: start from nothing instead
@@ -66,7 +94,7 @@ function load(): Promise<void> {
 async function add(kind: keyof BadgeActivity, id: string): Promise<void> {
   const reading = load();
   await reading;
-  if (!owner || loading !== reading || state[kind].includes(id)) return;
+  if (loading !== reading || state[kind].includes(id)) return;
   state = { ...state, [kind]: [...state[kind], id] };
   notify();
   await AsyncStorage.setItem(keyOf(owner), JSON.stringify(state)).catch(() => {});
@@ -80,14 +108,14 @@ export const recordChapterHeard = (book: string, chapter: number) =>
 
 export const recordWordLookup = (strongs: string) => add('wordsLookedUp', strongs);
 
-/** Show and count for this account from now on, or for nobody when signed out */
+/** Show and count for this account from now on, or for the signed-out bucket */
 export function setBadgeActivityOwner(userId: string | null) {
   if (userId === owner) return;
   owner = userId;
   state = EMPTY;
   loading = null;
   notify();
-  if (listeners.size > 0) void load();
+  if (userId || listeners.size > 0) void load();
 }
 
 /** Delete an account's counts from the phone, when the account itself is deleted */
