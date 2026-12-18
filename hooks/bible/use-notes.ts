@@ -67,6 +67,8 @@ import type {
 } from '@/src/api/generated/types.gen';
 import type { Note } from '@/types/notes';
 
+const LOCAL_NOTES_KEY = ['local-notes-offline-fallback'];
+
 /**
  * The add body with the verse a note is on. The backend takes `verse_number` (it resolves the
  * verse row itself) and returns it; the generated types predate both.
@@ -162,7 +164,7 @@ export function useNotes(): UseNotesResult {
 
   // Fetch notes from local storage when offline or just to have fallback
   const { data: localNotesData, isFetching: isLocalFetching } = useQuery({
-    queryKey: ['local-notes-offline-fallback'],
+    queryKey: LOCAL_NOTES_KEY,
     queryFn: async () => {
       const localNotes = await getLocalAllNotes();
       return localNotes.map((n) => ({
@@ -253,21 +255,17 @@ export function useNotes(): UseNotesResult {
       return response;
     },
     onMutate: async (variables) => {
-      // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: notesQueryKey });
+      await queryClient.cancelQueries({ queryKey: LOCAL_NOTES_KEY });
 
-      // Snapshot previous value for rollback
       const previousNotes =
         queryClient.getQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey);
+      const previousLocalNotes = queryClient.getQueryData<Note[]>(LOCAL_NOTES_KEY);
 
-      // The optimistic copy's id, kept so the saved note can take its place when it arrives
       const optimisticId = `temp-${Date.now()}`;
 
-      // Optimistically update to the new value
-      if (previousNotes && variables.body) {
+      if (variables.body) {
         const { book_id, chapter_number, content } = variables.body;
-
-        // Add optimistic note (note_id will be set by server)
         const optimisticNote: Note = {
           note_id: optimisticId,
           content,
@@ -278,25 +276,27 @@ export function useNotes(): UseNotesResult {
           book_name: getBookById(book_id)?.name ?? `Book ${book_id}`,
           verse_number: createdVerseNumber(undefined, variables.body as NoteAddBody),
         };
-
-        // If offline, we already added to local DB, so query invalidation will pick it up?
-        // No, invalidation only works if we re-run the queryFn.
-        // If queryFn is local (isOffline=true), it re-reads local DB.
-        // So optimistic update is less critical if we invalidate immediately?
-        // But invalidation is async. Optimistic update is still good for instant feedback.
-
-        queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, {
-          notes: [optimisticNote, ...previousNotes.notes], // Add at beginning (most recent first)
-        });
+        if (previousNotes) {
+          queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, {
+            notes: [optimisticNote, ...previousNotes.notes],
+          });
+        }
+        if (previousLocalNotes) {
+          queryClient.setQueryData<Note[]>(LOCAL_NOTES_KEY, [
+            optimisticNote,
+            ...previousLocalNotes,
+          ]);
+        }
       }
 
-      // Return context for rollback
-      return { previousNotes, optimisticId };
+      return { previousNotes, previousLocalNotes, optimisticId };
     },
     onError: (error, _variables, context) => {
-      // Rollback to previous state on error
       if (context?.previousNotes) {
         queryClient.setQueryData(notesQueryKey, context.previousNotes);
+      }
+      if (context?.previousLocalNotes) {
+        queryClient.setQueryData(LOCAL_NOTES_KEY, context.previousLocalNotes);
       }
       console.error('Failed to add note:', error);
       showToast('Failed to save note. Please try again.', { kind: 'error' });
@@ -310,36 +310,29 @@ export function useNotes(): UseNotesResult {
         });
       }
 
-      // Give the optimistic copy the saved note's id straight away. Until now it kept its
-      // `temp-` id until the refetch below landed, and for good if that refetch failed: a list
-      // could then show the note twice, and deleting the `temp-` copy was refused by the server.
       const savedNote = data?.note;
       const optimisticId = context?.optimisticId;
       if (savedNote && optimisticId) {
-        queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, (current) =>
-          current
+        const withSavedId = (note: Note): Note =>
+          note.note_id === optimisticId
             ? {
-                ...current,
-                notes: current.notes.map((note) =>
-                  note.note_id === optimisticId
-                    ? {
-                        ...note,
-                        note_id: savedNote.note_id,
-                        content: savedNote.content,
-                        created_at: savedNote.created_at,
-                        updated_at: savedNote.updated_at,
-                      }
-                    : note
-                ),
+                ...note,
+                note_id: savedNote.note_id,
+                content: savedNote.content,
+                created_at: savedNote.created_at,
+                updated_at: savedNote.updated_at,
               }
-            : current
+            : note;
+        queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, (current) =>
+          current ? { ...current, notes: current.notes.map(withSavedId) } : current
         );
+        queryClient.setQueryData<Note[]>(LOCAL_NOTES_KEY, (current) => current?.map(withSavedId));
       }
 
-      // Refetch to get accurate server data (with correct note_id and book_name)
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
-      // Also invalidate local query
-      queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
+      if (!context?.previousLocalNotes) {
+        queryClient.invalidateQueries({ queryKey: LOCAL_NOTES_KEY });
+      }
     },
   });
 
@@ -433,7 +426,7 @@ export function useNotes(): UseNotesResult {
 
       // Refetch to sync with server
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
-      queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
+      queryClient.invalidateQueries({ queryKey: LOCAL_NOTES_KEY });
     },
   });
 
@@ -503,7 +496,7 @@ export function useNotes(): UseNotesResult {
 
       // Refetch to sync with server
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
-      queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
+      queryClient.invalidateQueries({ queryKey: LOCAL_NOTES_KEY });
     },
   });
 
