@@ -153,6 +153,38 @@ describe('NotesModal', () => {
     });
   });
 
+  it('lists a note added here once, while its saved copy still has a temporary id', async () => {
+    // useNotes puts a `temp-` copy in the saved list while the note saves, then addNote resolves
+    // with the server's id. The drawer used to keep its own copy as well, so both were listed.
+    const pending: Note = {
+      note_id: 'temp-1700000000000',
+      content: 'New note content',
+      created_at: '2025-01-01T12:00:00Z',
+      updated_at: '2025-01-01T12:00:00Z',
+      chapter_number: 1,
+      book_id: 1,
+      book_name: 'Genesis',
+      verse_number: null,
+    };
+    mockAddNote.mockImplementationOnce(async () => {
+      mockGetNotesByChapter.mockReturnValue([pending]);
+      return { ...pending, note_id: 'server-1', book_name: '' };
+    });
+
+    renderWithTheme(<NotesModal {...defaultProps} />);
+    fireEvent.changeText(
+      screen.getByPlaceholderText('Write your note here...'),
+      'New note content'
+    );
+    await act(async () => {
+      fireEvent.press(screen.getByText('Add Note'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByText('New note content')).toHaveLength(1);
+    });
+  });
+
   it('should not call addNote when textarea is empty', async () => {
     renderWithTheme(<NotesModal {...defaultProps} />);
 

@@ -936,7 +936,10 @@ const createStyles = (
     container: {
       backgroundColor: colors.backgroundElevated,
       borderTopLeftRadius: shapeSpecs.drawerRadius,
-      borderTopRightRadius: tooltipWidth ? 0 : shapeSpecs.drawerRadius, // Remove corner radius if attached to right edge
+      // Square only where the drawer sits against the right edge (split view, tablet landscape).
+      // In tablet portrait it is centred, so it keeps both corners like every other drawer.
+      borderTopRightRadius:
+        tooltipWidth && (useSplitView || isLandscape) ? 0 : shapeSpecs.drawerRadius,
       ...floatingEdge(colors, 'bottom'),
       maxHeight: '95%',
       width: tooltipWidth ?? '100%',

@@ -133,21 +133,20 @@ export function NotesModal({
     onError: (message) => showToast(message, { kind: 'error' }),
   });
   const [newNoteContent, setNewNoteContent] = useState('');
-  const [recentNotes, setRecentNotes] = useState<Note[]>([]);
   // Notes removed or reworded here, kept so the list answers at once while the saved copy catches up
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [editedContent, setEditedContent] = useState<Record<string, string>>({});
 
-  // Every note on this chapter, newest first: the ones just added, then the ones already saved.
+  // Every note on this chapter, newest first, read from the one saved list. A note added here is
+  // already in that list (useNotes puts it there while it saves), so the drawer keeps no copy of
+  // its own: a second copy showed the same note twice.
   // The notes icon in the reader is filled when the chapter has notes, so opening the drawer has
   // to show them.
-  const recentIds = new Set(recentNotes.map((note) => note.note_id));
-  const savedNotes = (getNotesByChapter?.(bookId, chapterNumber) ?? []).filter(
-    (note) => !recentIds.has(note.note_id) && !removedIds.includes(note.note_id)
-  );
-  const chapterNotes = [...recentNotes, ...savedNotes].map((note) =>
-    note.note_id in editedContent ? { ...note, content: editedContent[note.note_id] } : note
-  );
+  const chapterNotes = (getNotesByChapter?.(bookId, chapterNumber) ?? [])
+    .filter((note) => !removedIds.includes(note.note_id))
+    .map((note) =>
+      note.note_id in editedContent ? { ...note, content: editedContent[note.note_id] } : note
+    );
   const hasChapterNotes = chapterNotes.length > 0;
   const [activeNote, setActiveNote] = useState<Note | null>(null);
   const [showNoteOptions, setShowNoteOptions] = useState(false);
@@ -263,19 +262,11 @@ export function NotesModal({
 
     try {
       const noteContent = newNoteContent.trim();
-      const addedNote = await addNote(bookId, chapterNumber, noteContent, verse?.verseNumber);
+      await addNote(bookId, chapterNumber, noteContent, verse?.verseNumber);
 
       // Clear textarea after successful addition
       setNewNoteContent('');
       showToast('Note added successfully');
-
-      if (addedNote) {
-        const noteWithBookName = {
-          ...addedNote,
-          book_name: bookName,
-        };
-        setRecentNotes((prev) => [noteWithBookName, ...prev]);
-      }
     } catch (error) {
       console.error('Failed to add note:', error);
     }
@@ -321,17 +312,18 @@ export function NotesModal({
    * Handle note deletion from either modal
    */
   const handleDeleteLastNote = async (noteId: string) => {
-    // Optimistic update: clear UI immediately
-    setRecentNotes((prev) => prev.filter((n) => n.note_id !== noteId));
+    // Hide the note at once; it comes back if the delete fails
     setRemovedIds((prev) => [...prev, noteId]);
     setShowEditModal(false);
     setShowNoteOptions(false);
-    showToast('Note deleted successfully');
 
     try {
       await deleteNote(noteId);
+      showToast('Note deleted successfully');
     } catch (error) {
+      // useNotes has already shown the error
       console.error('Failed to delete note:', error);
+      setRemovedIds((prev) => prev.filter((id) => id !== noteId));
     }
   };
 

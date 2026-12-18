@@ -260,13 +260,16 @@ export function useNotes(): UseNotesResult {
       const previousNotes =
         queryClient.getQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey);
 
+      // The optimistic copy's id, kept so the saved note can take its place when it arrives
+      const optimisticId = `temp-${Date.now()}`;
+
       // Optimistically update to the new value
       if (previousNotes && variables.body) {
         const { book_id, chapter_number, content } = variables.body;
 
         // Add optimistic note (note_id will be set by server)
         const optimisticNote: Note = {
-          note_id: `temp-${Date.now()}`, // Temporary ID
+          note_id: optimisticId,
           content,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -288,7 +291,7 @@ export function useNotes(): UseNotesResult {
       }
 
       // Return context for rollback
-      return { previousNotes };
+      return { previousNotes, optimisticId };
     },
     onError: (error, _variables, context) => {
       // Rollback to previous state on error
@@ -298,13 +301,39 @@ export function useNotes(): UseNotesResult {
       console.error('Failed to add note:', error);
       showToast('Failed to save note. Please try again.', { kind: 'error' });
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (data, variables, context) => {
       // Track analytics: NOTE_CREATED event (never track note content)
       if (variables.body) {
         analytics.track(AnalyticsEvent.NOTE_CREATED, {
           bookId: variables.body.book_id,
           chapterNumber: variables.body.chapter_number,
         });
+      }
+
+      // Give the optimistic copy the saved note's id straight away. Until now it kept its
+      // `temp-` id until the refetch below landed, and for good if that refetch failed: a list
+      // could then show the note twice, and deleting the `temp-` copy was refused by the server.
+      const savedNote = data?.note;
+      const optimisticId = context?.optimisticId;
+      if (savedNote && optimisticId) {
+        queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, (current) =>
+          current
+            ? {
+                ...current,
+                notes: current.notes.map((note) =>
+                  note.note_id === optimisticId
+                    ? {
+                        ...note,
+                        note_id: savedNote.note_id,
+                        content: savedNote.content,
+                        created_at: savedNote.created_at,
+                        updated_at: savedNote.updated_at,
+                      }
+                    : note
+                ),
+              }
+            : current
+        );
       }
 
       // Refetch to get accurate server data (with correct note_id and book_name)

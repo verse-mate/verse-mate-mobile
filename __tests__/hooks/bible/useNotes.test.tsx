@@ -144,6 +144,33 @@ describe('useNotes', () => {
     expect(newNote?.chapter_number).toBe(1);
   });
 
+  it('gives the optimistic note the saved id without waiting for the refetch', async () => {
+    const { result } = renderHook(() => useNotes(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isFetchingNotes).toBe(false);
+    });
+
+    // The refetch after the add fails, as on a flaky network: the list must still hold the
+    // note under its real id, or it cannot be deleted and a drawer can show it twice.
+    let added: Awaited<ReturnType<typeof result.current.addNote>> = null;
+    await act(async () => {
+      server.use(http.get(`${API_BASE_URL}/bible/book/notes/:userId`, () => HttpResponse.error()));
+      added = await result.current.addNote(1, 1, 'Saved on a flaky network');
+    });
+
+    await waitFor(() => {
+      expect(result.current.isAddingNote).toBe(false);
+    });
+
+    const copies = result.current.notes.filter((n) => n.content === 'Saved on a flaky network');
+    expect(copies).toHaveLength(1);
+    expect(copies[0].note_id).not.toMatch(/^temp-/);
+    expect(copies[0].note_id).toBe((added as { note_id: string } | null)?.note_id);
+  });
+
   // Test 3: Should update note content
   it('should update note content', async () => {
     const { result } = renderHook(() => useNotes(), {
