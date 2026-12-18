@@ -96,9 +96,12 @@ describe('Design Tokens', () => {
       const palette = colors[mode];
 
       it.each([
-        // The light theme's white label on gold is a design decision (17 Dec 2026) and is below
-        // AA: see "light mode label on gold is white" further down.
-        ...(mode === 'dark' ? [['onGold on gold', palette.onGold, palette.gold]] : []),
+        ['onGold on gold', palette.onGold, palette.gold],
+        [
+          'floating button icon on its fill',
+          fabSpecs[mode].iconColor,
+          fabSpecs[mode].backgroundColor,
+        ],
         ['goldText on background', palette.goldText, palette.background],
         ['goldText on grouped background', palette.goldText, palette.backgroundSecondary],
         ['onError on error', palette.onError, palette.error],
@@ -111,17 +114,6 @@ describe('Design Tokens', () => {
     it('dark mode floating button icon stands out from the button (3:1)', () => {
       const fab = fabSpecs.dark;
       expect(getContrastRatio(fab.iconColor, fab.backgroundColor)).toBeGreaterThanOrEqual(3);
-    });
-
-    // Design decision, 17 Dec 2026: on the light theme a gold fill carries a white label and white
-    // ticks. White on this gold is about 2.7:1, under the 4.5:1 of the pairs above. This test
-    // records the decision and the known ratio, so a change to either colour is a conscious one.
-    it('light mode label on gold is white (known contrast 2.7:1)', () => {
-      expect(colors.light.onGold.toLowerCase()).toBe('#ffffff');
-      expect(fabSpecs.light.iconColor.toLowerCase()).toBe('#ffffff');
-      const ratio = getContrastRatio(colors.light.onGold, colors.light.gold);
-      expect(ratio).toBeGreaterThan(2.6);
-      expect(ratio).toBeLessThan(4.5);
     });
 
     // The split view's Insight tabs are the shared tab switcher: unselected labels are the main

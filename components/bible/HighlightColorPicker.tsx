@@ -6,7 +6,7 @@
  *
  * Features:
  * - 9 swatches in 3 rows of 3, each a third of the width
- * - The chosen colour has a dark tick and a ring set off from the swatch by a thin gap, so the
+ * - The chosen colour has a tick in whichever ink reads on it and a ring set off from the swatch by a thin gap, so the
  *   selection reads on every colour (a white frame and tick disappeared on yellow)
  * - Haptic feedback on color selection
  * - Touch targets taller than 44pt
@@ -33,6 +33,7 @@ import {
   type HighlightColor,
 } from '@/constants/highlight-colors';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { readableInk } from '@/theme/contrast';
 import { controlSpecs, iconSizes } from '@/theme/tokens';
 
 /** Swatches per row: three, so each column lines up with one of the three buttons under it */
@@ -81,6 +82,7 @@ export function HighlightColorPicker({ selectedColor, onColorSelect }: Highlight
         <View key={row[0]} style={styles.row}>
           {row.map((color) => {
             const selected = selectedColor === color;
+            const swatch = getHighlightColor(color, mode);
             return (
               <Tappable
                 key={color}
@@ -92,13 +94,12 @@ export function HighlightColorPicker({ selectedColor, onColorSelect }: Highlight
                 accessibilityLabel={`${color} highlight color`}
                 accessibilityState={{ selected }}
               >
-                <View style={[styles.swatch, { backgroundColor: getHighlightColor(color, mode) }]}>
+                <View style={[styles.swatch, { backgroundColor: swatch }]}>
                   {selected && (
-                    // The same dark ink as a label on gold: readable on all nine colours
                     <Icon
                       name="checkmark"
                       size={iconSizes.header}
-                      color={colors.onGold}
+                      color={readableInk(swatch, colors.onGold, colors.white)}
                       testID={`checkmark-${color}`}
                     />
                   )}
