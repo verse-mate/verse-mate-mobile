@@ -446,8 +446,8 @@ export function useNotes(): UseNotesResult {
       if (!isOnline) {
         if (!variables.query) throw new Error('Missing query');
         const { note_id } = variables.query;
-        await deleteLocalNote(note_id);
         await addSyncAction('NOTE', 'DELETE', variables.query);
+        await deleteLocalNote(note_id);
         return { success: true };
       }
       const fn = deleteBibleBookNoteRemoveMutation().mutationFn;

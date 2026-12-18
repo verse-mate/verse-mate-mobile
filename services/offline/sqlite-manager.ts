@@ -199,7 +199,8 @@ const CREATE_TABLES_SQL = `
     next_attempt_at INTEGER,
     entity_key TEXT,
     park_reason TEXT,
-    superseded INTEGER NOT NULL DEFAULT 0
+    superseded INTEGER NOT NULL DEFAULT 0,
+    item_ref TEXT
   );
 
   CREATE TABLE IF NOT EXISTS offline_user_data_owner (
@@ -1494,6 +1495,9 @@ function addUnsyncedTracking(database: SQLite.SQLiteDatabase): boolean {
         );
       });
     }
+    if (!columns.some((c) => c.name === 'item_ref')) {
+      database.execSync('ALTER TABLE offline_sync_queue ADD COLUMN item_ref TEXT');
+    }
     database.execSync('CREATE TABLE IF NOT EXISTS offline_user_data_owner (user_id TEXT NOT NULL)');
     return true;
   } catch (error) {
@@ -1566,11 +1570,12 @@ export function addSyncAction(
     const fields = payload as SyncPayload;
     const key = syncEntityKey(type, action, fields, localId);
     database.withTransactionSync(() => {
+      const reference = unsyncedTracking ? itemReference(database, type, fields, key) : null;
       const joinsParkedCreation =
         key !== null && action !== 'CREATE' ? parkedCreationReason(database, type, key) : null;
       if (joinsParkedCreation) {
         database.runSync(
-          "INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count, entity_key, park_reason) VALUES (?, ?, ?, ?, 'REJECTED', 0, ?, ?)",
+          "INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count, entity_key, park_reason, item_ref) VALUES (?, ?, ?, ?, 'REJECTED', 0, ?, ?, ?)",
           [
             type,
             action,
@@ -1578,6 +1583,7 @@ export function addSyncAction(
             new Date().toISOString(),
             key,
             joinsParkedCreation,
+            reference,
           ]
         );
         return;
@@ -1615,6 +1621,22 @@ export function addSyncAction(
           `DELETE FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action = 'UPDATE' AND status != 'SYNCING' AND ${UNSENT}`,
           [type, key]
         );
+      }
+      if (unsyncedTracking) {
+        database.runSync(
+          'INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count, entity_key, item_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            type,
+            action,
+            JSON.stringify(payload),
+            new Date().toISOString(),
+            'PENDING',
+            0,
+            key,
+            reference,
+          ]
+        );
+        return;
       }
       database.runSync(
         'INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count, entity_key) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -1685,6 +1707,42 @@ function referenceFromMirror(
   return null;
 }
 
+const REFERENCE_FIELDS = [
+  'book_id',
+  'chapter_number',
+  'verse_number',
+  'start_verse',
+  'end_verse',
+  'insight_type',
+];
+
+function itemReference(
+  database: SQLite.SQLiteDatabase,
+  type: SyncActionType,
+  fields: SyncPayload,
+  key: string | null
+): string | null {
+  if (fields.book_id !== undefined) return null;
+  const mirror = referenceFromMirror(database, type, key) ?? storedReference(database, type, key);
+  if (!mirror) return null;
+  return JSON.stringify(
+    Object.fromEntries(REFERENCE_FIELDS.filter((f) => mirror[f] != null).map((f) => [f, mirror[f]]))
+  );
+}
+
+function storedReference(
+  database: SQLite.SQLiteDatabase,
+  type: SyncActionType,
+  key: string | null
+): Record<string, unknown> | null {
+  if (key === null) return null;
+  const row = database.getFirstSync<{ item_ref: string }>(
+    'SELECT item_ref FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND item_ref IS NOT NULL ORDER BY id DESC LIMIT 1',
+    [type, key]
+  );
+  return row ? parsePayload(row.item_ref) : null;
+}
+
 function toEntry(database: SQLite.SQLiteDatabase, rows: OfflineSyncAction[]): UnsyncedEntry {
   const first = rows[0];
   const last = rows[rows.length - 1];
@@ -1699,8 +1757,11 @@ function toEntry(database: SQLite.SQLiteDatabase, rows: OfflineSyncAction[]): Un
   const isNew = rows.some((row) => row.action === 'CREATE');
   const kind = last.action === 'DELETE' ? 'DELETE' : isNew ? 'CREATE' : 'UPDATE';
   const key = first.entity_key ?? null;
+  const stored = rows.find((row) => row.item_ref)?.item_ref;
   const reference =
-    latest('book_id') === undefined ? referenceFromMirror(database, first.type, key) : null;
+    latest('book_id') === undefined
+      ? ((stored ? parsePayload(stored) : null) ?? referenceFromMirror(database, first.type, key))
+      : null;
   const field = (name: string) => latest(name) ?? reference?.[name];
   const verseStart = numberOrNull(field('verse_number') ?? field('start_verse'));
   const text = field('content');
