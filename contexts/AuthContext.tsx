@@ -41,6 +41,12 @@ import { usePostHog } from 'posthog-react-native';
 const SERVER_SIGN_OUT_LIMIT_MS = 5000;
 const CACHED_USER_KEY = 'versemate_cached_user';
 
+function forgetLocalUserData(): Promise<void> {
+  return forgetOfflineUserData().catch((error) => {
+    console.warn('[Auth] Failed to forget the offline user data:', error);
+  });
+}
+
 async function getCachedUser<T>(): Promise<T | null> {
   try {
     const stored = await AsyncStorage.getItem(CACHED_USER_KEY);
@@ -291,6 +297,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await setAccessToken(data.accessToken);
     // Fetch and update user session
     const userSession = await fetchUserSession();
+    await forgetLocalUserData();
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -336,6 +343,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await setAccessToken(data.accessToken);
     // Fetch and update user session
     const userSession = await fetchUserSession();
+    await forgetLocalUserData();
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -388,6 +396,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await setAccessToken(data.accessToken);
     // Fetch and update user session
     const userSession = await fetchUserSession();
+    await forgetLocalUserData();
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -445,7 +454,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
-    await forgetOfflineUserData().catch(() => {});
+    await forgetLocalUserData();
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
 
@@ -467,7 +476,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearTokenCache();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
-    await forgetOfflineUserData().catch(() => {});
+    await forgetLocalUserData();
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
     setUser(null);
@@ -481,7 +490,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const accessToken = await getAccessToken();
 
       if (!accessToken) {
-        // No token found - remain unauthenticated
+        await forgetLocalUserData();
         return;
       }
 

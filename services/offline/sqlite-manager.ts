@@ -27,7 +27,9 @@ import type {
   TopicData,
   TopicExplanationData,
   TopicReferenceData,
+  UserDataDownload,
 } from './types';
+import { currentUserDataEpoch } from './user-data-epoch';
 import { withOfflineWriteLock } from './write-lock';
 
 const DB_NAME = 'versemate_offline.db';
@@ -1322,6 +1324,21 @@ export async function isUserDataDownloaded(): Promise<boolean> {
   return (result?.count ?? 0) > 0;
 }
 
+export function storeDownloadedUserData(
+  epoch: number,
+  data: UserDataDownload,
+  metadata: OfflineMetadata
+): Promise<boolean> {
+  return withOfflineWriteLock(async () => {
+    if (epoch !== currentUserDataEpoch()) return false;
+    await writeInsertUserNotes(data.notes);
+    await writeInsertUserHighlights(data.highlights);
+    await writeInsertUserBookmarks(data.bookmarks);
+    writeMetadata(await initDatabase(), metadata);
+    return true;
+  });
+}
+
 export function deleteAllUserData(): Promise<void> {
   return lockedWrite((database) => {
     database.execSync(
@@ -1335,19 +1352,21 @@ export function deleteAllUserData(): Promise<void> {
 // Metadata
 // ============================================================================
 
+function writeMetadata(database: SQLite.SQLiteDatabase, metadata: OfflineMetadata): void {
+  database.runSync(
+    'INSERT OR REPLACE INTO offline_metadata (resource_key, last_updated_at, downloaded_at, size_bytes, origin) VALUES (?, ?, ?, ?, ?)',
+    [
+      metadata.resource_key,
+      metadata.last_updated_at,
+      metadata.downloaded_at,
+      metadata.size_bytes,
+      metadata.origin ?? null,
+    ]
+  );
+}
+
 export function saveMetadata(metadata: OfflineMetadata): Promise<void> {
-  return lockedWrite((database) => {
-    database.runSync(
-      'INSERT OR REPLACE INTO offline_metadata (resource_key, last_updated_at, downloaded_at, size_bytes, origin) VALUES (?, ?, ?, ?, ?)',
-      [
-        metadata.resource_key,
-        metadata.last_updated_at,
-        metadata.downloaded_at,
-        metadata.size_bytes,
-        metadata.origin ?? null,
-      ]
-    );
-  });
+  return lockedWrite((database) => writeMetadata(database, metadata));
 }
 
 export async function getMetadata(resourceKey: string): Promise<OfflineMetadata | null> {
@@ -1507,9 +1526,13 @@ export const LOCAL_TEMP_HIGHLIGHT_ID_MIN = 1_000_000_000_000;
  */
 export function settleSyncedLocalHighlight(
   server: OfflineHighlight,
-  mergedIds: number[]
+  mergedIds: number[],
+  epoch: number
 ): Promise<void> {
-  return withOfflineWriteLock(() => writeSettleSyncedLocalHighlight(server, mergedIds));
+  return withOfflineWriteLock(async () => {
+    if (epoch !== currentUserDataEpoch()) return;
+    await writeSettleSyncedLocalHighlight(server, mergedIds);
+  });
 }
 
 async function writeSettleSyncedLocalHighlight(

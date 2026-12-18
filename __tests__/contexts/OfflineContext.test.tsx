@@ -26,8 +26,15 @@ jest.mock('@/contexts/AuthContext', () => ({
 }));
 
 let mockForgetListener: (() => void) | undefined;
+let mockUserDataEpoch = 0;
+
+function forgetUserDataNow() {
+  mockUserDataEpoch += 1;
+  mockForgetListener?.();
+}
 
 jest.mock('@/services/offline', () => ({
+  currentUserDataEpoch: jest.fn(() => mockUserDataEpoch),
   onOfflineUserDataForgotten: jest.fn((listener: () => void) => {
     mockForgetListener = listener;
     return () => {
@@ -49,7 +56,7 @@ jest.mock('@/services/offline', () => ({
   getTopicsDownloadInfo: jest.fn().mockResolvedValue([]),
   buildLanguageBundles: jest.fn().mockReturnValue([]),
   processSyncQueue: jest.fn().mockResolvedValue({ total: 0, succeeded: 0, failed: 0 }),
-  downloadUserData: jest.fn().mockResolvedValue(undefined),
+  downloadUserData: jest.fn().mockResolvedValue(true),
   deleteAllOfflineData: jest.fn().mockResolvedValue(undefined),
   getLanguageBundleStatus: jest.fn().mockResolvedValue('not_downloaded'),
 }));
@@ -169,11 +176,66 @@ describe('OfflineContext', () => {
 
   it('stops reading the offline user data once it is forgotten at sign out', async () => {
     (offlineService.isUserDataDownloaded as jest.Mock).mockResolvedValueOnce(true);
-    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['local-notes-offline-fallback'], [{ note_id: 1 }]);
+    queryClient.setQueryData(
+      ['local-chapter-highlights-offline-fallback', 1, 1],
+      [{ highlight_id: 1 }]
+    );
+    queryClient.setQueryData(['local-bookmarks-offline-fallback'], [{ favorite_id: 1 }]);
+    queryClient.setQueryData(['local-bible-chapter', 'NASB1995', 1, 1], { verses: [] });
+    const { result } = renderHook(() => useOfflineContext(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <OfflineProvider>{children}</OfflineProvider>
+        </QueryClientProvider>
+      ),
+    });
     await waitFor(() => expect(result.current.isUserDataSynced).toBe(true));
 
     act(() => {
-      mockForgetListener?.();
+      forgetUserDataNow();
+    });
+
+    expect(result.current.isUserDataSynced).toBe(false);
+    expect(queryClient.getQueryData(['local-notes-offline-fallback'])).toBeUndefined();
+    expect(
+      queryClient.getQueryData(['local-chapter-highlights-offline-fallback', 1, 1])
+    ).toBeUndefined();
+    expect(queryClient.getQueryData(['local-bookmarks-offline-fallback'])).toBeUndefined();
+    expect(queryClient.getQueryData(['local-bible-chapter', 'NASB1995', 1, 1])).toEqual({
+      verses: [],
+    });
+  });
+
+  it('does not mark the user data synced when it was forgotten while being read at start', async () => {
+    let finishRead: (synced: boolean) => void = () => {};
+    (offlineService.isUserDataDownloaded as jest.Mock).mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        finishRead = resolve;
+      })
+    );
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.isUserDataDownloaded).toHaveBeenCalled());
+
+    act(() => {
+      forgetUserDataNow();
+    });
+    await act(async () => {
+      finishRead(true);
+    });
+
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+    expect(result.current.isUserDataSynced).toBe(false);
+  });
+
+  it('does not mark the user data synced when the download was dropped by a sign out', async () => {
+    (offlineService.downloadUserData as jest.Mock).mockResolvedValueOnce(false);
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+    await act(async () => {
+      await result.current.syncUserData();
     });
 
     expect(result.current.isUserDataSynced).toBe(false);

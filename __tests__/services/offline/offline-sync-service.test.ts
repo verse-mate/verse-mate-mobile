@@ -4,6 +4,7 @@ import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import * as syncService from '@/services/offline/offline-sync-service';
 import * as sqliteManager from '@/services/offline/sqlite-manager';
 import type { SyncProgress } from '@/services/offline/types';
+import { advanceUserDataEpoch, currentUserDataEpoch } from '@/services/offline/user-data-epoch';
 import { server } from '../../mocks/server';
 
 const API_URL = resolveApiBaseUrl();
@@ -40,6 +41,7 @@ jest.mock('@/services/offline/sqlite-manager', () => ({
   getAllMetadata: jest.fn(),
   getMetadata: jest.fn(),
   settleSyncedLocalHighlight: jest.fn(),
+  storeDownloadedUserData: jest.fn(),
 }));
 
 // Mock global fetch
@@ -103,6 +105,26 @@ describe('OfflineSyncService', () => {
 
       expect(authenticatedFetch).not.toHaveBeenCalled();
       expect(result).toEqual({ total: 0, succeeded: 0, failed: 0 });
+    });
+
+    it('stops replaying the queue once the user data is forgotten by a sign out', async () => {
+      const note = (id: number) => ({
+        id,
+        type: 'NOTE',
+        action: 'CREATE',
+        payload: JSON.stringify({ book_id: 1, chapter_number: 1, content: `Note ${id}` }),
+        retry_count: 0,
+      });
+      (sqliteManager.getPendingSyncActions as jest.Mock).mockResolvedValue([note(1), note(2)]);
+      (authenticatedFetch as jest.Mock).mockImplementationOnce(async () => {
+        advanceUserDataEpoch();
+        return { ok: true, status: 200 };
+      });
+
+      await syncService.processSyncQueue();
+
+      expect(authenticatedFetch).toHaveBeenCalledTimes(1);
+      expect(sqliteManager.updateSyncActionStatus).not.toHaveBeenCalledWith(2, 'SYNCING');
     });
 
     it('processes a pending note creation', async () => {
@@ -173,7 +195,11 @@ describe('OfflineSyncService', () => {
 
         const result = await syncService.processSyncQueue();
 
-        expect(sqliteManager.settleSyncedLocalHighlight).toHaveBeenCalledWith(serverRow, [40, 41]);
+        expect(sqliteManager.settleSyncedLocalHighlight).toHaveBeenCalledWith(
+          serverRow,
+          [40, 41],
+          currentUserDataEpoch()
+        );
         expect(sqliteManager.deleteSyncAction).toHaveBeenCalledWith(7);
         expect(result).toEqual({ total: 1, succeeded: 1, failed: 0 });
       });
@@ -563,12 +589,37 @@ describe('OfflineSyncService', () => {
         text: () => Promise.resolve(JSON.stringify(mockData)),
       });
 
-      await syncService.downloadUserData();
+      (sqliteManager.storeDownloadedUserData as jest.Mock).mockResolvedValue(true);
 
-      expect(sqliteManager.insertUserNotes).toHaveBeenCalledWith(mockData.notes);
-      expect(sqliteManager.insertUserHighlights).toHaveBeenCalledWith(mockData.highlights);
-      expect(sqliteManager.insertUserBookmarks).toHaveBeenCalledWith(mockData.bookmarks);
-      expect(sqliteManager.saveMetadata).toHaveBeenCalled();
+      const stored = await syncService.downloadUserData();
+
+      expect(stored).toBe(true);
+      expect(sqliteManager.storeDownloadedUserData).toHaveBeenCalledWith(
+        currentUserDataEpoch(),
+        mockData,
+        expect.objectContaining({ resource_key: 'user-data' })
+      );
+    });
+
+    it('hands the store the epoch from before the request, so a sign out during it drops the data', async () => {
+      const epochAtStart = currentUserDataEpoch();
+      (authenticatedFetch as jest.Mock).mockImplementation(async () => {
+        advanceUserDataEpoch();
+        return {
+          ok: true,
+          text: () => Promise.resolve(JSON.stringify({ notes: [], highlights: [], bookmarks: [] })),
+        };
+      });
+      (sqliteManager.storeDownloadedUserData as jest.Mock).mockImplementation(
+        async (epoch) => epoch === currentUserDataEpoch()
+      );
+
+      const stored = await syncService.downloadUserData();
+
+      expect(stored).toBe(false);
+      expect((sqliteManager.storeDownloadedUserData as jest.Mock).mock.calls[0][0]).toBe(
+        epochAtStart
+      );
     });
 
     it('throws a session-expired error on 401', async () => {

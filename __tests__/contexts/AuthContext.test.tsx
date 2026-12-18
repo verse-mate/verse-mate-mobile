@@ -231,7 +231,7 @@ describe('AuthContext', () => {
       expect(result.current.isAuthenticated).toBe(true);
     });
 
-    // Logout
+    (forgetOfflineUserData as jest.Mock).mockClear();
     await result.current.logout();
 
     expect(mockPostAuthLogout).toHaveBeenCalledTimes(1);
@@ -501,6 +501,55 @@ describe('AuthContext', () => {
     expect(mockTokenStorage.clearTokens).not.toHaveBeenCalled();
   });
 
+  it('forgets offline user data left by an earlier account when a new account signs in', async () => {
+    mockPostAuthLogin.mockResolvedValue({
+      data: { accessToken: 'access-token', verified: true },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    });
+    mockGetAuthSession.mockResolvedValue({
+      data: { id: '2', email: 'b@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    (forgetOfflineUserData as jest.Mock).mockClear();
+
+    await act(async () => {
+      await result.current.login('b@example.com', 'password123');
+    });
+
+    expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(result.current.user?.id).toBe('2');
+  });
+
+  it('still signs out when the offline user data cannot be forgotten', async () => {
+    mockTokenStorage.getAccessToken.mockResolvedValue('access-token');
+    mockGetAuthSession.mockResolvedValueOnce({
+      data: { id: '1', email: 'a@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: { status: 200 } as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+    mockPostAuthLogout.mockResolvedValue({} as never);
+    (forgetOfflineUserData as jest.Mock).mockRejectedValueOnce(new Error('database is locked'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   // Test 6: Session restore should handle missing tokens gracefully
   it('should remain unauthenticated when no tokens exist', async () => {
     mockTokenStorage.getAccessToken.mockResolvedValue(null);
@@ -514,6 +563,7 @@ describe('AuthContext', () => {
     expect(result.current.isAuthenticated).toBe(false);
     expect(result.current.user).toBeNull();
     expect(mockGetAuthSession).not.toHaveBeenCalled();
+    expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
   });
 
   // Test 7: Login failure should not update auth state
