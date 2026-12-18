@@ -1,7 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NOTES_CONFIG } from '@/constants/notes';
 import { STORAGE_KEYS } from '@/types/bible';
-import { deleteAllUserData } from './sqlite-manager';
+import {
+  clearUserDataOwner,
+  deleteAllUserData,
+  deleteUserDataKeepingQueue,
+  getUserDataOwner,
+} from './sqlite-manager';
 import { advanceUserDataEpoch } from './user-data-epoch';
 
 type Listener = () => void;
@@ -21,12 +26,33 @@ async function forgetNoteDrafts(): Promise<void> {
   if (drafts.length > 0) await AsyncStorage.multiRemove(drafts);
 }
 
-export async function forgetOfflineUserData(): Promise<void> {
+async function forgetUserData(keepQueueFor: string | null): Promise<void> {
+  if (!keepQueueFor) return deleteAllUserData();
+  try {
+    await deleteUserDataKeepingQueue(keepQueueFor);
+  } catch {
+    await deleteAllUserData();
+  }
+}
+
+export async function forgetOfflineUserData(
+  options: { keepQueueFor?: string | null; keepRecordedOwnersQueue?: boolean } = {}
+): Promise<void> {
   advanceUserDataEpoch();
-  const results = await Promise.allSettled([deleteAllUserData(), forgetNoteDrafts()]);
+  const keepQueueFor =
+    options.keepQueueFor ??
+    (options.keepRecordedOwnersQueue ? await getUserDataOwner().catch(() => null) : null);
+  const results = await Promise.allSettled([forgetUserData(keepQueueFor), forgetNoteDrafts()]);
   for (const listener of listeners) listener();
   const failure = results.find((result) => result.status === 'rejected');
   if (failure) throw failure.reason;
+}
+
+export async function adoptKeptSyncQueue(userId: string): Promise<void> {
+  const owner = await getUserDataOwner();
+  if (owner === null) return;
+  if (owner === userId) await clearUserDataOwner();
+  else await forgetOfflineUserData();
 }
 
 export async function forgetReadingHistory(): Promise<void> {

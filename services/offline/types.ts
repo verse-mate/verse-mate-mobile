@@ -197,4 +197,31 @@ export interface OfflineSyncAction {
   retry_count: number;
   next_attempt_at?: number | null;
   entity_key?: string | null;
+  park_reason?: ParkReason | null;
+  superseded?: number;
+}
+
+export type ParkReason = 'refused' | 'gave_up' | 'upgrade';
+
+export interface UnsyncedEntry {
+  type: SyncActionType;
+  entityKey: string | null;
+  ids: number[];
+  kind: SyncActionOperation;
+  isNew: boolean;
+  reason: ParkReason;
+  superseded: boolean;
+  createdAt: string;
+  text: string | null;
+  color: string | null;
+  bookId: number | null;
+  chapterNumber: number | null;
+  verseStart: number | null;
+  verseEnd: number | null;
+  insightType: string | null;
+}
+
+export interface UnsyncedSummary {
+  entries: UnsyncedEntry[];
+  waiting: number;
 }
