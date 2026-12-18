@@ -9,7 +9,7 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Keyboard, ScrollView } from 'react-native';
+import { Keyboard, Platform, ScrollView, TextInput } from 'react-native';
 import Login from '@/app/auth/login';
 import { useLogin } from '@/hooks/useLogin';
 
@@ -123,20 +123,83 @@ describe('Login Screen', () => {
     });
   });
 
-  it('keeps the Log In button above the keyboard when the keyboard shrinks the screen', () => {
-    const scrollToEnd = jest
-      .spyOn(ScrollView.prototype, 'scrollToEnd')
-      .mockImplementation(() => {});
-    const keyboardUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
-    render(<Login />);
+  describe('with the keyboard', () => {
+    const listeners: Record<string, () => void> = {};
+    let focused: ReturnType<typeof TextInput.State.currentlyFocusedInput>;
 
-    fireEvent(screen.getByTestId('auth-scroll'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } },
+    beforeEach(() => {
+      focused = undefined;
+      jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+      jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReturnValue({} as never);
+      jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockImplementation(() => focused);
+      jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+        event: string,
+        listener: () => void
+      ) => {
+        listeners[event] = listener;
+        return { remove: jest.fn() };
+      }) as never);
     });
 
-    expect(scrollToEnd).toHaveBeenCalled();
-    scrollToEnd.mockRestore();
-    keyboardUp.mockRestore();
+    afterEach(() => jest.restoreAllMocks());
+
+    const keyboardShrinksScreen = () => {
+      const scroll = screen.getByTestId('auth-scroll');
+      fireEvent(scroll, 'contentSizeChange', 390, 1000);
+      fireEvent(scroll, 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } },
+      });
+    };
+
+    it.each(['ios', 'android'] as const)(
+      'scrolls the Log In button into sight once the keyboard comes up on %s',
+      (os) => {
+        const platform = jest.replaceProperty(Platform, 'OS', os);
+        render(<Login />);
+
+        listeners[os === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow']();
+        keyboardShrinksScreen();
+
+        expect(ScrollView.prototype.scrollTo).toHaveBeenCalledWith({ y: 600 });
+        platform.restore();
+      }
+    );
+
+    it('stops short of the end when going further would hide the field being typed in', () => {
+      focused = {
+        measureLayout: (_relativeTo: unknown, onSuccess: (x: number, y: number) => void) =>
+          onSuccess(0, 300),
+      } as never;
+      render(<Login />);
+
+      listeners.keyboardWillShow?.();
+      listeners.keyboardDidShow?.();
+      keyboardShrinksScreen();
+
+      expect(ScrollView.prototype.scrollTo).toHaveBeenCalledWith({ y: 268 });
+    });
+
+    it('leaves the scroll alone when the layout changes without the keyboard', () => {
+      render(<Login />);
+      keyboardShrinksScreen();
+      expect(ScrollView.prototype.scrollTo).not.toHaveBeenCalled();
+    });
+  });
+
+  it('does not send the login again from the keyboard while one is under way', () => {
+    (useLogin as jest.Mock).mockReturnValue({
+      mutate: mockLogin,
+      isPending: true,
+      error: null,
+      isSuccess: false,
+    });
+    render(<Login />);
+
+    fireEvent.changeText(screen.getByTestId('login-email'), 'john@example.com');
+    fireEvent.changeText(screen.getByTestId('login-password'), 'password123');
+    fireEvent(screen.getByTestId('login-password'), 'submitEditing');
+
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 
   it('navigates to signup when create account link is pressed', () => {

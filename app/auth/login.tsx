@@ -86,6 +86,7 @@ export default function Login() {
 
   // Handle form submission
   const handleSubmit = () => {
+    if (isPending || isGoogleLoading || isAppleLoading) return;
     // Reset errors
     setErrors({
       email: '',

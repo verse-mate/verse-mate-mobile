@@ -10,7 +10,7 @@
  */
 
 import { Image } from 'expo-image';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -19,6 +19,7 @@ import {
   type ScrollViewInstance,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,6 +30,9 @@ import { pageSpecs, radii, spacing, typography } from '@/theme/tokens';
 
 const darkLogo = require('@/assets/images/logo/white-large-logo.png');
 const lightLogo = require('@/assets/images/logo/large-logo.png');
+
+/** Room kept above a focused field for its label when the form scrolls up for the keyboard */
+const FIELD_LABEL_ROOM = spacing.xxl + spacing.sm;
 
 /** The logo's own proportions (828 x 226) at the size it is shown */
 const LOGO = { width: 132, height: 36 };
@@ -42,7 +46,7 @@ export interface AuthScreenProps {
   children: ReactNode;
   /** Held at the bottom of the screen */
   footer?: ReactNode;
-  /** Scroll to the end of the form while the keyboard is up, so its button stays in sight */
+  /** While the keyboard is up, scroll toward the end of the form (its button), never past the field being typed in */
   keepEndAboveKeyboard?: boolean;
 }
 
@@ -57,6 +61,24 @@ export function AuthScreen({
   const { colors, mode } = useTheme();
   const styles = createStyles(colors);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const keyboardUp = useRef(false);
+  const contentHeight = useRef(0);
+  useEffect(() => {
+    if (!keepEndAboveKeyboard) return;
+    const showing = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hiding = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const subscriptions = [
+      Keyboard.addListener(showing, () => {
+        keyboardUp.current = true;
+      }),
+      Keyboard.addListener(hiding, () => {
+        keyboardUp.current = false;
+      }),
+    ];
+    return () => {
+      for (const subscription of subscriptions) subscription.remove();
+    };
+  }, [keepEndAboveKeyboard]);
 
   return (
     <KeyboardAvoidingView
@@ -67,8 +89,25 @@ export function AuthScreen({
         <ScrollView
           ref={scrollRef}
           testID="auth-scroll"
-          onLayout={() => {
-            if (keepEndAboveKeyboard && Keyboard.isVisible()) scrollRef.current?.scrollToEnd();
+          onContentSizeChange={(_width, height) => {
+            contentHeight.current = height;
+          }}
+          onLayout={(event) => {
+            const scroll = scrollRef.current;
+            if (!keyboardUp.current || !scroll) return;
+            const end = Math.max(0, contentHeight.current - event.nativeEvent.layout.height);
+            const focused = TextInput.State.currentlyFocusedInput();
+            const content = scroll.getInnerViewRef();
+            if (!focused || !content) {
+              scroll.scrollTo({ y: end });
+              return;
+            }
+            focused.measureLayout(
+              content,
+              (_x, top) =>
+                scroll.scrollTo({ y: Math.min(end, Math.max(0, top - FIELD_LABEL_ROOM)) }),
+              () => scroll.scrollTo({ y: end })
+            );
           }}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="always"
