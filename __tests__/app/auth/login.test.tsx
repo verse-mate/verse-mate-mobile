@@ -9,6 +9,7 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Keyboard, ScrollView } from 'react-native';
 import Login from '@/app/auth/login';
 import { useLogin } from '@/hooks/useLogin';
 
@@ -106,6 +107,36 @@ describe('Login Screen', () => {
         },
       });
     });
+  });
+
+  it('submits from the keyboard once the password is typed', async () => {
+    render(<Login />);
+
+    fireEvent.changeText(screen.getByTestId('login-email'), 'john@example.com');
+    fireEvent.changeText(screen.getByTestId('login-password'), 'password123');
+    fireEvent(screen.getByTestId('login-password'), 'submitEditing');
+
+    await waitFor(() => {
+      expect(mockLogin).toHaveBeenCalledWith({
+        body: { email: 'john@example.com', password: 'password123' },
+      });
+    });
+  });
+
+  it('keeps the Log In button above the keyboard when the keyboard shrinks the screen', () => {
+    const scrollToEnd = jest
+      .spyOn(ScrollView.prototype, 'scrollToEnd')
+      .mockImplementation(() => {});
+    const keyboardUp = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+    render(<Login />);
+
+    fireEvent(screen.getByTestId('auth-scroll'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } },
+    });
+
+    expect(scrollToEnd).toHaveBeenCalled();
+    scrollToEnd.mockRestore();
+    keyboardUp.mockRestore();
   });
 
   it('navigates to signup when create account link is pressed', () => {

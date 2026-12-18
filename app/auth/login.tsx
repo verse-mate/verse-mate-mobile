@@ -147,6 +147,7 @@ export default function Login() {
       title={t('auth.login.welcome_back')}
       subtitle={t('auth.login.subtitle')}
       top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
+      keepEndAboveKeyboard
       footer={
         returnTo ? null : (
           <Button
@@ -193,6 +194,8 @@ export default function Login() {
         testID="login-password"
         autoComplete="off"
         textContentType="none"
+        returnKeyType="go"
+        onSubmitEditing={handleSubmit}
       />
 
       {/* Network Error Display */}

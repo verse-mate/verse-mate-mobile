@@ -67,6 +67,8 @@ export interface TextInputProps {
     | 'streetAddressLine2'
     | 'postalCode'
     | 'creditCardNumber';
+  returnKeyType?: 'done' | 'go' | 'next' | 'send';
+  onSubmitEditing?: () => void;
 }
 
 export const TextInput: React.FC<TextInputProps> = ({
@@ -83,6 +85,8 @@ export const TextInput: React.FC<TextInputProps> = ({
   spellCheck,
   autoComplete,
   textContentType,
+  returnKeyType,
+  onSubmitEditing,
 }) => {
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -119,6 +123,8 @@ export const TextInput: React.FC<TextInputProps> = ({
           spellCheck={spellCheck}
           autoComplete={autoComplete}
           textContentType={textContentType}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
           accessible={true}
           accessibilityLabel={label}
           accessibilityHint={error}

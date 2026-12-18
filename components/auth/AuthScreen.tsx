@@ -10,8 +10,17 @@
  */
 
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useRef } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -33,11 +42,21 @@ export interface AuthScreenProps {
   children: ReactNode;
   /** Held at the bottom of the screen */
   footer?: ReactNode;
+  /** Scroll to the end of the form while the keyboard is up, so its button stays in sight */
+  keepEndAboveKeyboard?: boolean;
 }
 
-export function AuthScreen({ title, subtitle, top, children, footer }: AuthScreenProps) {
+export function AuthScreen({
+  title,
+  subtitle,
+  top,
+  children,
+  footer,
+  keepEndAboveKeyboard,
+}: AuthScreenProps) {
   const { colors, mode } = useTheme();
   const styles = createStyles(colors);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   return (
     <KeyboardAvoidingView
@@ -46,6 +65,11 @@ export function AuthScreen({ title, subtitle, top, children, footer }: AuthScree
     >
       <SafeAreaView edges={['top', 'bottom']} style={styles.safeArea}>
         <ScrollView
+          ref={scrollRef}
+          testID="auth-scroll"
+          onLayout={() => {
+            if (keepEndAboveKeyboard && Keyboard.isVisible()) scrollRef.current?.scrollToEnd();
+          }}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="always"
           showsVerticalScrollIndicator={false}
