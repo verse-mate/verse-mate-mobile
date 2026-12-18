@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
@@ -83,6 +83,8 @@ const pressAlertButton = async (text: string) => {
     await buttons.find((b) => b.text === text)?.onPress?.();
   });
 };
+
+afterEach(() => onlineManager.setOnline(true));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -185,6 +187,13 @@ describe('Unsynced changes row', () => {
     expect(router.push).toHaveBeenCalledWith('/unsynced-changes');
   });
 
+  it('shows the count while the phone is offline', async () => {
+    onlineManager.setOnline(false);
+    summaryMock.mockResolvedValue(summaryOf([note()]));
+    render(<UnsyncedChangesRow />, { wrapper });
+    expect(await screen.findByText('1 change not saved to your account')).toBeTruthy();
+  });
+
   it('is hidden when nothing is set aside', async () => {
     summaryMock.mockResolvedValue(summaryOf([], 3));
     render(<UnsyncedChangesRow />, { wrapper });
@@ -234,6 +243,16 @@ describe('Log out with unsaved changes', () => {
     expect(logOut).not.toHaveBeenCalled();
     await pressAlertButton('Log Out');
     expect(logOut).toHaveBeenCalled();
+  });
+
+  it('warns while the phone is offline', async () => {
+    onlineManager.setOnline(false);
+    summaryMock.mockResolvedValue(summaryOf([], 3));
+    const run = setup();
+    await act(() => run.current(logOut, nothingUnsaved));
+    expect(alertSpy.mock.calls[0][1]).toBe(
+      "3 changes haven't been saved to your account. Logging out erases them from this phone."
+    );
   });
 
   it('reads the queue again rather than trusting a cached count', async () => {
