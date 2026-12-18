@@ -141,7 +141,7 @@ export function Toast({ visible, message, kind = 'success', duration, onHide, id
               name={ICON[kind]}
               size={iconSizes.control}
               color={tint}
-              knockout={kind === 'error' ? colors.onError : colors.onGold}
+              knockout={colors.onGold}
             />
             <Text style={[styles.text, { color: colors.textPrimary }]}>{message}</Text>
           </Pressable>

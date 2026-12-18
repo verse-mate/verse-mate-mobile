@@ -11,8 +11,22 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import * as Haptics from 'expo-haptics';
 import type React from 'react';
 import { HighlightColorPicker } from '@/components/bible/HighlightColorPicker';
-import { HIGHLIGHT_COLOR_ORDER } from '@/constants/highlight-colors';
+import { getHighlightColor, HIGHLIGHT_COLOR_ORDER } from '@/constants/highlight-colors';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { contrastRatio } from '@/theme/contrast';
+
+let mockMode: 'light' | 'dark' | null = null;
+jest.mock('@/contexts/ThemeContext', () => {
+  const actual = jest.requireActual('@/contexts/ThemeContext');
+  const tokens = jest.requireActual('@/theme/tokens');
+  return {
+    ...actual,
+    useTheme: () => {
+      const theme = actual.useTheme();
+      return mockMode ? { ...theme, mode: mockMode, colors: tokens.getColors(mockMode) } : theme;
+    },
+  };
+});
 
 // Mock haptics
 jest.mock('expo-haptics', () => ({
@@ -106,5 +120,31 @@ describe('HighlightColorPicker', () => {
 
     expect(purpleButton.props.accessibilityState.selected).toBe(true);
     expect(greenButton.props.accessibilityState.selected).toBe(false);
+  });
+
+  describe.each(['light', 'dark'] as const)('%s theme', (mode) => {
+    beforeEach(() => {
+      mockMode = mode;
+    });
+
+    afterEach(() => {
+      mockMode = null;
+    });
+
+    it.each(HIGHLIGHT_COLOR_ORDER)('the tick on %s reads at 3:1 or more', (color) => {
+      renderWithTheme(
+        <HighlightColorPicker selectedColor={color} onColorSelect={mockOnColorSelect} />
+      );
+
+      const strokes = screen
+        .getByTestId(`checkmark-${color}`)
+        .findAll((node) => typeof node.props.stroke === 'string')
+        .map((node) => node.props.stroke as string);
+
+      expect(strokes.length).toBeGreaterThan(0);
+      for (const stroke of strokes) {
+        expect(contrastRatio(stroke, getHighlightColor(color, mode))).toBeGreaterThanOrEqual(3);
+      }
+    });
   });
 });

@@ -86,6 +86,7 @@ export function SplitView({
 }: SplitViewProps) {
   const { mode, colors } = useTheme();
   const specs = useMemo(() => getSplitViewSpecs(mode), [mode]);
+  const inkOnGold = mode === 'light' ? colors.onGold : colors.white;
   const insets = useSafeAreaInsets();
   const styles = createStyles(specs, colors, insets);
 
@@ -716,7 +717,7 @@ export function SplitView({
                 <Icon
                   name="chevron-back"
                   size={iconSizes.control}
-                  color={hoveredTarget === 'left' ? colors.white : colors.textSecondary}
+                  color={hoveredTarget === 'left' ? inkOnGold : colors.textSecondary}
                 />
               </Reanimated.View>
 
@@ -735,7 +736,7 @@ export function SplitView({
                 <Icon
                   name="chevron-forward"
                   size={iconSizes.control}
-                  color={hoveredTarget === 'right' ? colors.white : colors.textSecondary}
+                  color={hoveredTarget === 'right' ? inkOnGold : colors.textSecondary}
                 />
               </Reanimated.View>
 
