@@ -434,6 +434,8 @@ export function NotesModal({
                         accessibilityRole="button"
                         accessibilityLabel="More options"
                         onPress={() => handleNoteMenuPress(note)}
+                        disabled={isAddingNote && note.note_id.startsWith('temp-')}
+                        dimWhenDisabled
                         style={styles.noteMenuButton}
                         hitSlop={12}
                       >

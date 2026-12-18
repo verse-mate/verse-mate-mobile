@@ -185,6 +185,46 @@ describe('NotesModal', () => {
     });
   });
 
+  it('offers no options on a note until it is saved and has its own id', async () => {
+    const saving: Note = {
+      note_id: 'temp-1700000000000',
+      content: 'Still saving',
+      created_at: '2025-01-01T12:00:00Z',
+      updated_at: '2025-01-01T12:00:00Z',
+      chapter_number: 1,
+      book_id: 1,
+      book_name: 'Genesis',
+      verse_number: null,
+    };
+    mockGetNotesByChapter.mockReturnValue([saving]);
+    (useNotes as jest.Mock).mockReturnValue({
+      addNote: mockAddNote,
+      getNotesByChapter: mockGetNotesByChapter,
+      isAddingNote: true,
+      deleteNote: mockDeleteNote,
+    });
+    const { unmount } = renderWithTheme(<NotesModal {...defaultProps} />);
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('More options'));
+    });
+    expect(screen.queryByText('Note Options')).toBeNull();
+
+    mockGetNotesByChapter.mockReturnValue([{ ...saving, note_id: 'server-1' }]);
+    (useNotes as jest.Mock).mockReturnValue({
+      addNote: mockAddNote,
+      getNotesByChapter: mockGetNotesByChapter,
+      isAddingNote: false,
+      deleteNote: mockDeleteNote,
+    });
+    unmount();
+    renderWithTheme(<NotesModal {...defaultProps} />);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('More options'));
+    });
+    expect(screen.getByText('Note Options')).toBeTruthy();
+  });
+
   it('should not call addNote when textarea is empty', async () => {
     renderWithTheme(<NotesModal {...defaultProps} />);
 
