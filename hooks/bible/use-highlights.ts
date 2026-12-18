@@ -55,6 +55,7 @@ import {
   addLocalHighlight,
   addSyncAction,
   deleteLocalHighlight,
+  dropQueuedSyncChanges,
   getLocalAllHighlights,
   getLocalHighlights,
   updateLocalHighlightColor,
@@ -316,7 +317,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         };
 
         await addLocalHighlight(highlight);
-        await addSyncAction('HIGHLIGHT', 'CREATE', variables.body);
+        await addSyncAction('HIGHLIGHT', 'CREATE', variables.body, tempId);
 
         return {
           success: true,
@@ -569,7 +570,10 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       if (!fn) throw new Error('Mutation function missing');
 
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
-      return fn(variables, undefined as any);
+      const response = await fn(variables, undefined as any);
+      if (variables.path)
+        await dropQueuedSyncChanges('HIGHLIGHT', 'UPDATE', variables.path).catch(console.warn);
+      return response;
     },
     onMutate: async (variables) => {
       // Cancel any outgoing refetches
@@ -677,7 +681,10 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       if (!fn) throw new Error('Mutation function missing');
 
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
-      return fn(variables, undefined as any);
+      const response = await fn(variables, undefined as any);
+      if (variables.path)
+        await dropQueuedSyncChanges('HIGHLIGHT', 'DELETE', variables.path).catch(console.warn);
+      return response;
     },
     onMutate: async (variables) => {
       // Cancel any outgoing refetches

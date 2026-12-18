@@ -50,6 +50,7 @@ import {
   addLocalNote,
   addSyncAction,
   deleteLocalNote,
+  dropQueuedSyncChanges,
   getLocalAllNotes,
   updateLocalNote,
 } from '@/services/offline';
@@ -213,7 +214,7 @@ export function useNotes(): UseNotesResult {
           updated_at: new Date().toISOString(),
         };
         await addLocalNote(note);
-        await addSyncAction('NOTE', 'CREATE', variables.body);
+        await addSyncAction('NOTE', 'CREATE', variables.body, tempId);
         return {
           success: true,
           note: {
@@ -365,7 +366,10 @@ export function useNotes(): UseNotesResult {
       if (!fn) throw new Error('Mutation function missing');
 
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
-      return fn(variables, undefined as any);
+      const response = await fn(variables, undefined as any);
+      if (variables.body)
+        await dropQueuedSyncChanges('NOTE', 'UPDATE', variables.body).catch(console.warn);
+      return response;
     },
     onMutate: async (variables) => {
       // Cancel any outgoing refetches
@@ -448,7 +452,10 @@ export function useNotes(): UseNotesResult {
       if (!fn) throw new Error('Mutation function missing');
 
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
-      return fn(variables, undefined as any);
+      const response = await fn(variables, undefined as any);
+      if (variables.query)
+        await dropQueuedSyncChanges('NOTE', 'DELETE', variables.query).catch(console.warn);
+      return response;
     },
     onMutate: async (variables) => {
       // Cancel any outgoing refetches

@@ -40,6 +40,7 @@ import {
   addLocalBookmark,
   addSyncAction,
   deleteLocalBookmarkByChapter,
+  dropQueuedSyncChanges,
   getLocalBookmarks,
 } from '@/services/offline';
 import {
@@ -212,7 +213,10 @@ export function useBookmarks(): UseBookmarksResult {
 
       if (!fn) throw new Error('Mutation function missing');
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
-      return fn(variables, undefined as any);
+      const response = await fn(variables, undefined as any);
+      if (variables.body)
+        await dropQueuedSyncChanges('BOOKMARK', 'CREATE', variables.body).catch(console.warn);
+      return response;
     },
     onMutate: async (variables) => {
       // Cancel any outgoing refetches
@@ -333,7 +337,10 @@ export function useBookmarks(): UseBookmarksResult {
 
       if (!fn) throw new Error('Mutation function missing');
       // biome-ignore lint/suspicious/noExplicitAny: context required by type
-      return fn(variables, undefined as any);
+      const response = await fn(variables, undefined as any);
+      if (variables.query)
+        await dropQueuedSyncChanges('BOOKMARK', 'DELETE', variables.query).catch(console.warn);
+      return response;
     },
     onMutate: async (variables) => {
       // Cancel any outgoing refetches

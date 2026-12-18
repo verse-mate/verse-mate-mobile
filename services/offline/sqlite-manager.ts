@@ -193,7 +193,8 @@ const CREATE_TABLES_SQL = `
     created_at TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'PENDING',
     retry_count INTEGER NOT NULL DEFAULT 0,
-    next_attempt_at INTEGER
+    next_attempt_at INTEGER,
+    entity_key TEXT
   );
 `;
 
@@ -302,11 +303,18 @@ function performInitSync(): SQLite.SQLiteDatabase {
         'PRAGMA table_info(offline_sync_queue)'
       );
       if (!queueCols.some((c) => c.name === 'next_attempt_at')) {
-        database.execSync('ALTER TABLE offline_sync_queue ADD COLUMN next_attempt_at INTEGER');
+        database.withTransactionSync(() => {
+          database.execSync('ALTER TABLE offline_sync_queue ADD COLUMN next_attempt_at INTEGER');
+          database.execSync(
+            "UPDATE offline_sync_queue SET status = 'REJECTED' WHERE status IN ('FAILED', 'SYNCING') AND action != 'CREATE'"
+          );
+        });
+      }
+      if (!queueCols.some((c) => c.name === 'entity_key')) {
+        database.execSync('ALTER TABLE offline_sync_queue ADD COLUMN entity_key TEXT');
       }
     } catch (error) {
-      if (__DEV__)
-        console.warn('[Offline DB] Could not add next_attempt_at to the sync queue', error);
+      console.error('[Offline DB] Could not upgrade the sync queue table', error);
     }
 
     clearUnfinishedDownloads(database);
@@ -1402,22 +1410,93 @@ export async function getAllMetadata(): Promise<OfflineMetadata[]> {
 // Sync Queue
 // ============================================================================
 
+type SyncPayload = Record<string, unknown>;
+
+const EDITABLE_FIELDS: Record<SyncActionType, string[]> = {
+  NOTE: ['content'],
+  HIGHLIGHT: ['color'],
+  BOOKMARK: [],
+};
+
+function syncEntityKey(
+  type: SyncActionType,
+  action: SyncActionOperation,
+  payload: SyncPayload,
+  localId?: string | number
+): string | null {
+  if (type === 'BOOKMARK') {
+    return `${Number(payload.book_id)}:${Number(payload.chapter_number)}:${payload.insight_type ?? ''}`;
+  }
+  if (action === 'CREATE') return localId === undefined ? null : String(localId);
+  const id = type === 'NOTE' ? payload.note_id : payload.highlight_id;
+  return id === undefined || id === null ? null : String(id);
+}
+
+const UNSENT = "status != 'REJECTED'";
+
 export function addSyncAction(
+  type: SyncActionType,
+  action: SyncActionOperation,
+  payload: object,
+  localId?: string | number
+): Promise<void> {
+  return lockedWrite((database) => {
+    const fields = payload as SyncPayload;
+    const key = syncEntityKey(type, action, fields, localId);
+    database.withTransactionSync(() => {
+      if (key !== null && type === 'BOOKMARK') {
+        database.runSync(
+          `DELETE FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND ${UNSENT}`,
+          [type, key]
+        );
+      } else if (key !== null && action !== 'CREATE') {
+        const create = database.getFirstSync<{ id: number; payload: string }>(
+          `SELECT id, payload FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action = 'CREATE' AND ${UNSENT} ORDER BY id DESC LIMIT 1`,
+          [type, key]
+        );
+        if (create && action === 'DELETE') {
+          database.runSync(
+            `DELETE FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND ${UNSENT}`,
+            [type, key]
+          );
+          return;
+        }
+        if (create) {
+          const merged = JSON.parse(create.payload) as SyncPayload;
+          for (const field of EDITABLE_FIELDS[type]) {
+            if (fields[field] !== undefined) merged[field] = fields[field];
+          }
+          database.runSync('UPDATE offline_sync_queue SET payload = ? WHERE id = ?', [
+            JSON.stringify(merged),
+            create.id,
+          ]);
+          return;
+        }
+        database.runSync(
+          `DELETE FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action = 'UPDATE' AND ${UNSENT}`,
+          [type, key]
+        );
+      }
+      database.runSync(
+        'INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count, entity_key) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [type, action, JSON.stringify(payload), new Date().toISOString(), 'PENDING', 0, key]
+      );
+    });
+  });
+}
+
+export function dropQueuedSyncChanges(
   type: SyncActionType,
   action: SyncActionOperation,
   payload: object
 ): Promise<void> {
   return lockedWrite((database) => {
+    const key = syncEntityKey(type, action, payload as SyncPayload);
+    if (key === null) return;
+    const actions = type === 'BOOKMARK' ? "('CREATE', 'DELETE')" : "('UPDATE', 'DELETE')";
     database.runSync(
-      'INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count) VALUES (?, ?, ?, ?, ?, ?)',
-      [
-        type,
-        action,
-        JSON.stringify(payload),
-        new Date().toISOString(),
-        'PENDING' as SyncActionStatus,
-        0,
-      ]
+      `DELETE FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND action IN ${actions} AND ${UNSENT}`,
+      [type, key]
     );
   });
 }
@@ -1425,7 +1504,7 @@ export function addSyncAction(
 export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {
   const database = await initDatabase();
   return database.getAllSync<OfflineSyncAction>(
-    "SELECT * FROM offline_sync_queue WHERE status != 'REJECTED' ORDER BY created_at ASC, id ASC"
+    `SELECT * FROM offline_sync_queue WHERE ${UNSENT} ORDER BY id ASC`
   );
 }
 

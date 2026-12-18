@@ -1,25 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import * as SQLite from 'expo-sqlite';
 import { authenticatedFetch } from '@/lib/api/authenticated-fetch';
 import { processSyncQueue } from '../offline-sync-service';
+import * as sqliteManager from '../sqlite-manager';
 import {
   addLocalHighlight,
   addSyncAction,
   closeDatabase,
+  dropQueuedSyncChanges,
   getDatabase,
   getPendingSyncActions,
   updateSyncActionStatus,
 } from '../sqlite-manager';
+import { advanceUserDataEpoch } from '../user-data-epoch';
 
 jest.mock('expo-sqlite', () => {
   const { DatabaseSync } = require('node:sqlite');
+  const files = new Map<string, InstanceType<typeof DatabaseSync>>();
   const bind = (args: unknown[]) => {
     const values = args.length === 1 && Array.isArray(args[0]) ? args[0] : args;
     return values.map((value: unknown) =>
       value === undefined ? null : typeof value === 'boolean' ? Number(value) : value
     );
   };
-  const open = () => {
-    const sqlite = new DatabaseSync(':memory:');
+  const open = (name: string) => {
+    if (!files.has(name)) files.set(name, new DatabaseSync(':memory:'));
+    const sqlite = files.get(name);
     return {
       execSync: (sql: string) => sqlite.exec(sql),
       runSync: (sql: string, ...args: unknown[]) => sqlite.prepare(sql).run(...bind(args)),
@@ -42,59 +48,88 @@ jest.mock('expo-sqlite', () => {
           throw error;
         }
       },
-      closeSync: () => sqlite.close(),
+      closeSync: () => {},
     };
   };
-  return { openDatabaseSync: jest.fn(open), deleteDatabaseSync: jest.fn() };
+  return {
+    openDatabaseSync: jest.fn(open),
+    deleteDatabaseSync: jest.fn((name: string) => files.delete(name)),
+  };
 });
 
 jest.mock('@/lib/api/authenticated-fetch', () => ({
   authenticatedFetch: jest.fn(),
 }));
 
-type Outcome = 'answer' | 'drop-before' | 'drop-after' | 'server-error' | 'invalid';
+type Outcome =
+  | 'answer'
+  | 'drop-before'
+  | 'drop-after'
+  | 'server-error'
+  | 'invalid'
+  | 'forbidden'
+  | 'unauthorized'
+  | 'rate-limited'
+  | 'html';
 
 const USER_ID = '00000000-0000-4000-8000-000000000001';
 const LOCAL_TEMP_HIGHLIGHT_ID = 1_700_000_000_000;
+const DB_NAME = 'versemate_offline.db';
+
+interface ServerHighlight {
+  highlight_id: number;
+  book_id: number;
+  chapter_number: number;
+  start_verse: number;
+  end_verse: number;
+  color: string;
+  start_char: number | null;
+  end_char: number | null;
+  updated_at: string;
+}
 
 const server = {
   notes: [] as {
     note_id: string;
     book_id: number;
     chapter_number: number;
-    verse_number?: number;
+    verse_number: number | null;
     content: string;
   }[],
-  highlights: [] as {
-    highlight_id: number;
-    book_id: number;
-    chapter_number: number;
-    start_verse: number;
-    end_verse: number;
-    color: string;
-    start_char: number | null;
-    end_char: number | null;
-    updated_at: string;
-  }[],
+  highlights: [] as ServerHighlight[],
   bookmarks: [] as { book_id: number; chapter_number: number }[],
-  writes: 0,
+  requests: [] as string[],
   outcomes: [] as Outcome[],
+  readOutcomes: [] as Outcome[],
+  onRead: undefined as (() => void) | undefined,
 };
 
-const json = (body: unknown, status = 200) =>
+const answer = (body: unknown, status = 200) =>
   ({ ok: status >= 200 && status < 300, status, json: async () => body }) as unknown as Response;
 
-function handle(url: string, init: RequestInit): Response {
-  const path = url.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api/, '');
-  const body = init.body ? JSON.parse(String(init.body)) : {};
-  if ((init.method ?? 'GET') === 'GET' && path.startsWith('/bible/book/notes/')) {
-    return json({ notes: server.notes });
+function handle(method: string, path: string, body: Record<string, unknown>): Response {
+  if (method === 'GET' && path.startsWith('/bible/book/notes/')) {
+    return answer({ notes: server.notes });
   }
-  server.writes++;
   if (path === '/bible/book/note/add') {
-    const note = { note_id: `server-note-${server.notes.length + 1}`, ...body };
+    const note = {
+      note_id: `server-note-${server.notes.length + 1}`,
+      book_id: body.book_id as number,
+      chapter_number: body.chapter_number as number,
+      verse_number: (body.verse_number as number | undefined) ?? null,
+      content: String(body.content).trim(),
+    };
     server.notes.push(note);
-    return json({ success: true, note });
+    return answer({ success: true, note });
+  }
+  if (path === '/bible/book/note/update') {
+    const note = server.notes.find((n) => n.note_id === body.note_id);
+    if (!note) return answer({ success: false });
+    note.content = String(body.content);
+    return answer({ success: true });
+  }
+  if (path.startsWith('/bible/book/note/remove')) {
+    return answer({ success: false });
   }
   if (path === '/bible/book/bookmark/add') {
     if (
@@ -102,55 +137,79 @@ function handle(url: string, init: RequestInit): Response {
         (b) => b.book_id === body.book_id && b.chapter_number === body.chapter_number
       )
     ) {
-      server.bookmarks.push({ book_id: body.book_id, chapter_number: body.chapter_number });
+      server.bookmarks.push({
+        book_id: body.book_id as number,
+        chapter_number: body.chapter_number as number,
+      });
     }
-    return json({ success: true });
+    return answer({ success: true });
+  }
+  if (path.startsWith('/bible/book/bookmark/remove')) {
+    return answer({ success: true });
   }
   if (path === '/bible/highlight/add') {
     const overlaps = server.highlights.filter(
       (h) =>
         h.chapter_number === body.chapter_number &&
         h.book_id === body.book_id &&
-        h.start_verse <= body.end_verse &&
-        h.end_verse >= body.start_verse
+        h.start_verse <= (body.end_verse as number) &&
+        h.end_verse >= (body.start_verse as number)
     );
     if (overlaps.length > 0) {
-      return json({
+      return answer({
         success: false,
         error: 'Highlight overlaps with existing highlights',
         overlaps,
       });
     }
-    const highlight = {
+    const highlight: ServerHighlight = {
       highlight_id: 500 + server.highlights.length,
-      book_id: body.book_id,
-      chapter_number: body.chapter_number,
-      start_verse: body.start_verse,
-      end_verse: body.end_verse,
-      color: body.color ?? 'yellow',
-      start_char: null,
-      end_char: null,
+      book_id: body.book_id as number,
+      chapter_number: body.chapter_number as number,
+      start_verse: body.start_verse as number,
+      end_verse: body.end_verse as number,
+      color: (body.color as string) ?? 'yellow',
+      start_char: (body.start_char as number | undefined) ?? null,
+      end_char: (body.end_char as number | undefined) ?? null,
       updated_at: '2026-12-18T10:00:00.000Z',
     };
     server.highlights.push(highlight);
-    return json({ success: true, highlight });
+    return answer({ success: true, highlight });
   }
-  throw new Error(`unexpected request ${init.method} ${path}`);
+  throw new Error(`unexpected request ${method} ${path}`);
 }
 
 async function fakeFetch(url: string, init: RequestInit = {}): Promise<Response> {
-  const isWrite = (init.method ?? 'GET') !== 'GET';
-  const outcome = isWrite ? (server.outcomes.shift() ?? 'answer') : 'answer';
+  const method = init.method ?? 'GET';
+  const path = url.replace(/^https?:\/\/[^/]+/, '').replace(/^\/api/, '');
+  server.requests.push(`${method} ${path.split('?')[0]}`);
+  const queue = method === 'GET' ? server.readOutcomes : server.outcomes;
+  const outcome = queue.shift() ?? 'answer';
+  if (method === 'GET') server.onRead?.();
   if (outcome === 'drop-before') throw new TypeError('Network request failed');
-  if (outcome === 'server-error') return json({ error: 'unavailable' }, 503);
-  if (outcome === 'invalid') return json({ error: 'Missing required fields' }, 400);
-  const response = handle(url, init);
+  if (outcome === 'server-error') return answer({ error: 'unavailable' }, 503);
+  if (outcome === 'invalid') return answer({ error: 'Missing required fields' }, 400);
+  if (outcome === 'forbidden') return answer({ error: 'Forbidden' }, 403);
+  if (outcome === 'unauthorized') return answer({ error: 'Unauthorized' }, 401);
+  if (outcome === 'rate-limited') return answer({ error: 'Slow down' }, 429);
+  if (outcome === 'html') {
+    return {
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('Unexpected token <');
+      },
+    } as unknown as Response;
+  }
+  const body = init.body ? JSON.parse(String(init.body)) : {};
+  const response = handle(method, path, body);
   if (outcome === 'drop-after') throw new TypeError('Network request failed');
   return response;
 }
 
 let now = Date.parse('2026-12-18T10:00:00.000Z');
-const TWO_HOURS = 2 * 60 * 60 * 1000;
+const ONE_HOUR = 60 * 60 * 1000;
+const LATER = 2 * ONE_HOUR;
 
 const noteBody = {
   user_id: USER_ID,
@@ -169,18 +228,51 @@ const highlightBody = {
 };
 const bookmarkBody = { user_id: USER_ID, book_id: 1, chapter_number: 1 };
 
+async function queueRows() {
+  const database = await getDatabase();
+  return database.getAllSync<{
+    id: number;
+    type: string;
+    action: string;
+    payload: string;
+    status: string;
+    retry_count: number;
+    next_attempt_at: number | null;
+  }>('SELECT * FROM offline_sync_queue ORDER BY id');
+}
+
+async function localTempHighlight() {
+  await addLocalHighlight({
+    highlight_id: LOCAL_TEMP_HIGHLIGHT_ID,
+    book_id: 1,
+    chapter_number: 1,
+    start_verse: 2,
+    end_verse: 4,
+    color: 'yellow',
+    start_char: null,
+    end_char: null,
+    updated_at: '2026-12-18T10:00:00.000Z',
+  });
+}
+
+const writes = () => server.requests.filter((r) => !r.startsWith('GET'));
+
 describe('offline sync queue retries', () => {
   beforeEach(async () => {
     server.notes = [];
     server.highlights = [];
     server.bookmarks = [];
-    server.writes = 0;
+    server.requests = [];
     server.outcomes = [];
+    server.readOutcomes = [];
+    server.onRead = undefined;
     now = Date.parse('2026-12-18T10:00:00.000Z');
     jest.spyOn(Date, 'now').mockImplementation(() => now);
+    jest.spyOn(Math, 'random').mockReturnValue(1);
     (authenticatedFetch as jest.Mock).mockImplementation(fakeFetch as never);
     jest.spyOn(console, 'error').mockImplementation(() => {});
     await closeDatabase();
+    SQLite.deleteDatabaseSync(DB_NAME);
     await getDatabase();
   });
 
@@ -189,130 +281,485 @@ describe('offline sync queue retries', () => {
     await closeDatabase();
   });
 
-  it.each([
-    ['a note', 'NOTE', noteBody, () => server.notes.length],
-    ['a highlight', 'HIGHLIGHT', highlightBody, () => server.highlights.length],
-    ['a bookmark', 'BOOKMARK', bookmarkBody, () => server.bookmarks.length],
-  ] as const)(
-    '%s whose send fails reaches the server on a later run',
-    async (_label, type, body, count) => {
-      await addSyncAction(type, 'CREATE', body);
-      server.outcomes = ['server-error'];
+  describe('retrying', () => {
+    it.each([
+      ['a note', 'NOTE', noteBody, () => server.notes.length],
+      ['a highlight', 'HIGHLIGHT', highlightBody, () => server.highlights.length],
+      ['a bookmark', 'BOOKMARK', bookmarkBody, () => server.bookmarks.length],
+    ] as const)(
+      '%s whose send fails reaches the server on a later run',
+      async (_label, type, body, count) => {
+        await addSyncAction(type, 'CREATE', body);
+        server.outcomes = ['server-error'];
 
-      const first = await processSyncQueue();
-      expect(first.failed).toBe(1);
-      expect(count()).toBe(0);
+        const first = await processSyncQueue();
+        expect(first.failed).toBe(1);
+        expect(count()).toBe(0);
 
-      now += TWO_HOURS;
+        now += LATER;
+        await processSyncQueue();
+
+        expect(count()).toBe(1);
+        expect(await getPendingSyncActions()).toEqual([]);
+      }
+    );
+
+    it('sends a change left mid-send by an app that was killed at the next run', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      const [stranded] = await getPendingSyncActions();
+      await updateSyncActionStatus(stranded.id, 'SYNCING');
+
       await processSyncQueue();
 
-      expect(count()).toBe(1);
+      expect(server.bookmarks).toHaveLength(1);
       expect(await getPendingSyncActions()).toEqual([]);
-    }
-  );
+    });
 
-  it('a change left mid-send by an app that was killed is sent at the next run', async () => {
-    await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
-    const [stranded] = await getPendingSyncActions();
-    await updateSyncActionStatus(stranded.id, 'SYNCING');
+    it.each(['unauthorized', 'rate-limited', 'server-error', 'drop-before', 'html'] as const)(
+      'keeps a change that met %s for a later retry',
+      async (outcome) => {
+        await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+        server.outcomes = [outcome];
 
-    await processSyncQueue();
+        const result = await processSyncQueue();
 
-    expect(server.bookmarks).toHaveLength(1);
-    expect(await getPendingSyncActions()).toEqual([]);
-  });
-
-  it('waits out the backoff before sending a failed change again', async () => {
-    await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
-    server.outcomes = ['drop-before'];
-    const first = await processSyncQueue();
-    const writesAfterFailure = server.writes;
-
-    now += 1000;
-    const tooSoon = await processSyncQueue();
-
-    expect(server.writes).toBe(writesAfterFailure);
-    expect(tooSoon.total).toBe(0);
-    expect(first.nextRetryAt).toBeGreaterThan(now);
-    now = first.nextRetryAt as number;
-    await processSyncQueue();
-    expect(server.bookmarks).toHaveLength(1);
-  });
-
-  it('waits longer after each failure of the same change', async () => {
-    await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
-    server.outcomes = ['server-error', 'server-error'];
-    const start = now;
-    const first = await processSyncQueue();
-    now = first.nextRetryAt as number;
-    const second = await processSyncQueue();
-
-    expect((second.nextRetryAt as number) - now).toBeGreaterThan(
-      (first.nextRetryAt as number) - start
+        const [row] = await queueRows();
+        expect(row.status).toBe('FAILED');
+        expect(row.next_attempt_at).toBe(result.nextRetryAt);
+        expect(result.nextRetryAt).toBeGreaterThan(now);
+      }
     );
   });
 
-  it('does not create a note twice when the server took it before the connection dropped', async () => {
-    await addSyncAction('NOTE', 'CREATE', noteBody);
-    server.outcomes = ['drop-after'];
-    await processSyncQueue();
-    expect(server.notes).toHaveLength(1);
+  describe('backoff', () => {
+    it('waits out the backoff before sending a failed change again', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      server.outcomes = ['drop-before'];
+      const first = await processSyncQueue();
+      const writesAfterFailure = writes().length;
 
-    now += TWO_HOURS;
-    await processSyncQueue();
+      now += 1000;
+      const tooSoon = await processSyncQueue();
 
-    expect(server.notes).toHaveLength(1);
-    expect(await getPendingSyncActions()).toEqual([]);
-  });
-
-  it('settles a whole-verse highlight the server took before the connection dropped instead of failing it forever', async () => {
-    await addLocalHighlight({
-      highlight_id: LOCAL_TEMP_HIGHLIGHT_ID,
-      book_id: 1,
-      chapter_number: 1,
-      start_verse: 2,
-      end_verse: 4,
-      color: 'yellow',
-      start_char: null,
-      end_char: null,
-      updated_at: '2026-12-18T10:00:00.000Z',
+      expect(writes()).toHaveLength(writesAfterFailure);
+      expect(tooSoon.total).toBe(0);
+      expect(tooSoon.nextRetryAt).toBe(first.nextRetryAt);
+      now = first.nextRetryAt as number;
+      await processSyncQueue();
+      expect(server.bookmarks).toHaveLength(1);
     });
-    await addSyncAction('HIGHLIGHT', 'CREATE', highlightBody);
-    server.outcomes = ['drop-after'];
-    await processSyncQueue();
 
-    now += TWO_HOURS;
-    const retry = await processSyncQueue();
+    it('waits longer after each failure of the same change, and never more than an hour', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      const delays: number[] = [];
+      for (let attempt = 0; attempt < 20; attempt++) {
+        server.outcomes = ['server-error'];
+        const result = await processSyncQueue();
+        delays.push((result.nextRetryAt as number) - now);
+        now = result.nextRetryAt as number;
+      }
 
-    expect(retry.failed).toBe(0);
-    expect(server.highlights).toHaveLength(1);
-    expect(await getPendingSyncActions()).toEqual([]);
-    const database = await getDatabase();
-    expect(database.getAllSync('SELECT highlight_id FROM offline_highlights')).toEqual([
-      { highlight_id: server.highlights[0].highlight_id },
-    ]);
+      expect(delays[1]).toBeGreaterThan(delays[0]);
+      expect(Math.max(...delays)).toBeLessThanOrEqual(ONE_HOUR);
+    });
+
+    it('sends a change whose retry time lies far ahead after the device clock moved back', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      server.outcomes = ['server-error'];
+      await processSyncQueue();
+
+      now -= 30 * 24 * ONE_HOUR;
+      await processSyncQueue();
+
+      expect(server.bookmarks).toHaveLength(1);
+    });
+
+    it('gives up on a change that keeps failing so the rest of the queue moves', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await addSyncAction('NOTE', 'CREATE', noteBody);
+      for (let attempt = 0; attempt < 24; attempt++) {
+        server.outcomes = ['server-error'];
+        await processSyncQueue();
+        now += LATER;
+      }
+
+      await processSyncQueue();
+
+      const rows = await queueRows();
+      expect(rows.map((r) => [r.type, r.status])).toEqual([['BOOKMARK', 'REJECTED']]);
+      expect(server.notes).toHaveLength(1);
+    });
   });
 
-  it('sends each change once when two runs start together', async () => {
-    await addSyncAction('NOTE', 'CREATE', noteBody);
+  describe('order', () => {
+    it('holds back later changes while an earlier one failed, then sends them in order', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await addSyncAction('NOTE', 'CREATE', noteBody);
+      await addSyncAction('HIGHLIGHT', 'CREATE', highlightBody);
+      server.outcomes = ['server-error'];
 
-    await Promise.all([processSyncQueue(), processSyncQueue()]);
+      await processSyncQueue();
+      expect(writes()).toEqual(['POST /bible/book/bookmark/add']);
 
-    expect(server.notes).toHaveLength(1);
+      now += LATER;
+      await processSyncQueue();
+
+      expect(writes()).toEqual([
+        'POST /bible/book/bookmark/add',
+        'POST /bible/book/bookmark/add',
+        'POST /bible/book/note/add',
+        'POST /bible/highlight/add',
+      ]);
+    });
+
+    it('holds back a newer change behind one still in backoff', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      server.outcomes = ['server-error'];
+      const first = await processSyncQueue();
+      await addSyncAction('NOTE', 'CREATE', noteBody);
+
+      const blocked = await processSyncQueue();
+
+      expect(server.notes).toHaveLength(0);
+      expect(blocked.nextRetryAt).toBe(first.nextRetryAt);
+    });
+
+    it('sends each change once when two runs start together', async () => {
+      await addSyncAction('NOTE', 'CREATE', noteBody);
+
+      await Promise.all([processSyncQueue(), processSyncQueue()]);
+
+      expect(server.notes).toHaveLength(1);
+    });
+
+    it('still runs after a run that failed outright', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      jest
+        .spyOn(sqliteManager, 'getPendingSyncActions')
+        .mockRejectedValueOnce(new Error('database is locked'));
+
+      await expect(processSyncQueue()).rejects.toThrow('database is locked');
+      await processSyncQueue();
+
+      expect(server.bookmarks).toHaveLength(1);
+    });
   });
 
-  it('stops retrying a change the server rejects as invalid, and keeps it out of the way of the rest', async () => {
-    await addSyncAction('NOTE', 'CREATE', { ...noteBody, content: '' });
-    await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
-    server.outcomes = ['invalid'];
-    await processSyncQueue();
-    const writesAfterRejection = server.writes;
+  describe('changes the server refuses', () => {
+    it('stops retrying a change the server rejects as invalid, and keeps it out of the way of the rest', async () => {
+      await addSyncAction('NOTE', 'CREATE', { ...noteBody, content: '' });
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      server.outcomes = ['invalid'];
+      await processSyncQueue();
+      const writesAfterRejection = writes().length;
 
-    now += 30 * 24 * TWO_HOURS;
-    const later = await processSyncQueue();
+      now += 30 * 24 * LATER;
+      const later = await processSyncQueue();
 
-    expect(server.bookmarks).toHaveLength(1);
-    expect(server.writes).toBe(writesAfterRejection);
-    expect(later.nextRetryAt).toBeNull();
+      expect(server.bookmarks).toHaveLength(1);
+      expect(writes()).toHaveLength(writesAfterRejection);
+      expect(later.nextRetryAt).toBeNull();
+    });
+
+    it('parks an update the server answers with success false', async () => {
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'x' });
+
+      await processSyncQueue();
+
+      expect((await queueRows()).map((r) => r.status)).toEqual(['REJECTED']);
+    });
+
+    it('counts a delete the server answers with success false as done', async () => {
+      await addSyncAction('NOTE', 'DELETE', { note_id: 'already-gone' });
+
+      await processSyncQueue();
+
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('parks a queued change whose stored payload cannot be read, and sends the rest', async () => {
+      const database = await getDatabase();
+      database.runSync(
+        "INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count) VALUES ('NOTE', 'CREATE', '{not json', '2026-12-18', 'PENDING', 0)"
+      );
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+
+      await processSyncQueue();
+
+      expect((await queueRows()).map((r) => r.status)).toEqual(['REJECTED']);
+      expect(server.bookmarks).toHaveLength(1);
+    });
+  });
+
+  describe('a note the server may already hold', () => {
+    it('does not create a note twice when the server took it before the connection dropped', async () => {
+      await addSyncAction('NOTE', 'CREATE', noteBody);
+      server.outcomes = ['drop-after'];
+      await processSyncQueue();
+      expect(server.notes).toHaveLength(1);
+
+      now += LATER;
+      await processSyncQueue();
+
+      expect(server.notes).toHaveLength(1);
+      expect(await getPendingSyncActions()).toEqual([]);
+    });
+
+    it('sends a chapter note even when a verse note in the chapter has the same text', async () => {
+      server.notes.push({
+        note_id: 'verse-note',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Amen',
+      });
+      const chapterNote = { user_id: USER_ID, book_id: 1, chapter_number: 1, content: 'Amen' };
+      await addSyncAction('NOTE', 'CREATE', chapterNote);
+      server.outcomes = ['drop-before'];
+      await processSyncQueue();
+
+      now += LATER;
+      await processSyncQueue();
+
+      expect(server.notes.map((n) => n.verse_number)).toEqual([3, null]);
+    });
+
+    it.each([
+      ['a server error', 'server-error'],
+      ['a page that is not JSON', 'html'],
+    ] as const)(
+      'keeps the note for a later retry when the check meets %s',
+      async (_label, outcome) => {
+        await addSyncAction('NOTE', 'CREATE', noteBody);
+        server.outcomes = ['drop-before'];
+        await processSyncQueue();
+        now += LATER;
+        server.readOutcomes = [outcome];
+
+        await processSyncQueue();
+
+        expect((await queueRows()).map((r) => r.status)).toEqual(['FAILED']);
+        expect(server.notes).toHaveLength(0);
+      }
+    );
+
+    it('parks the note when the server says it belongs to another account', async () => {
+      await addSyncAction('NOTE', 'CREATE', noteBody);
+      server.outcomes = ['drop-before'];
+      await processSyncQueue();
+      now += LATER;
+      server.readOutcomes = ['forbidden'];
+
+      await processSyncQueue();
+
+      expect((await queueRows()).map((r) => r.status)).toEqual(['REJECTED']);
+    });
+
+    it('does not send the note when the account signs out during the check', async () => {
+      await addSyncAction('NOTE', 'CREATE', noteBody);
+      server.outcomes = ['drop-before'];
+      await processSyncQueue();
+      now += LATER;
+      server.onRead = () => advanceUserDataEpoch();
+
+      await processSyncQueue();
+
+      expect(writes()).toEqual(['POST /bible/book/note/add']);
+    });
+
+    it('checks the saved notes once per run for several retried notes', async () => {
+      await addSyncAction('NOTE', 'CREATE', noteBody);
+      await addSyncAction('NOTE', 'CREATE', { ...noteBody, content: 'Second' });
+      const database = await getDatabase();
+      database.runSync("UPDATE offline_sync_queue SET status = 'SYNCING'");
+
+      await processSyncQueue();
+
+      expect(server.requests.filter((r) => r.startsWith('GET'))).toHaveLength(1);
+      expect(server.notes).toHaveLength(2);
+    });
+  });
+
+  describe('a highlight the server may already hold', () => {
+    it('settles a whole-verse highlight the server took before the connection dropped instead of failing it forever', async () => {
+      await localTempHighlight();
+      await addSyncAction('HIGHLIGHT', 'CREATE', highlightBody, LOCAL_TEMP_HIGHLIGHT_ID);
+      server.outcomes = ['drop-after'];
+      await processSyncQueue();
+
+      now += LATER;
+      const retry = await processSyncQueue();
+
+      expect(retry.failed).toBe(0);
+      expect(server.highlights).toHaveLength(1);
+      expect(await getPendingSyncActions()).toEqual([]);
+      const database = await getDatabase();
+      expect(database.getAllSync('SELECT highlight_id FROM offline_highlights')).toEqual([
+        { highlight_id: server.highlights[0].highlight_id },
+      ]);
+    });
+
+    it.each([
+      ['another colour', { color: 'green' }],
+      ['a different range', { end_verse: 3 }],
+      ['character offsets', { start_char: 0, end_char: 5 }],
+    ])(
+      'refuses an overlap with %s and leaves the local highlight alone',
+      async (_label, change) => {
+        server.highlights.push({
+          highlight_id: 900,
+          book_id: 1,
+          chapter_number: 1,
+          start_verse: 2,
+          end_verse: 4,
+          color: 'yellow',
+          start_char: null,
+          end_char: null,
+          updated_at: '2026-12-18T09:00:00.000Z',
+        });
+        await localTempHighlight();
+        await addSyncAction('HIGHLIGHT', 'CREATE', { ...highlightBody, ...change });
+
+        await processSyncQueue();
+
+        expect((await queueRows()).map((r) => r.status)).toEqual(['REJECTED']);
+        const database = await getDatabase();
+        expect(database.getAllSync('SELECT highlight_id FROM offline_highlights')).toEqual([
+          { highlight_id: LOCAL_TEMP_HIGHLIGHT_ID },
+        ]);
+      }
+    );
+  });
+
+  describe('changes queued for the same item', () => {
+    it('folds an offline edit of a note made offline into its queued creation', async () => {
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'temp-1', content: 'Edited' });
+
+      await processSyncQueue();
+
+      expect(server.notes.map((n) => n.content)).toEqual(['Edited']);
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('drops a note made and deleted while offline without sending anything', async () => {
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'temp-1', content: 'Edited' });
+      await addSyncAction('NOTE', 'DELETE', { note_id: 'temp-1' });
+
+      await processSyncQueue();
+
+      expect(server.requests).toEqual([]);
+    });
+
+    it('folds a colour change of a highlight made offline into its queued creation', async () => {
+      await addSyncAction('HIGHLIGHT', 'CREATE', highlightBody, LOCAL_TEMP_HIGHLIGHT_ID);
+      await addSyncAction('HIGHLIGHT', 'UPDATE', {
+        color: 'green',
+        highlight_id: LOCAL_TEMP_HIGHLIGHT_ID,
+      });
+
+      await processSyncQueue();
+
+      expect(server.highlights.map((h) => h.color)).toEqual(['green']);
+    });
+
+    it('keeps only the latest offline edit of a saved note', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: null,
+        content: 'First',
+      });
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Second' });
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Third' });
+
+      await processSyncQueue();
+
+      expect(writes()).toEqual(['PUT /bible/book/note/update']);
+      expect(server.notes[0].content).toBe('Third');
+    });
+
+    it('keeps only the last of a bookmark added and removed while offline', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await addSyncAction('BOOKMARK', 'DELETE', { book_id: '1', chapter_number: '1' });
+
+      await processSyncQueue();
+
+      expect(writes()).toEqual(['DELETE /bible/book/bookmark/remove']);
+    });
+
+    it('drops a queued edit that a later online edit of the same note replaced', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: null,
+        content: 'Online',
+      });
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Offline, older' });
+      server.outcomes = ['server-error'];
+      await processSyncQueue();
+
+      await dropQueuedSyncChanges('NOTE', 'UPDATE', { note_id: 'n1', content: 'Online' });
+      now += LATER;
+      await processSyncQueue();
+
+      expect(server.notes[0].content).toBe('Online');
+      expect(await queueRows()).toEqual([]);
+    });
+  });
+
+  describe('a device upgrading from a build without retries', () => {
+    async function legacyQueue(rows: [string, string, string, string, number][]) {
+      await closeDatabase();
+      SQLite.deleteDatabaseSync(DB_NAME);
+      const raw = SQLite.openDatabaseSync(DB_NAME);
+      raw.execSync(`CREATE TABLE offline_sync_queue (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL,
+        action TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'PENDING',
+        retry_count INTEGER NOT NULL DEFAULT 0
+      )`);
+      for (const [type, action, payload, status, retries] of rows) {
+        raw.runSync(
+          'INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count) VALUES (?, ?, ?, ?, ?, ?)',
+          [type, action, payload, '2026-06-01T00:00:00.000Z', status, retries]
+        );
+      }
+      await getDatabase();
+    }
+
+    it('replays a stranded creation but parks stranded edits and deletes that could overwrite newer data', async () => {
+      await legacyQueue([
+        ['NOTE', 'UPDATE', JSON.stringify({ note_id: 'n1', content: 'June' }), 'FAILED', 1],
+        ['BOOKMARK', 'CREATE', JSON.stringify(bookmarkBody), 'FAILED', 1],
+        ['HIGHLIGHT', 'DELETE', JSON.stringify({ highlight_id: 7 }), 'SYNCING', 0],
+        ['NOTE', 'CREATE', JSON.stringify(noteBody), 'PENDING', 0],
+      ]);
+
+      await processSyncQueue();
+
+      expect((await queueRows()).map((r) => [r.action, r.status])).toEqual([
+        ['UPDATE', 'REJECTED'],
+        ['DELETE', 'REJECTED'],
+      ]);
+      expect(writes()).toEqual(['POST /bible/book/bookmark/add', 'POST /bible/book/note/add']);
+    });
+
+    it('records the retry time of a failure on the upgraded table', async () => {
+      await legacyQueue([['BOOKMARK', 'CREATE', JSON.stringify(bookmarkBody), 'PENDING', 0]]);
+      server.outcomes = ['server-error'];
+
+      const result = await processSyncQueue();
+
+      const [row] = await queueRows();
+      expect(row.status).toBe('FAILED');
+      expect(row.next_attempt_at).toBe(result.nextRetryAt);
+    });
   });
 });
