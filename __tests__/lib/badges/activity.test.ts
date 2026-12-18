@@ -73,4 +73,17 @@ describe('badge activity kept on the phone', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(result.current.wordsLookedUp).toEqual([]);
   });
+
+  it('drops a count still waiting to be saved when the clear comes first', async () => {
+    await recordWordLookup('H0776');
+    resetBadgeActivity();
+
+    const pending = recordWordLookup('G0026');
+    await clearBadgeActivity();
+    await pending;
+
+    expect(await AsyncStorage.getItem(BADGE_ACTIVITY_KEY)).toBeNull();
+    const { result } = renderHook(() => useBadgeActivity());
+    await waitFor(() => expect(result.current.wordsLookedUp).toEqual([]));
+  });
 });

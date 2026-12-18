@@ -53,8 +53,9 @@ function load(): Promise<void> {
 }
 
 async function add(kind: keyof BadgeActivity, id: string): Promise<void> {
-  await load();
-  if (state[kind].includes(id)) return;
+  const reading = load();
+  await reading;
+  if (loading !== reading || state[kind].includes(id)) return;
   state = { ...state, [kind]: [...state[kind], id] };
   for (const listener of listeners) listener();
   await AsyncStorage.setItem(BADGE_ACTIVITY_KEY, JSON.stringify(state)).catch(() => {});
