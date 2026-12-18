@@ -335,4 +335,91 @@ describe('plan page', () => {
     expect(screen.getByTestId('plan-start')).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
   });
+
+  it('says Reading Plans are not available on this account yet when the server refuses the start', async () => {
+    signedIn(true);
+    server.use(
+      http.post(`${BASE}/me`, () =>
+        HttpResponse.json({ error: 'FEATURE_DISABLED', message: 'not available' }, { status: 403 })
+      )
+    );
+    renderPage();
+    fireEvent.press(await screen.findByTestId('plan-start'));
+
+    expect(
+      await screen.findByText('Reading Plans are not available on this account yet.')
+    ).toBeTruthy();
+    expect(screen.getByTestId('plan-start')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('ends on the plan page with that message when the account signed in to is left off', async () => {
+    const view = await pressStartSignedOut();
+    server.use(
+      http.post(`${BASE}/me`, () =>
+        HttpResponse.json({ error: 'FEATURE_DISABLED', message: 'not available' }, { status: 403 })
+      )
+    );
+    signedIn(true);
+    view.rerender(<PlanPage />);
+    pageFocusedAgain();
+
+    expect(
+      await screen.findByText('Reading Plans are not available on this account yet.')
+    ).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+  it('says it too when starting a finished plan again is refused', async () => {
+    signedIn(true);
+    const json = { 'Content-Type': 'application/json' };
+    await fetch(`${BASE}/me`, {
+      method: 'POST',
+      headers: json,
+      body: JSON.stringify({ slug: SLUG, today: TODAY }),
+    });
+    const ticks: [number, number][] = [
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      ...Array.from({ length: 29 }, (_, i): [number, number] => [i + 2, 1]),
+    ];
+    for (const [day, position] of ticks) {
+      await fetch(`${BASE}/me/${mockRunId(1)}/progress`, {
+        method: 'PUT',
+        headers: json,
+        body: JSON.stringify({ day_number: day, position, completed: true, today: TODAY }),
+      });
+    }
+    server.use(
+      http.post(`${BASE}/me`, () =>
+        HttpResponse.json({ error: 'FEATURE_DISABLED', message: 'not available' }, { status: 403 })
+      )
+    );
+    mockParams = { slug: SLUG, source: 'completed', run: mockRunId(1) };
+    renderPage();
+    fireEvent.press(await screen.findByText('Start Plan Again'));
+
+    expect(
+      await screen.findByText('Reading Plans are not available on this account yet.')
+    ).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(screen.getByTestId('plan-start')).toBeTruthy();
+  }, 30000);
+
+  it('keeps the usual failure message for a refusal that is not the flag', async () => {
+    signedIn(true);
+    server.use(
+      http.post(`${BASE}/me`, () =>
+        HttpResponse.json({ error: 'FORBIDDEN', message: 'no' }, { status: 403 })
+      )
+    );
+    renderPage();
+    fireEvent.press(await screen.findByTestId('plan-start'));
+
+    await waitFor(() => expect(router.push).not.toHaveBeenCalled());
+    expect(await screen.findByText(/Couldn't start the plan/)).toBeTruthy();
+    expect(screen.queryByText('Reading Plans are not available on this account yet.')).toBeNull();
+  });
 });

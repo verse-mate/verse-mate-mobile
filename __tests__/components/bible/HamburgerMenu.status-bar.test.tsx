@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -32,11 +33,13 @@ function openMenu(platform: 'android' | 'ios', scheme: 'light' | 'dark') {
     .mockReturnValue({ ...theme, mode: scheme, colors: colors[scheme] });
   restore = [() => os.restore(), () => useTheme.mockRestore()];
   render(
-    <AuthProvider>
-      <ThemeProvider>
-        <HamburgerMenu visible onClose={() => {}} />
-      </ThemeProvider>
-    </AuthProvider>
+    <QueryClientProvider client={new QueryClient()}>
+      <AuthProvider>
+        <ThemeProvider>
+          <HamburgerMenu visible onClose={() => {}} />
+        </ThemeProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
   return screen.UNSAFE_getByType(StatusBar).props.style;
 }
@@ -88,11 +91,13 @@ describe('HamburgerMenu status bar', () => {
       return <HamburgerMenu visible={visible} onClose={() => setVisible(false)} />;
     }
     render(
-      <AuthProvider>
-        <ThemeProvider>
-          <Reader />
-        </ThemeProvider>
-      </AuthProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <ThemeProvider>
+            <Reader />
+          </ThemeProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     );
     await waitFor(() => expect(menuWindow().props.visible).toBe(true));
 

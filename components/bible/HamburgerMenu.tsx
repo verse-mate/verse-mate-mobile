@@ -24,9 +24,11 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
@@ -56,7 +58,11 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
+import { FEATURES, useFeature } from '@/hooks/features/use-feature';
+import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
 import { getSupportConversations } from '@/lib/api/support';
+import { coachMeKey } from '@/lib/coach/query-keys';
+import { getCoachMe } from '@/src/api/generated/sdk.gen';
 import { floatingEdge } from '@/theme/recipes';
 import type { getColors } from '@/theme/tokens';
 import {
@@ -92,7 +98,8 @@ interface MenuItem {
     | 'about'
     | 'giving'
     | 'help'
-    | 'reading-plans';
+    | 'reading-plans'
+    | 'coaching';
 }
 
 const regularMenuItems: MenuItem[] = [
@@ -115,6 +122,13 @@ const regularMenuItems: MenuItem[] = [
 const MENU_OPEN_MS = 300;
 const MENU_CLOSE_MS = 240;
 
+const coachingMenuItem: MenuItem = {
+  id: 'coaching',
+  label: 'Coaching',
+  icon: 'person-outline',
+  action: 'coaching',
+};
+
 export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const { showToast } = useToast();
   const { colors, mode } = useTheme();
@@ -128,6 +142,35 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     [colors, menuWidth, insets]
   );
   const { user, isAuthenticated, logout } = useAuth();
+  const readingPlansOn = useFeature(FEATURES.readingPlans);
+  const plans = usePlanList({ enabled: isAuthenticated });
+  const followsAPlan = isAuthenticated && (plans.data?.active.length ?? 0) > 0;
+  const visibleRegularItems = useMemo(
+    () =>
+      regularMenuItems.filter(
+        (item) => item.id !== 'reading-plans' || readingPlansOn || followsAPlan
+      ),
+    [readingPlansOn, followsAPlan]
+  );
+
+  const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/+$/, '');
+  const coachingAvailable = Platform.OS !== 'web' && !!webUrl;
+  const { data: coachMe } = useQuery({
+    queryKey: coachMeKey(user?.id),
+    queryFn: async ({ signal }) => {
+      const { data, response } = await getCoachMe({ signal });
+      if (data) return data;
+      if (response?.status === 401 || response?.status === 403) return null;
+      throw new Error(`coach status unavailable (${response?.status ?? 'no response'})`);
+    },
+    enabled: visible && isAuthenticated && !!user?.id && coachingAvailable,
+    retry: false,
+  });
+  const showCoaching = coachingAvailable && isAuthenticated && !!coachMe;
+  const menuItems = useMemo(
+    () => (showCoaching ? [...visibleRegularItems, coachingMenuItem] : visibleRegularItems),
+    [showCoaching, visibleRegularItems]
+  );
 
   // Unread State
   const [hasUnreadHelp, setHasUnreadHelp] = useState(false);
@@ -226,6 +269,27 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   }));
   const backdropStyle = useAnimatedStyle(() => ({ opacity: openProgress.value }));
 
+  const pendingPortal = useRef<string | null>(null);
+
+  const openPortal = async (portalUrl: string) => {
+    try {
+      await WebBrowser.openBrowserAsync(`${portalUrl}?in_app=1`);
+    } catch (_error) {
+      const failed = () =>
+        showToast(`Could not open the coaching portal. Visit ${portalUrl} in your browser.`, {
+          kind: 'error',
+        });
+      if (isAndroid) requestAnimationFrame(failed);
+      else failed();
+    }
+  };
+
+  const openPendingPortal = () => {
+    const portalUrl = pendingPortal.current;
+    pendingPortal.current = null;
+    if (portalUrl) void openPortal(portalUrl);
+  };
+
   /**
    * Handle menu item tap
    */
@@ -257,6 +321,11 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     } else if (item.action === 'help') {
       onClose();
       router.push('/help');
+    } else if (item.action === 'coaching') {
+      onClose();
+      const portalUrl = `${webUrl}/coach`;
+      if (isAndroid) await openPortal(portalUrl);
+      else pendingPortal.current = portalUrl;
     } else if (item.action === 'share') {
       try {
         const shareUrl = Platform.select({
@@ -327,6 +396,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
         transparent
         animationType="none"
         onRequestClose={onClose}
+        onDismiss={openPendingPortal}
         testID="hamburger-menu-modal"
       >
         <GestureHandlerRootView style={{ flex: 1 }}>
@@ -381,7 +451,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
 
                   {/* Menu Items */}
                   <View style={styles.menuItems}>
-                    {regularMenuItems.map((item) => (
+                    {menuItems.map((item) => (
                       <Pressable
                         key={item.id}
                         style={({ pressed }) => [

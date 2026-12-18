@@ -29,6 +29,10 @@ jest.mock('@/contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 
 jest.mock('@/components/bible/HamburgerMenu', () => ({ HamburgerMenu: () => null }));
 
+jest.mock('@/components/reading-plans/covers', () => ({
+  planCovers: { 'gospels-in-30-days': 1 },
+}));
+
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
@@ -99,6 +103,20 @@ describe('Reading Plans home', () => {
     });
   });
 
+  it('shows the cover picture on a plan card and search result, and the colour block for a plan without one', async () => {
+    renderHome(true);
+    fireEvent.press(screen.getByTestId('plans-tab-find'));
+
+    const gospels = (await screen.findAllByTestId('plans-card-gospels-in-30-days'))[0];
+    expect(within(gospels).getByTestId('plan-cover-image')).toBeTruthy();
+    const psalms = screen.getByTestId('plans-card-psalms-in-30-days');
+    expect(within(psalms).queryByTestId('plan-cover-image')).toBeNull();
+
+    await search('gospels');
+    const result = await screen.findByTestId('plans-result-gospels-in-30-days');
+    expect(within(result).getByTestId('plan-cover-image')).toBeTruthy();
+  });
+
   it('says no plan matches and clears back to the shelves', async () => {
     renderHome(true);
     await search('sabbath rest');
@@ -146,6 +164,7 @@ describe('Reading Plans home', () => {
     const row = await screen.findByTestId('plans-active-gospels-in-30-days');
     expect(within(row).getByText('Day 6 of 30')).toBeTruthy();
     expect(within(row).getByRole('progressbar').props.accessibilityValue.now).toBe(20);
+    expect(within(row).getByTestId('plan-cover-image')).toBeTruthy();
   });
 
   it('invites a reader with no plans to find one, and says none is finished yet', async () => {
@@ -195,6 +214,7 @@ describe('Reading Plans home', () => {
     for (const row of [latest, earlier]) {
       expect(within(row).getByText('The Gospels in 30 Days')).toBeTruthy();
       expect(within(row).getByText(/^Finished \S/)).toBeTruthy();
+      expect(within(row).getByTestId('plan-cover-image')).toBeTruthy();
     }
     expect(screen.getAllByText('The Gospels in 30 Days')).toHaveLength(2);
     fireEvent.press(earlier);

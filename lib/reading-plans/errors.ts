@@ -88,7 +88,7 @@ const CAUSE_MESSAGE: Partial<Record<PlanErrorCode, string>> = {
   date_out_of_range: 'reading_plans.errors.wrongDateAction',
   network: 'reading_plans.errors.offlineAction',
   unauthorized: 'reading_plans.errors.signedOutAction',
-  feature_disabled: 'reading_plans.errors.featureDisabled',
+  feature_disabled: 'reading_plans.errors.notAvailableYet',
   too_many_requests: 'reading_plans.errors.tooManyRequests',
 };
 

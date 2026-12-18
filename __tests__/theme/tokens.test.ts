@@ -20,6 +20,7 @@ import {
   getFontSize,
   getRadius,
   getSpacing,
+  getSplitViewSpecs,
   labelWeightOf,
   labelWeights,
   progressBarSpecs,
@@ -122,6 +123,17 @@ describe('Design Tokens', () => {
       expect(ratio).toBeGreaterThan(2.6);
       expect(ratio).toBeLessThan(4.5);
     });
+
+    // The split view's Insight tabs are the shared tab switcher: unselected labels are the main
+    // text colour on the switcher track, in both themes.
+    it.each(['light', 'dark'] as const)(
+      '%s mode unselected tab labels are readable on the switcher track (4.5:1)',
+      (mode) => {
+        expect(
+          getContrastRatio(colors[mode].textPrimary, colors[mode].tabTrack)
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    );
 
     it.each(['light', 'dark'] as const)(
       '%s mode reading progress percentage is readable on the page (4.5:1)',

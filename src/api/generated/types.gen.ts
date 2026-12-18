@@ -17661,6 +17661,18 @@ export type PostReadingPlansMeErrors = {
         message: string;
     };
     /**
+     * Response for status 403
+     */
+    403: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
      * Response for status 404
      */
     404: {
@@ -18480,3 +18492,89 @@ export type PostReadingPlansMeBySubscriptionIdCatchUpResponses = {
 };
 
 export type PostReadingPlansMeBySubscriptionIdCatchUpResponse = PostReadingPlansMeBySubscriptionIdCatchUpResponses[keyof PostReadingPlansMeBySubscriptionIdCatchUpResponses];
+
+export type GetFeaturesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/features';
+};
+
+export type GetFeaturesErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetFeaturesError = GetFeaturesErrors[keyof GetFeaturesErrors];
+
+export type GetFeaturesResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type GetFeaturesResponse = GetFeaturesResponses[keyof GetFeaturesResponses];
