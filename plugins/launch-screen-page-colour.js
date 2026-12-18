@@ -1,7 +1,7 @@
 /**
  * Expo config plugin: the iPhone and iPad launch screen takes the page colour.
  *
- * The launch screen has no picture (`ios.image: null` under expo-splash-screen in app.config.js):
+ * The launch screen has no picture (`ios.image: ''` under expo-splash-screen in app.config.js):
  * it is a plain page that the app then draws the wordmark onto (components/launch/
  * LaunchAnimation.tsx). Without a picture, expo-splash-screen leaves the launch screen on the
  * system background colour, which is pure black in dark mode, and ignores `backgroundColor`. The

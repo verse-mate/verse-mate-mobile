@@ -195,16 +195,16 @@ const config = {
         // iPhone and iPad: the plain page colour of each theme and no picture at all. The app
         // then draws the VERSE|MATE wordmark onto that page itself
         // (components/launch/LaunchAnimation.tsx): iOS cannot animate a launch screen.
-        // `image: null` takes the picture out of the launch screen. An empty picture would not
+        // `image: ''` takes the picture out of the launch screen. An empty picture would not
         // do: iOS keeps showing the picture it remembers under the same name. Without a picture
         // expo-splash-screen ignores `backgroundColor`; plugins/launch-screen-page-colour.js
         // applies it.
         // Android keeps the icon above: its launch screen crops the picture to a circle.
         ios: {
-          image: null,
+          image: '',
           backgroundColor: '#ffffff',
           dark: {
-            image: null,
+            image: '',
             backgroundColor: '#121212',
           },
         },
