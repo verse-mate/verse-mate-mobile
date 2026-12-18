@@ -32,6 +32,7 @@ const expoRouterMock = {
     navigate: jest.fn(),
   })),
   useLocalSearchParams: jest.fn(() => ({})),
+  useIsFocused: jest.fn(() => true),
   useSegments: jest.fn(() => []),
   usePathname: jest.fn(() => '/'),
   useRouter: jest.fn(() => ({

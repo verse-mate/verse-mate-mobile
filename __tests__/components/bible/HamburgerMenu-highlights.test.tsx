@@ -25,6 +25,7 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 
 // Mock expo-router
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   router: {
     push: jest.fn(),
     back: jest.fn(),

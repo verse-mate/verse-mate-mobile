@@ -38,6 +38,7 @@ const TWO_DAYS_AGO = '2026-12-06';
 jest.unmock('@/contexts/ToastContext');
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: jest.fn(),
   useFocusEffect: jest.fn((effect: () => undefined | (() => void)) => {
     // biome-ignore lint/correctness/useHookAtTopLevel: this mock stands in for a hook

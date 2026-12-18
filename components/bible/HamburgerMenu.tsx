@@ -26,7 +26,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -209,6 +209,11 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
       }
     );
   }, [visible, openProgress, translateX, finishClose]);
+
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (visible && !isFocused) onClose();
+  }, [visible, isFocused, onClose]);
 
   /** Close the menu, then run `next` once it has slid away (for anything that opens over it) */
   const closeThen = useCallback(

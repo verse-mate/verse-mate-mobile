@@ -9,7 +9,10 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { colors } from '@/theme/tokens';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn() },
+  useIsFocused: () => true,
+}));
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 

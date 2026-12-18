@@ -12,7 +12,10 @@ import { featuresHandler } from '../../mocks/handlers/features.handlers';
 import { mockPostHog } from '../../mocks/posthog-mock';
 import { server } from '../../mocks/server';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn() },
+  useIsFocused: () => true,
+}));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 // The menu reports a failure with the app's toast
 const mockShowToast = jest.fn();

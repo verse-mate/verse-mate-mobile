@@ -31,6 +31,7 @@ import { useTopicById, useTopicReferences, useTopicsSearch } from '@/src/api';
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: jest.fn(() => ({})),
   useFocusEffect: (effect: () => undefined | (() => void)) => {
     // biome-ignore lint/correctness/useHookAtTopLevel: this mock stands in for a hook
