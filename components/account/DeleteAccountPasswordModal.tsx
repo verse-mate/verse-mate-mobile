@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { FocusTextInput } from '@/components/ui/FocusTextInput';
 import { Icon } from '@/components/ui/Icon';
@@ -53,7 +60,7 @@ export function DeleteAccountPasswordModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
         <BlurredBackdrop />
         <View style={styles.modalContainer}>
           {/* The same 48 red icon over the title as the steps before and after */}
@@ -79,6 +86,8 @@ export function DeleteAccountPasswordModal({
               autoCorrect={false}
               editable={!isLoading}
               autoFocus
+              returnKeyType="go"
+              onSubmitEditing={handleConfirm}
               accessibilityLabel="Password input"
             />
             <Tappable
@@ -135,7 +144,7 @@ export function DeleteAccountPasswordModal({
             </Tappable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
