@@ -13,6 +13,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import * as tokenStorage from '@/lib/auth/token-storage';
+import { BADGE_ACTIVITY_KEY, recordWordLookup } from '@/lib/badges/activity';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { planKeys } from '@/lib/reading-plans/query-keys';
 import {
@@ -227,8 +228,12 @@ describe('AuthContext', () => {
       expect(result.current.isAuthenticated).toBe(true);
     });
 
+    await recordWordLookup('H0776');
+
     // Logout
     await result.current.logout();
+
+    expect(await AsyncStorage.getItem(BADGE_ACTIVITY_KEY)).toBeNull();
 
     expect(mockPostAuthLogout).toHaveBeenCalledTimes(1);
     expect(mockPostAuthLogout.mock.invocationCallOrder[0]).toBeLessThan(
@@ -437,6 +442,7 @@ describe('AuthContext', () => {
       'versemate_cached_user',
       JSON.stringify({ id: '1', pendingEmail: 'a@example.com' })
     );
+    await recordWordLookup('H0776');
     mockGetAuthSession.mockResolvedValueOnce({
       data: undefined,
       error: { message: 'Unauthorized' },
@@ -446,6 +452,7 @@ describe('AuthContext', () => {
     const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(await AsyncStorage.getItem('versemate_cached_user')).toBeNull();
+    expect(await AsyncStorage.getItem(BADGE_ACTIVITY_KEY)).toBeNull();
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
   });

@@ -17,6 +17,7 @@ import {
 } from '@/lib/auth/token-storage';
 import { clearTokenCache } from '@/lib/api/client-interceptors';
 import { analytics, AnalyticsEvent } from '@/lib/analytics';
+import { clearBadgeActivity } from '@/lib/badges/activity';
 import { backfillPreferredBibleVersion } from '@/hooks/use-bible-version';
 import { syncWidgetStrings, syncWidgetUserId } from '@/hooks/use-shared-widget-prefs';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
@@ -442,6 +443,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     await clearTokens();
     clearTokenCache();
+    await clearBadgeActivity();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     forgetPlanCaches(queryClient);
@@ -463,6 +465,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const forgetSession = async () => {
     await clearTokens();
     clearTokenCache();
+    await clearBadgeActivity();
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     forgetPlanCaches(queryClient);

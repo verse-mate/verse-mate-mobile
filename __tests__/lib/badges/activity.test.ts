@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import {
   BADGE_ACTIVITY_KEY,
+  clearBadgeActivity,
   recordChapterHeard,
   recordChapterRead,
   recordWordLookup,
@@ -44,5 +45,32 @@ describe('badge activity kept on the phone', () => {
     await recordWordLookup('G0026');
     await waitFor(() => expect(result.current.wordsLookedUp).toEqual(['G0026']));
     expect(result.current.chaptersRead).toEqual([]);
+  });
+
+  it('forgets everything, on screen and on the phone, when cleared', async () => {
+    await recordWordLookup('H0776');
+    await recordChapterRead(1, 1);
+    const { result } = renderHook(() => useBadgeActivity());
+    await waitFor(() => expect(result.current.wordsLookedUp).toEqual(['H0776']));
+
+    await clearBadgeActivity();
+
+    await waitFor(() => expect(result.current.wordsLookedUp).toEqual([]));
+    expect(result.current.chaptersRead).toEqual([]);
+    expect(await AsyncStorage.getItem(BADGE_ACTIVITY_KEY)).toBeNull();
+    resetBadgeActivity();
+    const { result: afterRestart } = renderHook(() => useBadgeActivity());
+    await waitFor(() => expect(afterRestart.current.wordsLookedUp).toEqual([]));
+  });
+
+  it('stays cleared when the read from the phone finishes after the clear', async () => {
+    await recordWordLookup('H0776');
+    resetBadgeActivity();
+    const { result } = renderHook(() => useBadgeActivity());
+
+    await clearBadgeActivity();
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(result.current.wordsLookedUp).toEqual([]);
   });
 });

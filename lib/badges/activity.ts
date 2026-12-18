@@ -34,9 +34,10 @@ const list = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 
 function load(): Promise<void> {
-  loading ??= AsyncStorage.getItem(BADGE_ACTIVITY_KEY)
+  if (loading) return loading;
+  const reading: Promise<void> = AsyncStorage.getItem(BADGE_ACTIVITY_KEY)
     .then((stored) => {
-      if (!stored) return;
+      if (!stored || loading !== reading) return;
       const saved = JSON.parse(stored) as Partial<BadgeActivity>;
       state = {
         chaptersRead: list(saved.chaptersRead),
@@ -47,7 +48,8 @@ function load(): Promise<void> {
     })
     // A badge count is never worth an error on screen: start from nothing instead
     .catch(() => {});
-  return loading;
+  loading = reading;
+  return reading;
 }
 
 async function add(kind: keyof BadgeActivity, id: string): Promise<void> {
@@ -65,6 +67,14 @@ export const recordChapterHeard = (book: string, chapter: number) =>
   add('chaptersHeard', `${book}:${chapter}`);
 
 export const recordWordLookup = (strongs: string) => add('wordsLookedUp', strongs);
+
+/** Forget this phone's counts, so the next account to sign in starts from nothing */
+export async function clearBadgeActivity(): Promise<void> {
+  loading = Promise.resolve();
+  state = EMPTY;
+  for (const listener of listeners) listener();
+  await AsyncStorage.removeItem(BADGE_ACTIVITY_KEY).catch(() => {});
+}
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
