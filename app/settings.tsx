@@ -13,7 +13,6 @@
  * - Logout (authenticated users only)
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
@@ -25,10 +24,8 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -43,12 +40,19 @@ import { LexiconUnderlineToggle } from '@/components/settings/LexiconUnderlineTo
 import { NativeTextToggle } from '@/components/settings/NativeTextToggle';
 import { ThemeSelector } from '@/components/settings/ThemeSelector';
 import { Avatar } from '@/components/ui/Avatar';
+import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Switch } from '@/components/ui/Switch';
+import { Tappable } from '@/components/ui/Tappable';
 import { TextInput } from '@/components/ui/TextInput';
 import type { BibleVersion } from '@/constants/bible-versions';
 import { bibleVersionGroups, bibleVersions } from '@/constants/bible-versions';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { notifyLanguageChanged } from '@/hooks/use-preferred-language';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
@@ -65,7 +69,20 @@ import {
   patchUserPreferences,
   putAuthProfile,
 } from '@/src/api/generated/sdk.gen';
-import { type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fieldSurfaceOf,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  iconSpecs,
+  lineHeights,
+  pageSpecs,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 interface Language {
   code: string;
@@ -130,6 +147,7 @@ const stripRegionQualifier = (s: string): string =>
     .trim();
 
 export default function SettingsScreen() {
+  const { showToast } = useToast();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { user, isAuthenticated, logout, restoreSession } = useAuth();
@@ -188,9 +206,9 @@ export default function SettingsScreen() {
         const granted = await enableDailyVerseNotifications();
         setDailyVerseNotif(granted);
         if (!granted) {
-          Alert.alert(
-            'Notifications disabled',
-            'Enable notifications for Verse Mate in your device settings to receive the daily verse.'
+          showToast(
+            'Enable notifications for Verse Mate in your device settings to receive the daily verse.',
+            { kind: 'info', duration: 5000 }
           );
         }
       } else {
@@ -543,7 +561,7 @@ export default function SettingsScreen() {
       await setBibleVersion(version.key);
       setShowVersionPicker(false);
     } catch (_error) {
-      Alert.alert(t('common.error_title'), t('settings.errors.save_bible_version'));
+      showToast(t('settings.errors.save_bible_version'), { kind: 'error' });
     }
   };
 
@@ -590,7 +608,7 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Failed to save language preference:', error);
-      Alert.alert(t('common.error_title'), t('settings.errors.save_language'));
+      showToast(t('settings.errors.save_language'), { kind: 'error' });
     }
   };
 
@@ -686,21 +704,12 @@ export default function SettingsScreen() {
   return (
     <View style={styles.container}>
       {/* Custom Header */}
-      <View
-        style={[styles.header, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
-      >
-        <Pressable
-          onPress={handleBackPress}
-          style={styles.backButton}
-          accessibilityLabel={t('settings.go_back')}
-          accessibilityRole="button"
-          testID="settings-back-button"
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{t('settings.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <PageHeader
+        title={t('settings.title')}
+        onBack={handleBackPress}
+        backAccessibilityLabel={t('settings.go_back')}
+        backTestID="settings-back-button"
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -712,7 +721,7 @@ export default function SettingsScreen() {
         {/* Profile Information Section - Authenticated Only */}
         {isAuthenticated && user && (
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>{t('settings.profile_information')}</Text>
+            <SectionLabel>{t('settings.profile_information')}</SectionLabel>
             <View style={styles.profileHeader}>
               <View style={styles.profileIconWrapper}>
                 <Avatar url={user.imageSrc} size={48} />
@@ -728,17 +737,17 @@ export default function SettingsScreen() {
                     />
                   )}
                   {saveStatus === 'saved' && (
-                    <Ionicons
+                    <Icon
                       name="checkmark-circle"
-                      size={20}
-                      color={colors.success}
+                      size={iconSizes.control}
+                      color={colors.goldText}
                       style={styles.profileStatusIcon}
                     />
                   )}
                   {saveStatus === 'error' && (
-                    <Ionicons
+                    <Icon
                       name="alert-circle"
-                      size={20}
+                      size={iconSizes.control}
                       color={colors.error}
                       style={styles.profileStatusIcon}
                     />
@@ -793,20 +802,20 @@ export default function SettingsScreen() {
 
         {/* Bible Version Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>{t('settings.bible_version')}</Text>
-          <Pressable
+          <SectionLabel>{t('settings.bible_version')}</SectionLabel>
+          <Tappable
             style={styles.selectButton}
             onPress={() => setShowVersionPicker(!showVersionPicker)}
           >
             <Text style={styles.selectButtonText}>
               {selectedVersionData?.value || t('settings.select_version')}
             </Text>
-            <Ionicons
+            <Icon
               name={showVersionPicker ? 'chevron-up' : 'chevron-down'}
-              size={20}
+              size={iconSpecs.chevronSize}
               color={colors.textSecondary}
             />
-          </Pressable>
+          </Tappable>
 
           {showVersionPicker && (
             <View style={styles.pickerContainer}>
@@ -817,17 +826,22 @@ export default function SettingsScreen() {
                   nestedScrollEnabled lets Android route the vertical drag
                   to this inner ScrollView instead of the outer settings
                   page so the picker is reachable past the 300px cap. */}
-              <ScrollView style={styles.pickerScrollView} nestedScrollEnabled>
+              <ScrollView
+                style={styles.pickerScrollView}
+                contentContainerStyle={styles.pickerGroupsContent}
+                nestedScrollEnabled
+              >
                 {bibleVersionGroups().map((group) => (
                   <View key={group.code}>
                     <Text style={styles.pickerGroupHeader} testID={`version-group-${group.code}`}>
                       {group.label}
                     </Text>
                     {group.versions.map((version) => (
-                      <Pressable
+                      <Tappable
                         key={version.key}
                         style={[
                           styles.pickerItem,
+                          styles.pickerItemGrouped,
                           version.key === bibleVersion && styles.pickerItemSelected,
                         ]}
                         onPress={() => handleBibleVersionChange(version)}
@@ -841,9 +855,9 @@ export default function SettingsScreen() {
                           {version.value}
                         </Text>
                         {version.key === bibleVersion && (
-                          <Ionicons name="checkmark" size={20} color={colors.goldText} />
+                          <Icon name="checkmark" size={iconSizes.control} color={colors.goldText} />
                         )}
-                      </Pressable>
+                      </Tappable>
                     ))}
                   </View>
                 ))}
@@ -854,8 +868,8 @@ export default function SettingsScreen() {
 
         {/* Language Preferences Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>{t('settings.language_preferences')}</Text>
-          <Pressable
+          <SectionLabel>{t('settings.language_preferences')}</SectionLabel>
+          <Tappable
             style={styles.selectButton}
             onPress={() => setShowLanguagePicker(!showLanguagePicker)}
           >
@@ -869,18 +883,18 @@ export default function SettingsScreen() {
                   : t('settings.select_language');
               })()}
             </Text>
-            <Ionicons
+            <Icon
               name={showLanguagePicker ? 'chevron-up' : 'chevron-down'}
-              size={20}
+              size={iconSpecs.chevronSize}
               color={colors.textSecondary}
             />
-          </Pressable>
+          </Tappable>
 
           {showLanguagePicker && (
             <View style={styles.pickerContainer}>
               <ScrollView style={styles.pickerScrollView} nestedScrollEnabled>
                 {availableLanguages.map((language) => (
-                  <Pressable
+                  <Tappable
                     key={language.code}
                     style={[
                       styles.pickerItem,
@@ -897,9 +911,9 @@ export default function SettingsScreen() {
                       {formatLanguageDisplay(language)}
                     </Text>
                     {language.code === selectedLanguage && (
-                      <Ionicons name="checkmark" size={20} color={colors.goldText} />
+                      <Icon name="checkmark" size={iconSizes.control} color={colors.goldText} />
                     )}
-                  </Pressable>
+                  </Tappable>
                 ))}
               </ScrollView>
             </View>
@@ -911,6 +925,7 @@ export default function SettingsScreen() {
               visible at all, which made choosing one feel like a side effect
               of downloading. */}
           <View style={styles.narrationVoice}>
+            <Text style={styles.fieldLabel}>Narration voice</Text>
             <ScriptureVoiceSetting />
           </View>
         </View>
@@ -931,16 +946,16 @@ export default function SettingsScreen() {
         {/* Home Screen Widget — mobile only (GH-265) */}
         {Platform.OS !== 'web' && (
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>Home Screen Widget</Text>
-            <Pressable
+            <SectionLabel>Home Screen Widget</SectionLabel>
+            <Tappable
               style={[styles.selectButton, styles.manageDownloadsButton]}
               onPress={() => router.push('/widget-info')}
               accessibilityLabel="Set up the verse of the day home screen widget"
               accessibilityRole="button"
             >
-              <Ionicons
+              <Icon
                 name="calendar-outline"
-                size={20}
+                size={pageSpecs.rowIconSize}
                 color={colors.textPrimary}
                 style={styles.manageDownloadsIcon}
               />
@@ -955,19 +970,23 @@ export default function SettingsScreen() {
                   Add the verse of the day to your home screen
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-            </Pressable>
+              <Icon
+                name="chevron-forward"
+                size={iconSpecs.chevronSize}
+                color={colors.textSecondary}
+              />
+            </Tappable>
           </View>
         )}
 
         {/* Daily Verse Notification — mobile only (GH-281) */}
         {Platform.OS !== 'web' && (
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>Notifications</Text>
+            <SectionLabel>Notifications</SectionLabel>
             <View style={[styles.selectButton, styles.manageDownloadsButton]}>
-              <Ionicons
+              <Icon
                 name="notifications-outline"
-                size={20}
+                size={pageSpecs.rowIconSize}
                 color={colors.textPrimary}
                 style={styles.manageDownloadsIcon}
               />
@@ -986,6 +1005,7 @@ export default function SettingsScreen() {
                 value={dailyVerseNotif}
                 onValueChange={handleDailyVerseNotifToggle}
                 disabled={dailyVerseNotifBusy}
+                // The same switch as everywhere else in the app: gold when on
                 accessibilityLabel="Daily verse notification"
               />
             </View>
@@ -995,16 +1015,16 @@ export default function SettingsScreen() {
         {/* Downloads & Offline — hidden on web (online-only) */}
         {Platform.OS !== 'web' && (
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>{t('settings.downloads_offline')}</Text>
-            <Pressable
+            <SectionLabel>{t('settings.downloads_offline')}</SectionLabel>
+            <Tappable
               style={[styles.selectButton, styles.manageDownloadsButton]}
               onPress={() => router.push('/manage-downloads')}
               accessibilityLabel={t('settings.manage_downloads_a11y')}
               accessibilityRole="button"
             >
-              <Ionicons
+              <Icon
                 name="cloud-download-outline"
-                size={20}
+                size={pageSpecs.rowIconSize}
                 color={colors.textPrimary}
                 style={styles.manageDownloadsIcon}
               />
@@ -1019,44 +1039,41 @@ export default function SettingsScreen() {
                   {t('settings.manage_downloads_subtitle')}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-            </Pressable>
+              <Icon
+                name="chevron-forward"
+                size={iconSpecs.chevronSize}
+                color={colors.textSecondary}
+              />
+            </Tappable>
           </View>
         )}
 
-        {/* Logout Button - Authenticated Only */}
+        {/* Logout and Delete Account - Authenticated Only */}
         {isAuthenticated && (
-          <View style={styles.section}>
-            <Button
-              title={t('settings.logout')}
+          <View style={[styles.section, styles.accountButtons]}>
+            <DrawerWideButton
+              icon="log-out-outline"
+              label={t('settings.logout')}
               onPress={handleLogout}
-              variant="outlineGold"
-              fullWidth
+              quiet
               testID="settings-logout-button"
             />
-          </View>
-        )}
-
-        {/* Delete Account Section - Authenticated Only */}
-        {isAuthenticated && (
-          <View style={[styles.section, styles.dangerSection]}>
-            <Pressable
-              style={styles.deleteAccountButton}
+            <DrawerWideButton
+              icon="trash-outline"
+              label={t('settings.delete_account')}
               onPress={handleDeleteAccountPress}
+              destructive
+              quiet
               accessibilityLabel={t('settings.delete_account_a11y')}
-              accessibilityRole="button"
               accessibilityHint={t('settings.delete_account_hint')}
-            >
-              <Ionicons name="trash-outline" size={20} color="#dc2626" />
-              <Text style={styles.deleteAccountText}>{t('settings.delete_account')}</Text>
-            </Pressable>
+            />
           </View>
         )}
 
         {/* Not Authenticated Message */}
         {!isAuthenticated && (
           <View style={styles.notAuthenticatedContainer}>
-            <Ionicons name="person-outline" size={64} color={colors.textTertiary} />
+            <Icon name="person-outline" size={iconSizes.empty} color={colors.textDisabled} />
             <Text style={styles.notAuthenticatedText}>{t('settings.sign_in_message')}</Text>
             <Button
               title={t('auth.login.title')}
@@ -1097,29 +1114,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      // No border/bg
-    },
-    backButton: {
-      padding: spacing.xs,
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300', // Light weight
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40,
+      backgroundColor: colors.backgroundPage,
     },
     scrollView: {
       flex: 1,
@@ -1128,133 +1123,132 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       paddingVertical: spacing.lg,
       paddingHorizontal: 0, // Sections will have internal horizontal padding
     },
+    // One rhythm for every section: `pageSpecs` (label, 12, content, 32 to the next section)
     section: {
-      marginBottom: 24,
-      paddingHorizontal: 16,
-    },
-    sectionLabel: {
-      fontSize: 14,
-      fontWeight: '400',
-      color: colors.textSecondary,
-      marginBottom: 12,
-      marginLeft: 4,
+      marginBottom: pageSpecs.sectionGap,
+      paddingHorizontal: pageSpecs.sidePadding,
     },
     selectButton: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      backgroundColor: colors.backgroundElevated,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 12,
-      height: 48,
+      borderRadius: controlSpecs.radius,
+      height: controlSpecs.height,
+      ...fieldSurfaceOf(colors, colors.card),
     },
     selectButtonText: {
       flex: 1,
-      fontSize: 16,
-      fontWeight: '400',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     pickerContainer: {
-      marginTop: 8,
-      backgroundColor: colors.backgroundElevated,
+      marginTop: spacing.sm,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 12,
+      borderRadius: radii.lg,
       maxHeight: 300,
       overflow: 'hidden',
+      ...fieldSurfaceOf(colors, colors.card),
     },
     pickerScrollView: {
       maxHeight: 300,
     },
+    // The version list's language labels: quiet small caps on the list's own fill, with the space
+    // above doing the grouping. No band behind them and no lines between the versions (Alex, 17 Dec).
     pickerGroupHeader: {
-      paddingHorizontal: 16,
-      paddingTop: 8,
-      paddingBottom: 4,
-      fontSize: 11,
-      fontWeight: '600',
-      letterSpacing: 0.5,
-      textTransform: 'uppercase',
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.xs,
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      backgroundColor: colors.background,
+    },
+    pickerItemGrouped: {
+      borderBottomWidth: 0,
+    },
+    pickerGroupsContent: {
+      paddingBottom: spacing.sm,
     },
     pickerItem: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.borderSecondary,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
     },
     pickerItemSelected: {
-      backgroundColor: 'rgba(255,255,255,0.05)',
+      backgroundColor: colors.control,
     },
+    // Every picker on this page: white items, the chosen one on a grey fill in gold
     pickerItemText: {
       flex: 1,
-      fontSize: 16,
-      color: colors.textSecondary,
+      fontSize: fontSizes.body,
+      color: colors.textPrimary,
     },
     pickerItemTextSelected: {
       color: colors.goldText,
-      fontWeight: '500',
+      fontWeight: fontWeights.regular,
     },
     profileHeader: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      padding: 16,
-      marginBottom: 16,
+      padding: pageSpecs.boxPadding,
+      marginBottom: pageSpecs.fieldGap,
     },
     profileIconWrapper: {
-      marginRight: 16,
+      marginRight: spacing.md,
     },
     profileInfo: {
       flex: 1,
     },
     profileName: {
-      fontSize: 16,
-      fontWeight: '500',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
       marginBottom: 2,
     },
+    // Supporting text under a row title: 14, secondary
     profileSubtext: {
-      fontSize: 12,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
     profileErrorText: {
-      fontSize: 12,
+      fontSize: fontSizes.caption,
       color: colors.error,
     },
     pendingEmailText: {
-      fontSize: 12,
+      fontSize: fontSizes.caption,
       color: colors.textSecondary,
       marginTop: -12,
       marginBottom: 16,
-      marginLeft: 4,
     },
     form: {
-      marginBottom: 8,
+      // Each field carries the gap to the next one; the last one's is taken back so the section
+      // ends where its last field ends
+      marginBottom: -pageSpecs.fieldGap,
     },
     errorContainer: {
       marginBottom: 16,
       padding: 12,
-      backgroundColor: 'rgba(176, 58, 66, 0.1)',
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: 'rgba(176, 58, 66, 0.2)',
+      backgroundColor: colors.backgroundTint,
+      borderRadius: radii.lg,
     },
     errorText: {
-      fontSize: 12,
-      color: '#B03A42',
+      fontSize: fontSizes.caption,
+      color: colors.error,
     },
     changeIndicator: {
-      fontSize: 12,
+      fontSize: fontSizes.caption,
       color: colors.textSecondary,
       textAlign: 'center',
       marginTop: 8,
@@ -1262,56 +1256,46 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     notAuthenticatedContainer: {
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: 48,
-      paddingHorizontal: 24,
-      marginHorizontal: 16,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      paddingVertical: spacing.huge,
+      paddingHorizontal: spacing.xxl,
+      marginHorizontal: pageSpecs.sidePadding,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     notAuthenticatedText: {
-      fontSize: 16,
+      fontSize: fontSizes.body,
       color: colors.textSecondary,
       textAlign: 'center',
       marginTop: 16,
       marginBottom: 24,
-      lineHeight: 24,
+      lineHeight: lineHeights.body,
     },
-    dangerSection: {
-      marginTop: 24,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-      paddingTop: 24,
-    },
-    deleteAccountButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: '#dc2626',
-      borderRadius: 8,
-      gap: 8,
-    },
-    deleteAccountText: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: '#dc2626',
+    // Log out and Delete account: the app's grey buttons, 12 apart
+    accountButtons: {
+      gap: pageSpecs.itemGap,
     },
     narrationVoice: {
-      marginTop: spacing.md,
+      marginTop: pageSpecs.fieldGap,
     },
+    fieldLabel: {
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.regular,
+      color: colors.textSecondary,
+      marginBottom: pageSpecs.fieldLabelGap,
+    },
+    // A row you tap, not a field: it keeps the card's fill, whatever a field looks like
     manageDownloadsButton: {
       flexDirection: 'row',
       alignItems: 'center',
       height: 'auto',
-      paddingVertical: 14,
+      paddingVertical: pageSpecs.boxPadding,
+      backgroundColor: colors.card,
+      borderColor: colors.borderSecondary,
     },
     manageDownloadsIcon: {
-      marginRight: 12,
+      marginRight: spacing.md,
     },
     profileNameRow: {
       flexDirection: 'row',
@@ -1323,12 +1307,12 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     manageDownloadsTextContainer: {
       flex: 1,
     },
+    // Row titles are the same weight as the pickers' text and the profile row
     manageDownloadsTitle: {
       flex: undefined,
-      fontWeight: '500',
     },
     manageDownloadsSubtitle: {
-      fontSize: 12,
+      fontSize: fontSizes.bodySmall,
       marginTop: 2,
       color: colors.textSecondary,
     },

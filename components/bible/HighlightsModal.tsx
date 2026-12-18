@@ -5,16 +5,23 @@
  * Replaces the accordion-style expansion in the main highlights list.
  */
 
-import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { Highlight } from '@/hooks/bible/use-highlights';
+import { useDrawerMotion } from '@/hooks/use-drawer-motion';
+import { floatingEdge } from '@/theme/recipes';
 import {
+  drawerSpecs,
   fontSizes,
-  fontWeights,
   type getColors,
   getModalSpecs,
+  iconSpecs,
+  lineHeights,
+  radii,
   spacing,
   type ThemeMode,
 } from '@/theme/tokens';
@@ -99,62 +106,73 @@ export function HighlightsModal({
   onHighlightPress,
 }: HighlightsModalProps) {
   const { colors, mode } = useTheme();
-  const styles = createStyles(colors, mode);
+  const insets = useSafeAreaInsets();
+  const styles = createStyles(colors, mode, insets.bottom);
+  const motion = useDrawerMotion(visible, onClose);
+
+  if (!motion.mounted) return null;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
+    <Modal visible animationType="none" transparent={true} onRequestClose={onClose}>
       <View style={styles.modalContainer}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
+        <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
+          <Pressable style={styles.backdrop} onPress={onClose}>
+            <BlurredBackdrop />
+          </Pressable>
+        </Animated.View>
 
-        <View style={styles.modalContent}>
-          <SafeAreaView style={{ flex: 1 }}>
-            {/* Header */}
-            <View style={styles.header}>
-              <Text style={styles.headerTitle}>
-                {bookName} {chapterNumber}
-              </Text>
-              <Pressable onPress={onClose} style={styles.closeButton} testID="close-button">
-                <Ionicons name="close" size={24} color={colors.textPrimary} />
-              </Pressable>
-            </View>
+        <Animated.View style={[styles.modalContent, motion.sheetStyle]}>
+          <DrawerHeader
+            title={`${bookName} ${chapterNumber}`}
+            panHandlers={motion.panHandlers}
+            onClose={onClose}
+            closeTestID="close-button"
+          />
 
-            <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-              {highlights.length === 0 ? (
-                <View style={styles.emptyState}>
-                  <Text style={styles.emptyStateText}>No highlights found</Text>
-                </View>
-              ) : (
-                <View style={styles.highlightsList}>
-                  {highlights.map((highlight) => (
-                    <Pressable
-                      key={highlight.highlight_id}
-                      style={({ pressed }) => [
-                        styles.highlightItem,
-                        pressed && styles.highlightItemPressed,
-                      ]}
-                      onPress={() => {
-                        onHighlightPress(bookId, chapterNumber);
-                        onClose();
-                      }}
-                      testID={`highlight-item-${highlight.highlight_id}`}
-                    >
-                      <Text style={styles.highlightText} numberOfLines={3} ellipsizeMode="tail">
-                        {formatHighlightWithVerseNumbers(highlight)}
-                      </Text>
-                      <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-            </ScrollView>
-          </SafeAreaView>
-        </View>
+          <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+            {highlights.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyStateText}>No highlights found</Text>
+              </View>
+            ) : (
+              <View>
+                {highlights.map((highlight) => (
+                  <Pressable
+                    key={highlight.highlight_id}
+                    style={({ pressed }) => [
+                      styles.highlightItem,
+                      pressed && styles.highlightItemPressed,
+                    ]}
+                    onPress={() => {
+                      onHighlightPress(bookId, chapterNumber);
+                      onClose();
+                    }}
+                    testID={`highlight-item-${highlight.highlight_id}`}
+                  >
+                    <Text style={styles.highlightText} numberOfLines={3} ellipsizeMode="tail">
+                      {formatHighlightWithVerseNumbers(highlight)}
+                    </Text>
+                    <Icon
+                      name="chevron-forward"
+                      size={iconSpecs.chevronSize}
+                      color={colors.textSecondary}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </ScrollView>
+        </Animated.View>
       </View>
     </Modal>
   );
 }
 
-const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => {
+const createStyles = (
+  colors: ReturnType<typeof getColors>,
+  mode: ThemeMode,
+  bottomInset: number
+) => {
   const modalSpecs = getModalSpecs(mode);
 
   return StyleSheet.create({
@@ -164,40 +182,22 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: modalSpecs.backdropColor,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     modalContent: {
       height: modalSpecs.height,
       backgroundColor: modalSpecs.backgroundColor,
       borderTopLeftRadius: modalSpecs.borderTopLeftRadius,
       borderTopRightRadius: modalSpecs.borderTopRightRadius,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    headerTitle: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      flex: 1,
-    },
-    closeButton: {
-      padding: spacing.xs,
+      ...floatingEdge(colors, 'bottom'),
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     scrollView: {
       flex: 1,
     },
     scrollContent: {
-      padding: spacing.lg,
-      paddingBottom: spacing.xxxl,
-    },
-    highlightsList: {
-      marginTop: spacing.sm,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
     },
     highlightItem: {
       flexDirection: 'row',
@@ -205,11 +205,11 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
       justifyContent: 'space-between',
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.divider,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
       minHeight: 60,
       backgroundColor: colors.background,
-      borderRadius: 8,
+      borderRadius: radii.lg,
       marginBottom: spacing.sm,
     },
     highlightItemPressed: {
@@ -219,7 +219,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
       flex: 1,
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: 24,
+      lineHeight: lineHeights.body,
       marginRight: spacing.md,
     },
     emptyState: {

@@ -7,7 +7,7 @@
  * Features:
  * - Bottom sheet with slide-up animation
  * - Color picker grid (9 colors)
- * - Save and Cancel buttons
+ * - Save button; the header's close button cancels
  * - Swipe-to-dismiss gesture
  * - Identical animations/UX to AutoHighlightTooltip
  */
@@ -25,10 +25,21 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { Tappable } from '@/components/ui/Tappable';
 import { DEFAULT_HIGHLIGHT_COLOR, type HighlightColor } from '@/constants/highlight-colors';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useDeviceInfo } from '@/hooks/use-device-info';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontWeights,
+  type getColors,
+  shapeSpecs,
+  spacing,
+} from '@/theme/tokens';
 import { HighlightColorPicker } from './HighlightColorPicker';
 
 interface SimpleColorPickerModalProps {
@@ -53,7 +64,7 @@ export function SimpleColorPickerModal({
   onSave,
   useModal = true,
 }: SimpleColorPickerModalProps) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
   const { isTablet, useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
   const { width: windowWidth } = useWindowDimensions();
@@ -210,6 +221,7 @@ export function SimpleColorPickerModal({
         ]}
         pointerEvents="auto"
       >
+        <BlurredBackdrop />
         <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} />
       </Animated.View>
 
@@ -219,32 +231,24 @@ export function SimpleColorPickerModal({
         pointerEvents="auto"
       >
         {/* Header with pan responder for swipe */}
-        <View style={styles.header} {...panResponder.panHandlers}>
-          <View style={styles.handle} />
-        </View>
+        <DrawerHeader
+          title="Select Highlight Color"
+          onClose={handleDismiss}
+          panHandlers={panResponder.panHandlers}
+        />
 
         {/* Content */}
         <View style={styles.contentContainer}>
-          {/* Title */}
-          <Text style={styles.title}>Select Highlight Color</Text>
-
           {/* Color Picker */}
           <View style={styles.colorPickerContainer}>
-            <HighlightColorPicker
-              selectedColor={selectedColor}
-              onColorSelect={setSelectedColor}
-              variant="light"
-            />
+            <HighlightColorPicker selectedColor={selectedColor} onColorSelect={setSelectedColor} />
           </View>
 
           {/* Actions */}
           <View style={styles.actionsContainer}>
-            <Pressable style={styles.primaryButton} onPress={handleSave}>
+            <Tappable style={styles.primaryButton} onPress={handleSave}>
               <Text style={styles.primaryButtonText}>Save Highlight</Text>
-            </Pressable>
-            <Pressable style={styles.secondaryButton} onPress={handleDismiss}>
-              <Text style={styles.secondaryButtonText}>Cancel</Text>
-            </Pressable>
+            </Tappable>
           </View>
         </View>
       </Animated.View>
@@ -287,71 +291,41 @@ const createStyles = (
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: colors.backdrop,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     container: {
       backgroundColor: colors.backgroundElevated,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: tooltipWidth ? 0 : 16,
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: tooltipWidth ? 0 : shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
       maxHeight: '80%',
       width: tooltipWidth ?? '100%',
-      paddingBottom: bottomInset, // Extend into safe area
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     contentContainer: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
-      paddingBottom: spacing.xl,
-    },
-    header: {
-      alignItems: 'center',
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
-    },
-    handle: {
-      width: 40,
-      height: 4,
-      backgroundColor: colors.border,
-      borderRadius: 2,
-    },
-    title: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.lg,
-      textAlign: 'center',
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
     },
     colorPickerContainer: {
-      marginBottom: spacing.lg,
       alignItems: 'center',
     },
     actionsContainer: {
-      gap: spacing.sm,
+      gap: controlSpecs.gap,
+      paddingTop: drawerSpecs.contentToActions,
     },
     primaryButton: {
       backgroundColor: colors.gold,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     primaryButtonText: {
       color: colors.onGold,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-    },
-    secondaryButton: {
-      backgroundColor: 'transparent',
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
-      borderRadius: 8,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    secondaryButtonText: {
-      color: colors.textPrimary,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
     },
   });
 };

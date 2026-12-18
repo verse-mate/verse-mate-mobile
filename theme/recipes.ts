@@ -18,6 +18,7 @@
 
 import { type TextStyle, StyleSheet, type ViewStyle } from 'react-native';
 import type { getColors, radii, spacing, typography } from './tokens';
+import { controlSpecs, fontWeights, interaction } from './tokens';
 
 /**
  * Theme blob accepted by every recipe factory. Structurally compatible with
@@ -39,71 +40,56 @@ export type RecipeTheme = {
 /**
  * Button recipe — the single source of truth for VerseMate button styling.
  *
- * Variants: primary | secondary | outline | outlineGold | auth
+ * Variants:
+ *   primary      the one main action of a screen or dialog: gold fill, dark label
+ *   quiet        every other button: grey fill, no outline
+ *   outlineGold  a second action that should still read as gold (rare)
  * Modifiers: disabled | fullWidth
- * Text variants: one per button variant + textDisabled
+ *
+ * A disabled button keeps its colour and fades to `interaction.disabledOpacity`, like every other
+ * disabled control. A pressed one fades to `interaction.pressedOpacity` (`Tappable`).
  */
 export function createButtonStyles(theme: RecipeTheme) {
-  const { colors, spacing, radii, typography } = theme;
+  const { colors, spacing } = theme;
   return StyleSheet.create({
     button: {
       paddingVertical: spacing.md, // 12
       paddingHorizontal: spacing.xxl, // 24
-      borderRadius: radii.md, // 8
+      borderRadius: controlSpecs.radius, // 14
       alignItems: 'center',
       justifyContent: 'center',
-      // 48 — WCAG 2.5.5 minimum touch target. Kept inline as an a11y constant
-      // (not a design token that varies across brands).
-      minHeight: 48,
+      minHeight: controlSpecs.height, // 48
     },
     primary: {
-      backgroundColor: colors.info,
+      backgroundColor: colors.gold,
     },
-    secondary: {
-      backgroundColor: colors.gray700,
-    },
-    outline: {
-      backgroundColor: 'transparent',
-      borderWidth: 2,
-      borderColor: colors.info,
+    quiet: {
+      backgroundColor: colors.control,
     },
     outlineGold: {
       backgroundColor: 'transparent',
-      borderWidth: 2,
+      borderWidth: 1,
       borderColor: colors.gold,
-    },
-    auth: {
-      backgroundColor: colors.gold,
-      borderRadius: radii.md,
     },
     fullWidth: {
       width: '100%',
     },
     buttonDisabled: {
-      backgroundColor: colors.gray300,
-      borderColor: colors.gray300,
+      opacity: interaction.disabledOpacity,
     },
     text: {
-      fontSize: typography.body.fontSize,
-      fontWeight: '600',
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
     },
     primaryText: {
-      color: colors.white,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
-    secondaryText: {
-      color: colors.white,
-    },
-    outlineText: {
-      color: colors.info,
+    quietText: {
+      color: colors.textPrimary,
     },
     outlineGoldText: {
       color: colors.goldText,
-    },
-    authText: {
-      color: colors.onGold,
-    },
-    textDisabled: {
-      color: colors.gray500,
     },
   });
 }
@@ -157,14 +143,14 @@ export function createCardStyles(theme: RecipeTheme) {
  * Variants: default | error | disabled
  */
 export function createInputStyles(theme: RecipeTheme) {
-  const { colors, spacing, radii, typography } = theme;
+  const { colors, spacing, typography } = theme;
   const base: ViewStyle & TextStyle = {
     paddingVertical: spacing.md, // 12
     paddingHorizontal: spacing.lg, // 16
     borderWidth: 1,
-    borderRadius: radii.md, // 8
+    borderRadius: controlSpecs.radius, // 16
     fontSize: typography.body.fontSize,
-    minHeight: 48,
+    minHeight: controlSpecs.height,
   };
   return StyleSheet.create({
     default: {
@@ -181,7 +167,7 @@ export function createInputStyles(theme: RecipeTheme) {
     },
     disabled: {
       ...base,
-      backgroundColor: colors.gray100,
+      backgroundColor: colors.control,
       borderColor: colors.borderSecondary,
       color: colors.textDisabled,
     },
@@ -193,24 +179,44 @@ export function createInputStyles(theme: RecipeTheme) {
 // ============================================================================
 
 /**
- * Text recipe — typography variants matched 1:1 to `theme.typography`.
- *
- * Variants: 10 entries — displayLarge, displayMedium, heading1..3,
- * bodyLarge, body, bodySmall, caption, overline.
+ * Text recipe — one variant per named style in `theme.typography`:
+ * display, title, heading, screenTitle, reading, body, label, caption, eyebrow.
  */
 export function createTextStyles(theme: RecipeTheme) {
   const { colors, typography } = theme;
   const color: TextStyle = { color: colors.textPrimary };
   return StyleSheet.create({
-    displayLarge: { ...typography.displayLarge, ...color },
-    displayMedium: { ...typography.displayMedium, ...color },
-    heading1: { ...typography.heading1, ...color },
-    heading2: { ...typography.heading2, ...color },
-    heading3: { ...typography.heading3, ...color },
-    bodyLarge: { ...typography.bodyLarge, ...color },
+    display: { ...typography.display, ...color },
+    title: { ...typography.title, ...color },
+    heading: { ...typography.heading, ...color },
+    screenTitle: { ...typography.screenTitle, ...color },
+    reading: { ...typography.reading, ...color },
     body: { ...typography.body, ...color },
-    bodySmall: { ...typography.bodySmall, ...color },
+    label: { ...typography.label, ...color },
     caption: { ...typography.caption, ...color },
-    overline: { ...typography.overline, ...color },
+    eyebrow: { ...typography.eyebrow, ...color, textTransform: 'uppercase' },
   });
+}
+
+/**
+ * The fine line along the edge of a surface that floats over the page (a drawer, the side menu,
+ * a dialog), so its edge reads against the dimmed page behind it. One device pixel, in the `edge`
+ * colour: thinner than a card's border, because it only has to hint at the edge.
+ *
+ * `attached` is the side of the screen the surface comes from. The other three sides get the
+ * line, so it keeps one thickness round the corners (a line on one side alone thins out there
+ * and looks unfinished). A centred dialog touches no edge (`'none'`) and gets it all round.
+ */
+export function floatingEdge(
+  colors: { edge: string },
+  attached: 'bottom' | 'top' | 'right' | 'none'
+): ViewStyle {
+  const line = StyleSheet.hairlineWidth;
+  return {
+    borderColor: colors.edge,
+    borderTopWidth: attached === 'top' ? 0 : line,
+    borderBottomWidth: attached === 'bottom' ? 0 : line,
+    borderLeftWidth: line,
+    borderRightWidth: attached === 'right' ? 0 : line,
+  };
 }

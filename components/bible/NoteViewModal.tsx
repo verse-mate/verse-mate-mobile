@@ -26,7 +26,6 @@
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -39,14 +38,17 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
 import {
+  drawerSpecs,
   fontSizes,
-  fontWeights,
   type getColors,
   getModalSpecs,
-  spacing,
+  lineHeights,
   type ThemeMode,
 } from '@/theme/tokens';
 import type { Note } from '@/types/notes';
@@ -83,8 +85,9 @@ export function NoteViewModal({
   chapterNumber,
   onClose,
 }: NoteViewModalProps) {
-  const { colors, mode } = useTheme();
-  const styles = createStyles(colors, mode);
+  const { colors, mode } = useElevatedTheme();
+  const insets = useSafeAreaInsets();
+  const styles = createStyles(colors, mode, insets.bottom);
 
   // Animation state for swipe-to-dismiss
   const screenHeight = Dimensions.get('window').height;
@@ -179,6 +182,7 @@ export function NoteViewModal({
     <Modal visible={true} animationType="none" transparent={true} onRequestClose={handleDismiss}>
       <View style={styles.modalContainer}>
         <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+          <BlurredBackdrop />
           <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} />
         </Animated.View>
 
@@ -186,46 +190,34 @@ export function NoteViewModal({
           style={[styles.modalContent, { transform: [{ translateY: slideAnim }] }]}
           {...panResponder.panHandlers}
         >
-          <SafeAreaView style={{ flex: 1 }}>
-            {/* Handle for visual swipe indicator */}
-            <View style={styles.handleContainer}>
-              <View style={styles.handle} />
-            </View>
+          <DrawerHeader
+            title={`${bookName} ${chapterNumber}`}
+            onClose={handleDismiss}
+            closeTestID="view-close-button"
+          />
 
-            {/* Header */}
-            <View style={styles.header}>
-              <Text style={styles.headerTitle}>
-                {bookName} {chapterNumber}
-              </Text>
-              <Pressable
-                onPress={handleDismiss}
-                style={styles.menuButton}
-                testID="view-close-button"
-                hitSlop={12}
-              >
-                <Ionicons name="close" size={22} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-
-            {/* Content */}
-            <ScrollView
-              style={styles.scrollView}
-              contentContainerStyle={styles.scrollContent}
-              scrollEventThrottle={16}
-              onScrollBeginDrag={() => {
-                // Disable pan responder when user is scrolling content
-              }}
-            >
-              <Text style={styles.noteContent}>{note.content}</Text>
-            </ScrollView>
-          </SafeAreaView>
+          {/* Content */}
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            scrollEventThrottle={16}
+            onScrollBeginDrag={() => {
+              // Disable pan responder when user is scrolling content
+            }}
+          >
+            <Text style={styles.noteContent}>{note.content}</Text>
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>
   );
 }
 
-const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => {
+const createStyles = (
+  colors: ReturnType<typeof getColors>,
+  mode: ThemeMode,
+  bottomInset: number
+) => {
   const modalSpecs = getModalSpecs(mode);
 
   return StyleSheet.create({
@@ -235,52 +227,27 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: modalSpecs.backdropColor,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     modalContent: {
       height: modalSpecs.height,
       backgroundColor: modalSpecs.backgroundColor,
       borderTopLeftRadius: modalSpecs.borderTopLeftRadius,
       borderTopRightRadius: modalSpecs.borderTopRightRadius,
-    },
-    handleContainer: {
-      alignItems: 'center',
-      paddingVertical: spacing.sm,
-    },
-    handle: {
-      width: 40,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: colors.textTertiary,
-      opacity: 0.3,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    headerTitle: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      flex: 1,
-    },
-    menuButton: {
-      padding: spacing.xs,
+      ...floatingEdge(colors, 'bottom'),
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     scrollView: {
       flex: 1,
     },
     scrollContent: {
-      padding: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
     },
     noteContent: {
       fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: fontSizes.body * 1.6,
+      lineHeight: lineHeights.body,
     },
   });
 };

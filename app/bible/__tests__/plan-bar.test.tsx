@@ -38,6 +38,7 @@ const TWO_DAYS_AGO = '2026-12-06';
 jest.unmock('@/contexts/ToastContext');
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: jest.fn(),
   useFocusEffect: jest.fn((effect: () => undefined | (() => void)) => {
     // biome-ignore lint/correctness/useHookAtTopLevel: this mock stands in for a hook
@@ -201,14 +202,14 @@ describe('the reader outside a plan', () => {
     expect(screen.queryByTestId('plan-bar')).toBeNull();
   });
 
-  it('draws light status bar icons over its dark header', async () => {
+  it('draws dark status bar icons over its header in the light theme', async () => {
     renderReader({ bookId: '42', chapterNumber: '1' });
 
     await screen.findByTestId('next-chapter-button');
-    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
+    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('dark');
   });
 
-  it('draws light status bar icons in the split view too', async () => {
+  it('draws dark status bar icons in the split view too', async () => {
     const realDeviceInfo = deviceInfo.useDeviceInfo;
     const splitView = jest.spyOn(deviceInfo, 'useDeviceInfo').mockImplementation(() => ({
       ...realDeviceInfo(),
@@ -219,7 +220,7 @@ describe('the reader outside a plan', () => {
 
     await screen.findByText('In the days of Herod, king of Judea.', { exact: false });
     splitView.mockRestore();
-    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('light');
+    expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('dark');
   });
 
   it('saves no plan progress while a chapter is read', async () => {
@@ -282,6 +283,7 @@ describe('the reader opened from a plan', () => {
     expect(
       await screen.findByText("Couldn't save your check. It has been undone, so try again.")
     ).toBeTruthy();
+    // An error toast: the warning mark, not the tick of a success
     expect(screen.UNSAFE_queryByProps({ name: 'alert-circle' })).toBeTruthy();
     expect(screen.UNSAFE_queryByProps({ name: 'checkmark-circle' })).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();

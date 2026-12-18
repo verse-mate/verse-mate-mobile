@@ -10,10 +10,12 @@
  */
 
 import * as Haptics from 'expo-haptics';
-import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Switch } from '@/components/ui/Switch';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useLexiconUnderlines } from '@/hooks/bible/use-lexicon-underlines';
-import { type getColors, spacing } from '@/theme/tokens';
+import { fontSizes, fontWeights, type getColors, pageSpecs, radii, spacing } from '@/theme/tokens';
 
 export function LexiconUnderlineToggle() {
   const { colors } = useTheme();
@@ -29,7 +31,7 @@ export function LexiconUnderlineToggle() {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Reading</Text>
+      <SectionLabel>Reading</SectionLabel>
       <View style={styles.container}>
         <View style={styles.row}>
           <View style={styles.textColumn}>
@@ -42,8 +44,6 @@ export function LexiconUnderlineToggle() {
           <Switch
             value={showUnderlines}
             onValueChange={handleToggle}
-            trackColor={{ false: colors.divider, true: colors.gold }}
-            thumbColor={colors.background}
             accessibilityLabel="Underline definable words"
             testID="lexicon-underline-toggle"
           />
@@ -56,21 +56,15 @@ export function LexiconUnderlineToggle() {
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     section: {
-      paddingHorizontal: spacing.lg,
-      marginBottom: spacing.xxxl,
-    },
-    sectionTitle: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: colors.textPrimary,
-      marginBottom: spacing.lg,
+      paddingHorizontal: pageSpecs.sidePadding,
+      marginBottom: pageSpecs.sectionGap,
     },
     container: {
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 8,
-      padding: spacing.xl,
+      borderRadius: radii.lg,
+      padding: pageSpecs.boxPadding,
     },
     row: {
       flexDirection: 'row',
@@ -82,13 +76,13 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
     },
     label: {
-      fontSize: 14,
-      fontWeight: '500',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     helpText: {
-      fontSize: 12,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
-      marginTop: spacing.xs,
+      marginTop: 2,
     },
   });

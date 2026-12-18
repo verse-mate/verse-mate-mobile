@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { ScrollView, Text, View } from 'react-native';
+import { colors, fontSizes } from '@/theme/tokens';
 import * as Icons from './index';
 
 /**
@@ -13,7 +14,9 @@ const IconGallery = ({ color, size }: { color: string; size: number }) => (
     {Object.entries(Icons).map(([name, Icon]) => (
       <View key={name} style={{ alignItems: 'center', width: 100, marginBottom: 16 }}>
         <Icon color={color} width={size} height={size} />
-        <Text style={{ marginTop: 8, fontSize: 10, textAlign: 'center' }}>{name}</Text>
+        <Text style={{ marginTop: 8, fontSize: fontSizes.caption, textAlign: 'center' }}>
+          {name}
+        </Text>
       </View>
     ))}
   </ScrollView>
@@ -27,7 +30,7 @@ const meta = {
     size: { control: { type: 'number', min: 16, max: 64, step: 4 } },
   },
   args: {
-    color: '#1C1B1F',
+    color: colors.light.textPrimary,
     size: 24,
   },
 } satisfies Meta<typeof IconGallery>;

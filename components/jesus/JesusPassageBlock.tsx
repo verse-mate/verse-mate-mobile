@@ -20,13 +20,13 @@
  * changed") — a reader who has scaled scripture up gets it everywhere or the
  * setting is a lie.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { type AlignedToken, type LexEntry, lookupLemma } from '@versemate/lexicon';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LexiconPopover } from '@/components/bible/LexiconPopover';
 import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
+import { Icon } from '@/components/ui/Icon';
 import { bibleVersions } from '@/constants/bible-versions';
 import { useOptionalBibleInteraction } from '@/contexts/BibleInteractionContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -40,10 +40,29 @@ import { verseNumberGapPaddingDp } from '@/lib/text/compile-paragraph';
 import { ParagraphText } from '@/lib/text/ParagraphText';
 import { groupIntoParagraphs } from '@/lib/text/paragraph-breaks';
 import type { CompileTheme } from '@/lib/text/types';
-import { fontSizes, fontWeights, type getColors, radii, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  interaction,
+  lineHeights,
+  colors as palette,
+  pillSpecs,
+  spacing,
+} from '@/theme/tokens';
 import type { JesusEventPassage } from '@/types/jesus';
 
 type Colors = ReturnType<typeof getColors>;
+
+/**
+ * The reader's lexicon underlines (ChapterReader's LEX_UNDERLINE_COLOR and
+ * LEX_UNDERLINE_THEME_COLOR), kept value for value so a verse reads the same
+ * here as in the reader. They are see-through tints of gold and the theme has
+ * no token for them yet; when it gets one, both files should take it.
+ */
+const LEX_UNDERLINE_COLOR = palette.dark.lexiconUnderline;
+const LEX_UNDERLINE_THEME_COLOR = palette.dark.lexiconUnderlineStrong;
 
 export function JesusPassageBlock({
   passage,
@@ -142,16 +161,16 @@ export function JesusPassageBlock({
   const textTheme = useMemo<CompileTheme>(
     () => ({
       mode,
-      lexUnderlineColor: 'rgba(176,154,109,0.55)',
-      lexUnderlineThemeColor: 'rgba(199,176,116,0.75)',
+      lexUnderlineColor: LEX_UNDERLINE_COLOR,
+      lexUnderlineThemeColor: LEX_UNDERLINE_THEME_COLOR,
       lexUnderlineThickness: 1,
       lexUnderlineStyle: 'dotted',
-      redLetterColor: mode === 'dark' ? '#ff6b6b' : '#c1121f',
-      selectionColor: '#3390FF40',
+      redLetterColor: colors.redLetter,
+      selectionColor: colors.selection,
       verseNumberColor: colors.goldText,
       baseFontSize: fontSize,
     }),
-    [mode, colors.goldText, fontSize]
+    [mode, colors.redLetter, colors.selection, colors.goldText, fontSize]
   );
   const wordChoices = useWordChoices({
     openLexicon,
@@ -180,8 +199,9 @@ export function JesusPassageBlock({
         testID={`jesus-passage-reference-${passage.display}`}
         accessibilityRole="button"
         accessibilityLabel={passage.display}
+        hitSlop={10}
       >
-        <Ionicons name="book-outline" size={13} color={colors.textSecondary} />
+        <Icon name="book-outline" size={iconSizes.caption} color={colors.textSecondary} />
         <Text style={styles.pillText} numberOfLines={1}>
           {passage.display}
         </Text>
@@ -294,20 +314,22 @@ export function JesusPassageBlock({
 function createStyles(colors: Colors, fontSize: number) {
   return StyleSheet.create({
     section: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
+    // The reference tag (quiet look), on its own line above the scripture.
     pill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.xs,
       alignSelf: 'flex-start',
-      paddingVertical: spacing.xs,
-      paddingHorizontal: spacing.sm,
-      borderRadius: radii.full,
-      backgroundColor: colors.backgroundSecondary,
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      // On the page itself, so the same grey as the tab track
+      backgroundColor: colors.tabTrack,
     },
-    pressed: { opacity: 0.7 },
+    pressed: { opacity: interaction.pressedOpacity },
     pillText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.medium,
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
       color: colors.textSecondary,
     },
     scriptureBlock: { marginTop: spacing.sm },
@@ -316,15 +338,15 @@ function createStyles(colors: Colors, fontSize: number) {
     paragraph: {
       fontSize,
       fontWeight: fontWeights.regular,
-      lineHeight: fontSize * 2.0,
-      color: colors.textPrimary,
+      lineHeight: fontSize * lineHeights.scripture,
+      color: colors.textBody,
     },
     paragraphGap: { height: spacing.md },
     paragraphGapText: { marginBottom: spacing.md },
     // Fallback path only — the reader's `verseNumberSuperscript`.
     verseNumber: {
       fontSize: fontSize * 0.85,
-      fontWeight: fontWeights.bold,
+      fontWeight: fontWeights.semibold,
       color: colors.goldText,
       paddingHorizontal: verseNumberGapPaddingDp(1, fontSize),
     },

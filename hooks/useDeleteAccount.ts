@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import { getAccessToken } from '@/lib/auth/token-storage';
+import { deleteBadgeActivity } from '@/lib/badges/activity';
 
 export function useDeleteAccount() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
   const posthog = usePostHog();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -75,7 +76,7 @@ export function useDeleteAccount() {
       // Deletion successful
       posthog?.capture('DELETION_COMPLETED');
 
-      // Clear local data and logout
+      if (user) await deleteBadgeActivity(user.id);
       await logout();
 
       // Navigate to auth screen

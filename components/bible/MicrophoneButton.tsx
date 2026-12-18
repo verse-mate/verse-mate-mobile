@@ -1,7 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, TouchableOpacity } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
+import { iconSizes, interaction } from '@/theme/tokens';
 
 export interface MicrophoneButtonProps {
   isListening: boolean;
@@ -33,13 +34,13 @@ export function MicrophoneButton({ isListening, errorCount = 0, onPress }: Micro
       testID="mic-button"
       onPress={onPress}
       style={styles.button}
-      activeOpacity={0.6}
+      activeOpacity={interaction.pressedOpacity}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       accessibilityLabel={isListening ? 'Stop voice input' : 'Start voice input'}
       accessibilityRole="button"
     >
       <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
-        <Ionicons name={iconName} size={24} color={iconColor} />
+        <Icon name={iconName} size={iconSizes.header} color={iconColor} />
       </Animated.View>
     </TouchableOpacity>
   );

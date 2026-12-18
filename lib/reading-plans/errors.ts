@@ -1,26 +1,28 @@
 export type PlanErrorCode =
   | 'date_out_of_range'
   | 'plan_already_active'
-  | 'feature_disabled'
   | 'run_completed'
   | 'nothing_missed'
   | 'run_stopped'
   | 'run_not_found'
   | 'segment_not_in_plan'
   | 'unauthorized'
+  | 'feature_disabled'
+  | 'too_many_requests'
   | 'network'
   | 'unknown';
 
 const SERVER_CODES: Record<string, PlanErrorCode> = {
   DATE_OUT_OF_RANGE: 'date_out_of_range',
   PLAN_ALREADY_ACTIVE: 'plan_already_active',
-  FEATURE_DISABLED: 'feature_disabled',
   RUN_COMPLETED: 'run_completed',
   NOTHING_MISSED: 'nothing_missed',
   RUN_STOPPED: 'run_stopped',
   SEGMENT_NOT_IN_PLAN: 'segment_not_in_plan',
   NOT_FOUND: 'run_not_found',
   UNAUTHORIZED: 'unauthorized',
+  FEATURE_DISABLED: 'feature_disabled',
+  TOO_MANY_REQUESTS: 'too_many_requests',
 };
 
 const UNAUTHORIZED_STATUS = 401;
@@ -78,9 +80,29 @@ const ACTION_FAILED: Record<PlanAction, string> = {
   stop: 'reading_plans.errors.stopFailed',
 };
 
+/**
+ * Failures that have their own message whatever the reader was doing, because "try again" would
+ * be the wrong advice or not enough.
+ */
+const CAUSE_MESSAGE: Partial<Record<PlanErrorCode, string>> = {
+  date_out_of_range: 'reading_plans.errors.wrongDateAction',
+  network: 'reading_plans.errors.offlineAction',
+  unauthorized: 'reading_plans.errors.signedOutAction',
+  feature_disabled: 'reading_plans.errors.notAvailableYet',
+  too_many_requests: 'reading_plans.errors.tooManyRequests',
+};
+
 export function planActionFailureMessage(action: PlanAction, error: unknown): string {
+  return CAUSE_MESSAGE[toPlanStoreError(error).code] ?? ACTION_FAILED[action];
+}
+
+/**
+ * A failed Start that the server may still have carried out: it can answer with an error after
+ * the plan was started, or say "already active" without naming the run. For these the app looks
+ * at My Plans before it tells the reader the start failed. The other causes are refusals, sent
+ * before anything is started.
+ */
+export function startMayHaveHappened(error: unknown): boolean {
   const { code } = toPlanStoreError(error);
-  if (code === 'date_out_of_range') return 'reading_plans.errors.wrongDateAction';
-  if (code === 'feature_disabled') return 'reading_plans.errors.notAvailableYet';
-  return ACTION_FAILED[action];
+  return code === 'plan_already_active' || code === 'unknown' || code === 'network';
 }

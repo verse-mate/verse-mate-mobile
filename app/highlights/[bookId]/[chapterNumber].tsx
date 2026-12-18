@@ -1,16 +1,28 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HighlightOptionsModal } from '@/components/bible/HighlightOptionsModal';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { getHighlightColor } from '@/constants/highlight-colors';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { type Highlight, useHighlights } from '@/hooks/bible/use-highlights';
 import { highlightAllRunIds } from '@/lib/highlights/highlight-all';
-import { fontSizes, type getColors, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 /**
  * Extended Highlight type for grouped highlights
@@ -202,25 +214,7 @@ export default function ChapterHighlightsScreen() {
   if (isFetchingHighlights && chapterHighlights.length === 0) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-
-          <Text style={styles.headerTitle}>Loading...</Text>
-
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader title="Loading..." onBack={handleBackPress} backAccessibilityLabel="Go back" />
 
         <View style={styles.centerContent}>
           <ActivityIndicator size="large" color={colors.goldText} testID="activity-indicator" />
@@ -231,24 +225,11 @@ export default function ChapterHighlightsScreen() {
 
   return (
     <View style={styles.container} collapsable={false}>
-      <View
-        style={[styles.header, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
-      >
-        <Pressable
-          onPress={handleBackPress}
-          style={styles.backButton}
-          accessibilityLabel="Go back"
-          accessibilityRole="button"
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-
-        <Text style={styles.headerTitle}>
-          {bookName} {chapterNumber}
-        </Text>
-
-        <View style={styles.headerSpacer} />
-      </View>
+      <PageHeader
+        title={`${bookName} ${chapterNumber}`}
+        onBack={handleBackPress}
+        backAccessibilityLabel="Go back"
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -295,11 +276,20 @@ export default function ChapterHighlightsScreen() {
                 </View>
 
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="More options"
                   onPress={() => handleMenuPress(highlight)}
                   hitSlop={12}
-                  style={({ pressed }) => [styles.menuButton, pressed && { opacity: 0.7 }]}
+                  style={({ pressed }) => [
+                    styles.menuButton,
+                    pressed && { opacity: interaction.pressedOpacity },
+                  ]}
                 >
-                  <Ionicons name="ellipsis-horizontal" size={24} color={colors.textSecondary} />
+                  <Icon
+                    name="ellipsis-horizontal"
+                    size={iconSpecs.chevronSize}
+                    color={colors.textSecondary}
+                  />
                 </Pressable>
               </Pressable>
             ))}
@@ -324,29 +314,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      // No background or border
-    },
-    backButton: {
-      padding: spacing.xs,
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300', // Light weight
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40,
+      backgroundColor: colors.backgroundPage,
     },
     centerContent: {
       flex: 1,
@@ -357,24 +325,25 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
     },
     scrollContent: {
-      paddingVertical: spacing.sm,
+      paddingTop: pageSpecs.topGap,
+      paddingBottom: spacing.sm,
       paddingHorizontal: 0,
     },
     highlightsList: {
-      gap: 8, // 8px gap
-      paddingHorizontal: 16,
+      gap: pageSpecs.itemGap, // Between cards, the same on every list
+      paddingHorizontal: pageSpecs.sidePadding,
     },
     card: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      padding: 16,
+      padding: pageSpecs.boxPadding,
       flexDirection: 'row', // Horizontal layout to center icon vertically
       alignItems: 'center',
     },
     cardPressed: {
-      opacity: 0.9,
+      opacity: interaction.pressedOpacity,
     },
     cardContent: {
       flex: 1,
@@ -382,34 +351,33 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     cardHeaderRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: 8,
+      marginBottom: spacing.sm,
     },
     colorDot: {
       width: 8,
       height: 8,
-      borderRadius: 4,
-      marginRight: 8,
+      borderRadius: radii.full,
+      marginRight: spacing.sm,
     },
+    // Eyebrow: the one small-capitals label style
     cardTitle: {
-      fontSize: 14,
-      fontWeight: '400',
+      ...typography.eyebrow,
       color: colors.textSecondary,
       textTransform: 'uppercase',
-      letterSpacing: 0.5,
     },
     cardBody: {
-      minHeight: 48, // Minimum height for the text area
       justifyContent: 'center',
     },
+    // Same text as a note card
     cardText: {
-      fontSize: 14,
-      fontWeight: '300', // Light
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
-      lineHeight: 20,
+      lineHeight: lineHeights.body,
     },
     menuButton: {
-      padding: 4,
-      marginLeft: 16, // 16px gap from content
+      padding: spacing.xs,
+      marginLeft: spacing.lg,
     },
     emptyState: {
       alignItems: 'center',

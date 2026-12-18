@@ -15,14 +15,16 @@
  * cycler chip that becomes visible once audio is loaded. The chip
  * cycles through SPEED_OPTIONS on tap.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { type AudioTrack, useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useExplanationAudio } from '@/hooks/audio/useExplanationAudio';
 import { GuestScopeExceededError } from '@/lib/audio/audioApi';
+import { fontSizes, fontWeights, iconSizes, radii } from '@/theme/tokens';
 
 export interface AudioInlineEntryProps {
   explanationId: number | null;
@@ -98,7 +100,7 @@ function AudioInlineEntryImpl(props: AudioInlineEntryProps) {
   // br-audio-013: guest tried to access a chapter outside Genesis 1.
   if (error instanceof GuestScopeExceededError) {
     return (
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel="Sign in to listen to other chapters"
         style={[styles.row, styles.rowReady]}
@@ -109,16 +111,16 @@ function AudioInlineEntryImpl(props: AudioInlineEntryProps) {
         }}
       >
         <View style={[styles.playButton, styles.playButtonLocked]}>
-          <Ionicons name="lock-closed" size={18} color={colors.background} />
+          <Icon name="lock-closed" size={iconSizes.control} color={colors.background} />
         </View>
         <Text style={styles.label}>Sign in to listen to other chapters</Text>
-      </Pressable>
+      </Tappable>
     );
   }
 
   if (error) {
     return (
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={`Audio unavailable — retry (${error.message})`}
         style={[styles.row, styles.rowError]}
@@ -129,10 +131,10 @@ function AudioInlineEntryImpl(props: AudioInlineEntryProps) {
         }
       >
         <View style={[styles.playButton, styles.playButtonError]}>
-          <Ionicons name="refresh" size={18} color={colors.onError} />
+          <Icon name="refresh" size={iconSizes.control} color={colors.onError} />
         </View>
         <Text style={[styles.label, styles.labelError]}>Audio unavailable — Retry</Text>
-      </Pressable>
+      </Tappable>
     );
   }
 
@@ -189,14 +191,18 @@ function AudioInlineEntryImpl(props: AudioInlineEntryProps) {
   return (
     <View style={styles.row}>
       {/* Circular play button — primary affordance, mirrors YouVersion pattern. */}
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={playingThis ? 'Pause audio explanation' : 'Play audio explanation'}
         style={[styles.playButton, playingThis ? styles.playButtonActive : styles.playButtonReady]}
         onPress={startTrack}
       >
-        <Ionicons name={playingThis ? 'pause' : 'play'} size={18} color={colors.onGold} />
-      </Pressable>
+        <Icon
+          name={playingThis ? 'pause' : 'play'}
+          size={iconSizes.control}
+          color={colors.onGold}
+        />
+      </Tappable>
 
       {/* Title + duration label, non-interactive. */}
       <Text style={styles.label} numberOfLines={1}>
@@ -205,7 +211,8 @@ function AudioInlineEntryImpl(props: AudioInlineEntryProps) {
 
       {/* Speed cycler — only visible once audio is loaded; tap to advance. */}
       {isThisTrack && (
-        <Pressable
+        <Tappable
+          hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={`Playback speed ${formatSpeed(player.speed)}, tap to change`}
           accessibilityHint={`Cycles through ${SPEED_OPTIONS.map(formatSpeed).join(', ')}`}
@@ -213,7 +220,7 @@ function AudioInlineEntryImpl(props: AudioInlineEntryProps) {
           onPress={cyclePlaybackSpeed}
         >
           <Text style={styles.speedText}>{formatSpeed(player.speed)}</Text>
-        </Pressable>
+        </Tappable>
       )}
     </View>
   );
@@ -241,7 +248,7 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
     playButton: {
       width: 44,
       height: 44,
-      borderRadius: 22,
+      borderRadius: radii.full,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -252,16 +259,16 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       backgroundColor: colors.gold,
     },
     playButtonLoading: {
-      backgroundColor: colors.gray500,
+      backgroundColor: colors.textTertiary,
     },
     playButtonLocked: {
-      backgroundColor: colors.gray500,
+      backgroundColor: colors.textTertiary,
     },
     playButtonError: {
       backgroundColor: colors.error,
     },
     label: {
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
       color: colors.textPrimary,
       flexShrink: 1,
     },
@@ -272,16 +279,16 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       minWidth: 44,
       minHeight: 32,
       paddingHorizontal: 10,
-      borderRadius: 16,
+      borderRadius: radii.full,
       borderWidth: 1,
-      borderColor: colors.gray200,
+      borderColor: colors.border,
       backgroundColor: colors.backgroundElevated,
       alignItems: 'center',
       justifyContent: 'center',
     },
     speedText: {
-      fontSize: 13,
-      fontWeight: '600',
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
     },
   });

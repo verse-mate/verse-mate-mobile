@@ -19,13 +19,14 @@
  * @example
  * ```tsx
  * <NotesButton bookId={1} chapterNumber={1} onPress={handleOpenModal} />
- * <NotesButton bookId={43} chapterNumber={3} size={20} color="#666" />
+ * <NotesButton bookId={43} chapterNumber={3} size={20} color={colors.textSecondary} />
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNotes } from '@/hooks/bible/use-notes';
 import { getHeaderSpecs } from '@/theme/tokens';
@@ -92,15 +93,15 @@ export function NotesButton({ bookId, chapterNumber, onPress, size, color }: Not
   };
 
   return (
-    <Pressable
+    <Tappable
       onPress={handlePress}
       style={styles.iconButton}
       accessibilityLabel="Notes for this chapter"
       accessibilityRole="button"
       testID={`notes-button-${bookId}-${chapterNumber}`}
     >
-      <Ionicons name={iconName} size={iconSize} color={iconColor} />
-    </Pressable>
+      <Icon name={iconName} size={iconSize} color={iconColor} />
+    </Tappable>
   );
 }
 

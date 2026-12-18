@@ -18,7 +18,6 @@
  * @see Time-Based Analytics - TOOLTIP_READING_DURATION tracking (3-second threshold)
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -47,10 +46,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DeleteConfirmationModal } from '@/components/bible/DeleteConfirmationModal';
 import SignInModal from '@/components/bible/SignInModal';
 import SignUpModal from '@/components/bible/SignUpModal';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
+import { createDrawerMarkdownStyles } from '@/components/ui/drawerMarkdownStyles';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { VerseQuote } from '@/components/ui/VerseQuote';
 import { getHighlightColor } from '@/constants/highlight-colors';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import type { VersemateTooltipSource } from '@/lib/analytics/types';
@@ -58,7 +66,20 @@ import { sheetDragDecision, sheetDragDismisses } from '@/lib/bible/sheet-drag';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { perfTimer, perfTrace } from '@/lib/perf';
 import { useBibleByLine } from '@/src/api';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  pillSpecs,
+  radii,
+  shapeSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { HighlightGroup } from '@/utils/bible/groupConsecutiveHighlights';
 import { parseByLineExplanation } from '@/utils/bible/parseByLineExplanation';
 import { quoteScripture } from '@/utils/bible/quoteScripture';
@@ -134,7 +155,8 @@ export function VerseMateTooltip({
   isLoggedIn,
   useModal = true,
 }: VerseMateTooltipProps) {
-  const { colors, mode } = useTheme();
+  const { showToast } = useToast();
+  const { colors, mode } = useElevatedTheme();
   const { bibleVersion } = useBibleVersion();
   const preferredLanguage = usePreferredLanguage();
   const insets = useSafeAreaInsets();
@@ -451,9 +473,9 @@ export function VerseMateTooltip({
 
     const payload = getShareContent();
     await Clipboard.setStringAsync(payload);
-
-    // Show toast without closing modal
-    onCopy?.();
+    // The sheet stays open; its owner confirms the copy, or the sheet does when it has no owner
+    if (onCopy) onCopy();
+    else showToast('Verse copied to clipboard');
   };
 
   // Handle share verse
@@ -631,6 +653,7 @@ export function VerseMateTooltip({
         ]}
         pointerEvents="auto"
       >
+        <BlurredBackdrop />
         <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} />
       </Animated.View>
 
@@ -642,14 +665,13 @@ export function VerseMateTooltip({
         {...panResponder.panHandlers}
       >
         {/* Header with pan responder for swipe */}
-        <View
-          style={styles.header}
+        <DrawerHeader
+          title="Verse Insight"
+          onClose={handleDismiss}
+          panHandlers={headerPanResponder.panHandlers}
           testID="verse-insight-sheet-header"
-          {...headerPanResponder.panHandlers}
-        >
-          <View style={styles.handle} />
-          <Text style={styles.verseMateHeader}>Verse Insight</Text>
-        </View>
+          closeTestID="verse-insight-close"
+        />
 
         {/* Content — single scroll region so the full analysis is always
             reachable (#9). Actions footer stays fixed below. */}
@@ -666,23 +688,27 @@ export function VerseMateTooltip({
               if (e.nativeEvent.contentOffset.y <= -PULL_TO_DISMISS) handleDismiss();
             }}
           >
-            <View style={{ paddingHorizontal: spacing.lg }}>
+            <View style={styles.verseSection}>
               {/* Title with optional color indicator */}
               <View style={styles.titleRow}>
                 <Text style={styles.title}>{verseReference}</Text>
                 {isHighlighted && highlightGroup && onChangeColor && (
-                  <Pressable style={styles.colorBadge} onPress={handleChangeColor}>
+                  <Tappable
+                    hitSlop={{ top: 6, bottom: 6 }}
+                    style={styles.colorBadge}
+                    onPress={handleChangeColor}
+                  >
                     <View style={[styles.colorIndicator, { backgroundColor: highlightColorHex }]} />
                     <Text style={styles.colorText}>
                       {highlightGroup.color.charAt(0).toUpperCase() + highlightGroup.color.slice(1)}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 )}
               </View>
 
               {/* Verse Text (Single verse only) */}
               {verseText && !isMultiVerse && (
-                <Text style={styles.verseText}>{quoteScripture(verseText)}</Text>
+                <VerseQuote>{quoteScripture(verseText, '\u201C', '\u201D')}</VerseQuote>
               )}
             </View>
 
@@ -716,72 +742,57 @@ export function VerseMateTooltip({
           <View style={styles.actionsContainer}>
             {/* Action Buttons Row - Always visible */}
             <View style={styles.actionButtonsRow}>
-              <Pressable style={styles.actionButton} onPress={handleCopy}>
-                <Ionicons name="copy-outline" size={20} color={colors.textPrimary} />
-                <Text style={styles.actionButtonText}>Copy</Text>
-              </Pressable>
+              <DrawerActionButton icon="copy-outline" label="Copy" onPress={handleCopy} />
 
-              <Pressable style={styles.actionButton} onPress={handleShare}>
-                <Ionicons name="share-outline" size={20} color={colors.textPrimary} />
-                <Text style={styles.actionButtonText}>Share</Text>
-              </Pressable>
+              <DrawerActionButton icon="share-outline" label="Share" onPress={handleShare} />
 
               {isHighlighted && onChangeColor && (
-                <Pressable style={styles.actionButton} onPress={handleChangeColor}>
-                  <Ionicons name="color-palette-outline" size={20} color={colors.textPrimary} />
-                  <Text style={styles.actionButtonText}>Color</Text>
-                </Pressable>
+                <DrawerActionButton
+                  icon="color-palette-outline"
+                  label="Color"
+                  onPress={handleChangeColor}
+                />
               )}
 
               {onAddNote && (
-                <Pressable style={styles.actionButton} onPress={handleAddNote}>
-                  <Ionicons name="create-outline" size={20} color={colors.textPrimary} />
-                  <Text style={styles.actionButtonText}>Note</Text>
-                </Pressable>
+                <DrawerActionButton icon="create-outline" label="Note" onPress={handleAddNote} />
+              )}
+
+              {/* Save: saves the verse as a highlight. Signed out it stays visible but
+                  disabled, and the sign-in link below explains why. With no save
+                  handler (the Jesus event's sheet, the reader's deep-link sheet) there
+                  is nothing to save, so no button. */}
+              {!isHighlighted && onSaveAsHighlight && (
+                <DrawerActionButton
+                  icon="bookmark-outline"
+                  label="Save"
+                  onPress={handleSave}
+                  disabled={!isLoggedIn}
+                />
               )}
             </View>
 
-            {/* Primary Action - Context-aware. With no save handler (the Jesus
-                event's sheet, the reader's deep-link sheet) there is no save or
-                "sign in to save": either would close the sheet and save nothing. */}
-            {isHighlighted ? (
-              // Highlighted verse - show remove button
-              <Pressable
-                style={[
-                  styles.secondaryButton,
-                  { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center' },
-                ]}
+            {isHighlighted && (
+              <DrawerWideButton
+                icon="trash-outline"
+                label="Remove Highlight"
                 onPress={handleRemove}
+                destructive
+              />
+            )}
+
+            {!isHighlighted && onSaveAsHighlight && !isLoggedIn && (
+              <Tappable
+                style={styles.loginPrompt}
+                onPress={() => setAuthModalType('signin')}
+                accessibilityRole="button"
               >
-                <Ionicons name="trash-outline" size={20} color={colors.textPrimary} />
-                <Text style={styles.secondaryButtonText}>Remove Highlight</Text>
-              </Pressable>
-            ) : !onSaveAsHighlight ? null : isLoggedIn ? (
-              // Plain verse - show save button
-              <Pressable
-                style={[
-                  styles.secondaryButton,
-                  { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center' },
-                ]}
-                onPress={handleSave}
-              >
-                <Ionicons name="bookmark-outline" size={20} color={colors.textPrimary} />
-                <Text style={styles.secondaryButtonText}>Save as My Highlight</Text>
-              </Pressable>
-            ) : (
-              // Plain verse - not logged in
-              <Pressable style={styles.loginPrompt} onPress={() => setAuthModalType('signin')}>
-                <Ionicons name="log-in-outline" size={20} color={colors.goldText} />
+                <Icon name="log-in-outline" size={iconSizes.control} color={colors.goldText} />
                 <Text style={styles.loginPromptText}>
                   Sign in to save this verse to your collection
                 </Text>
-              </Pressable>
+              </Tappable>
             )}
-
-            {/* Close Button */}
-            <Pressable style={styles.closeButton} onPress={handleDismiss}>
-              <Text style={styles.closeButtonText}>Close</Text>
-            </Pressable>
           </View>
         </View>
       </Animated.View>
@@ -920,127 +931,81 @@ const createStyles = (
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: colors.backdrop,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     container: {
       backgroundColor: colors.backgroundElevated,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: tooltipWidth ? 0 : 16, // Remove corner radius if attached to right edge
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      // Square only where the drawer sits against the right edge (split view, tablet landscape).
+      // In tablet portrait it is centred, so it keeps both corners like every other drawer.
+      borderTopRightRadius:
+        tooltipWidth && (useSplitView || isLandscape) ? 0 : shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
       maxHeight: '95%',
       width: tooltipWidth ?? '100%',
-      paddingBottom: bottomInset > 0 ? bottomInset : spacing.md,
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     contentContainer: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
-      paddingBottom: spacing.xs,
+      paddingTop: drawerSpecs.titleToContent,
       flexShrink: 1,
     },
     scrollContainer: {
       flexShrink: 1,
     },
-    header: {
-      alignItems: 'center',
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
-    },
-    handle: {
-      width: 40,
-      height: 4,
-      backgroundColor: colors.border,
-      borderRadius: 2,
-    },
-    verseMateHeader: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.medium,
-      color: colors.goldText,
-      letterSpacing: 0.5,
-      marginTop: spacing.sm,
+    verseSection: {
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     titleRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: spacing.md,
+      marginBottom: drawerSpecs.labelToContent,
       gap: spacing.sm,
     },
     title: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.medium,
+      fontSize: fontSizes.heading2,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
       flex: 1,
     },
-    verseText: {
-      fontSize: fontSizes.body,
-      fontStyle: 'italic',
-      color: colors.textSecondary,
-      marginTop: spacing.xs,
-      marginBottom: spacing.sm,
-      lineHeight: fontSizes.body * 1.5,
-    },
+    // Chip: the highlight colour, tap to change it
     colorBadge: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.xs,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      backgroundColor: colors.background,
-      borderRadius: 6,
-      borderWidth: 1,
-      borderColor: colors.border,
+      gap: spacing.sm,
+      height: pillSpecs.chip.height,
+      paddingHorizontal: pillSpecs.chip.paddingHorizontal,
+      backgroundColor: colors.control,
+      borderRadius: pillSpecs.radius,
     },
     colorText: {
       fontSize: fontSizes.bodySmall,
       color: colors.textPrimary,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
     },
     colorIndicator: {
-      width: 20,
-      height: 20,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.border,
+      width: 16,
+      height: 16,
+      borderRadius: radii.full,
     },
     actionsContainer: {
-      gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.md,
-      borderTopWidth: 1,
-      borderTopColor: colors.divider,
+      gap: controlSpecs.gap,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.contentToActions,
+      paddingBottom: 0,
       backgroundColor: colors.backgroundElevated,
     },
     actionButtonsRow: {
       flexDirection: 'row',
       justifyContent: 'space-around',
-      gap: spacing.xs,
-      marginBottom: spacing.sm,
-    },
-    actionButton: {
-      flex: 1,
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.xs,
-      borderRadius: 8,
-      backgroundColor: colors.background,
-      borderWidth: 1,
-      borderColor: colors.border,
-      gap: 4,
-      minHeight: 64,
-    },
-    actionButtonText: {
-      fontSize: fontSizes.bodySmall,
-      color: colors.textPrimary,
-      fontWeight: fontWeights.medium,
-      textAlign: 'center',
+      gap: controlSpecs.gap,
     },
     primaryButton: {
       backgroundColor: colors.gold,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'center',
@@ -1048,14 +1013,15 @@ const createStyles = (
     },
     primaryButtonText: {
       color: colors.onGold,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
     },
     removeButton: {
       backgroundColor: colors.error,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'center',
@@ -1063,77 +1029,46 @@ const createStyles = (
     },
     removeButtonText: {
       color: colors.onError,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
     },
-    secondaryButton: {
-      backgroundColor: 'transparent',
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
-      borderRadius: 8,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    secondaryButtonText: {
-      color: colors.textPrimary,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-    },
-    closeButton: {
-      backgroundColor: colors.gold,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
-      borderRadius: 8,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.gold,
-    },
-    closeButtonText: {
-      color: colors.onGold,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-    },
+    // Standard dark button: grey fill, no border
+    // Text button: gold label and icon, no box
     loginPrompt: {
-      padding: spacing.lg,
-      backgroundColor: colors.background,
-      borderRadius: 8,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.gold,
+      minHeight: controlSpecs.height,
       flexDirection: 'row',
+      alignItems: 'center',
       justifyContent: 'center',
       gap: spacing.sm,
     },
     loginPromptText: {
-      fontSize: fontSizes.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
       color: colors.goldText,
-      textAlign: 'center',
-      fontWeight: fontWeights.medium,
     },
     insightContainer: {
-      paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.sectionGap,
     },
+    // The app's one section label, grey here because the drawer's title is already gold
     analysisTitle: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.sm,
-      marginTop: spacing.xs,
+      ...typography.eyebrow,
+      color: colors.textSecondary,
+      marginBottom: drawerSpecs.labelToContent,
     },
     insightContentWrapper: {
       overflow: 'hidden',
     },
     insightScroll: {
-      backgroundColor: colors.background,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: colors.border,
+      // Slight dark tint over the drawer, no border
+      backgroundColor: colors.backgroundTint,
+      borderRadius: radii.lg,
     },
     insightScrollContent: {
-      padding: spacing.md,
+      paddingTop: spacing.lg,
+      // Each paragraph ends with an 8 margin, so 12 here looks the same as the 16 on top
       paddingBottom: spacing.md,
+      paddingHorizontal: spacing.lg,
     },
     loadingContainer: {
       padding: spacing.lg,
@@ -1142,63 +1077,18 @@ const createStyles = (
     emptyInsightContainer: {
       padding: spacing.lg,
       alignItems: 'center',
-      backgroundColor: colors.background,
-      borderRadius: 8,
+      backgroundColor: colors.backgroundTint,
+      borderRadius: radii.lg,
     },
     insightEmptyText: {
       fontSize: fontSizes.body,
       color: colors.textSecondary,
-      fontStyle: 'italic',
       textAlign: 'center',
     },
   });
 
-  /**
-   * Markdown Styles
-   */
-  const markdownStyles = StyleSheet.create({
-    body: {
-      fontSize: fontSizes.body,
-      lineHeight: fontSizes.body * 1.5,
-      color: colors.textPrimary,
-    },
-    heading1: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-      marginBottom: spacing.xs,
-      marginTop: spacing.sm,
-    },
-    heading2: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.xs,
-      marginTop: spacing.sm,
-    },
-    paragraph: {
-      fontSize: fontSizes.body,
-      lineHeight: fontSizes.body * 1.5,
-      color: colors.textPrimary,
-      marginBottom: spacing.sm,
-    },
-    strong: {
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-    },
-    em: {
-      fontStyle: 'italic',
-      color: colors.textPrimary,
-    },
-    blockquote: {
-      backgroundColor: colors.background,
-      borderLeftWidth: 4,
-      borderLeftColor: colors.gold,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      marginBottom: spacing.sm,
-    },
-  });
+  // Shared with the other verse drawers
+  const markdownStyles = createDrawerMarkdownStyles(colors);
 
   return { styles, markdownStyles };
 };

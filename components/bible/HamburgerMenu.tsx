@@ -26,7 +26,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -43,42 +43,38 @@ import {
 } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
-  FadeIn,
-  FadeOut,
+  Easing,
   runOnJS,
-  SlideInRight,
-  SlideOutRight,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { SvgProps } from 'react-native-svg';
 import { Avatar } from '@/components/ui/Avatar';
-import {
-  IconBookmarkFilled,
-  IconDocument,
-  IconHeart,
-  IconHelp,
-  IconHighlight,
-  IconInfo,
-  IconProfile,
-  IconReadingPlans,
-  IconSettings,
-  IconShare,
-} from '@/components/ui/icons';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/contexts/ToastContext';
 import { FEATURES, useFeature } from '@/hooks/features/use-feature';
 import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
 import { getSupportConversations } from '@/lib/api/support';
 import { coachMeKey } from '@/lib/coach/query-keys';
-import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
 import { getCoachMe } from '@/src/api/generated/sdk.gen';
+import { floatingEdge } from '@/theme/recipes';
 import type { getColors } from '@/theme/tokens';
-import { MessageModal } from './MessageModal';
-import { SuccessModal } from './SuccessModal';
+import {
+  drawerSpecs,
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  interaction,
+  radii,
+  shadowsOf,
+  shapeSpecs,
+} from '@/theme/tokens';
 
 interface HamburgerMenuProps {
   /** Whether menu is visible */
@@ -90,7 +86,7 @@ interface HamburgerMenuProps {
 interface MenuItem {
   id: string;
   label: string;
-  icon: React.FC<SvgProps>;
+  icon: IconName;
   action?:
     | 'auth'
     | 'logout'
@@ -107,28 +103,39 @@ interface MenuItem {
 }
 
 const regularMenuItems: MenuItem[] = [
-  { id: 'reading-plans', label: 'Reading Plans', icon: IconReadingPlans, action: 'reading-plans' },
-  { id: 'bookmarks', label: 'Bookmarks', icon: IconBookmarkFilled, action: 'bookmarks' },
-  { id: 'notes', label: 'Notes', icon: IconDocument, action: 'notes' },
-  { id: 'highlights', label: 'Highlights', icon: IconHighlight, action: 'highlights' },
-  { id: 'settings', label: 'Settings', icon: IconSettings, action: 'settings' },
-  { id: 'share', label: 'Share VerseMate', icon: IconShare, action: 'share' },
-  { id: 'about', label: 'About', icon: IconInfo, action: 'about' },
-  { id: 'giving', label: 'Giving', icon: IconHeart, action: 'giving' },
-  { id: 'help', label: 'Help', icon: IconHelp, action: 'help' },
+  {
+    id: 'reading-plans',
+    label: 'Reading Plans',
+    icon: 'calendar-check-outline',
+    action: 'reading-plans',
+  },
+  { id: 'bookmarks', label: 'Bookmarks', icon: 'bookmark-outline', action: 'bookmarks' },
+  { id: 'notes', label: 'Notes', icon: 'document-text-outline', action: 'notes' },
+  { id: 'highlights', label: 'Highlights', icon: 'highlighter-outline', action: 'highlights' },
+  { id: 'settings', label: 'Settings', icon: 'settings-outline', action: 'settings' },
+  { id: 'share', label: 'Share VerseMate', icon: 'share-outline', action: 'share' },
+  { id: 'about', label: 'About', icon: 'information-circle-outline', action: 'about' },
+  { id: 'giving', label: 'Giving', icon: 'heart-outline', action: 'giving' },
+  { id: 'help', label: 'Help', icon: 'help-circle-outline', action: 'help' },
 ];
+
+const MENU_OPEN_MS = 300;
+const MENU_CLOSE_MS = 240;
 
 const coachingMenuItem: MenuItem = {
   id: 'coaching',
   label: 'Coaching',
-  icon: IconProfile,
+  icon: 'person-outline',
   action: 'coaching',
 };
 
 export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
+  const { showToast } = useToast();
   const { colors, mode } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
-  const menuWidth = Math.min(windowWidth * 0.85, 340);
+  // As wide as the screen allows, so a long email fits on one line, leaving a strip of the page
+  // to tap on to close it
+  const menuWidth = Math.min(windowWidth - drawerSpecs.menuPageStrip, drawerSpecs.menuMaxWidth);
   const insets = useSafeAreaInsets();
   const styles = useMemo(
     () => createStyles(colors, menuWidth, insets),
@@ -145,15 +152,6 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
       ),
     [readingPlansOn, followsAPlan]
   );
-
-  // Message Modal State
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalContent, setModalContent] = useState({ title: '', message: '' });
-
-  // Success Modal State
-  const [successModalVisible, setSuccessModalVisible] = useState(false);
-  const [successModalContent, setSuccessModalContent] = useState({ title: '', message: '' });
-  useRatingPromptBlocker(modalVisible || successModalVisible);
 
   const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/+$/, '');
   const coachingAvailable = Platform.OS !== 'web' && !!webUrl;
@@ -179,6 +177,54 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
 
   // Shared value for swipe translation
   const translateX = useSharedValue(0);
+
+  // The menu slides in and out, so it stays on screen until its closing slide has finished.
+  // `visible` is what the parent asks for; `rendered` is whether the menu is still drawn.
+  const [rendered, setRendered] = useState(visible);
+  const openProgress = useSharedValue(0);
+  const afterCloseRef = useRef<(() => void) | null>(null);
+
+  const finishClose = useCallback(() => {
+    setRendered(false);
+    const afterClose = afterCloseRef.current;
+    afterCloseRef.current = null;
+    afterClose?.();
+  }, []);
+
+  const isFocused = useIsFocused();
+  const shown = visible && isFocused;
+  useEffect(() => {
+    if (visible && !isFocused) onClose();
+  }, [visible, isFocused, onClose]);
+
+  useEffect(() => {
+    if (shown) {
+      afterCloseRef.current = null;
+      translateX.value = 0;
+      setRendered(true);
+      openProgress.value = withTiming(1, {
+        duration: MENU_OPEN_MS,
+        easing: Easing.out(Easing.cubic),
+      });
+      return;
+    }
+    openProgress.value = withTiming(
+      0,
+      { duration: MENU_CLOSE_MS, easing: Easing.in(Easing.cubic) },
+      (finished) => {
+        if (finished) runOnJS(finishClose)();
+      }
+    );
+  }, [shown, openProgress, translateX, finishClose]);
+
+  /** Close the menu, then run `next` once it has slid away (for anything that opens over it) */
+  const closeThen = useCallback(
+    (next: () => void) => {
+      afterCloseRef.current = next;
+      onClose();
+    },
+    [onClose]
+  );
 
   const checkUnreadSupport = useCallback(async () => {
     try {
@@ -211,39 +257,24 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     }
   }, [visible, isAuthenticated, checkUnreadSupport]);
 
-  // Reset translation when menu closes (prepares for next open)
-  useEffect(() => {
-    if (!visible) {
-      translateX.value = 0;
-    }
-  }, [visible, translateX]);
-
   const isAndroid = Platform.OS === 'android';
   const [dialogOpen, setDialogOpen] = useState(false);
   useEffect(() => {
-    if (!visible || !isAndroid) {
+    if (!rendered || !isAndroid) {
       setDialogOpen(false);
       return;
     }
     const frame = requestAnimationFrame(() => setDialogOpen(true));
     return () => cancelAnimationFrame(frame);
-  }, [visible, isAndroid]);
-  const statusBarStyle = isAndroid && mode !== 'dark' ? 'dark' : 'light';
+  }, [rendered, isAndroid]);
+  // The panel is light on the light theme, so the clock and battery over it must be dark
+  const statusBarStyle = mode !== 'dark' ? 'dark' : 'light';
 
   // Animated style for menu container
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
+    transform: [{ translateX: (1 - openProgress.value) * menuWidth + translateX.value }],
   }));
-
-  const showMessage = (title: string, message: string) => {
-    setModalContent({ title, message });
-    setModalVisible(true);
-  };
-
-  const showSuccess = (title: string, message: string) => {
-    setSuccessModalContent({ title, message });
-    setSuccessModalVisible(true);
-  };
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: openProgress.value }));
 
   const pendingPortal = useRef<string | null>(null);
 
@@ -252,10 +283,9 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
       await WebBrowser.openBrowserAsync(`${portalUrl}?in_app=1`);
     } catch (_error) {
       const failed = () =>
-        showMessage(
-          'Coaching',
-          `Could not open the coaching portal. Visit ${portalUrl} in your browser.`
-        );
+        showToast(`Could not open the coaching portal. Visit ${portalUrl} in your browser.`, {
+          kind: 'error',
+        });
       if (isAndroid) requestAnimationFrame(failed);
       else failed();
     }
@@ -328,10 +358,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
           // Dismissed
         }
       } catch (_error) {
-        showMessage('Share Error', 'Could not open share dialog.');
+        showToast('Could not open share dialog.', { kind: 'error' });
       }
     } else {
-      showMessage('Coming Soon', `${item.label} feature is coming soon!`);
+      showToast(`${item.label} feature is coming soon!`, { kind: 'info' });
     }
   };
 
@@ -369,7 +399,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     <>
       {visible ? <StatusBar style={statusBarStyle} /> : null}
       <Modal
-        visible={isAndroid ? dialogOpen : visible}
+        visible={isAndroid ? dialogOpen : rendered}
         transparent
         animationType="none"
         onRequestClose={onClose}
@@ -378,39 +408,26 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
       >
         <GestureHandlerRootView style={{ flex: 1 }}>
           <GestureDetector gesture={panGesture}>
-            <Animated.View
-              style={styles.backdrop}
-              entering={FadeIn.duration(300)}
-              exiting={FadeOut.duration(300)}
-            >
+            <View style={styles.backdrop}>
+              {/* Only the blur and dim fade; the menu itself stays solid while it slides */}
+              <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]} pointerEvents="none">
+                <BlurredBackdrop />
+              </Animated.View>
               <Pressable
                 style={styles.backdropTouchable}
                 onPress={onClose}
                 testID="menu-backdrop"
               />
 
-              <Animated.View
-                style={[styles.menuContainer, animatedStyle]}
-                entering={SlideInRight.duration(300)}
-                exiting={SlideOutRight.duration(300)}
-                testID="hamburger-menu"
-              >
-                {/* Header Controls (Menu + Close) */}
-                <View style={styles.headerControls}>
-                  <Text style={styles.headerTitle}>Menu</Text>
-                  <Pressable
-                    onPress={onClose}
-                    style={styles.closeButton}
-                    accessibilityLabel="Close menu"
-                    accessibilityRole="button"
-                    testID="menu-close-button"
-                  >
-                    <View style={styles.closeIconContainer}>
-                      <Text style={{ fontSize: 24, lineHeight: 24, color: colors.textPrimary }}>
-                        ×
-                      </Text>
-                    </View>
-                  </Pressable>
+              <Animated.View style={[styles.menuContainer, animatedStyle]} testID="hamburger-menu">
+                <View style={styles.headerInset}>
+                  <DrawerHeader
+                    title="Menu"
+                    showHandle={false}
+                    onClose={onClose}
+                    closeAccessibilityLabel="Close menu"
+                    closeTestID="menu-close-button"
+                  />
                 </View>
 
                 <ScrollView
@@ -454,7 +471,11 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                         testID={`menu-item-${item.id}`}
                       >
                         <View style={styles.menuIconContainer}>
-                          <item.icon width={24} height={24} color={colors.textPrimary} />
+                          <Icon
+                            name={item.icon}
+                            size={iconSizes.header}
+                            color={colors.textPrimary}
+                          />
                           {item.id === 'help' && hasUnreadHelp && (
                             <View style={styles.unreadBadge} />
                           )}
@@ -469,30 +490,35 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                     <Pressable
                       style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
                       onPress={async () => {
+                        // Both of these open over the menu, so they wait for it to slide away
                         if (isAuthenticated) {
                           await logout();
-                          onClose();
                           const loggedOut = () =>
-                            showSuccess('Logged Out', 'You have been logged out successfully.');
-                          if (isAndroid) requestAnimationFrame(loggedOut);
-                          else loggedOut();
+                            showToast('You have been logged out successfully.', {
+                              kind: 'success',
+                            });
+                          closeThen(() => {
+                            if (isAndroid) requestAnimationFrame(loggedOut);
+                            else loggedOut();
+                          });
                         } else {
-                          onClose();
-                          router.push('/auth/login');
+                          closeThen(() => router.push('/auth/login'));
                         }
                       }}
                       testID={isAuthenticated ? 'menu-item-logout' : 'menu-item-login'}
                     >
                       <View style={styles.menuIconContainer}>
-                        <IconProfile
-                          width={24}
-                          height={24}
+                        <Icon
+                          // Log Out carries the same icon as the Log Out button on Settings
+                          name={isAuthenticated ? 'log-out-outline' : 'key-outline'}
+                          size={iconSizes.header}
                           color={isAuthenticated ? colors.error : colors.goldText}
                         />
                       </View>
                       <Text
                         style={[
                           styles.menuItemText,
+                          // Log Out ends the session, so it is red; Log In is the gold invitation
                           { color: isAuthenticated ? colors.error : colors.goldText },
                         ]}
                       >
@@ -502,24 +528,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                   </View>
                 </ScrollView>
               </Animated.View>
-            </Animated.View>
+            </View>
           </GestureDetector>
         </GestureHandlerRootView>
       </Modal>
-
-      <MessageModal
-        visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        title={modalContent.title}
-        message={modalContent.message}
-      />
-
-      <SuccessModal
-        visible={successModalVisible}
-        onClose={() => setSuccessModalVisible(false)}
-        title={successModalContent.title}
-        message={successModalContent.message}
-      />
     </>
   );
 }
@@ -532,7 +544,7 @@ const createStyles = (
   StyleSheet.create({
     backdrop: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.4)', // Slightly darker backdrop
+      // BlurredBackdrop draws the blur and dim inside it
       justifyContent: 'flex-end',
       flexDirection: 'row',
       paddingTop: Platform.OS === 'ios' ? insets.top : 0,
@@ -543,56 +555,36 @@ const createStyles = (
     menuContainer: {
       width: menuWidth,
       height: '100%',
-      backgroundColor: colors.backgroundSecondary, // Using specialized menu background
-      shadowColor: '#000',
+      // Side menu: one step darker than its #222222 rows
+      backgroundColor: colors.backgroundSecondary,
+      ...shadowsOf(colors).sheet,
+      // The menu comes in from the right, so its shadow falls to the left
       shadowOffset: { width: -4, height: 0 },
-      shadowOpacity: 0.1,
-      shadowRadius: 8,
-      elevation: 5,
-      paddingHorizontal: 16, // Figma uses padding
-      borderTopLeftRadius: 24,
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderBottomLeftRadius: shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'right'),
+    },
+    // On iOS the backdrop already sits below the status bar
+    headerInset: {
+      paddingTop: Platform.OS === 'android' ? insets.top : 0,
     },
     menuScrollContent: {
       flex: 1,
     },
     menuScrollContainer: {
       flexGrow: 1,
-    },
-    headerControls: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: 16,
-      marginTop: Platform.OS === 'android' ? insets.top + 16 : 16,
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: '300', // Light font weight per Figma
-      color: colors.textPrimary,
-      fontFamily: 'Roboto', // If available, otherwise system font
-    },
-    closeButton: {
-      width: 44,
-      height: 44,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    closeIconContainer: {
-      width: 24,
-      height: 24,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 4,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
+      paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),
     },
     userSection: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 16,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 16,
+      backgroundColor: colors.menuRow,
+      borderRadius: radii.lg,
       padding: 16,
-      marginBottom: 24,
+      marginBottom: drawerSpecs.sectionGap,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
@@ -602,19 +594,19 @@ const createStyles = (
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: colors.background, // Inner background slightly distinct or same
-      borderRadius: 20, // Circular
+      borderRadius: radii.full, // Circular
     },
     userInfo: {
       flex: 1,
     },
     userName: {
-      fontSize: 15,
-      fontWeight: '400',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.goldText,
       marginBottom: 2,
     },
     userEmail: {
-      fontSize: 13,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
 
@@ -626,13 +618,13 @@ const createStyles = (
       alignItems: 'center',
       paddingVertical: 12,
       paddingHorizontal: 16,
-      borderRadius: 12,
-      backgroundColor: colors.backgroundElevated,
+      borderRadius: radii.lg,
+      backgroundColor: colors.menuRow,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     menuItemPressed: {
-      opacity: 0.7, // Visual feedback
+      opacity: interaction.pressedOpacity,
     },
     menuIconContainer: {
       width: 24,
@@ -648,17 +640,16 @@ const createStyles = (
       right: -2,
       width: 8,
       height: 8,
-      borderRadius: 4,
+      borderRadius: radii.full,
       backgroundColor: colors.gold,
     },
     menuItemText: {
-      fontSize: 14,
-      fontWeight: '300', // Light weight
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.regular, // Light weight
       color: colors.textPrimary,
     },
     footer: {
       marginTop: 'auto', // Push to bottom
-      marginBottom: 32,
-      paddingTop: 16,
+      paddingTop: drawerSpecs.contentToActions,
     },
   });

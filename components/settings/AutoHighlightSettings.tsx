@@ -6,11 +6,19 @@
  * Relevance thresholds are managed by admins only.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Switch } from '@/components/ui/Switch';
+import { Tappable } from '@/components/ui/Tappable';
+import {
+  getHighlightColor,
+  HIGHLIGHT_COLORS,
+  type HighlightColor,
+} from '@/constants/highlight-colors';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/contexts/ToastContext';
 import { useRedLetterEnabled } from '@/hooks/bible/use-red-letter-enabled';
 import { useAutoHighlightsEnabled } from '@/hooks/use-auto-highlights-enabled';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
@@ -19,7 +27,17 @@ import {
   getUserThemePreferences,
   updateUserThemePreference,
 } from '@/lib/api/auto-highlights';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  lineHeights,
+  radii,
+  spacing,
+  type ThemeMode,
+} from '@/theme/tokens';
 
 interface HighlightTheme {
   theme_id: number;
@@ -39,23 +57,17 @@ interface AutoHighlightSettingsProps {
   alwaysExpanded?: boolean;
 }
 
-const COLOR_MAP: Record<string, string> = {
-  yellow: '#fef08a',
-  blue: '#bfdbfe',
-  green: '#bbf7d0',
-  orange: '#fed7aa',
-  pink: '#fbcfe8',
-  purple: '#e9d5ff',
-  red: '#fca5a5',
-  teal: '#5eead4',
-  brown: '#d7bfaa',
-};
+/** Swatch colour of a highlight theme: the same palette the reader paints highlights with. */
+function getSwatchColor(name: string, mode: ThemeMode, fallback: string): string {
+  return name in HIGHLIGHT_COLORS ? getHighlightColor(name as HighlightColor, mode) : fallback;
+}
 
 export function AutoHighlightSettings({
   isLoggedIn,
   alwaysExpanded = false,
 }: AutoHighlightSettingsProps) {
-  const { colors } = useTheme();
+  const { showToast } = useToast();
+  const { colors, mode } = useTheme();
   const styles = createStyles(colors);
   const queryClient = useQueryClient();
   const { isEnabled: localEnabled, setEnabled: setLocalEnabled } = useAutoHighlightsEnabled();
@@ -180,7 +192,7 @@ export function AutoHighlightSettings({
         enabled: enable,
       });
     } catch {
-      Alert.alert('Error', `Failed to ${enable ? 'enable' : 'disable'} all themes`);
+      showToast(`Failed to ${enable ? 'enable' : 'disable'} all themes`, { kind: 'error' });
       // Revert on error
       setThemes((prev) => prev.map((theme) => ({ ...theme, is_enabled: !enable })));
     }
@@ -192,7 +204,7 @@ export function AutoHighlightSettings({
   if (isLoading) {
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Auto-Highlights</Text>
+        {!alwaysExpanded && <Text style={styles.sectionLabel}>Auto-Highlights</Text>}
         <Text style={styles.loadingText}>Loading highlight preferences...</Text>
       </View>
     );
@@ -203,14 +215,18 @@ export function AutoHighlightSettings({
       {!alwaysExpanded && (
         <View style={styles.headerRow}>
           <Text style={styles.sectionLabel}>Auto-Highlights</Text>
-          <Pressable style={styles.toggleButton} onPress={() => setIsExpanded(!isExpanded)}>
+          <Tappable
+            hitSlop={10}
+            style={styles.toggleButton}
+            onPress={() => setIsExpanded(!isExpanded)}
+          >
             <Text style={styles.toggleButtonText}>{isExpanded ? 'Hide' : 'Show'}</Text>
-            <Ionicons
+            <Icon
               name={isExpanded ? 'chevron-up' : 'chevron-down'}
-              size={16}
+              size={iconSizes.small}
               color={colors.textSecondary}
             />
-          </Pressable>
+          </Tappable>
         </View>
       )}
 
@@ -235,14 +251,12 @@ export function AutoHighlightSettings({
           <View style={styles.themeItem} testID="red-letter-row">
             <View style={styles.themeHeader}>
               <View style={styles.themeHeaderLeft}>
-                <View style={[styles.colorBadge, { backgroundColor: '#c1121f' }]} />
+                <View style={[styles.colorBadge, { backgroundColor: colors.redLetter }]} />
                 <Text style={styles.themeName}>{"Jesus's Words"}</Text>
               </View>
               <Switch
                 value={redLetterEnabled}
                 onValueChange={setRedLetterEnabled}
-                trackColor={{ false: colors.border, true: colors.gold }}
-                thumbColor={colors.background}
                 testID="toggle-red-letter"
               />
             </View>
@@ -279,8 +293,6 @@ export function AutoHighlightSettings({
                         enabled: value,
                       });
                     }}
-                    trackColor={{ false: colors.border, true: colors.gold }}
-                    thumbColor={colors.background}
                     testID="toggle-all-auto-highlights"
                   />
                 </View>
@@ -296,7 +308,7 @@ export function AutoHighlightSettings({
                           <View
                             style={[
                               styles.colorBadge,
-                              { backgroundColor: COLOR_MAP[theme.color] || colors.border },
+                              { backgroundColor: getSwatchColor(theme.color, mode, colors.border) },
                             ]}
                           />
                           <Text style={styles.themeName}>{theme.name}</Text>
@@ -333,8 +345,6 @@ export function AutoHighlightSettings({
                   <Switch
                     value={allEnabled}
                     onValueChange={handleToggleAll}
-                    trackColor={{ false: colors.border, true: colors.gold }}
-                    thumbColor={colors.background}
                     testID="toggle-all-auto-highlights"
                   />
                 </View>
@@ -348,7 +358,13 @@ export function AutoHighlightSettings({
                         <View
                           style={[
                             styles.colorBadge,
-                            { backgroundColor: COLOR_MAP[theme.theme_color] || colors.border },
+                            {
+                              backgroundColor: getSwatchColor(
+                                theme.theme_color,
+                                mode,
+                                colors.border
+                              ),
+                            },
                           ]}
                         />
                         <Text style={styles.themeName}>{theme.theme_name}</Text>
@@ -358,8 +374,6 @@ export function AutoHighlightSettings({
                         onValueChange={() =>
                           handleToggleTheme(theme.theme_id, theme.theme_name, theme.is_enabled)
                         }
-                        trackColor={{ false: colors.border, true: colors.gold }}
-                        thumbColor={colors.background}
                         testID={`theme-switch-${theme.theme_id}`}
                       />
                     </View>
@@ -380,9 +394,7 @@ export function AutoHighlightSettings({
 
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
-    section: {
-      marginBottom: spacing.xl,
-    },
+    section: {},
     headerRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -402,16 +414,14 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       paddingHorizontal: spacing.sm,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 6,
+      borderRadius: controlSpecs.radius,
     },
     toggleButtonText: {
       fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
     },
-    expandedContent: {
-      marginTop: spacing.md,
-    },
+    expandedContent: {},
     loadingText: {
       fontSize: fontSizes.body,
       color: colors.textTertiary,
@@ -420,35 +430,36 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     loginPrompt: {
       padding: spacing.lg,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 8,
+      backgroundColor: colors.card,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       marginBottom: spacing.md,
     },
     loginPromptText: {
       fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
-      lineHeight: 20,
+      lineHeight: lineHeights.bodySmall,
     },
     description: {
       padding: spacing.lg,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
       marginBottom: spacing.md,
     },
     descriptionText: {
-      fontSize: 14,
-      fontWeight: '300',
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.regular,
       color: colors.textSecondary,
-      lineHeight: 20,
+      lineHeight: lineHeights.bodySmall,
     },
     errorText: {
       fontSize: fontSizes.bodySmall,
       color: colors.error,
       padding: spacing.md,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       marginBottom: spacing.md,
       borderWidth: 1,
       borderColor: colors.error,
@@ -456,8 +467,8 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     masterToggleContainer: {
       marginBottom: spacing.md,
       padding: spacing.lg,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
@@ -469,21 +480,22 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     masterToggleLabel: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
       marginBottom: 2,
     },
+    // Supporting text under a row title: 14, secondary, on every row here
     masterToggleSubtext: {
-      fontSize: fontSizes.caption,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
-      lineHeight: 16,
+      lineHeight: lineHeights.bodySmall,
     },
     themeItem: {
       padding: spacing.lg,
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 12,
+      borderRadius: radii.lg,
       marginBottom: spacing.md,
     },
     themeHeader: {
@@ -501,59 +513,19 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     colorBadge: {
       width: 16,
       height: 16,
-      borderRadius: 8,
+      borderRadius: radii.full,
       borderWidth: 1,
       borderColor: colors.border,
     },
     themeName: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
       flex: 1,
     },
     themeDescription: {
       fontSize: fontSizes.bodySmall,
-      color: colors.textTertiary,
-      lineHeight: 18,
-    },
-    legend: {
-      marginTop: spacing.lg,
-      padding: spacing.md,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 8,
-    },
-    legendTitle: {
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      marginBottom: spacing.sm,
-    },
-    legendItems: {
-      gap: spacing.sm,
-    },
-    legendItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    legendSwatch: {
-      width: 32,
-      height: 16,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    userHighlightSwatch: {
-      backgroundColor: '#fef08a',
-    },
-    autoHighlightSwatch: {
-      backgroundColor: '#fef08a40',
-      borderBottomWidth: 2,
-      borderBottomColor: '#fef08a',
-    },
-    legendText: {
-      fontSize: fontSizes.caption,
       color: colors.textSecondary,
-      flex: 1,
+      lineHeight: lineHeights.bodySmall,
     },
   });

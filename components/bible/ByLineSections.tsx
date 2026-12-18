@@ -12,14 +12,15 @@
  * drift apart.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { type ComponentProps, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HostInstance } from 'react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Markdown } from '@/lib/markdown/Markdown';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { fontSizes, fontWeights, type getColors, readingSpecs, spacing } from '@/theme/tokens';
 
 type MarkdownStyle = ComponentProps<typeof Markdown>['style'];
 
@@ -100,13 +101,13 @@ export function ByLineToggleAll({
   const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.toggleAllRow}>
-      <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} testID={testID}>
+      <Tappable onPress={onPress} accessibilityRole="button" hitSlop={8} testID={testID}>
         <Text style={styles.toggleAllText}>
           {allOpen
             ? t('chapter_reader.collapse_all', 'Collapse All')
             : t('chapter_reader.expand_all', 'Expand All')}
         </Text>
-      </Pressable>
+      </Tappable>
     </View>
   );
 }
@@ -117,6 +118,7 @@ export function ByLineSection({
   open,
   onToggle,
   markdownStyles,
+  first = false,
   sectionRef,
   testID,
 }: {
@@ -124,6 +126,8 @@ export function ByLineSection({
   open: boolean;
   onToggle: () => void;
   markdownStyles: MarkdownStyle;
+  /** The list's first section, which has no gap above it: the page header sets that gap. */
+  first?: boolean;
   /** For the verse-jump button, which measures the section to scroll to it. */
   sectionRef?: (node: HostInstance | null) => void;
   testID?: string;
@@ -138,24 +142,24 @@ export function ByLineSection({
   return (
     <View ref={sectionRef} testID={testID} collapsable={false}>
       {heading ? (
-        <Pressable
+        <Tappable
           onPress={onToggle}
           accessibilityRole="button"
           accessibilityLabel={headingLabel}
           accessibilityState={{ expanded: open }}
-          style={styles.headingRow}
+          style={[styles.headingRow, first ? null : styles.headingRowGap]}
           testID={testID ? `${testID}-toggle` : undefined}
         >
           <View style={styles.headingText}>
             <Markdown style={markdownStyles}>{heading}</Markdown>
           </View>
-          <Ionicons
+          <Icon
             name={open ? 'chevron-up' : 'chevron-down'}
-            size={20}
+            size={readingSpecs.chevronSize}
             color={colors.textSecondary}
             style={styles.chevron}
           />
-        </Pressable>
+        </Tappable>
       ) : null}
       {(open || !heading) && body ? <Markdown style={markdownStyles}>{body}</Markdown> : null}
     </View>
@@ -188,10 +192,17 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flexDirection: 'row',
       alignItems: 'center',
     },
+    // A verse reference is a section heading: the same gap above it as any other. The text before
+    // it already leaves a paragraph gap under itself, and the two overlap rather than add up.
+    headingRowGap: {
+      marginTop: readingSpecs.sectionGap - readingSpecs.paragraphGap,
+    },
     headingText: {
       flex: 1,
     },
+    // The heading keeps a gap under it, so the chevron is lifted to sit level with the text
     chevron: {
       marginLeft: spacing.sm,
+      marginBottom: spacing.xs,
     },
   });

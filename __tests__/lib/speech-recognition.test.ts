@@ -134,3 +134,58 @@ describe('speech-recognition (module null)', () => {
     expect(speechLib.hasNativeModule()).toBe(false);
   });
 });
+
+describe('pickRecognitionLocale', () => {
+  const { pickRecognitionLocale } = loadModuleWithMock(mockSpeechModule);
+  const supported = ['de-AT', 'de-DE', 'en-AU', 'en-GB', 'en-US', 'pt-BR', 'pt-PT', 'uk-UA'];
+
+  it('keeps a tag the recogniser supports', () => {
+    expect(pickRecognitionLocale(['en-GB', 'uk-UA'], supported)).toBe('en-GB');
+  });
+
+  it('falls back to the same language when the region is not supported', () => {
+    // English on a phone set to Ukraine: the case that used to fail outright
+    expect(pickRecognitionLocale(['en-UA', 'uk-UA'], supported)).toBe('en-US');
+    expect(pickRecognitionLocale(['de-CH'], supported)).toBe('de-DE');
+  });
+
+  it('takes the first supported region when the language has no home region in the list', () => {
+    expect(pickRecognitionLocale(['es-AR'], ['es-US', 'es-MX', 'en-US'])).toBe('es-MX');
+  });
+
+  it('moves on to the next device language when the first is not supported at all', () => {
+    expect(pickRecognitionLocale(['xx-XX', 'uk-UA'], supported)).toBe('uk-UA');
+  });
+
+  it('uses American English when none of the device languages is supported', () => {
+    expect(pickRecognitionLocale(['xx-XX'], supported)).toBe('en-US');
+  });
+
+  it('uses the device tag as it is when the supported list could not be read', () => {
+    expect(pickRecognitionLocale(['en-UA'], [])).toBe('en-UA');
+    expect(pickRecognitionLocale([], [])).toBe('en-US');
+  });
+});
+
+describe('resolveRecognitionLocale', () => {
+  it("picks from the recogniser's own list", async () => {
+    const lib = loadModuleWithMock({
+      ...mockSpeechModule,
+      getSupportedLocales: jest.fn().mockResolvedValue({ locales: ['en-US', 'uk-UA'] }),
+    });
+    await expect(lib.resolveRecognitionLocale(['en-UA'])).resolves.toBe('en-US');
+  });
+
+  it('uses the device tag when the list cannot be read', async () => {
+    const lib = loadModuleWithMock({
+      ...mockSpeechModule,
+      getSupportedLocales: jest.fn().mockRejectedValue(new Error('package_not_found')),
+    });
+    await expect(lib.resolveRecognitionLocale(['en-UA'])).resolves.toBe('en-UA');
+  });
+
+  it('uses the device tag when there is no native module', async () => {
+    const lib = loadModuleWithMock(null);
+    await expect(lib.resolveRecognitionLocale(['en-UA'])).resolves.toBe('en-UA');
+  });
+});

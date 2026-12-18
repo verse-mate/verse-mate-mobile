@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatPlanDate } from '@/components/reading-plans/format';
@@ -7,19 +7,20 @@ import { ReminderCard } from '@/components/reading-plans/reminder-card';
 import {
   Card,
   DangerButton,
-  FailureLine,
   Header,
   LoadError,
   Loading,
   Page,
   PlanProgress,
   RowCard,
+  Section,
   StatusChip,
   text,
   usePalette,
   WrongDate,
 } from '@/components/reading-plans/ui';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { Toast } from '@/components/ui/Toast';
 import {
   planActionFailureMessage,
   planLoadFailure,
@@ -49,6 +50,7 @@ export default function PlanSettingsScreen() {
   const stopPlan = useStopPlan();
   const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const hideFailure = useCallback(() => setFailure(null), []);
   const gone = useLeaveGoneRun(subscriptionId, runQuery.error);
 
   useEffect(() => {
@@ -128,9 +130,9 @@ export default function PlanSettingsScreen() {
         ) : null}
         {run.status === 'active' ? (
           <View style={styles.stop}>
-            {failure ? <FailureLine message={failure} /> : null}
             <DangerButton
               title={t('reading_plans.menu.stop')}
+              icon="stop-circle-outline"
               onPress={() => setConfirming(true)}
               disabled={stopPlan.isPending}
               testID="plan-stop"
@@ -145,9 +147,10 @@ export default function PlanSettingsScreen() {
   }
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
+    <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
       <Header title={t('reading_plans.settings.title')} onBack={goBack} />
       {body}
+      <Toast visible={failure !== null} message={failure ?? ''} kind="error" onHide={hideFailure} />
       <ConfirmationModal
         visible={confirming && !!run}
         title={t('reading_plans.stop.title')}
@@ -172,18 +175,6 @@ export default function PlanSettingsScreen() {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const { colors } = usePalette();
-  return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={[text.section, { color: colors.textSecondary }]}>
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
 function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   const { colors } = usePalette();
   return (
@@ -199,8 +190,8 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  section: { gap: spacing.sm },
   progress: { padding: spacing.lg, gap: spacing.sm },
   value: { flex: 1, textAlign: 'right', paddingVertical: spacing.md },
-  stop: { gap: spacing.sm, marginTop: spacing.sm },
+  // The page puts a section's gap above it
+  stop: { gap: spacing.sm },
 });

@@ -1,11 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -14,21 +14,45 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Button } from '@/components/Button';
-import { planCovers } from '@/components/reading-plans/covers';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
-import type { CoverStyle, RunSchedule } from '@/lib/reading-plans/types';
+import { useDrawerMotion } from '@/hooks/use-drawer-motion';
+import { ElevatedSurface, useSurfaceTheme } from '@/hooks/use-elevated-theme';
+import type { RunSchedule } from '@/lib/reading-plans/types';
+import { floatingEdge } from '@/theme/recipes';
 import {
+  controlSpecs,
+  drawerSpecs,
   fontSizes,
   fontWeights,
   getHeaderSpecs,
   getProgressBarSpecs,
   getTabSpecs,
+  iconSizes,
+  iconSpecs,
+  interaction,
+  labelWeightOf,
+  lineHeights,
+  pageSpecs,
+  pillSpecs,
+  radii,
+  shapeSpecs,
   spacing,
+  typography,
 } from '@/theme/tokens';
+import { planCovers } from './covers';
 
+// Inside a `Sheet` the colours are the ones for a floating surface (`useSurfaceTheme`)
 export const usePalette = () => {
-  const { colors, mode } = useTheme();
+  const { colors, mode } = useSurfaceTheme();
   return {
     colors,
     mode,
@@ -38,29 +62,13 @@ export const usePalette = () => {
   };
 };
 
-type Colors = ReturnType<typeof useTheme>['colors'];
-
-const coverColors = (style: CoverStyle, mode: 'light' | 'dark', colors: Colors) => {
-  if (mode === 'dark') {
-    const fill = {
-      ink: colors.black,
-      graphite: colors.backgroundOverlay,
-      soft: colors.backgroundElevated,
-      muted: colors.gray100,
-    }[style];
-    return { fill, text: colors.textPrimary, border: colors.borderSecondary };
-  }
-  const fill = {
-    ink: colors.black,
-    graphite: colors.gray700,
-    soft: colors.gray50,
-    muted: colors.gray100,
-  }[style];
-  const text = style === 'ink' || style === 'graphite' ? colors.white : colors.textPrimary;
-  return { fill, text, border: colors.borderSecondary };
-};
-
-export function LightStatusBar() {
+/**
+ * Sets the clock and battery colour for the page in front: light on the dark theme, dark on the
+ * light theme. The theme can be chosen in Settings, so this follows the app's theme, not the
+ * phone's.
+ */
+export function PageStatusBar() {
+  const { mode } = useTheme();
   const [focused, setFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
@@ -68,70 +76,36 @@ export function LightStatusBar() {
       return () => setFocused(false);
     }, [])
   );
-  return focused ? <StatusBar style="light" /> : null;
+  return focused ? <StatusBar style={mode === 'dark' ? 'light' : 'dark'} /> : null;
 }
 
 export function Header({
   title,
   onBack,
-  onMenu,
   right,
+  backgroundColor,
 }: {
   title: string;
   onBack?: () => void;
-  onMenu?: () => void;
   right?: ReactNode;
+  /** The page's colour when it is not the plans list colour (the devotional is a reading page) */
+  backgroundColor?: string;
 }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const { header } = usePalette();
   return (
-    <View
-      style={[styles.header, { backgroundColor: header.backgroundColor, paddingTop: insets.top }]}
-    >
-      <LightStatusBar />
-      <View style={styles.headerSide}>
-        {onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('reading_plans.common.goBack')}
-            hitSlop={8}
-            onPress={onBack}
-            style={styles.iconButton}
-            testID="plans-back"
-          >
-            <Ionicons name="arrow-back" size={header.iconSize} color={header.iconColor} />
-          </Pressable>
-        ) : null}
-        {onMenu ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('reading_plans.common.openMenu')}
-            hitSlop={8}
-            onPress={onMenu}
-            style={styles.iconButton}
-            testID="plans-menu"
-          >
-            <Ionicons name="menu" size={header.iconSize} color={header.iconColor} />
-          </Pressable>
-        ) : null}
-      </View>
-      <Text
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={[
-          styles.headerTitle,
-          {
-            color: header.titleColor,
-            fontSize: header.titleFontSize,
-            fontWeight: header.titleFontWeight,
-          },
-        ]}
-      >
-        {title}
-      </Text>
-      <View style={[styles.headerSide, styles.headerRight]}>{right}</View>
-    </View>
+    <>
+      <PageStatusBar />
+      {/* The app's one page header, on the same colour as the plans page under it */}
+      <PageHeader
+        title={title}
+        onBack={onBack}
+        backTestID="plans-back"
+        backAccessibilityLabel={t('reading_plans.common.goBack')}
+        right={right}
+        backgroundColor={backgroundColor ?? header.listBackgroundColor}
+      />
+    </>
   );
 }
 
@@ -140,7 +114,7 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
   const { header } = usePalette();
   const content = (
     <>
-      <Ionicons name="flame-outline" size={20} color={header.iconColor} />
+      <Icon name="flame-outline" size={pageSpecs.rowIconSize} color={header.iconColor} />
       <Text style={[styles.streakCount, { color: header.titleColor }]}>{count}</Text>
     </>
   );
@@ -153,7 +127,7 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
     );
   }
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -162,7 +136,7 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
       testID="plans-streak"
     >
       {content}
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -175,112 +149,163 @@ export function Tabs<T extends string>({
   active: T;
   onChange: (key: T) => void;
 }) {
-  const { colors, tabs } = usePalette();
+  const { colors } = usePalette();
+  // The gold pill slides to the tab that was tapped
+  const slide = useSwitcherSlide(
+    Math.max(
+      0,
+      items.findIndex((item) => item.key === active)
+    ),
+    items.length
+  );
   return (
-    <View
-      accessibilityRole="tablist"
-      style={[
-        styles.tabs,
-        { backgroundColor: colors.background, borderBottomColor: colors.borderSecondary },
-      ]}
-    >
-      {items.map((item) => {
-        const on = item.key === active;
-        return (
-          <Pressable
-            key={item.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(item.key)}
-            style={styles.tabTarget}
-            testID={`plans-tab-${item.key}`}
-          >
-            <View
-              style={[
-                styles.tab,
-                {
-                  borderRadius: tabs.borderRadius,
-                  backgroundColor: on ? tabs.active.backgroundColor : 'transparent',
-                },
-              ]}
+    <View style={[styles.tabs, { backgroundColor: colors.backgroundPage }]}>
+      {/* Tab switcher: tabs on a track, the selected one gold. On a page the track is `tabTrack` */}
+      <View
+        accessibilityRole="tablist"
+        style={[styles.tabTrack, { backgroundColor: colors.tabTrack }]}
+      >
+        <SwitcherIndicator slide={slide} color={colors.gold} />
+        {items.map((item, index) => {
+          const on = item.key === active;
+          return (
+            <Tappable
+              key={item.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => onChange(item.key)}
+              onLayout={slide.onTabLayout(index)}
+              // The tab is 36 tall; the slop takes the tap out to the track's 44
+              hitSlop={{ top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset }}
+              style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}
+              testID={`plans-tab-${item.key}`}
             >
-              <Text
+              <SwitcherLabel
+                slide={slide}
+                index={index}
+                activeColor={colors.onGold}
+                inactiveColor={colors.textPrimary}
+                numberOfLines={1}
                 style={[
                   styles.tabText,
-                  {
-                    color: on ? tabs.active.textColor : colors.textSecondary,
-                    fontWeight: on ? fontWeights.semibold : fontWeights.regular,
-                  },
+                  on
+                    ? { color: colors.onGold, fontWeight: fontWeights.onGold }
+                    : { color: colors.textPrimary, fontWeight: labelWeightOf(colors) },
                 ]}
               >
                 {item.label}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      })}
+              </SwitcherLabel>
+            </Tappable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
+// How dark the shadow under the banner's words gets at the bottom edge
+const COVER_SHADE = 0.6;
+// The see-through dark pill behind the number of days, so it reads on a pale sky too
+const COVER_CHIP = 'rgba(0, 0, 0, 0.35)';
+
+/** The round cover and the round button at the two ends of the plan bar: one tap target */
+export const PLAN_BAR_CIRCLE = 44;
+
 const COVER_SIZES = {
   card: { width: 148, height: 96 },
-  row: { width: 64, height: 64 },
-  hero: { width: '100%' as const, height: 168 },
+  // The picture at the start of a plan's row in a card. Its corners are tighter than the card's
+  // (8 inside 14), so the card's corner wraps it: a corner inside another has to be the smaller
+  row: { width: 64, height: 64, borderRadius: radii.md },
+  // The picture at the start of the plan bar on a reading page: a circle the size of the
+  // bar's round button, so the two ends of the pill match
+  mini: { width: PLAN_BAR_CIRCLE, height: PLAN_BAR_CIRCLE, borderRadius: radii.full },
+  // The banner on a plan's own page has the pictures' own shape, so the whole picture shows and
+  // the words sit under its subject rather than across it
+  hero: { width: '100%' as const, aspectRatio: 3 / 2 },
 };
 
+/**
+ * A plan's cover picture (see ./covers). The pictures have no words in them. A plan the app has
+ * no picture for yet (the server can add plans between releases) gets a plain block instead, the
+ * colour of a button; on the banner the block is darkened so the white name still reads.
+ *
+ * As a card or a row thumbnail it is only the picture; the plan's name is beside or below it.
+ * As the banner on the plan's page it carries the name itself, in white along the bottom edge
+ * over a shadow that rises from it, and the number of days in a small dark pill in the top right
+ * corner, so the page does not repeat them underneath. The words are white in both themes
+ * because the pictures are the same in both.
+ */
 export function PlanCover({
-  title,
-  coverStyle,
-  size,
   slug,
+  title,
+  detail,
+  size,
 }: {
+  slug: string;
   title: string;
-  coverStyle: CoverStyle;
+  /** A short label in the banner's top right corner, e.g. "30 days" */
+  detail?: string;
   size: keyof typeof COVER_SIZES;
-  slug?: string;
 }) {
-  const { colors, mode } = usePalette();
-  const c = coverColors(coverStyle, mode, colors);
-  const picture = slug && size !== 'hero' ? planCovers[slug] : undefined;
-  if (picture) {
-    return (
-      <Image
-        accessible={false}
-        accessibilityLabel=""
-        source={picture}
-        contentFit="cover"
-        testID="plan-cover-image"
-        style={[
-          styles.coverFrame,
-          COVER_SIZES[size],
-          { backgroundColor: c.fill, borderColor: c.border },
-        ]}
-      />
-    );
-  }
+  const { colors } = usePalette();
+  const shadeId = useId();
+  const hero = size === 'hero';
+  const picture: number | undefined = planCovers[slug];
   return (
     <View
       accessible={false}
-      style={[styles.cover, COVER_SIZES[size], { backgroundColor: c.fill, borderColor: c.border }]}
+      style={[styles.cover, COVER_SIZES[size], { backgroundColor: colors.control }]}
     >
-      {size === 'hero' ? (
-        <Text numberOfLines={3} style={[styles.coverTitleHero, { color: c.text }]}>
-          {title}
-        </Text>
-      ) : (
-        <View style={styles.coverIcon}>
-          <Ionicons name="book-outline" size={size === 'row' ? 24 : 28} color={c.text} />
-        </View>
-      )}
+      {picture ? (
+        <Image
+          source={picture}
+          style={styles.coverPicture}
+          contentFit="cover"
+          testID="plan-cover-image"
+        />
+      ) : hero ? (
+        <View
+          pointerEvents="none"
+          style={[styles.coverPicture, { backgroundColor: colors.black, opacity: COVER_SHADE }]}
+        />
+      ) : null}
+      {hero ? (
+        <>
+          <View pointerEvents="none" style={styles.coverShade}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={colors.black} stopOpacity={0} />
+                  <Stop offset="1" stopColor={colors.black} stopOpacity={COVER_SHADE} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
+            </Svg>
+          </View>
+          {detail ? (
+            <View style={styles.coverChip}>
+              <Text style={[text.label, { color: colors.white }]}>{detail}</Text>
+            </View>
+          ) : null}
+          <View style={styles.coverWords}>
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              style={[styles.coverTitleHero, { color: colors.white }]}
+            >
+              {title}
+            </Text>
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
 
 export function PlanProgress({ percent, label }: { percent: number; label?: string }) {
   const { t } = useTranslation();
-  const { progress, colors, mode } = usePalette();
-  const trackColor = mode === 'dark' ? colors.border : progress.backgroundColor;
+  const { progress } = usePalette();
+  const trackColor = progress.onCardBackgroundColor;
   return (
     <View
       accessible
@@ -320,18 +345,18 @@ export function StatusChip({
       ? t('reading_plans.common.onTrack')
       : t('reading_plans.common.daysAhead', { count: schedule.count });
   return (
-    <View
-      style={[styles.chip, { backgroundColor: colors.backgroundSecondary }]}
-      testID="plan-status"
-    >
-      <Ionicons
+    // A label, not a choice: the quiet tag
+    <View style={[styles.chip, { backgroundColor: colors.control }]} testID="plan-status">
+      <Icon
         name={
           schedule.kind === 'on_track' ? 'checkmark-circle-outline' : 'arrow-forward-circle-outline'
         }
-        size={16}
+        size={iconSizes.caption}
         color={colors.textSecondary}
       />
-      <Text style={[styles.chipText, { color: colors.textPrimary }]}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.chipText, { color: colors.textSecondary }]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -341,12 +366,24 @@ export function RowCard({
   onPress,
   label,
   last,
+  bare,
+  cover,
   testID,
 }: {
   children: ReactNode;
   onPress?: () => void;
   label?: string;
   last?: boolean;
+  /**
+   * A row laid straight into a drawer rather than a card: the drawer already sets the side
+   * margin, and drawers have no dividers
+   */
+  bare?: boolean;
+  /**
+   * A row that starts with a plan's cover: the cover sits the same 12 from the card's left,
+   * top and bottom edges, so the card's corner wraps it evenly
+   */
+  cover?: boolean;
   testID?: string;
 }) {
   const { colors } = usePalette();
@@ -360,10 +397,13 @@ export function RowCard({
       testID={testID}
       style={({ pressed }) => [
         styles.row,
+        bare && styles.rowBare,
+        cover && styles.rowCover,
         {
-          borderBottomColor: colors.borderSecondary,
-          borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
-          opacity: pressed ? 0.7 : 1,
+          // A line inside a card is `border`, one step lighter than the page's hairline
+          borderBottomColor: colors.border,
+          borderBottomWidth: last || bare ? 0 : StyleSheet.hairlineWidth,
+          opacity: pressed ? interaction.pressedOpacity : 1,
         },
       ]}
     >
@@ -376,11 +416,7 @@ export function Card({ children, style }: { children: ReactNode; style?: object 
   const { colors } = usePalette();
   return (
     <View
-      style={[
-        styles.card,
-        { backgroundColor: colors.backgroundElevated, borderColor: colors.borderSecondary },
-        style,
-      ]}
+      style={[styles.card, { backgroundColor: colors.card, borderColor: colors.control }, style]}
     >
       {children}
     </View>
@@ -389,7 +425,7 @@ export function Card({ children, style }: { children: ReactNode; style?: object 
 
 export function Chevron() {
   const { colors } = usePalette();
-  return <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />;
+  return <Icon name="chevron-forward" size={iconSpecs.chevronSize} color={colors.textSecondary} />;
 }
 
 export function PrimaryButton({
@@ -406,7 +442,7 @@ export function PrimaryButton({
   return (
     <Button
       title={title}
-      variant="auth"
+      variant="primary"
       fullWidth
       onPress={onPress}
       disabled={disabled}
@@ -424,16 +460,18 @@ export function SecondaryButton({
   onPress: () => void;
   testID?: string;
 }) {
-  return <Button title={title} variant="outlineGold" fullWidth onPress={onPress} testID={testID} />;
+  return <Button title={title} variant="quiet" fullWidth onPress={onPress} testID={testID} />;
 }
 
 export function DangerButton({
   title,
+  icon,
   onPress,
   disabled,
   testID,
 }: {
   title: string;
+  icon: IconName;
   onPress: () => void;
   disabled?: boolean;
   testID?: string;
@@ -449,19 +487,31 @@ export function DangerButton({
       testID={testID}
       style={({ pressed }) => [
         styles.danger,
-        { borderColor: colors.error, opacity: pressed || disabled ? 0.7 : 1 },
+        {
+          backgroundColor: colors.control,
+          opacity: disabled
+            ? interaction.disabledOpacity
+            : pressed
+              ? interaction.pressedOpacity
+              : 1,
+        },
       ]}
     >
+      <Icon name={icon} size={pageSpecs.rowIconSize} color={colors.error} />
       <Text style={[styles.dangerText, { color: colors.error }]}>{title}</Text>
     </Pressable>
   );
 }
 
+/**
+ * A page is a column of sections: `sectionGap` (32) between one section and the next. Put a
+ * page's content in `Section`s, which space their own items `itemGap` (12) apart.
+ */
 export function Page({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
+    <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
       <ScrollView
         style={styles.flex}
         contentContainerStyle={[
@@ -476,7 +526,7 @@ export function Page({ children, footer }: { children: ReactNode; footer?: React
           style={[
             styles.footer,
             {
-              backgroundColor: colors.background,
+              backgroundColor: colors.backgroundPage,
               borderTopColor: colors.borderSecondary,
               paddingBottom: insets.bottom + spacing.md,
             },
@@ -489,13 +539,26 @@ export function Page({ children, footer }: { children: ReactNode; footer?: React
   );
 }
 
+/**
+ * One section of a page: an optional label (the app's gold section label, 8 above the content)
+ * and the section's boxes, rows or lines of text, 12 apart.
+ */
+export function Section({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <View>
+      {title ? <SectionLabel>{title}</SectionLabel> : null}
+      <View style={styles.sectionItems}>{children}</View>
+    </View>
+  );
+}
+
 export function Notice({
   icon,
   title,
   body,
   action,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   title: string;
   body: string;
   action?: ReactNode;
@@ -503,7 +566,7 @@ export function Notice({
   const { colors } = usePalette();
   return (
     <View style={styles.notice}>
-      <Ionicons name={icon} size={48} color={colors.textTertiary} />
+      <Icon name={icon} size={iconSizes.dialog} color={colors.textTertiary} />
       <Text style={[styles.noticeTitle, { color: colors.textPrimary }]}>{title}</Text>
       <Text style={[styles.noticeBody, { color: colors.textSecondary }]}>{body}</Text>
       {action ? <View style={styles.noticeAction}>{action}</View> : null}
@@ -558,12 +621,9 @@ export function FailureLine({ message }: { message: string }) {
   return (
     <View
       accessibilityRole="alert"
-      style={[
-        styles.failure,
-        { backgroundColor: colors.backgroundElevated, borderColor: colors.error },
-      ]}
+      style={[styles.failure, { backgroundColor: colors.card, borderColor: colors.error }]}
     >
-      <Ionicons name="alert-circle" size={20} color={colors.error} />
+      <Icon name="alert-circle" size={pageSpecs.rowIconSize} color={colors.error} />
       <Text style={[text.label, styles.flex, { color: colors.textPrimary }]}>{message}</Text>
     </View>
   );
@@ -581,73 +641,82 @@ export function Sheet({
   const { t } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
+  // Rises on the shared spring. Its owner takes it away the moment `onClose` runs, so the close
+  // button, the backdrop and a drag down animate it out first (`motion.dismiss`).
+  const motion = useDrawerMotion(true, onClose);
+  const close = () => motion.dismiss();
+  if (!motion.mounted) return null;
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable
-        accessibilityLabel={t('reading_plans.common.closeSheet')}
-        style={[styles.backdrop, { backgroundColor: colors.backdrop }]}
-        onPress={onClose}
-      />
-      <View
+    <Modal visible transparent animationType="none" onRequestClose={close}>
+      <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
+        <Pressable
+          accessibilityLabel={t('reading_plans.common.closeSheet')}
+          style={styles.backdrop}
+          onPress={close}
+        >
+          <BlurredBackdrop />
+        </Pressable>
+      </Animated.View>
+      <Animated.View
         accessibilityViewIsModal
         style={[
           styles.sheet,
-          { backgroundColor: colors.background, paddingBottom: insets.bottom + spacing.lg },
+          {
+            backgroundColor: colors.backgroundElevated,
+            paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),
+          },
+          floatingEdge(colors, 'bottom'),
+          motion.sheetStyle,
         ]}
       >
-        <View style={[styles.grabber, { backgroundColor: colors.border }]} />
-        <View style={styles.sheetHead}>
-          <Text
-            accessibilityRole="header"
-            style={[styles.sheetTitle, { color: colors.textPrimary }]}
-          >
-            {title}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('reading_plans.common.close')}
-            hitSlop={8}
-            onPress={onClose}
-            style={styles.iconButton}
-            testID="plans-sheet-close"
-          >
-            <Ionicons name="close" size={24} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-        {children}
-      </View>
+        <DrawerHeader
+          title={title}
+          onClose={close}
+          panHandlers={motion.panHandlers}
+          closeAccessibilityLabel={t('reading_plans.common.close')}
+          closeTestID="plans-sheet-close"
+        />
+        <ElevatedSurface>
+          <View style={styles.sheetContent}>{children}</View>
+        </ElevatedSurface>
+      </Animated.View>
     </Modal>
   );
 }
 
 export const text = StyleSheet.create({
-  title: { fontSize: fontSizes.heading1, fontWeight: fontWeights.semibold, lineHeight: 30 },
-  titleSm: { fontSize: 17, fontWeight: fontWeights.semibold, lineHeight: 22 },
-  body: { fontSize: fontSizes.body, lineHeight: 24 },
-  label: { fontSize: fontSizes.bodySmall, lineHeight: 20 },
-  caption: { fontSize: fontSizes.caption, lineHeight: 16 },
-  section: { fontSize: fontSizes.bodySmall, fontWeight: fontWeights.semibold, lineHeight: 20 },
+  title: {
+    fontSize: fontSizes.heading1,
+    fontWeight: fontWeights.semibold,
+    lineHeight: lineHeights.heading1,
+  },
+  titleSm: {
+    fontSize: fontSizes.bodyLarge,
+    fontWeight: fontWeights.semibold,
+    lineHeight: lineHeights.bodyLarge,
+  },
+  // A row's title in a list: 16 regular, like every list row in the app
+  rowTitle: {
+    fontSize: fontSizes.body,
+    fontWeight: fontWeights.regular,
+    lineHeight: lineHeights.body,
+  },
+  body: { fontSize: fontSizes.body, lineHeight: lineHeights.body },
+  label: { fontSize: fontSizes.bodySmall, lineHeight: lineHeights.bodySmall },
+  caption: { fontSize: fontSizes.caption, lineHeight: lineHeights.caption },
+  // The app's one section label (small capitals)
+  section: { ...typography.eyebrow },
 });
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 56,
-    paddingHorizontal: spacing.sm,
-  },
-  headerSide: { width: 88, flexDirection: 'row', alignItems: 'center' },
-  headerRight: { justifyContent: 'flex-end' },
-  headerTitle: { flex: 1, textAlign: 'center' },
-  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   streak: {
     minWidth: 44,
     height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    gap: 4,
+    gap: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
   streakCount: {
@@ -657,31 +726,54 @@ const styles = StyleSheet.create({
   },
   tabs: {
     flexDirection: 'row',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: pageSpecs.sidePadding,
+    paddingTop: pillSpecs.switcher.topGap,
+    paddingBottom: pillSpecs.switcher.bandGap,
   },
-  tabTarget: { minHeight: 44, justifyContent: 'center' },
-  tab: { minHeight: 36, paddingHorizontal: spacing.lg, justifyContent: 'center' },
-  tabText: { fontSize: fontSizes.bodySmall },
-  coverFrame: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+  tabTrack: {
+    // Full width, the tabs sharing it equally, like every other tab switcher
+    flex: 1,
+    flexDirection: 'row',
+    gap: pillSpecs.switcher.inset,
+    height: pillSpecs.switcher.height,
+    padding: pillSpecs.switcher.inset,
+    borderRadius: pillSpecs.radius,
+  },
+  tab: {
+    flex: 1,
+    height: pillSpecs.switcher.tabHeight,
+    paddingHorizontal: spacing.sm,
+    borderRadius: pillSpecs.radius,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabText: {
+    fontSize: pillSpecs.switcher.labelFontSize,
+    fontWeight: pillSpecs.switcher.labelFontWeight,
   },
   cover: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.md,
-    justifyContent: 'flex-end',
+    borderRadius: radii.lg,
     overflow: 'hidden',
   },
-  coverIcon: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  coverTitleHero: {
-    fontSize: fontSizes.heading2,
-    fontWeight: fontWeights.semibold,
-    lineHeight: 26,
+  coverPicture: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  // The lower half of the banner, where the words sit
+  coverShade: { position: 'absolute', right: 0, bottom: 0, left: 0, height: '50%' },
+  coverWords: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    left: 0,
+    padding: pageSpecs.boxPadding,
+  },
+  coverTitleHero: { ...typography.title },
+  coverChip: {
+    position: 'absolute',
+    top: spacing.md,
+    right: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.full,
+    backgroundColor: COVER_CHIP,
   },
   track: { width: '100%', overflow: 'hidden' },
   row: {
@@ -689,39 +781,55 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: pageSpecs.boxPadding,
   },
-  card: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
+  rowBare: { paddingHorizontal: 0 },
+  rowCover: { paddingLeft: spacing.md, paddingVertical: spacing.md },
+  card: { borderRadius: radii.lg, borderWidth: 1, overflow: 'hidden' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 6,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: 16,
+    gap: spacing.xs,
+    height: pillSpecs.tag.height,
+    paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+    borderRadius: pillSpecs.radius,
   },
-  chipText: { fontSize: fontSizes.bodySmall, fontWeight: fontWeights.medium },
+  chipText: {
+    fontSize: pillSpecs.tag.labelFontSize,
+    fontWeight: pillSpecs.tag.labelFontWeight,
+  },
+  // Removes something: red icon and label on the usual grey button, no outline
+  // (the same as `DrawerWideButton` with `destructive`)
   danger: {
-    minHeight: 48,
-    borderRadius: 8,
-    borderWidth: 2,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    minHeight: controlSpecs.height,
+    borderRadius: controlSpecs.radius,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: spacing.lg,
   },
-  dangerText: { fontSize: fontSizes.body, fontWeight: fontWeights.semibold },
-  pageContent: { padding: spacing.lg, gap: spacing.lg },
+  dangerText: {
+    fontSize: controlSpecs.labelFontSize,
+    fontWeight: controlSpecs.labelFontWeight,
+  },
+  pageContent: {
+    paddingHorizontal: pageSpecs.sidePadding,
+    paddingTop: pageSpecs.topGap,
+    gap: pageSpecs.sectionGap,
+  },
+  sectionItems: { gap: pageSpecs.itemGap },
   failure: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
   footer: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: pageSpecs.sidePadding,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
@@ -730,7 +838,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xxl,
-    paddingVertical: 48,
+    paddingVertical: spacing.huge,
     gap: spacing.sm,
   },
   noticeTitle: {
@@ -739,7 +847,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
   },
-  noticeBody: { fontSize: fontSizes.body, lineHeight: 24, textAlign: 'center' },
+  noticeBody: { fontSize: fontSizes.body, lineHeight: lineHeights.body, textAlign: 'center' },
   noticeAction: { alignSelf: 'stretch', marginTop: spacing.lg },
   backdrop: { ...StyleSheet.absoluteFill },
   sheet: {
@@ -748,18 +856,14 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     maxHeight: '80%',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    paddingTop: spacing.sm,
+    borderTopLeftRadius: shapeSpecs.drawerRadius,
+    borderTopRightRadius: shapeSpecs.drawerRadius,
   },
-  grabber: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3 },
-  sheetHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: spacing.lg,
-    paddingRight: spacing.xs,
-    paddingVertical: spacing.xs,
+  // Callers lay out their own rows; the sheet sets the gap under the header and the drawer's
+  // side margin, so nothing inside adds side padding of its own
+  sheetContent: {
+    flexShrink: 1,
+    paddingTop: drawerSpecs.titleToContent,
+    paddingHorizontal: drawerSpecs.sidePadding,
   },
-  sheetTitle: { fontSize: fontSizes.heading3, fontWeight: fontWeights.semibold },
 });

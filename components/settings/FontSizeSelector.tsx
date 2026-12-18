@@ -9,12 +9,23 @@
  * Persists preference via useFontSize hook (AsyncStorage).
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useFontSize } from '@/hooks/bible/use-font-size';
-import { type getColors, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  interaction,
+  pageSpecs,
+  radii,
+  spacing,
+} from '@/theme/tokens';
 
 export function FontSizeSelector() {
   const { colors } = useTheme();
@@ -36,7 +47,7 @@ export function FontSizeSelector() {
 
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Display</Text>
+      <SectionLabel>Display</SectionLabel>
       <View style={styles.container}>
         <View style={styles.headerRow}>
           <Text style={styles.label}>Font size</Text>
@@ -44,7 +55,8 @@ export function FontSizeSelector() {
         </View>
 
         <View style={styles.controlRow}>
-          <Pressable
+          <Tappable
+            hitSlop={4}
             onPress={() => handleChange(-1)}
             testID="font-size-decrease"
             accessibilityRole="button"
@@ -52,12 +64,12 @@ export function FontSizeSelector() {
             disabled={fontSize <= minFontSize}
             style={[styles.button, fontSize <= minFontSize && styles.buttonDisabled]}
           >
-            <Ionicons
+            <Icon
               name="remove"
-              size={20}
+              size={iconSizes.control}
               color={fontSize <= minFontSize ? colors.textDisabled : colors.textPrimary}
             />
-          </Pressable>
+          </Tappable>
 
           <View style={styles.trackContainer}>
             <View style={styles.track}>
@@ -65,7 +77,8 @@ export function FontSizeSelector() {
             </View>
           </View>
 
-          <Pressable
+          <Tappable
+            hitSlop={4}
             onPress={() => handleChange(1)}
             testID="font-size-increase"
             accessibilityRole="button"
@@ -73,12 +86,12 @@ export function FontSizeSelector() {
             disabled={fontSize >= maxFontSize}
             style={[styles.button, fontSize >= maxFontSize && styles.buttonDisabled]}
           >
-            <Ionicons
+            <Icon
               name="add"
               size={20}
               color={fontSize >= maxFontSize ? colors.textDisabled : colors.textPrimary}
             />
-          </Pressable>
+          </Tappable>
         </View>
 
         <View style={styles.rangeLabels}>
@@ -93,21 +106,15 @@ export function FontSizeSelector() {
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     section: {
-      paddingHorizontal: spacing.lg,
-      marginBottom: spacing.xxxl,
-    },
-    sectionTitle: {
-      fontSize: 20,
-      fontWeight: '600',
-      color: colors.textPrimary,
-      marginBottom: spacing.lg,
+      paddingHorizontal: pageSpecs.sidePadding,
+      marginBottom: pageSpecs.sectionGap,
     },
     container: {
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 8,
-      padding: spacing.xl,
+      borderRadius: radii.lg,
+      padding: pageSpecs.boxPadding,
     },
     headerRow: {
       flexDirection: 'row',
@@ -116,12 +123,13 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       marginBottom: spacing.md,
     },
     label: {
-      fontSize: 14,
-      fontWeight: '500',
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
+    // Supporting text beside a row title: 14, like every other row on the page
     valueText: {
-      fontSize: 12,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
     controlRow: {
@@ -132,13 +140,13 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     button: {
       width: 36,
       height: 36,
-      borderRadius: 18,
-      backgroundColor: colors.borderSecondary,
+      borderRadius: radii.full,
+      backgroundColor: colors.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     buttonDisabled: {
-      opacity: 0.4,
+      opacity: interaction.disabledOpacity,
     },
     trackContainer: {
       flex: 1,
@@ -147,14 +155,14 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     track: {
       height: 6,
-      backgroundColor: colors.divider,
-      borderRadius: 3,
+      backgroundColor: colors.control,
+      borderRadius: radii.full,
       overflow: 'hidden',
     },
     trackFill: {
       height: '100%',
       backgroundColor: colors.gold,
-      borderRadius: 3,
+      borderRadius: radii.full,
     },
     rangeLabels: {
       flexDirection: 'row',
@@ -162,7 +170,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       marginTop: spacing.sm,
     },
     rangeText: {
-      fontSize: 11,
+      fontSize: fontSizes.caption,
       color: colors.textTertiary,
     },
   });

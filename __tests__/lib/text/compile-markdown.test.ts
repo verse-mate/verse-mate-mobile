@@ -184,4 +184,31 @@ describe('compileMarkdown', () => {
       }
     }
   });
+
+  describe('heading and bold colours', () => {
+    const coloured: MarkdownStyleConfig = {
+      ...style,
+      headingColor: '#f5f5f5',
+      strongColor: '#eeeeee',
+    };
+
+    it('leaves heading and bold text on the body colour unless a colour is given', () => {
+      const { blocks } = compile('## Title\n\nSome **bold** text.');
+      expect(blocks[0].ranges[0].color).toBeUndefined();
+      expect(blocks[1].ranges[0].color).toBeUndefined();
+    });
+
+    it('colours the whole heading and the bold words', () => {
+      const { blocks } = compileMarkdown('## Title\n\nSome **bold** text.', parser, coloured);
+      expect(blocks[0].ranges[0]).toMatchObject({ start: 0, end: 5, color: '#f5f5f5' });
+      expect(blocks[1].ranges[0]).toMatchObject({ tag: 'strong', color: '#eeeeee' });
+    });
+
+    it('keeps the link colour of a link wrapped in bold', () => {
+      const { blocks } = compileMarkdown('**[John 3:16](https://x.test)**', parser, coloured);
+      const strong = blocks[0].ranges.find((r) => r.tag === 'strong');
+      expect(strong?.color).toBeUndefined();
+      expect(blocks[0].ranges.find((r) => r.tag?.startsWith('link:'))?.color).toBe('#0000ff');
+    });
+  });
 });

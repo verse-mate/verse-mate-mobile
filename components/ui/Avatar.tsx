@@ -5,9 +5,9 @@
  * Automatically handles image loading and errors.
  */
 
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface AvatarProps {
   /** Profile picture URL (from SSO provider) */
@@ -15,7 +15,7 @@ interface AvatarProps {
   /** Size of avatar in pixels */
   size?: number;
   /** Fallback icon name */
-  fallbackIcon?: ComponentProps<typeof Ionicons>['name'];
+  fallbackIcon?: IconName;
   /** Custom border color */
   borderColor?: string;
   /** Test ID for testing */
@@ -41,7 +41,10 @@ export function Avatar({
   borderColor,
   testID,
 }: AvatarProps) {
+  const { colors } = useTheme();
   const borderStyle = borderColor ? { borderWidth: 2, borderColor } : {};
+  // Placeholder fill: behind the fallback icon, and behind the picture while it loads
+  const fillStyle = { backgroundColor: colors.control };
 
   // Show fallback if no URL
   if (!url) {
@@ -49,12 +52,13 @@ export function Avatar({
       <View
         style={[
           styles.fallback,
+          fillStyle,
           { width: size, height: size, borderRadius: size / 2 },
           borderStyle,
         ]}
         testID={testID || 'avatar-fallback'}
       >
-        <Ionicons name={fallbackIcon} size={size * 0.6} color="#666" />
+        <Icon name={fallbackIcon} size={size * 0.6} color={colors.textSecondary} />
       </View>
     );
   }
@@ -62,19 +66,14 @@ export function Avatar({
   return (
     <Image
       source={{ uri: url }}
-      style={[styles.avatar, { width: size, height: size, borderRadius: size / 2 }, borderStyle]}
+      style={[fillStyle, { width: size, height: size, borderRadius: size / 2 }, borderStyle]}
       testID={testID || 'avatar-image'}
-      // Show light gray background during load
     />
   );
 }
 
 const styles = StyleSheet.create({
-  avatar: {
-    backgroundColor: '#E5E7EB',
-  },
   fallback: {
-    backgroundColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },

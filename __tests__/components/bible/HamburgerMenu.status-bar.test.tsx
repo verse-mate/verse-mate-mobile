@@ -9,9 +9,17 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { colors } from '@/theme/tokens';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn() },
+  useIsFocused: () => true,
+}));
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
+
+const mockShowToast = jest.fn();
+jest.mock('@/contexts/ToastContext', () => ({
+  useToast: () => ({ showToast: mockShowToast, hideToast: jest.fn() }),
+}));
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -59,8 +67,8 @@ describe('HamburgerMenu status bar', () => {
     expect(openMenu('android', 'dark')).toBe('light');
   });
 
-  it('on iOS, where the panel starts below the status bar, keeps light icons over the dark backdrop', () => {
-    expect(openMenu('ios', 'light')).toBe('light');
+  it('on iOS, draws dark icons in the light theme too: the dimmed page behind them is still light', () => {
+    expect(openMenu('ios', 'light')).toBe('dark');
     expect(menuWindow().props.visible).toBe(true);
   });
 
@@ -70,7 +78,7 @@ describe('HamburgerMenu status bar', () => {
     await waitFor(() => expect(menuWindow().props.visible).toBe(true));
   });
 
-  it('on Android, shows the logged-out dialog only after the menu style is gone, since the dialog copies it once', async () => {
+  it('on Android, says "logged out" only after the menu has gone', async () => {
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     const auth = authContext as { useAuth: () => authContext.AuthContextValue };
     const realAuth = auth.useAuth;
@@ -80,6 +88,7 @@ describe('HamburgerMenu status bar', () => {
       logout: async () => {},
     }));
     restore = [() => os.restore(), () => useAuth.mockRestore()];
+    mockShowToast.mockClear();
     function Reader() {
       const [visible, setVisible] = useState(true);
       return <HamburgerMenu visible={visible} onClose={() => setVisible(false)} />;
@@ -106,10 +115,19 @@ describe('HamburgerMenu status bar', () => {
     });
 
     expect(screen.UNSAFE_queryAllByType(StatusBar)).toHaveLength(0);
-    expect(screen.queryByText('Logged Out')).toBeNull();
+    expect(mockShowToast).not.toHaveBeenCalled();
+    // The menu slides away first; the message follows once it has gone.
+    raf.mockRestore();
     act(() => {
       for (const frame of frames.splice(0)) frame(0);
     });
-    expect(screen.getByText('Logged Out')).toBeTruthy();
+    await waitFor(
+      () =>
+        expect(mockShowToast).toHaveBeenCalledWith('You have been logged out successfully.', {
+          kind: 'success',
+        }),
+      { timeout: 3000 }
+    );
+    expect(menuWindow().props.visible).toBe(false);
   });
 });

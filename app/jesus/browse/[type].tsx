@@ -14,7 +14,6 @@
  * list to own the sections, so the whole screen is the list rather than a
  * ScrollView with a list inside it.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,10 +21,21 @@ import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusChrome } from '@/components/jesus/JesusChrome';
 import { EventRow, JesusPill, JesusPlaceholder, queryPhase } from '@/components/jesus/JesusParts';
+import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusBrowse, useJesusContentLanguage, useJesusEvents } from '@/hooks/jesus';
 import { categoryStats, topicCount, topicGospels } from '@/lib/jesus/browse-copy';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { JesusEventCard, JesusTopicGroup } from '@/types/jesus';
 
 type Colors = ReturnType<typeof getColors>;
@@ -192,7 +202,10 @@ export default function JesusBrowseScreen() {
                 </Text>
               ) : null}
               {data ? (
-                <Text style={styles.stats} testID="jesus-category-stats">
+                <Text
+                  style={[styles.stats, !data.type?.intro && styles.statsFirst]}
+                  testID="jesus-category-stats"
+                >
                   {categoryStats(ungrouped ? { ...data, topics: [] } : data, t, contentLanguage)}
                 </Text>
               ) : null}
@@ -243,7 +256,11 @@ export default function JesusBrowseScreen() {
                       {topicCount(topic, data?.type?.singular, data?.type?.plural, contentLanguage)}
                     </Text>
                     {topic.slug ? (
-                      <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+                      <Icon
+                        name="chevron-forward"
+                        size={iconSpecs.chevronSize}
+                        color={colors.textSecondary}
+                      />
                     ) : null}
                   </View>
                 </View>
@@ -292,17 +309,17 @@ function createStyles(colors: Colors) {
     screen: { flex: 1, backgroundColor: colors.background },
     intro: {
       fontSize: fontSizes.body,
-      lineHeight: 22,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
       paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
+      paddingTop: pageSpecs.topGap,
     },
+    // With no intro above it, the stats line is the first thing under the header
+    statsFirst: { paddingTop: pageSpecs.topGap },
+    // A count, not a section name: the quiet label
     stats: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
-      color: colors.textTertiary,
+      ...typography.eyebrow,
+      color: colors.textSecondary,
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
     },
@@ -313,7 +330,7 @@ function createStyles(colors: Colors) {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
     },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: interaction.pressedOpacity },
     topicHeader: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.xl,
@@ -321,7 +338,7 @@ function createStyles(colors: Colors) {
     },
     topicTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     topicName: {
-      fontSize: fontSizes.heading3,
+      fontSize: fontSizes.bodyLarge,
       fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
     },
@@ -331,13 +348,13 @@ function createStyles(colors: Colors) {
     topicCount: { fontSize: fontSizes.bodySmall, color: colors.textTertiary },
     topicBrief: {
       fontSize: fontSizes.body,
-      lineHeight: 22,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
       marginTop: spacing.xs,
     },
     topicDescription: {
       fontSize: fontSizes.bodySmall,
-      lineHeight: 20,
+      lineHeight: lineHeights.bodySmall,
       color: colors.textSecondary,
       marginTop: spacing.xs,
     },

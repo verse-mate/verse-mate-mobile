@@ -38,11 +38,27 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { ThemeBridge, useTheme } from '@/contexts/ThemeContext';
 import { useBundledLexEntry } from '@/hooks/use-bundled-lex-entry';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useLemma } from '@/hooks/use-lemma';
+import { recordWordLookup } from '@/lib/badges/activity';
 import { mergeLemmaCard } from '@/lib/lexicon/lemma-card';
-import { fontSizes, fontWeights, type getColors, lineHeights, spacing } from '@/theme/tokens';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  drawerSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  lineHeights,
+  radii,
+  shapeSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import { WordChoiceChips } from './WordChoiceChips';
 
 // Hebrew + Aramaic Unicode block — RTL render for `<Text>` containing
@@ -93,8 +109,11 @@ export function LexiconPopover({
   onChooseWord,
   testID = 'lexicon-popover',
 }: LexiconPopoverProps) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors } = useElevatedTheme();
+  // The sheet and its backdrop draw through a portal above ThemeProvider; see ThemeBridge.
+  const theme = useTheme();
+  const { bottom: bottomInset } = useSafeAreaInsets();
+  const styles = useMemo(() => createStyles(colors, bottomInset), [colors, bottomInset]);
 
   // Non-English: resolve the real card from the API on tap. The hook is
   // disabled when apiLang isn't set (English path uses the bundled entry
@@ -173,6 +192,12 @@ export function LexiconPopover({
     }
   }, [visible]);
 
+  // Each word whose definition is opened counts once toward the Word Study badge
+  const lookedUp = stubEntry.strongs;
+  useEffect(() => {
+    if (visible && lookedUp) void recordWordLookup(lookedUp);
+  }, [visible, lookedUp]);
+
   useEffect(() => {
     if (!visible) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -189,17 +214,28 @@ export function LexiconPopover({
     onClose();
   }, [onClose]);
 
+  // The header's close button animates the sheet away like a swipe; onDismiss then calls onClose.
+  const handleClosePress = useCallback(() => {
+    sheetRef.current?.dismiss();
+  }, []);
+
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
         {...props}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
-        opacity={0.55}
+        // The library fades the backdrop up to this opacity; BlurredBackdrop paints it
+        opacity={1}
+        style={[props.style, { backgroundColor: 'transparent' }]}
         pressBehavior="close"
-      />
+      >
+        <ThemeBridge value={theme}>
+          <BlurredBackdrop />
+        </ThemeBridge>
+      </BottomSheetBackdrop>
     ),
-    []
+    [theme]
   );
 
   const contextual = token.contextual;
@@ -231,104 +267,126 @@ export function LexiconPopover({
           internal scroll/pan worklet coordination — the ScrollView
           stopped scrolling. Direct-child placement is what the library
           expects. */}
-      <BottomSheetScrollView contentContainerStyle={styles.scrollContent} stickyHeaderIndices={[0]}>
-        {/* HEADER — pinned via stickyHeaderIndices */}
-        <View style={styles.header} testID={`${testID}-header`}>
-          {wordChoices && onChooseWord ? (
-            <WordChoiceChips
-              colors={colors}
-              words={wordChoices}
-              active={activeWordChoice}
-              onChoose={onChooseWord}
-              testID={`${testID}-word-choices`}
+      <ThemeBridge value={theme}>
+        <BottomSheetScrollView
+          contentContainerStyle={styles.scrollContent}
+          stickyHeaderIndices={[0]}
+        >
+          {/* HEADER — pinned via stickyHeaderIndices */}
+          <View style={styles.header} testID={`${testID}-header`}>
+            {/* The library draws the handle above, so none here */}
+            <DrawerHeader
+              title="Lexicon"
+              onClose={handleClosePress}
+              showHandle={false}
+              belowLibraryHandle
+              closeTestID={`${testID}-close`}
             />
-          ) : null}
-          {/* Same order as the web card (Andy, 2026-11-01): the word as it reads in the verse is the
-              headword, then the readable transliteration, then the original script, smaller. */}
-          <Text style={styles.surface} accessibilityRole="header" testID={`${testID}-surface`}>
-            {surface}
-          </Text>
-          <View style={styles.headerRow}>
-            <Text style={styles.translit}>{entry.translit}</Text>
-            <Text style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}>{entry.lemma}</Text>
-          </View>
-          <Text style={styles.metaLine}>
-            {entry.pos} • {entry.strongs}
-            {entry.pronunciation ? ` • ${entry.pronunciation}` : ''}
-            {typeof entry.otFrequency === 'number' && entry.otFrequency > 0
-              ? ` • ${entry.otFrequency}× in OT`
-              : ''}
-            {typeof entry.ntFrequency === 'number' && entry.ntFrequency > 0
-              ? ` • ${entry.ntFrequency}× in NT`
-              : ''}
-          </Text>
-        </View>
-
-        {/* IN THIS VERSE (Layer 2 — contextual gloss) */}
-        {contextual ? (
-          <Section label="In this verse" highlight styles={styles} testID={`${testID}-contextual`}>
-            <Text style={styles.bodyText}>{contextual}</Text>
-          </Section>
-        ) : null}
-
-        <Section label="Definitions" styles={styles} testID={`${testID}-range`}>
-          {entry.semanticRange && entry.semanticRange.length > 0 ? (
-            <View style={styles.listWrap}>
-              {entry.semanticRange.map((s) => (
-                <View key={s} style={styles.listRow}>
-                  <Text style={styles.listBullet}>•</Text>
-                  <Text style={styles.listText}>{s}</Text>
-                </View>
-              ))}
+            <View style={styles.headword}>
+              {wordChoices && onChooseWord ? (
+                <WordChoiceChips
+                  colors={colors}
+                  words={wordChoices}
+                  active={activeWordChoice}
+                  onChoose={onChooseWord}
+                  testID={`${testID}-word-choices`}
+                />
+              ) : null}
+              {/* Same order as the web card (Andy, 2026-11-01): the word as it reads in the verse is the
+                headword, then the readable transliteration, then the original script, smaller. */}
+              <Text style={styles.surface} accessibilityRole="header" testID={`${testID}-surface`}>
+                {surface}
+              </Text>
+              <View style={styles.headerRow}>
+                <Text style={styles.translit}>{entry.translit}</Text>
+                <Text style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}>{entry.lemma}</Text>
+              </View>
+              <Text style={styles.metaLine}>
+                {entry.pos} • {entry.strongs}
+                {entry.pronunciation ? ` • ${entry.pronunciation}` : ''}
+                {typeof entry.otFrequency === 'number' && entry.otFrequency > 0
+                  ? ` • ${entry.otFrequency}× in OT`
+                  : ''}
+                {typeof entry.ntFrequency === 'number' && entry.ntFrequency > 0
+                  ? ` • ${entry.ntFrequency}× in NT`
+                  : ''}
+              </Text>
             </View>
-          ) : isApiFetching ? (
-            <ActivityIndicator size="small" color={colors.textSecondary} />
-          ) : (
-            <Text style={[styles.bodyText, { fontStyle: 'italic', opacity: 0.6 }]}>
-              No detailed lexicon entry yet for this word.
-            </Text>
-          )}
-        </Section>
+          </View>
 
-        {/* RELATED WORDS */}
-        {entry.related && entry.related.length > 0 ? (
-          <Section label="Related" styles={styles} testID={`${testID}-related`}>
-            <View style={styles.relatedWrap}>
-              {entry.related.map((r, i) => {
-                const rIsHebrew = isHebrew(r.lemma);
-                return (
-                  <View key={`${r.lemma}-${i}`} style={styles.relatedItem}>
-                    <View style={styles.relatedHeadRow}>
-                      <Text style={[styles.relatedLemma, rIsHebrew && styles.lemmaRtl]}>
-                        {r.lemma}
-                      </Text>
-                      <Text style={styles.relatedTranslit}>{r.translit}</Text>
+          <View style={styles.body}>
+            {/* IN THIS VERSE (Layer 2 — contextual gloss) */}
+            {contextual ? (
+              <Section
+                label="In this verse"
+                highlight
+                styles={styles}
+                testID={`${testID}-contextual`}
+              >
+                <Text style={styles.bodyText}>{contextual}</Text>
+              </Section>
+            ) : null}
+
+            <Section label="Definitions" styles={styles} testID={`${testID}-range`}>
+              {entry.semanticRange && entry.semanticRange.length > 0 ? (
+                <View style={styles.listWrap}>
+                  {entry.semanticRange.map((s) => (
+                    <View key={s} style={styles.listRow}>
+                      <Text style={styles.listBullet}>•</Text>
+                      <Text style={styles.listText}>{s}</Text>
                     </View>
-                    <Text style={styles.relatedNote}>{r.note}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          </Section>
-        ) : null}
+                  ))}
+                </View>
+              ) : isApiFetching ? (
+                <ActivityIndicator size="small" color={colors.textSecondary} />
+              ) : (
+                <Text style={[styles.bodyText, { fontStyle: 'italic', opacity: 0.6 }]}>
+                  No detailed lexicon entry yet for this word.
+                </Text>
+              )}
+            </Section>
 
-        {/* LEXICAL NOTE */}
-        {entry.notes ? (
-          <Section label="Lexical note" styles={styles} testID={`${testID}-notes`}>
-            <Text style={styles.notesText}>{entry.notes}</Text>
-          </Section>
-        ) : null}
+            {/* RELATED WORDS */}
+            {entry.related && entry.related.length > 0 ? (
+              <Section label="Related" styles={styles} testID={`${testID}-related`}>
+                <View style={styles.relatedWrap}>
+                  {entry.related.map((r, i) => {
+                    const rIsHebrew = isHebrew(r.lemma);
+                    return (
+                      <View key={`${r.lemma}-${i}`} style={styles.relatedItem}>
+                        <View style={styles.relatedHeadRow}>
+                          <Text style={[styles.relatedLemma, rIsHebrew && styles.lemmaRtl]}>
+                            {r.lemma}
+                          </Text>
+                          <Text style={styles.relatedTranslit}>{r.translit}</Text>
+                        </View>
+                        <Text style={styles.relatedNote}>{r.note}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </Section>
+            ) : null}
 
-        {/* LOADED CAVEAT — no border, last row */}
-        {entry.loaded ? (
-          <View style={styles.caveatBlock} testID={`${testID}-loaded`}>
-            <Text style={styles.caveatText}>
-              Context-sensitive: this word carries multiple senses across the NT. Meaning is
-              governed by usage, not a single gloss.
-            </Text>
+            {/* LEXICAL NOTE */}
+            {entry.notes ? (
+              <Section label="Lexical note" styles={styles} testID={`${testID}-notes`}>
+                <Text style={styles.notesText}>{entry.notes}</Text>
+              </Section>
+            ) : null}
+
+            {/* LOADED CAVEAT — last row */}
+            {entry.loaded ? (
+              <View style={styles.caveatBlock} testID={`${testID}-loaded`}>
+                <Text style={styles.caveatText}>
+                  Context-sensitive: this word carries multiple senses across the NT. Meaning is
+                  governed by usage, not a single gloss.
+                </Text>
+              </View>
+            ) : null}
           </View>
-        ) : null}
-      </BottomSheetScrollView>
+        </BottomSheetScrollView>
+      </ThemeBridge>
     </BottomSheetModal>
   );
 }
@@ -345,7 +403,7 @@ interface SectionProps {
 
 function Section({ label, highlight, styles, testID, children }: SectionProps) {
   return (
-    <View style={[styles.section, highlight ? styles.sectionHighlight : null]} testID={testID}>
+    <View style={highlight ? styles.sectionBox : styles.section} testID={testID}>
       <Text style={styles.sectionLabel}>{label}</Text>
       {children}
     </View>
@@ -354,33 +412,31 @@ function Section({ label, highlight, styles, testID, children }: SectionProps) {
 
 // ─── Styles ─────────────────────────────────────────────────────────────
 
-const createStyles = (colors: ReturnType<typeof getColors>) =>
+const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number) =>
   StyleSheet.create({
     // BottomSheet background — replaces our old `sheet` style. Color +
     // top corner radius mirror the previous custom modal.
     background: {
       backgroundColor: colors.backgroundElevated,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: 16,
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
     },
-    // Drag indicator (the notch). 48×5 matches Andy's "make the top
-    // bigger to grab" feedback — same as the previous custom handle.
+    // The library's drag indicator, sized like DrawerHeader's handle
     handleIndicator: {
-      width: 48,
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: colors.gray100,
+      width: 40,
+      height: drawerSpecs.handleHeight,
+      borderRadius: radii.full,
+      backgroundColor: colors.edge,
     },
-    // The handle container that gorhom renders above the body. Extra
-    // padding here makes the touch target larger (the whole top strip
-    // is draggable).
+    // The handle container gorhom renders above the body (the whole strip is draggable)
     handle: {
-      paddingTop: spacing.md,
-      paddingBottom: spacing.sm,
+      paddingTop: drawerSpecs.handleTop,
+      paddingBottom: 0,
     },
 
     scrollContent: {
-      paddingBottom: spacing.lg,
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
 
     // Header — `stickyHeaderIndices={[0]}` on the ScrollView pins this
@@ -388,11 +444,11 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     // required so the scrolling sections don't show through.
     header: {
       backgroundColor: colors.backgroundElevated,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
-      paddingBottom: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.gray100,
+      paddingBottom: drawerSpecs.sectionGap,
+    },
+    headword: {
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
     },
     headerRow: {
       flexDirection: 'row',
@@ -403,12 +459,12 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       fontSize: fontSizes.heading2,
       fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      marginBottom: spacing.xs,
+      marginBottom: drawerSpecs.labelToContent,
     },
     lemma: {
       fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }),
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     lemmaRtl: {
@@ -416,7 +472,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     translit: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
       color: colors.goldText,
     },
     metaLine: {
@@ -425,28 +481,30 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
     },
 
-    // Section
+    // Body: sections 24 apart
+    body: {
+      gap: drawerSpecs.sectionGap,
+    },
     section: {
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.md,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.gray100,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
-    sectionHighlight: {
-      backgroundColor: colors.backgroundElevated,
+    // "In this verse": a box inside the side margins
+    sectionBox: {
+      marginHorizontal: drawerSpecs.sidePadding,
+      padding: spacing.lg,
+      borderRadius: radii.lg,
+      backgroundColor: colors.backgroundTint,
     },
+    // The app's one section label, grey here because the drawer's title is already gold
     sectionLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.goldText,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-      marginBottom: spacing.xs,
+      ...typography.eyebrow,
+      color: colors.textSecondary,
+      marginBottom: drawerSpecs.labelToContent,
     },
     bodyText: {
-      fontSize: fontSizes.bodySmall,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
+      lineHeight: lineHeights.body,
     },
 
     // Semantic range list
@@ -459,15 +517,15 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       gap: spacing.xs,
     },
     listBullet: {
-      fontSize: fontSizes.bodySmall,
+      fontSize: fontSizes.body,
       color: colors.textSecondary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
+      lineHeight: lineHeights.body,
     },
     listText: {
       flex: 1,
-      fontSize: fontSizes.bodySmall,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
+      lineHeight: lineHeights.body,
     },
 
     // Related
@@ -494,26 +552,24 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     relatedNote: {
       fontSize: fontSizes.caption,
       color: colors.textSecondary,
-      lineHeight: fontSizes.caption * lineHeights.body,
+      lineHeight: lineHeights.caption,
     },
 
     // Notes
     notesText: {
-      fontSize: fontSizes.bodySmall,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
+      lineHeight: lineHeights.body,
     },
 
     // Caveat (loaded)
     caveatBlock: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     caveatText: {
       fontSize: fontSizes.caption,
       fontStyle: 'italic',
       color: colors.textSecondary,
-      lineHeight: fontSizes.caption * lineHeights.body,
+      lineHeight: lineHeights.caption,
     },
   });

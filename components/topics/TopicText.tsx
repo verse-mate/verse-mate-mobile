@@ -16,7 +16,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { HighlightedText, type WordSelection } from '@/components/bible/HighlightedText';
 import { ShareButton } from '@/components/bible/ShareButton';
 import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, fontWeights, type getColors, lineHeights, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  interaction,
+  lineHeights,
+  readingSpecs,
+  spacing,
+} from '@/theme/tokens';
 import type { ParsedTopicContent } from '@/utils/parseTopicMarkdown';
 import { parseTopicMarkdown } from '@/utils/parseTopicMarkdown';
 import { parseVerseReference } from '@/utils/topics/parseVerseReference';
@@ -237,7 +245,8 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     contentBox: {
       flexDirection: 'column',
-      gap: spacing.xxxl * 2, // 64px equivalent
+      // The reading rhythm: one section gap between the title and each section, as on a chapter
+      gap: readingSpecs.sectionGap,
       paddingBottom: spacing.xxxl,
     },
     titleContainer: {
@@ -249,10 +258,10 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     title: {
       flex: 1,
       fontFamily: 'System',
-      fontWeight: fontWeights.bold as '700',
+      fontWeight: fontWeights.semibold,
       fontSize: fontSizes.displayMedium,
-      lineHeight: fontSizes.displayMedium * lineHeights.display,
-      color: colors.textPrimary,
+      lineHeight: lineHeights.displayMedium,
+      color: colors.textHeading,
       marginRight: spacing.md,
     },
     iconButtons: {
@@ -272,16 +281,16 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     subtitle: {
       fontFamily: 'System',
       fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold as '700',
-      lineHeight: fontSizes.heading2 * lineHeights.heading,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.heading2,
       textAlign: 'left',
-      color: colors.textPrimary,
+      color: colors.textHeading,
     },
     subtitleReference: {
       fontFamily: 'System',
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.regular as '400',
-      lineHeight: fontSizes.body * lineHeights.body,
+      fontWeight: fontWeights.regular,
+      lineHeight: lineHeights.body,
       textAlign: 'left',
       color: colors.textTertiary,
     },
@@ -290,22 +299,24 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     versesText: {
       fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * 2.0,
+      lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
       textAlign: 'left',
-      color: colors.textPrimary,
+      color: colors.textBody,
     },
     verseNumber: {
       fontSize: fontSizes.bodyLarge,
-      fontWeight: fontWeights.bold as '700',
+      fontWeight: fontWeights.semibold,
+      // Grey, not gold: on a topic page the number cannot be tapped (the verse text is the tap
+      // target, where there is one), and gold on a verse number means "tap me" on the Bible page
       color: colors.textTertiary,
       marginRight: spacing.xs / 2,
     },
     verseText: {
       fontFamily: 'System',
-      fontWeight: fontWeights.regular as '400',
+      fontWeight: fontWeights.regular,
       fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * 2.0,
-      color: colors.textPrimary,
+      lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
+      color: colors.textBody,
     },
     verseTextPressable: {
       // Subtle indicator that verse is interactive (optional, can be removed if too subtle)
@@ -314,13 +325,13 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       // Wrapper for pressable verse - inline display
     },
     versePressablePressed: {
-      opacity: 0.6,
+      opacity: interaction.pressedOpacity,
     },
     verseReference: {
       fontFamily: 'System',
-      fontWeight: fontWeights.regular as '400',
+      fontWeight: fontWeights.regular,
       fontSize: fontSizes.body,
-      lineHeight: fontSizes.bodyLarge * 2.0,
+      lineHeight: lineHeights.body,
       color: colors.textTertiary,
     },
   });

@@ -13,7 +13,6 @@
  * @see Spec: agent-os/specs/landscape-tablet-optimization/plan.md
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollViewInstance } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -22,7 +21,9 @@ import { BottomLogo } from '@/components/bible/BottomLogo';
 import { FloatingActionButtons } from '@/components/bible/FloatingActionButtons';
 import type { WordSelection } from '@/components/bible/HighlightedText';
 import { TopicText, type VersePress } from '@/components/topics/TopicText';
+import { Icon } from '@/components/ui/Icon';
 import { ReadingProgressBar } from '@/components/ui/ReadingProgressBar';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useTopicReferences } from '@/src/api';
@@ -31,8 +32,11 @@ import {
   fontWeights,
   type getColors,
   getSplitViewSpecs,
+  iconSizes,
   lineHeights,
+  readingSpecs,
   spacing,
+  typography,
 } from '@/theme/tokens';
 
 /**
@@ -223,14 +227,14 @@ export function TopicContentPanel({
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]} testID={testID}>
       {/* Header Bar */}
-      <Pressable style={styles.header} onPress={onHeaderPress} testID={`${testID}-header`}>
+      <Tappable style={styles.header} onPress={onHeaderPress} testID={`${testID}-header`}>
         <View style={styles.headerContent}>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {topicName}
           </Text>
-          <Ionicons name="chevron-down" size={20} color={specs.headerTextColor} />
+          <Icon name="chevron-down" size={iconSizes.control} color={specs.headerTextColor} />
         </View>
-      </Pressable>
+      </Tappable>
 
       {/* Content Area */}
       <ScrollView
@@ -350,8 +354,8 @@ function createStyles(
       justifyContent: 'center',
     },
     headerTitle: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontSize: typography.screenTitle.fontSize,
+      fontWeight: typography.screenTitle.fontWeight,
       color: specs.headerTextColor,
       marginRight: spacing.xs,
     },
@@ -373,13 +377,13 @@ function createStyles(
     topicTitle: {
       flex: 1,
       fontSize: fontSizes.displayMedium,
-      fontWeight: fontWeights.bold,
-      lineHeight: fontSizes.displayMedium * lineHeights.display,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.displayMedium,
       color: colors.textPrimary,
     },
     topicDescription: {
       fontSize: fontSizes.body,
-      lineHeight: fontSizes.body * lineHeights.body,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
       marginBottom: spacing.xxl,
     },
@@ -400,7 +404,7 @@ function createStyles(
 
   const verseNumberStyle = {
     fontSize: fontSizes.bodyLarge,
-    fontWeight: fontWeights.bold,
+    fontWeight: fontWeights.semibold,
     color: colors.textTertiary,
     marginRight: spacing.xs / 2,
   };
@@ -408,13 +412,13 @@ function createStyles(
   const markdownStyles = StyleSheet.create({
     body: {
       fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * 2.0,
+      lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
       color: colors.textPrimary,
     },
     heading1: {
       fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.bold,
-      lineHeight: fontSizes.heading1 * lineHeights.heading,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.heading1,
       color: colors.textPrimary,
       marginTop: spacing.xxl,
       marginBottom: spacing.md,
@@ -422,14 +426,14 @@ function createStyles(
     heading2: {
       fontSize: fontSizes.heading2,
       fontWeight: fontWeights.semibold,
-      lineHeight: fontSizes.heading2 * lineHeights.heading,
+      lineHeight: lineHeights.heading2,
       color: colors.textPrimary,
-      marginTop: 64,
-      marginBottom: spacing.sm,
+      marginTop: readingSpecs.sectionGap,
+      marginBottom: readingSpecs.headingGap,
     },
     paragraph: {
       fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * 2.0,
+      lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
       color: colors.textPrimary,
       marginBottom: spacing.md,
     },

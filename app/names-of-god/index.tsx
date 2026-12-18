@@ -7,15 +7,28 @@
  * Route: /names-of-god
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SearchField } from '@/components/ui/SearchField';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { filterByCategory, searchNames } from '@/services/names-of-god-use-case';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSpecs,
+  labelWeightOf,
+  pageSpecs,
+  pillSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { LanguageFilter, NameOfGod } from '@/types/names-of-god';
 
 const LANGUAGE_FILTERS: LanguageFilter[] = ['All', 'Hebrew', 'Greek', 'Aramaic', 'English'];
@@ -55,55 +68,54 @@ export default function NamesOfGodListScreen() {
       accessibilityLabel={item.nameEn}
     >
       <View style={styles.rowContent}>
-        <Text style={styles.nameEn}>{item.nameEn}</Text>
-        <Text style={styles.transliteration}>{item.transliteration}</Text>
-        <Text style={styles.meaning} numberOfLines={1}>
-          {item.meaning}
-        </Text>
-      </View>
-      <View style={styles.rowMeta}>
+        {/* The language tag sits on its own line above the name, never beside it */}
         <View style={styles.langBadge}>
-          <Text style={styles.langBadgeText}>{item.language}</Text>
+          <Text style={styles.langBadgeText} numberOfLines={1}>
+            {item.language}
+          </Text>
         </View>
-        <Ionicons name="chevron-forward" size={14} color={colors.textSecondary} />
+        <View style={styles.rowText}>
+          <Text style={styles.nameEn}>{item.nameEn}</Text>
+          <Text style={styles.transliteration}>{item.transliteration}</Text>
+          <Text style={styles.meaning} numberOfLines={1}>
+            {item.meaning}
+          </Text>
+        </View>
       </View>
+      <Icon name="chevron-forward" size={iconSpecs.chevronSize} color={colors.textSecondary} />
     </Pressable>
   );
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]} testID="names-of-god-list-screen">
+    <View style={styles.container} testID="names-of-god-list-screen">
       {/* Header */}
-      <View style={styles.header}>
-        <Pressable onPress={handleBack} style={styles.backButton} testID="names-list-back">
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{t('names_of_god.title')}</Text>
-      </View>
+      <PageHeader
+        title={t('names_of_god.title')}
+        onBack={handleBack}
+        backTestID="names-list-back"
+      />
 
       {/* Search */}
-      <View style={styles.searchRow}>
-        <Ionicons name="search" size={16} color={colors.textSecondary} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('names_of_god.search_placeholder')}
-          placeholderTextColor={colors.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          testID="names-search-input"
-        />
-        {query.length > 0 && (
-          <Pressable onPress={() => setQuery('')} testID="names-search-clear">
-            <Ionicons name="close-circle" size={16} color={colors.textSecondary} />
-          </Pressable>
-        )}
-      </View>
+      <SearchField
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t('names_of_god.search_placeholder')}
+        style={styles.searchRow}
+        testID="names-search-input"
+        clearTestID="names-search-clear"
+      />
 
-      {/* Language filter chips */}
-      <View style={styles.filterRow}>
+      {/* Language filter chips: one line that scrolls sideways when it is wider than the screen */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={styles.filterScroll}
+        contentContainerStyle={styles.filterRow}
+      >
         {LANGUAGE_FILTERS.map((lang) => (
-          <Pressable
+          <Tappable
+            hitSlop={{ top: 6, bottom: 6 }}
             key={lang}
             style={[styles.chip, languageFilter === lang && styles.chipActive]}
             onPress={() => setLanguageFilter(lang)}
@@ -117,9 +129,9 @@ export default function NamesOfGodListScreen() {
                 ? t('names_of_god.filter_all')
                 : t(`names_of_god.language_${lang.toLowerCase()}`)}
             </Text>
-          </Pressable>
+          </Tappable>
         ))}
-      </View>
+      </ScrollView>
 
       {/* Count */}
       <Text style={styles.countLabel}>
@@ -150,90 +162,68 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
       backgroundColor: colors.background,
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.gray200,
-    },
-    backButton: {
-      padding: spacing.xs,
-      marginRight: spacing.sm,
-    },
-    headerTitle: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-      color: colors.textPrimary,
-      flex: 1,
-    },
+    // Where the search field sits; the field itself is `SearchField`
     searchRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      margin: spacing.md,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      backgroundColor: colors.backgroundSecondary,
-      borderRadius: 10,
+      marginTop: pageSpecs.topGap,
+      marginBottom: spacing.md,
+      marginHorizontal: pageSpecs.sidePadding,
     },
-    searchIcon: {
-      marginRight: spacing.sm,
-    },
-    searchInput: {
-      flex: 1,
-      fontSize: fontSizes.body,
-      color: colors.textPrimary,
+    filterScroll: {
+      flexGrow: 0,
+      marginBottom: spacing.sm,
     },
     filterRow: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
       gap: spacing.sm,
-      paddingHorizontal: spacing.md,
-      marginBottom: spacing.sm,
+      paddingHorizontal: pageSpecs.sidePadding,
     },
     chip: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
-      borderRadius: 100,
-      backgroundColor: colors.backgroundSecondary,
+      height: pillSpecs.chip.height,
+      paddingHorizontal: pillSpecs.chip.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      // On the page itself, so the same grey as the tab track
+      backgroundColor: colors.tabTrack,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     chipActive: {
       backgroundColor: colors.gold,
     },
     chipText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.medium,
-      color: colors.textSecondary,
+      fontSize: pillSpecs.chip.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      color: colors.textPrimary,
     },
     chipTextActive: {
-      color: colors.black,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     countLabel: {
-      fontSize: fontSizes.caption,
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: pageSpecs.sidePadding,
       marginBottom: spacing.sm,
       textTransform: 'uppercase',
-      letterSpacing: 0.6,
     },
-    listContent: {
-      paddingHorizontal: spacing.md,
-    },
+    // No side padding on the list itself: each row carries the page margin, so the hairline
+    // under it runs edge to edge (the divider rule)
+    listContent: {},
     row: {
       flexDirection: 'row',
       alignItems: 'center',
+      paddingHorizontal: pageSpecs.sidePadding,
       paddingVertical: spacing.md,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.gray100,
+      borderBottomColor: colors.borderSecondary,
     },
     rowPressed: {
       backgroundColor: colors.backgroundSecondary,
-      marginHorizontal: -spacing.md,
-      paddingHorizontal: spacing.md,
     },
     rowContent: {
       flex: 1,
+      gap: pillSpecs.tag.titleGap,
+    },
+    rowText: {
       gap: 2,
     },
     nameEn: {
@@ -247,22 +237,22 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.goldText,
     },
     meaning: {
-      fontSize: fontSizes.caption,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
-    rowMeta: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-    },
+    // Quiet tag
     langBadge: {
-      backgroundColor: colors.backgroundSecondary,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 100,
+      alignSelf: 'flex-start',
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      // On the page itself, so the same grey as the tab track
+      backgroundColor: colors.tabTrack,
+      justifyContent: 'center',
     },
     langBadgeText: {
-      fontSize: fontSizes.caption,
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
       color: colors.textSecondary,
     },
     empty: {

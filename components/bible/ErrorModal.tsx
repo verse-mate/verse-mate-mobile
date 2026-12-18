@@ -5,10 +5,21 @@
  * Replaces native OS Alert.alert for a more integrated look.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  dialogSpecs,
+  type getColors,
+  iconSizes,
+  shadowsOf,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 interface ErrorModalProps {
   visible: boolean;
@@ -25,23 +36,24 @@ export function ErrorModal({
   onClose,
   buttonText = 'OK',
 }: ErrorModalProps) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
       onRequestClose={onClose}
       presentationStyle="overFullScreen"
       hardwareAccelerated
     >
       <Pressable style={styles.backdrop} onPress={onClose}>
+        <BlurredBackdrop />
         <Pressable style={styles.dialog} onPress={(e) => e?.stopPropagation?.()}>
           {/* Icon */}
           <View style={styles.iconContainer}>
-            <Ionicons name="alert-circle-outline" size={64} color={colors.error} />
+            <Icon name="alert-circle-outline" size={iconSizes.empty} color={colors.error} />
           </View>
 
           {/* Title */}
@@ -52,9 +64,9 @@ export function ErrorModal({
 
           {/* Actions */}
           <View style={styles.actions}>
-            <Pressable onPress={onClose} style={[styles.button, styles.errorButton]}>
+            <Tappable onPress={onClose} style={[styles.button, styles.errorButton]}>
               <Text style={styles.errorButtonText}>{buttonText}</Text>
-            </Pressable>
+            </Tappable>
           </View>
         </Pressable>
       </Pressable>
@@ -66,57 +78,54 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     backdrop: {
       flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
       justifyContent: 'center',
       alignItems: 'center',
       padding: spacing.xl,
     },
     dialog: {
-      backgroundColor: colors.background,
-      borderRadius: 16,
+      backgroundColor: colors.backgroundElevated,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
       padding: spacing.xxl,
       width: '100%',
-      maxWidth: 340,
+      maxWidth: dialogSpecs.maxWidth,
       alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
+      ...shadowsOf(colors).dialog,
     },
     iconContainer: {
       marginBottom: spacing.lg,
     },
     title: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
+      ...typography.heading,
       color: colors.textPrimary,
       marginBottom: spacing.sm,
       textAlign: 'center',
     },
     message: {
-      fontSize: fontSizes.body,
+      ...typography.body,
       color: colors.textSecondary,
       textAlign: 'center',
       marginBottom: spacing.xl,
-      lineHeight: fontSizes.body * 1.5,
     },
     actions: {
       width: '100%',
     },
     button: {
       width: '100%',
-      paddingVertical: spacing.md,
       paddingHorizontal: spacing.lg,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     errorButton: {
-      backgroundColor: colors.error,
+      // Rule: no red fills. A destructive button is the grey button with a red label
+      backgroundColor: colors.control,
     },
     errorButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-      color: colors.onError,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.textPrimary,
     },
   });

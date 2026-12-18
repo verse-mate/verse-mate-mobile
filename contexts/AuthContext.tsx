@@ -17,6 +17,7 @@ import {
 } from '@/lib/auth/token-storage';
 import { clearTokenCache } from '@/lib/api/client-interceptors';
 import { analytics, AnalyticsEvent } from '@/lib/analytics';
+import { setBadgeActivityOwner } from '@/lib/badges/activity';
 import { backfillPreferredBibleVersion } from '@/hooks/use-bible-version';
 import { syncWidgetStrings, syncWidgetUserId } from '@/hooks/use-shared-widget-prefs';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
@@ -34,7 +35,7 @@ import { forgetOfflineUserData, forgetReadingHistory } from '@/services/offline/
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { usePostHog } from 'posthog-react-native';
 
@@ -265,6 +266,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void AsyncStorage.getItem('@versemate:preferred_language').then(syncWidgetStrings);
   }, [widgetUserId, isLoading]);
 
+  useLayoutEffect(() => {
+    setBadgeActivityOwner(widgetUserId);
+  }, [widgetUserId]);
+
   /**
    * Fetch user session from backend and cache the result for offline use.
    * Throws the raw SDK error so callers can distinguish network vs auth failures.
@@ -469,6 +474,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     posthog?.reset();
 
     // Reset state
+    setBadgeActivityOwner(null);
     setUser(null);
   };
 
@@ -486,6 +492,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await forgetSignedOutAccount();
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
+    setBadgeActivityOwner(null);
     setUser(null);
   };
 

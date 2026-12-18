@@ -18,7 +18,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments }
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
@@ -27,6 +27,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { MobileAudioPlayerRoot } from '@/components/bible/MobileAudioPlayerRoot';
+import { LaunchAnimation } from '@/components/launch/LaunchAnimation';
 import { AudioPlayerProvider } from '@/contexts/AudioPlayerContext';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { BottomBarInsetProvider } from '@/contexts/BottomBarInsetContext';
@@ -49,6 +50,7 @@ import { authenticatedFetch } from '@/lib/api/authenticated-fetch';
 import { setupClientInterceptors } from '@/lib/api/client-interceptors';
 import { ExpoAudioEngine } from '@/lib/audio/expoAudioEngine';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
+import { recordChapterHeard } from '@/lib/badges/activity';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { resolveJesusDeepLink } from '@/lib/jesus/deep-link';
 import { installPerfSession, perfSpan } from '@/lib/perf';
@@ -66,6 +68,15 @@ import { ONBOARDING_KEY } from './onboarding';
 
 // Keep the splash screen visible while we fetch last read position
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * iPhone and iPad only: their launch screen is the plain page colour, which the animation starts
+ * from. Android's launch screen shows the app icon, and automated test runs should not wait.
+ */
+const PLAYS_LAUNCH_ANIMATION =
+  Platform.OS === 'ios' &&
+  process.env.APP_ENV !== 'e2e-test' &&
+  process.env.EXPO_PUBLIC_APP_ENV !== 'e2e-test';
 
 // TASK-009 / TASK-017: single AudioPlayerProvider instance, app-lifecycle.
 // E2E test runs use the in-memory StubAudioEngine to avoid native deps;
@@ -101,6 +112,13 @@ function RootLayoutInner() {
     minVersion: string;
     dismissed: boolean;
   }>({ mustUpgrade: false, currentVersion: '', minVersion: '', dismissed: false });
+
+  // The launch animation covers the app from the first frame, starts when the launch screen is
+  // hidden, and is taken away when it has finished. See `LaunchAnimation`
+  const [launch, setLaunch] = useState<'waiting' | 'playing' | 'done'>(
+    PLAYS_LAUNCH_ANIMATION ? 'waiting' : 'done'
+  );
+  const finishLaunch = useCallback(() => setLaunch('done'), []);
 
   // Dev-only JS-thread perf monitor. Starts at launch and emits its report when
   // the app backgrounds, so a Maestro flow plus `adb ... KEYCODE_HOME` can
@@ -476,6 +494,8 @@ function RootLayoutInner() {
         } catch (err) {
           console.error('Error hiding splash screen:', err);
         }
+        // The launch animation takes over from the launch screen, hidden or not
+        setLaunch((now) => (now === 'waiting' ? 'playing' : now));
       }
       hideSplash();
 
@@ -492,7 +512,9 @@ function RootLayoutInner() {
   return (
     <AppErrorBoundary>
       <ThemeProvider value={navigationTheme}>
-        <Stack>
+        {/* The clock and battery follow the app's theme, which Settings can set apart from the
+            phone's. On iOS only a screen option can set this, so it is the default for every screen */}
+        <Stack screenOptions={{ statusBarStyle: mode === 'dark' ? 'light' : 'dark' }}>
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen
             name="bible/[bookId]/[chapterNumber]"
@@ -551,6 +573,9 @@ function RootLayoutInner() {
             options={{
               headerShown: false,
               animation: 'fade',
+              // The slides are sand-coloured in both themes, so the clock and battery are dark.
+              // On iOS only the screen's own option can set this (the StatusBar component can't)
+              statusBarStyle: 'dark',
             }}
           />
           <Stack.Screen
@@ -585,13 +610,17 @@ function RootLayoutInner() {
             }}
           />
         </Stack>
-        <StatusBar style="auto" />
+        {/* The app's theme, which Settings can set apart from the phone's */}
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         {upgradeState.mustUpgrade && !upgradeState.dismissed && (
           <UpgradePromptScreen
             currentVersion={upgradeState.currentVersion}
             minVersion={upgradeState.minVersion}
             onDismiss={() => setUpgradeState((prev) => ({ ...prev, dismissed: true }))}
           />
+        )}
+        {launch !== 'done' && (
+          <LaunchAnimation playing={launch === 'playing'} onDone={finishLaunch} />
         )}
       </ThemeProvider>
     </AppErrorBoundary>
@@ -659,6 +688,10 @@ export default function RootLayout() {
                               });
                             }}
                             onPlaybackCompleted={(track) => {
+                              // A Bible chapter heard to its end counts toward the Listener badge
+                              if (track.kind === 'scripture') {
+                                void recordChapterHeard(track.book_usfm, track.chapter_number);
+                              }
                               if (track.kind !== 'explanation') return;
                               trackAudioPlaybackCompleted({
                                 explanationId: track.explanation_id,

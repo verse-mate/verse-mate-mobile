@@ -21,7 +21,6 @@
  * Accessible from hamburger menu
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -35,12 +34,25 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconBookmarkFilled, IconTrash } from '@/components/ui/icons';
+import { Icon } from '@/components/ui/Icon';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Tappable } from '@/components/ui/Tappable';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useActiveView } from '@/hooks/bible';
 import { useBookmarks } from '@/hooks/bible/use-bookmarks';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  radii,
+  spacing,
+} from '@/theme/tokens';
 
 /**
  * Bookmarks Screen Component
@@ -143,35 +155,22 @@ export default function Bookmarks() {
   if (!isAuthenticated || !user) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="bookmarks-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('bookmarks.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('bookmarks.title')}
+          onBack={handleBackPress}
+          backTestID="bookmarks-back-button"
+        />
         <View style={styles.centerContent}>
-          <IconBookmarkFilled width={64} height={64} color={colors.textDisabled} />
+          <Icon name="bookmark-outline" size={iconSizes.empty} color={colors.textDisabled} />
           <Text style={styles.emptyStateTitle}>{t('bookmarks.login_required')}</Text>
           <Text style={styles.emptyStateSubtitle}>{t('bookmarks.login_subtitle')}</Text>
-          <Pressable
+          <Tappable
             style={styles.loginButton}
             onPress={handleLoginPress}
             testID="bookmarks-login-button"
           >
             <Text style={styles.loginButtonText}>{t('auth.login.submit')}</Text>
-          </Pressable>
+          </Tappable>
         </View>
       </View>
     );
@@ -181,24 +180,11 @@ export default function Bookmarks() {
   if (isFetchingBookmarks) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="bookmarks-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('bookmarks.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('bookmarks.title')}
+          onBack={handleBackPress}
+          backTestID="bookmarks-back-button"
+        />
         <View style={styles.centerContent}>
           <ActivityIndicator size="large" color={colors.goldText} testID="bookmarks-loading" />
         </View>
@@ -210,26 +196,13 @@ export default function Bookmarks() {
   if (bookmarks.length === 0) {
     return (
       <View style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md },
-          ]}
-        >
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel={t('common.go_back')}
-            accessibilityRole="button"
-            testID="bookmarks-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('bookmarks.title')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title={t('bookmarks.title')}
+          onBack={handleBackPress}
+          backTestID="bookmarks-back-button"
+        />
         <View style={styles.centerContent}>
-          <IconBookmarkFilled width={64} height={64} color={colors.textDisabled} />
+          <Icon name="bookmark-outline" size={iconSizes.empty} color={colors.textDisabled} />
           <Text style={styles.emptyStateTitle}>{t('bookmarks.empty_title')}</Text>
           <Text style={styles.emptyStateSubtitle}>{t('bookmarks.empty_subtitle')}</Text>
         </View>
@@ -240,21 +213,11 @@ export default function Bookmarks() {
   // Render bookmarks list
   return (
     <View style={styles.container}>
-      <View
-        style={[styles.header, { paddingTop: insets.top + spacing.md, paddingBottom: spacing.md }]}
-      >
-        <Pressable
-          onPress={handleBackPress}
-          style={styles.backButton}
-          accessibilityLabel={t('common.go_back')}
-          accessibilityRole="button"
-          testID="bookmarks-back-button"
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={styles.headerTitle}>{t('bookmarks.title')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <PageHeader
+        title={t('bookmarks.title')}
+        onBack={handleBackPress}
+        backTestID="bookmarks-back-button"
+      />
       <FlatList
         data={bookmarks}
         style={styles.scrollView}
@@ -272,7 +235,7 @@ export default function Bookmarks() {
           >
             <View style={styles.bookmarkItemContent}>
               <View style={styles.bookmarkIconContainer}>
-                <IconBookmarkFilled width={24} height={24} color={colors.goldText} />
+                <Icon name="bookmark-outline" size={iconSizes.header} color={colors.goldText} />
               </View>
               <Text style={styles.bookmarkText}>
                 {bookmark.book_name} {bookmark.chapter_number}
@@ -280,13 +243,18 @@ export default function Bookmarks() {
             </View>
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Remove bookmark"
               onPress={() =>
                 handleDeletePress(bookmark.book_id, bookmark.chapter_number, bookmark.book_name)
               }
-              style={({ pressed }) => [styles.deleteButton, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [
+                styles.deleteButton,
+                pressed && { opacity: interaction.pressedOpacity },
+              ]}
               hitSlop={12}
             >
-              <IconTrash width={24} height={24} color="#B03A42" />
+              <Icon name="trash-outline" size={iconSizes.header} color={colors.error} />
             </Pressable>
           </Pressable>
         )}
@@ -299,29 +267,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      marginBottom: 8,
-    },
-    backButton: {
-      padding: spacing.xs,
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300', // Light weight per Figma
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40, // Same width as back button for centering
+      backgroundColor: colors.backgroundPage,
     },
     centerContent: {
       flex: 1,
@@ -341,41 +287,47 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
       marginTop: spacing.sm,
       textAlign: 'center',
-      lineHeight: 24,
+      lineHeight: lineHeights.body,
     },
     loginButton: {
       marginTop: spacing.xl,
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.xl,
       backgroundColor: colors.gold,
-      borderRadius: 8,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      // The label sits in the middle of the button
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     loginButtonText: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
+      fontWeight: fontWeights.onGold,
       color: colors.onGold,
     },
     scrollView: {
       flex: 1,
     },
     scrollContent: {
-      paddingVertical: spacing.sm,
-      gap: 16, // Spacing between items per Figma
+      // The first row starts the same distance under the header as on every page
+      paddingTop: pageSpecs.topGap,
+      paddingBottom: spacing.sm,
+      gap: pageSpecs.itemGap, // Between rows, the same on every list
     },
     bookmarkItem: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingVertical: 10, // Reduced padding
-      paddingHorizontal: 16,
-      marginHorizontal: 16,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      paddingVertical: spacing.md, // The same row as Notes and Highlights
+      paddingHorizontal: pageSpecs.boxPadding,
+      marginHorizontal: pageSpecs.sidePadding,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     bookmarkItemPressed: {
-      opacity: 0.7,
+      opacity: interaction.pressedOpacity,
     },
     bookmarkItemContent: {
       flexDirection: 'row',
@@ -383,19 +335,17 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flex: 1,
     },
     bookmarkIconContainer: {
-      marginRight: 16,
+      marginRight: spacing.sm,
     },
     bookmarkText: {
-      fontSize: 16, // Keeping established bigger font
-      fontWeight: '400', // Regular weight
+      fontSize: fontSizes.body, // Keeping established bigger font
+      fontWeight: fontWeights.regular, // Regular weight
       color: colors.textPrimary,
     },
+    // A bare red icon, like every other delete icon inside a row (Downloads); `hitSlop` on the
+    // button keeps the tap area a full control
     deleteButton: {
-      width: 40, // Reduced size
-      height: 40,
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 10,
     },
   });

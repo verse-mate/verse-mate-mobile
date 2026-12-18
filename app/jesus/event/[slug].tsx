@@ -17,7 +17,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VerseMateTooltip } from '@/components/bible/VerseMateTooltip';
 import { JesusChrome } from '@/components/jesus/JesusChrome';
@@ -31,11 +31,23 @@ import {
 } from '@/components/jesus/JesusParts';
 import { JesusPassageBlock } from '@/components/jesus/JesusPassageBlock';
 import { JESUS_TABS, type JesusTab, JesusTabBodies } from '@/components/jesus/JesusTabBodies';
+import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
+import { Tappable } from '@/components/ui/Tappable';
 import { useOptionalAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusEvent } from '@/hooks/jesus';
 import { useBibleVersion } from '@/hooks/use-bible-version';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  labelWeightOf,
+  lineHeights,
+  pageSpecs,
+  pillSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { JesusEventPassage } from '@/types/jesus';
 
 type Colors = ReturnType<typeof getColors>;
@@ -50,6 +62,14 @@ export default function JesusEventScreen() {
   const { bibleVersion } = useBibleVersion();
   const [view, setView] = useState<JesusEventView>('bible');
   const [tab, setTab] = useState<JesusTab>('summary');
+  // The gold pill slides to the tab that was tapped
+  const tabSlide = useSwitcherSlide(
+    Math.max(
+      0,
+      JESUS_TABS.findIndex((entry) => entry.id === tab)
+    ),
+    JESUS_TABS.length
+  );
   /**
    * Verse Insight, shown WITHOUT leaving the event.
    *
@@ -92,17 +112,20 @@ export default function JesusEventScreen() {
   const body = (
     <>
       {data?.event.period_name ? (
-        <Pressable
+        <Tappable
           onPress={() =>
             data.event.period_slug && router.push(`/jesus/life?period=${data.event.period_slug}`)
           }
           testID="jesus-event-period"
         >
           <Text style={styles.period}>{data.event.period_name}</Text>
-        </Pressable>
+        </Tappable>
       ) : null}
 
-      <Text style={styles.title} testID="jesus-event-title">
+      <Text
+        style={[styles.title, !data?.event.period_name && styles.titleFirst]}
+        testID="jesus-event-title"
+      >
         {data?.event.title}
       </Text>
 
@@ -179,19 +202,28 @@ export default function JesusEventScreen() {
           testID="jesus-event-tabs"
         >
           <View style={styles.tabTrack}>
-            {JESUS_TABS.map((entry) => (
-              <Pressable
+            <SwitcherIndicator slide={tabSlide} color={colors.gold} />
+            {JESUS_TABS.map((entry, index) => (
+              <Tappable
+                hitSlop={{ top: 4, bottom: 4 }}
                 key={entry.id}
                 onPress={() => setTab(entry.id)}
-                style={[styles.tab, tab === entry.id && styles.tabActive]}
+                onLayout={tabSlide.onTabLayout(index)}
+                style={[styles.tab, tab === entry.id && !tabSlide.ready && styles.tabActive]}
                 testID={`jesus-event-tab-${entry.id}`}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: tab === entry.id }}
               >
-                <Text style={[styles.tabText, tab === entry.id && styles.tabTextActive]}>
+                <SwitcherLabel
+                  slide={tabSlide}
+                  index={index}
+                  activeColor={colors.onGold}
+                  inactiveColor={colors.textPrimary}
+                  style={[styles.tabText, tab === entry.id && styles.tabTextActive]}
+                >
                   {t(`jesus.tab.${entry.id}`, entry.label)}
-                </Text>
-              </Pressable>
+                </SwitcherLabel>
+              </Tappable>
             ))}
           </View>
         </ScrollView>
@@ -247,11 +279,9 @@ function createStyles(colors: Colors) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     period: {
+      ...typography.eyebrow,
       paddingHorizontal: spacing.lg,
-      paddingTop: spacing.lg,
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
-      letterSpacing: 1,
+      paddingTop: pageSpecs.topGap,
       textTransform: 'uppercase',
       color: colors.goldText,
     },
@@ -259,14 +289,16 @@ function createStyles(colors: Colors) {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.xs,
       fontSize: fontSizes.displayMedium,
-      fontWeight: fontWeights.medium,
-      color: colors.textPrimary,
+      fontWeight: fontWeights.semibold,
+      color: colors.textHeading,
     },
+    // With no period line above it, the title is the first thing under the header
+    titleFirst: { paddingTop: pageSpecs.topGap },
     summary: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,
       fontSize: fontSizes.bodySmall,
-      lineHeight: 21,
+      lineHeight: lineHeights.bodySmall,
       color: colors.textSecondary,
     },
     pillRow: {
@@ -284,42 +316,48 @@ function createStyles(colors: Colors) {
      * ScrollView sizes to content and measures a couple of points short of the
      * font's descenders, which clipped "Summary" to "Summarv".
      */
+    // The gaps above and below are margins on the strip, not padding inside the scroll content:
+    // padding there did not hold, and the track sat closer to the header than on a chapter.
     tabStrip: {
       flexGrow: 0,
-      height: 52,
-      paddingHorizontal: spacing.lg,
+      // A scroll view shrinks by default, which cut the bottom off the track
+      flexShrink: 0,
+      height: pillSpecs.switcher.height,
+      marginTop: pillSpecs.switcher.topGap,
+      marginBottom: pillSpecs.switcher.bandGap,
+      marginHorizontal: spacing.lg,
     },
-    // Centred, not left-hugging: the track is narrower than the screen, so
-    // flex-start parked it against the left edge under a centred title.
-    // "And let's center these."
     tabStripContent: {
       flexGrow: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingVertical: spacing.sm,
     },
+    // As wide as the page when the tabs fit, like the chapter's tabs; longer labels in other
+    // languages make it wider and the strip scrolls.
     tabTrack: {
+      flexGrow: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
-      padding: 4,
-      borderRadius: 100,
-      backgroundColor: colors.backgroundSecondary,
+      gap: pillSpecs.switcher.inset,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
+      borderRadius: pillSpecs.radius,
+      backgroundColor: colors.tabTrack,
     },
     tab: {
+      flexGrow: 1,
       paddingHorizontal: spacing.lg,
-      borderRadius: 100,
+      borderRadius: pillSpecs.radius,
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: 28,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: 'transparent',
     },
     tabActive: { backgroundColor: colors.gold },
     tabText: {
-      fontSize: 14,
-      lineHeight: Math.round(14 * 1.4),
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      lineHeight: lineHeights.bodySmall,
       color: colors.textPrimary,
     },
-    tabTextActive: { color: colors.black, fontWeight: fontWeights.semibold },
+    tabTextActive: { color: colors.onGold, fontWeight: fontWeights.onGold },
   });
 }

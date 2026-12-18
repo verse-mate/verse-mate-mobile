@@ -12,7 +12,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, fontWeights, getSplitViewSpecs, spacing } from '@/theme/tokens';
+import { fontSizes, fontWeights, getSplitViewSpecs, radii, spacing } from '@/theme/tokens';
 
 /**
  * Props for ReadingProgressBar
@@ -81,14 +81,14 @@ function createStyles(
       alignItems: 'center',
       paddingHorizontal: spacing.lg,
       backgroundColor: colors.background,
-      borderTopWidth: 1,
-      borderTopColor: `${colors.border}80`, // 50% opacity
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.borderSecondary,
       gap: spacing.md,
     },
     barContainer: {
       flex: 1,
       height: 6,
-      borderRadius: 10,
+      borderRadius: radii.full,
       overflow: 'hidden',
       position: 'relative',
     },
@@ -99,7 +99,7 @@ function createStyles(
       right: 0,
       bottom: 0,
       backgroundColor: specs.progressBarTrackColor,
-      borderRadius: 10,
+      borderRadius: radii.full,
     },
     fill: {
       position: 'absolute',
@@ -107,11 +107,11 @@ function createStyles(
       left: 0,
       bottom: 0,
       backgroundColor: specs.progressBarFillColor,
-      borderRadius: 10,
+      borderRadius: radii.full,
     },
     percentageText: {
       fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
       minWidth: 40,
       textAlign: 'right',

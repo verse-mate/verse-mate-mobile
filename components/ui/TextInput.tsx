@@ -1,9 +1,19 @@
-import { Ionicons } from '@expo/vector-icons';
 import type React from 'react';
 import { useState } from 'react';
-import { TextInput as RNTextInput, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { TextInput as RNTextInput, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useInputFocus } from '@/hooks/use-input-focus';
 import type { getColors } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fieldSurfaceOf,
+  fontSizes,
+  fontWeights,
+  pageSpecs,
+  spacing,
+} from '@/theme/tokens';
 
 /**
  * TextInput Component
@@ -14,6 +24,7 @@ import type { getColors } from '@/theme/tokens';
  * Features:
  * - Label positioned above input
  * - Rounded border styling matching design mockups
+ * - The outline turns gold while the field is being typed in (red wins when there is an error)
  * - Error message display below input (red text)
  * - Password visibility toggle with eye icon (tan/gold color)
  * - Accessibility support
@@ -56,6 +67,8 @@ export interface TextInputProps {
     | 'streetAddressLine2'
     | 'postalCode'
     | 'creditCardNumber';
+  returnKeyType?: 'done' | 'go' | 'next' | 'send';
+  onSubmitEditing?: () => void;
 }
 
 export const TextInput: React.FC<TextInputProps> = ({
@@ -72,10 +85,13 @@ export const TextInput: React.FC<TextInputProps> = ({
   spellCheck,
   autoComplete,
   textContentType,
+  returnKeyType,
+  onSubmitEditing,
 }) => {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const focus = useInputFocus();
 
   const togglePasswordVisibility = () => {
     setIsPasswordVisible(!isPasswordVisible);
@@ -86,7 +102,13 @@ export const TextInput: React.FC<TextInputProps> = ({
       <Text style={styles.label}>{label}</Text>
       <View style={styles.inputContainer}>
         <RNTextInput
-          style={[styles.input, error && styles.inputError]}
+          style={[
+            styles.input,
+            secureTextEntry && styles.inputWithEye,
+            focus.focusStyle,
+            error && styles.inputError,
+          ]}
+          {...focus.inputProps}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -101,12 +123,14 @@ export const TextInput: React.FC<TextInputProps> = ({
           spellCheck={spellCheck}
           autoComplete={autoComplete}
           textContentType={textContentType}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
           accessible={true}
           accessibilityLabel={label}
           accessibilityHint={error}
         />
         {secureTextEntry && (
-          <TouchableOpacity
+          <Tappable
             style={styles.eyeIcon}
             onPress={togglePasswordVisibility}
             testID={`${testID}-toggle-visibility`}
@@ -114,12 +138,12 @@ export const TextInput: React.FC<TextInputProps> = ({
             accessibilityRole="button"
             accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
           >
-            <Ionicons
+            <Icon
               name={isPasswordVisible ? 'eye-off-outline' : 'eye-outline'}
-              size={24}
-              color={colors.goldText}
+              size={pageSpecs.rowIconSize}
+              color={colors.textSecondary}
             />
-          </TouchableOpacity>
+          </Tappable>
         )}
       </View>
       {error && <Text style={styles.errorText}>{error}</Text>}
@@ -130,14 +154,13 @@ export const TextInput: React.FC<TextInputProps> = ({
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
-      marginBottom: 16,
+      marginBottom: pageSpecs.fieldGap,
     },
     label: {
-      fontSize: 14, // Slightly smaller label
-      fontWeight: '400',
+      fontSize: fontSizes.bodySmall, // Slightly smaller label
+      fontWeight: fontWeights.regular,
       color: colors.textSecondary,
-      marginBottom: 8,
-      marginLeft: 4,
+      marginBottom: pageSpecs.fieldLabelGap,
     },
     inputContainer: {
       position: 'relative',
@@ -145,27 +168,34 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     input: {
       borderWidth: 1,
       borderColor: colors.borderSecondary,
-      borderRadius: 12,
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      fontSize: 16,
+      borderRadius: controlSpecs.radius,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      fontSize: fontSizes.body,
       color: colors.textPrimary,
-      backgroundColor: colors.backgroundElevated,
-      minHeight: 48,
+      minHeight: controlSpecs.height,
+      ...fieldSurfaceOf(colors, colors.card),
     },
     inputError: {
       borderColor: colors.error,
     },
+    // As tall as the field, so the eye is centred on the text's line whatever the field's height
     eyeIcon: {
       position: 'absolute',
-      right: 12,
-      top: 12,
-      padding: 4,
+      right: 0,
+      top: 0,
+      bottom: 0,
+      width: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    // Typed text stops before the eye
+    inputWithEye: {
+      paddingRight: controlSpecs.height,
     },
     errorText: {
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
       color: colors.error,
-      marginTop: 4,
-      marginLeft: 4,
+      marginTop: spacing.xs,
     },
   });

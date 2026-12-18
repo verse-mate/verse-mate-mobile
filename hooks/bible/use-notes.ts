@@ -45,6 +45,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useToast } from '@/contexts/ToastContext';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
+import { isNoteSaving, newSavingId } from '@/lib/notes/saving';
 import {
   addLocalNote,
   addSyncAction,
@@ -66,6 +67,10 @@ import type {
   PutBibleBookNoteUpdateData,
 } from '@/src/api/generated/types.gen';
 import type { Note } from '@/types/notes';
+
+const LOCAL_NOTES_KEY = ['local-notes-offline-fallback'];
+
+const notCopiedToPhone = new WeakSet<object>();
 
 /**
  * The add body with the verse a note is on. The backend takes `verse_number` (it resolves the
@@ -162,7 +167,7 @@ export function useNotes(): UseNotesResult {
 
   // Fetch notes from local storage when offline or just to have fallback
   const { data: localNotesData, isFetching: isLocalFetching } = useQuery({
-    queryKey: ['local-notes-offline-fallback'],
+    queryKey: LOCAL_NOTES_KEY,
     queryFn: async () => {
       const localNotes = await getLocalAllNotes();
       return localNotes.map((n) => ({
@@ -243,30 +248,27 @@ export function useNotes(): UseNotesResult {
             updated_at: response.note.updated_at,
           });
         } catch (err) {
-          // Don't fail the mutation if the local mirror write fails —
-          // the server is still the source of truth and invalidateQueries
-          // below will eventually reconcile.
           console.warn('[notes] failed to mirror new note into local cache', err);
+          notCopiedToPhone.add(response);
         }
       }
 
       return response;
     },
     onMutate: async (variables) => {
-      // Cancel any outgoing refetches
       await queryClient.cancelQueries({ queryKey: notesQueryKey });
+      await queryClient.cancelQueries({ queryKey: LOCAL_NOTES_KEY });
 
-      // Snapshot previous value for rollback
       const previousNotes =
         queryClient.getQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey);
+      const previousLocalNotes = queryClient.getQueryData<Note[]>(LOCAL_NOTES_KEY);
 
-      // Optimistically update to the new value
-      if (previousNotes && variables.body) {
+      const optimisticId = newSavingId();
+
+      if (variables.body) {
         const { book_id, chapter_number, content } = variables.body;
-
-        // Add optimistic note (note_id will be set by server)
         const optimisticNote: Note = {
-          note_id: `temp-${Date.now()}`, // Temporary ID
+          note_id: optimisticId,
           content,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -275,30 +277,34 @@ export function useNotes(): UseNotesResult {
           book_name: getBookById(book_id)?.name ?? `Book ${book_id}`,
           verse_number: createdVerseNumber(undefined, variables.body as NoteAddBody),
         };
-
-        // If offline, we already added to local DB, so query invalidation will pick it up?
-        // No, invalidation only works if we re-run the queryFn.
-        // If queryFn is local (isOffline=true), it re-reads local DB.
-        // So optimistic update is less critical if we invalidate immediately?
-        // But invalidation is async. Optimistic update is still good for instant feedback.
-
-        queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, {
-          notes: [optimisticNote, ...previousNotes.notes], // Add at beginning (most recent first)
-        });
+        if (previousNotes) {
+          queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, {
+            notes: [optimisticNote, ...previousNotes.notes],
+          });
+        }
+        if (previousLocalNotes && (isUserDataSynced || !isOnline)) {
+          queryClient.setQueryData<Note[]>(LOCAL_NOTES_KEY, [
+            optimisticNote,
+            ...previousLocalNotes,
+          ]);
+        }
       }
 
-      // Return context for rollback
-      return { previousNotes };
+      return { previousNotes, previousLocalNotes, optimisticId };
     },
     onError: (error, _variables, context) => {
-      // Rollback to previous state on error
-      if (context?.previousNotes) {
-        queryClient.setQueryData(notesQueryKey, context.previousNotes);
-      }
+      const optimisticId = context?.optimisticId;
+      const withoutOptimistic = (note: Note) => note.note_id !== optimisticId;
+      queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, (current) =>
+        current ? { ...current, notes: current.notes.filter(withoutOptimistic) } : current
+      );
+      queryClient.setQueryData<Note[]>(LOCAL_NOTES_KEY, (current) =>
+        current?.filter(withoutOptimistic)
+      );
       console.error('Failed to add note:', error);
-      showToast('Failed to save note. Please try again.');
+      showToast('Failed to save note. Please try again.', { kind: 'error' });
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (data, variables, context) => {
       // Track analytics: NOTE_CREATED event (never track note content)
       if (variables.body) {
         analytics.track(AnalyticsEvent.NOTE_CREATED, {
@@ -307,10 +313,29 @@ export function useNotes(): UseNotesResult {
         });
       }
 
-      // Refetch to get accurate server data (with correct note_id and book_name)
+      const savedNote = data?.note;
+      const optimisticId = context?.optimisticId;
+      if (savedNote && optimisticId) {
+        const withSavedId = (note: Note): Note =>
+          note.note_id === optimisticId
+            ? {
+                ...note,
+                note_id: savedNote.note_id,
+                content: savedNote.content,
+                created_at: savedNote.created_at,
+                updated_at: savedNote.updated_at,
+              }
+            : note;
+        queryClient.setQueryData<GetBibleBookNotesByUserIdResponse>(notesQueryKey, (current) =>
+          current ? { ...current, notes: current.notes.map(withSavedId) } : current
+        );
+        queryClient.setQueryData<Note[]>(LOCAL_NOTES_KEY, (current) => current?.map(withSavedId));
+      }
+
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
-      // Also invalidate local query
-      queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
+      if (!data || !notCopiedToPhone.has(data)) {
+        queryClient.invalidateQueries({ queryKey: LOCAL_NOTES_KEY });
+      }
     },
   });
 
@@ -376,7 +401,7 @@ export function useNotes(): UseNotesResult {
         queryClient.setQueryData(notesQueryKey, context.previousNotes);
       }
       console.error('Failed to update note:', error);
-      showToast('Failed to update note. Please try again.');
+      showToast('Failed to update note. Please try again.', { kind: 'error' });
     },
     onSuccess: async (_data, variables) => {
       // Track analytics: NOTE_EDITED event (never track note content)
@@ -404,7 +429,7 @@ export function useNotes(): UseNotesResult {
 
       // Refetch to sync with server
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
-      queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
+      queryClient.invalidateQueries({ queryKey: LOCAL_NOTES_KEY });
     },
   });
 
@@ -451,7 +476,7 @@ export function useNotes(): UseNotesResult {
         queryClient.setQueryData(notesQueryKey, context.previousNotes);
       }
       console.error('Failed to delete note:', error);
-      showToast('Failed to delete note. Please try again.');
+      showToast('Failed to delete note. Please try again.', { kind: 'error' });
     },
     onSuccess: async (_data, variables) => {
       // Track analytics: NOTE_DELETED event
@@ -474,7 +499,7 @@ export function useNotes(): UseNotesResult {
 
       // Refetch to sync with server
       queryClient.invalidateQueries({ queryKey: notesQueryKey });
-      queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
+      queryClient.invalidateQueries({ queryKey: LOCAL_NOTES_KEY });
     },
   });
 
@@ -544,6 +569,8 @@ export function useNotes(): UseNotesResult {
    * Update a note with optimistic update
    */
   const updateNote = async (noteId: string, content: string): Promise<void> => {
+    if (isNoteSaving({ note_id: noteId })) throw new Error('The note is still being saved');
+
     // Check authentication
     if (!isAuthenticated || !user?.id) {
       console.error('User must be authenticated to update notes');
@@ -569,6 +596,8 @@ export function useNotes(): UseNotesResult {
    * Delete a note with optimistic update
    */
   const deleteNote = async (noteId: string): Promise<void> => {
+    if (isNoteSaving({ note_id: noteId })) throw new Error('The note is still being saved');
+
     // Check authentication
     if (!isAuthenticated || !user?.id) {
       console.error('User must be authenticated to delete notes');

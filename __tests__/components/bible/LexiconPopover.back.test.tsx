@@ -9,6 +9,12 @@ const mockDismiss = jest.fn();
 
 jest.mock('@/hooks/use-lemma', () => ({ useLemma: () => ({ data: undefined, isLoading: false }) }));
 
+// The sheet reads the safe-area bottom inset for its bottom gap
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
 jest.mock('@gorhom/bottom-sheet', () => {
   const { ScrollView, View } = jest.requireActual('react-native');
   const { forwardRef, useImperativeHandle } = jest.requireActual('react');

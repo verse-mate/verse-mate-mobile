@@ -135,6 +135,7 @@ export function usePlanReading(
     day && segment
       ? {
           label: segment.label,
+          slug: run?.slug,
           position: index + 1,
           total: day.segments.length,
           otherDay: !!progress && !!run && progress.date !== run.today,

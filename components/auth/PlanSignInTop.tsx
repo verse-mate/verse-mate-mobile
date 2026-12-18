@@ -1,11 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { usePlanDetail } from '@/hooks/reading-plans/use-plan-progress';
 import { planSlugOf } from '@/lib/auth/return-to';
 import { dropPlanStart } from '@/lib/reading-plans/pending-start';
+import { fontSizes, iconSizes, lineHeights, radii } from '@/theme/tokens';
 
 export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: string }) {
   const { t } = useTranslation();
@@ -20,15 +22,15 @@ export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: 
 
   return (
     <View style={styles.top}>
-      <TouchableOpacity
+      <Tappable
         onPress={close}
         accessibilityRole="button"
         accessibilityLabel={t('reading_plans.common.close')}
         style={styles.close}
         testID={testID}
       >
-        <Ionicons name="close" size={24} color={colors.textPrimary} />
-      </TouchableOpacity>
+        <Icon name="close" size={iconSizes.header} color={colors.textPrimary} />
+      </Tappable>
       {plan ? (
         <View
           style={[
@@ -36,7 +38,7 @@ export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: 
             { borderColor: colors.borderSecondary, backgroundColor: colors.backgroundElevated },
           ]}
         >
-          <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
+          <Icon name="calendar-outline" size={iconSizes.control} color={colors.textSecondary} />
           <Text style={[styles.noteText, { color: colors.textPrimary }]}>
             {t('reading_plans.plan.signInToStart', { plan: plan.title })}
           </Text>
@@ -60,8 +62,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 12,
     padding: 16,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
   },
-  noteText: { flex: 1, fontSize: 16, lineHeight: 22 },
+  noteText: { flex: 1, fontSize: fontSizes.body, lineHeight: lineHeights.body },
 });

@@ -1,24 +1,47 @@
 /**
- * TASK-017: full-screen audio sheet (mobile equivalent of web's
+ * TASK-017: the full audio player (mobile equivalent of web's
  * AudioFullSheet). Opens from the dock bar tap. Provides ±15s skip,
  * speed menu, scrubber, and resume chip when applicable.
  *
- * Implemented as a Modal with `presentationStyle="formSheet"` so the
- * native back button / swipe-down dismiss works automatically.
+ * It rises from the bottom, so it is built as a drawer like every other one:
+ * the shared header (handle, gold name, round button: a down chevron here, because
+ * it folds the player back into its bar rather than ending anything), the drawer
+ * corner and fill, the blurred page behind it, and the shared motion. It is
+ * as tall as its content rather than a full page.
+ *
+ * Only the header is the drag area for swipe-to-close: the scrubber below it
+ * is dragged sideways, and a drawer that also moved under that finger would
+ * slide away mid-scrub.
  *
  * Wires AUDIO_PLAYBACK_SEEK + AUDIO_SPEED_CHANGED analytics events
  * (br-audio-014).
  */
-import { Ionicons } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
 import { useMemo } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { trackDisplayLabel, useAudioPlayer } from '@/contexts/AudioPlayerContext';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useDrawerMotion } from '@/hooks/use-drawer-motion';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { trackAudioSeek, trackAudioSpeedChanged } from '@/lib/analytics/audio-events';
 import type { ResumeProgress } from '@/lib/audio/audioApi';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
 import { useBibleTestaments } from '@/src/api';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontWeights,
+  iconSizes,
+  radii,
+  shapeSpecs,
+  typography,
+} from '@/theme/tokens';
 
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 
@@ -36,11 +59,14 @@ export interface AudioFullScreenProps {
 }
 
 export function AudioFullScreen(props: AudioFullScreenProps) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors } = useElevatedTheme();
+  const insets = useSafeAreaInsets();
+  const styles = useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
   const player = useAudioPlayer();
   const track = player.currentTrack;
   const isOpen = player.fullScreenOpen;
+  const close = () => player.closeFullScreen();
+  const motion = useDrawerMotion(isOpen && !!track, close);
   useRatingPromptBlocker(isOpen && !!track);
   const label = track ? trackDisplayLabel(track) : null;
   /**
@@ -70,25 +96,30 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
     trackAudioSpeedChanged({ explanationId, ...args });
   };
 
+  if (!motion.mounted) return null;
+
   return (
-    <Modal
-      visible={isOpen && !!track}
-      animationType="slide"
-      presentationStyle="formSheet"
-      onRequestClose={() => player.closeFullScreen()}
-    >
-      {track ? (
+    <Modal visible transparent animationType="none" onRequestClose={close}>
+      <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
+        <Pressable
+          accessibilityLabel="Close full audio player"
+          style={StyleSheet.absoluteFill}
+          onPress={close}
+          testID="audio-player-backdrop"
+        >
+          <BlurredBackdrop />
+        </Pressable>
+      </Animated.View>
+      <Animated.View accessibilityViewIsModal style={[styles.sheet, motion.sheetStyle]}>
+        <DrawerHeader
+          title="Now Playing"
+          onClose={close}
+          panHandlers={motion.panHandlers}
+          closeIcon="chevron-down"
+          closeAccessibilityLabel="Close full audio player"
+          closeTestID="audio-player-close"
+        />
         <View style={styles.container}>
-          <View style={styles.header}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close full audio player"
-              style={styles.iconButton}
-              onPress={() => player.closeFullScreen()}
-            >
-              <Ionicons name="chevron-down" size={28} color={colors.textPrimary} />
-            </Pressable>
-          </View>
           {/* Reference first, version second — "Mark 8" then the version. The
               reference is what the listener is tracking; the version is
               provenance, and leading with it made the big line read as the
@@ -110,7 +141,7 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
             step={0.1}
             value={player.elapsedSeconds}
             minimumTrackTintColor={colors.gold}
-            maximumTrackTintColor={colors.gray200}
+            maximumTrackTintColor={colors.border}
             onSlidingComplete={(to) => {
               const from = player.elapsedSeconds;
               player.seek(to);
@@ -122,9 +153,14 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
             }}
             accessibilityLabel="Playback position"
           />
+          {/* Elapsed under the scrubber's start, length under its end */}
+          <View style={styles.timesRow}>
+            <Text style={styles.times}>{formatTime(player.elapsedSeconds)}</Text>
+            <Text style={styles.times}>{formatTime(player.durationSeconds)}</Text>
+          </View>
 
           <View style={styles.controlsRow}>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="Rewind 15 seconds"
               style={styles.iconButton}
@@ -140,20 +176,20 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
               }}
             >
               <Text style={styles.skipText}>−15s</Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel={player.playbackState === 'playing' ? 'Pause' : 'Play'}
               style={[styles.iconButton, styles.playLarge]}
               onPress={() => (player.playbackState === 'playing' ? player.pause() : player.play())}
             >
-              <Ionicons
+              <Icon
                 name={player.playbackState === 'playing' ? 'pause' : 'play'}
-                size={36}
+                size={iconSizes.large}
                 color={colors.textPrimary}
               />
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               accessibilityRole="button"
               accessibilityLabel="Forward 15 seconds"
               style={styles.iconButton}
@@ -169,12 +205,12 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
               }}
             >
               <Text style={styles.skipText}>+15s</Text>
-            </Pressable>
+            </Tappable>
           </View>
 
           {props.resumeProgress && player.playbackState !== 'playing' ? (
             <View style={styles.resumeRow}>
-              <Pressable
+              <Tappable
                 accessibilityRole="button"
                 accessibilityLabel={`Resume at ${formatTime(props.resumeProgress.position_seconds)}`}
                 style={[styles.button, styles.buttonPrimary]}
@@ -188,8 +224,8 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
                 <Text style={styles.buttonPrimaryText}>
                   Resume at {formatTime(props.resumeProgress.position_seconds)}
                 </Text>
-              </Pressable>
-              <Pressable
+              </Tappable>
+              <Tappable
                 accessibilityRole="button"
                 accessibilityLabel="Restart from beginning"
                 style={styles.button}
@@ -200,7 +236,7 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
                 }}
               >
                 <Text style={styles.buttonText}>Restart</Text>
-              </Pressable>
+              </Tappable>
             </View>
           ) : null}
 
@@ -208,7 +244,7 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
             {SPEEDS.map((s) => {
               const active = player.speed === s;
               return (
-                <Pressable
+                <Tappable
                   key={s}
                   accessibilityRole="button"
                   accessibilityLabel={`Set playback speed to ${s} times`}
@@ -225,46 +261,62 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
                   }}
                 >
                   <Text style={[styles.speedText, active && styles.speedTextActive]}>{s}×</Text>
-                </Pressable>
+                </Tappable>
               );
             })}
           </View>
 
-          <Text style={styles.times}>
-            {formatTime(player.elapsedSeconds)} / {formatTime(player.durationSeconds)}
-          </Text>
+          {/* The one way out of listening that is on screen: the chevron above only folds
+              this drawer back into the bar, and the bar's swipe-down is a gesture nobody is told
+              about. Slides the drawer away first, then stops playback and removes the bar. */}
+          <View style={styles.stopRow}>
+            <DrawerWideButton
+              icon="stop-circle-outline"
+              label="Stop and Close"
+              accessibilityLabel="Stop playing and close the player"
+              onPress={() =>
+                motion.dismiss(() => {
+                  player.closeFullScreen();
+                  void player.close();
+                })
+              }
+              testID="audio-player-stop"
+            />
+          </View>
         </View>
-      ) : null}
+      </Animated.View>
     </Modal>
   );
 }
 
-function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
+function createStyles(colors: ReturnType<typeof useElevatedTheme>['colors'], bottomInset: number) {
   return StyleSheet.create({
-    container: {
-      flex: 1,
-      paddingHorizontal: 24,
-      paddingTop: 16,
-      paddingBottom: 32,
-      backgroundColor: colors.background,
-      gap: 16,
+    sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.backgroundElevated,
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+    container: {
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
+      gap: 16,
     },
     titleBlock: {
       alignItems: 'center',
-      marginTop: 16,
     },
     type: {
-      fontSize: 22,
-      fontWeight: '700',
+      ...typography.heading,
       color: colors.textPrimary,
     },
     chapter: {
-      fontSize: 16,
-      color: colors.gray500,
+      ...typography.label,
+      color: colors.textTertiary,
       marginTop: 4,
     },
     scrubber: {
@@ -278,15 +330,17 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       gap: 32,
     },
     skipText: {
-      fontSize: 15,
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
       color: colors.textPrimary,
-      fontWeight: '600',
     },
     playLarge: {
       minWidth: 64,
       minHeight: 64,
-      borderRadius: 32,
-      backgroundColor: colors.backgroundElevated,
+      borderRadius: radii.full,
+      // The drawer's own button grey: the drawer fill would not show on itself
+      backgroundColor: colors.control,
     },
     iconButton: {
       minWidth: 44,
@@ -294,67 +348,75 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // The five speeds share the drawer's width, edge to edge like the button under them
     speedRow: {
       flexDirection: 'row',
-      gap: 8,
-      justifyContent: 'center',
+      gap: controlSpecs.gap,
       marginTop: 8,
     },
     speedButton: {
-      minHeight: 44,
-      minWidth: 56,
-      paddingHorizontal: 12,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: colors.gray200,
+      flex: 1,
+      minHeight: controlSpecs.height,
+      borderRadius: controlSpecs.radius,
+      // Button rule: grey fill, no outline; the chosen speed is gold
+      backgroundColor: colors.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     speedButtonActive: {
       backgroundColor: colors.gold,
-      borderColor: colors.gold,
     },
     speedText: {
+      ...typography.label,
       color: colors.textPrimary,
-      fontSize: 14,
     },
     speedTextActive: {
       color: colors.onGold,
-      fontWeight: '700',
+      fontWeight: fontWeights.onGold,
     },
     resumeRow: {
       flexDirection: 'row',
-      gap: 8,
+      gap: controlSpecs.gap,
       justifyContent: 'center',
     },
     button: {
-      minHeight: 44,
+      minHeight: controlSpecs.height,
       paddingHorizontal: 16,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: colors.gray200,
+      borderRadius: controlSpecs.radius,
+      backgroundColor: colors.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     buttonText: {
+      ...typography.body,
       color: colors.textPrimary,
-      fontSize: 14,
-      fontWeight: '600',
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
     },
     buttonPrimary: {
       backgroundColor: colors.gold,
       borderColor: colors.gold,
     },
     buttonPrimaryText: {
+      ...typography.body,
       color: colors.onGold,
-      fontSize: 14,
-      fontWeight: '700',
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
+    },
+    stopRow: {
+      // Last content to the drawer's action, less the column's own gap
+      marginTop: drawerSpecs.contentToActions - 16,
+    },
+    timesRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      // Tucked up under the scrubber it belongs to, not a row of its own
+      marginTop: -12,
     },
     times: {
-      textAlign: 'center',
-      color: colors.gray500,
-      fontSize: 13,
-      marginTop: 4,
+      ...typography.label,
+      color: colors.textTertiary,
+      fontVariant: ['tabular-nums'],
     },
   });
 }

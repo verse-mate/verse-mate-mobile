@@ -16,28 +16,25 @@
  *     Mark 8            ▶            1.25×
  *
  * with a hairline progress line along the TOP EDGE, and nothing else. Tap the
- * play button to play/pause, tap the speed to cycle it, tap anywhere else to
- * expand. Everything that was dropped — scrubber, timings, skip, voice, sleep
+ * play button to play/pause, tap the speed to cycle it, tap anywhere else on
+ * the bar to expand. Everything that was dropped — scrubber, timings, skip, voice, sleep
  * timer, close — lives in the expanded player, which is one tap away.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { usePathname } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  PanResponder,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nextSpeed, SPEED_OPTIONS } from '@/components/bible/AudioInlineEntry';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { trackDisplayLabel, useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import { useBottomBarInset } from '@/contexts/BottomBarInsetContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useBibleTestaments } from '@/src/api';
+import { controlSpecs, fontWeights, iconSizes, shadowsOf, typography } from '@/theme/tokens';
+
+/** Space kept above the bar for its shadow (the shadow's blur plus its upward offset). */
+const SHADOW_ROOM = 24;
 
 /** The bar's own height, before the safe-area inset. Tester asked for ~56–64. */
 const BAR_HEIGHT = 56;
@@ -192,75 +189,89 @@ export function AudioDockBar() {
 
   return (
     <Animated.View
-      accessibilityRole="toolbar"
-      accessibilityLabel="Audio player"
-      accessibilityHint="Swipe down to stop and close the player"
-      style={[styles.container, { transform: [{ translateY: dragY }] }]}
-      testID="audio-dock"
-      {...panResponder.panHandlers}
+      style={[styles.shadowClip, { transform: [{ translateY: dragY }] }]}
+      pointerEvents="box-none"
     >
-      {/* Progress as a hairline on the top edge, not a track inside the bar —
-          it reads as the bar's own boundary rather than as another control. */}
-      <View style={styles.progressTrack} testID="audio-dock-progress">
-        <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
-      </View>
+      <View
+        accessibilityRole="toolbar"
+        accessibilityLabel="Audio player"
+        accessibilityHint="Swipe down to stop and close the player"
+        style={styles.container}
+        testID="audio-dock"
+        {...panResponder.panHandlers}
+      >
+        {/* Tapping anywhere on the bar that is not a control expands the player: this lies under
+          everything else, and only the play button and the speed take a touch of their own. The
+          rest lets it through (`pointerEvents`), down to the bar's bottom edge. */}
+        <Tappable
+          accessibilityRole="button"
+          accessibilityLabel={`Open full audio player. ${label.primary}, ${label.secondary}`}
+          feedback="none"
+          style={StyleSheet.absoluteFill}
+          onPress={() => player.openFullScreen()}
+          testID="audio-dock-expand"
+        />
 
-      {/*
+        {/* Progress as a hairline on the top edge, not a track inside the bar —
+          it reads as the bar's own boundary rather than as another control. */}
+        <View style={styles.progressTrack} pointerEvents="none" testID="audio-dock-progress">
+          <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+        </View>
+
+        {/*
         Three columns of EQUAL width, so play sits on the true centre line of
         the bar rather than wherever the reference happens to end. Asked for as
         "let's just put play in middle" — speed deliberately stays on the right,
         which is the half of that question the tester answered explicitly.
       */}
-      <View style={styles.row}>
-        {/* Tapping anywhere that is not a control expands the player. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open full audio player. ${label.primary}, ${label.secondary}`}
-          style={styles.body}
-          onPress={() => player.openFullScreen()}
-          testID="audio-dock-expand"
-        >
-          {/* The reference alone. The version name is in the expanded player,
+        <View style={styles.row} pointerEvents="box-none">
+          <View style={styles.body} pointerEvents="none">
+            {/* The reference alone. The version name is in the expanded player,
               where there is room for it — "English Standard Version®" was long
               enough to eat this whole line. */}
-          <Text style={styles.title} numberOfLines={1}>
-            {bookName ? `${bookName} ${track.chapter_number}` : label.secondary}
-          </Text>
-        </Pressable>
+            <Text style={styles.title} numberOfLines={1}>
+              {bookName ? `${bookName} ${track.chapter_number}` : label.secondary}
+            </Text>
+          </View>
 
-        <View style={styles.centreSlot}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={isBuffering ? 'Buffering' : isPlaying ? 'Pause' : 'Play'}
-            accessibilityState={{ busy: isBuffering }}
-            style={styles.iconButton}
-            disabled={isBuffering}
-            onPress={() => (isPlaying ? player.pause() : player.play())}
-            testID="audio-dock-play-toggle"
-          >
-            {isBuffering ? (
-              <ActivityIndicator
-                size="small"
-                color={colors.textPrimary}
-                testID="audio-dock-buffering-indicator"
-              />
-            ) : (
-              <Ionicons name={isPlaying ? 'pause' : 'play'} size={22} color={colors.textPrimary} />
-            )}
-          </Pressable>
-        </View>
+          <View style={styles.centreSlot} pointerEvents="box-none">
+            <Tappable
+              accessibilityRole="button"
+              accessibilityLabel={isBuffering ? 'Buffering' : isPlaying ? 'Pause' : 'Play'}
+              accessibilityState={{ busy: isBuffering }}
+              style={styles.iconButton}
+              disabled={isBuffering}
+              onPress={() => (isPlaying ? player.pause() : player.play())}
+              testID="audio-dock-play-toggle"
+            >
+              {isBuffering ? (
+                <ActivityIndicator
+                  size="small"
+                  color={colors.textPrimary}
+                  testID="audio-dock-buffering-indicator"
+                />
+              ) : (
+                <Icon
+                  name={isPlaying ? 'pause' : 'play'}
+                  size={iconSizes.header}
+                  color={colors.textPrimary}
+                />
+              )}
+            </Tappable>
+          </View>
 
-        <View style={styles.endSlot}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Playback speed ${formatSpeed(player.speed)}, tap to change`}
-            accessibilityHint={`Cycles through ${SPEED_OPTIONS.map(formatSpeed).join(', ')}`}
-            style={styles.speedButton}
-            onPress={() => player.setSpeed(nextSpeed(player.speed))}
-            testID="audio-dock-speed"
-          >
-            <Text style={styles.speedText}>{formatSpeed(player.speed)}</Text>
-          </Pressable>
+          <View style={styles.endSlot} pointerEvents="box-none">
+            <Tappable
+              accessibilityRole="button"
+              accessibilityLabel={`Playback speed ${formatSpeed(player.speed)}, tap to change`}
+              accessibilityHint={`Cycles through ${SPEED_OPTIONS.map(formatSpeed).join(', ')}`}
+              style={styles.speedButton}
+              onPress={() => player.setSpeed(nextSpeed(player.speed))}
+              testID="audio-dock-speed"
+            >
+              <Text style={styles.speedText}>{formatSpeed(player.speed)}</Text>
+            </Tappable>
+          </View>
         </View>
       </View>
     </Animated.View>
@@ -273,11 +284,21 @@ function createStyles(
   safeAreaPadding: number
 ) {
   return StyleSheet.create({
-    container: {
+    /**
+     * Holds the bar and cuts its shadow off at the bar's bottom edge. The shadow is for lifting
+     * the bar off the page above it; left alone it also fell on the reader's progress strip
+     * underneath, which has the bar's fill, and darkened it into a separate band. The room above
+     * the bar is where the shadow shows; touches pass through it to the page.
+     */
+    shadowClip: {
       position: 'absolute',
       left: 0,
       right: 0,
       bottom: bottomOffset,
+      paddingTop: SHADOW_ROOM,
+      overflow: 'hidden',
+    },
+    container: {
       // Clear of the home indicator AND the screen's bottom curve: the safe
       // area alone still left the controls sitting on the curve on a phone
       // with rounded corners ("raise up a bit so it's not on the curve of
@@ -286,13 +307,9 @@ function createStyles(
       paddingBottom: safeAreaPadding > 0 ? safeAreaPadding + 8 : 8,
       backgroundColor: colors.backgroundElevated,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.gray200,
+      borderTopColor: colors.border,
       // shadow for elevation feel
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: -2 },
-      shadowOpacity: 0.08,
-      shadowRadius: 4,
-      elevation: 8,
+      ...shadowsOf(colors).sheet,
     },
     row: {
       height: BAR_HEIGHT,
@@ -310,13 +327,13 @@ function createStyles(
     centreSlot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     endSlot: { flex: 1, alignItems: 'flex-end', justifyContent: 'center' },
     title: {
+      ...typography.body,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      fontSize: 15,
-      fontWeight: '600',
     },
     progressTrack: {
       height: 2,
-      backgroundColor: colors.gray200,
+      backgroundColor: colors.control,
       overflow: 'hidden',
     },
     progressFill: {
@@ -336,9 +353,11 @@ function createStyles(
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // A text button: the button label size and weight, so the reference stays the title.
     speedText: {
-      fontSize: 15,
-      fontWeight: '600',
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
       color: colors.textPrimary,
     },
   });

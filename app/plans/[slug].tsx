@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +7,6 @@ import { badgesParam } from '@/components/reading-plans/plan-flow';
 import {
   Card,
   Chevron,
-  FailureLine,
   Header,
   LoadError,
   Loading,
@@ -17,11 +15,13 @@ import {
   PlanProgress,
   PrimaryButton,
   RowCard,
-  SecondaryButton,
+  Section,
   Sheet,
   text,
   usePalette,
 } from '@/components/reading-plans/ui';
+import { Icon } from '@/components/ui/Icon';
+import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   planActionFailureMessage,
@@ -36,7 +36,7 @@ import {
 import type { ReadingPlanViewedProperties } from '@/lib/analytics/types';
 import { dropPlanStart, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
 import type { PlanDetail, PlanSegment } from '@/lib/reading-plans/types';
-import { fontWeights, spacing } from '@/theme/tokens';
+import { drawerSpecs, fontWeights, iconSpecs, pageSpecs, spacing } from '@/theme/tokens';
 
 const PREVIEW_DAYS = 10;
 const SOURCES: ReadingPlanViewedProperties['source'][] = [
@@ -91,6 +91,7 @@ export default function PlanPage() {
   const list = usePlanList({ enabled: isAuthenticated });
   const startPlan = useStartPlan();
   const [failure, setFailure] = useState<string | null>(null);
+  const hideFailure = useCallback(() => setFailure(null), []);
   const [sampleDay, setSampleDay] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
   const viewed = useRef<string | null>(null);
@@ -143,7 +144,7 @@ export default function PlanPage() {
   const waitingForList = isAuthenticated && list.isPending;
   if (planQuery.isPending || (plan && waitingForList)) {
     return (
-      <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
+      <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
         <Header title="" onBack={goBack} />
         <Loading />
       </View>
@@ -151,7 +152,7 @@ export default function PlanPage() {
   }
   if (!plan) {
     return (
-      <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
+      <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
         <Header title={t('reading_plans.common.title')} onBack={goBack} />
         <LoadError
           what={t('reading_plans.errors.whatThisPlan')}
@@ -208,120 +209,114 @@ export default function PlanPage() {
   const hasMore = !showAll && plan.days.length > PREVIEW_DAYS;
 
   return (
-    <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
+    <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
       <Header title="" onBack={goBack} />
-      <Page
-        footer={
-          failure ? (
-            <View style={styles.footerStack}>
-              <FailureLine message={failure} />
-              {footer}
-            </View>
-          ) : (
-            footer
-          )
-        }
-      >
-        <PlanCover title={plan.title} coverStyle={plan.coverStyle} size="hero" />
-        <View style={styles.intro}>
-          <Text accessibilityRole="header" style={[text.title, { color: colors.textPrimary }]}>
-            {plan.title}
-          </Text>
-          <Text style={[text.label, { color: colors.textSecondary }]}>
-            {t('reading_plans.common.days', { count: plan.durationDays })}
-          </Text>
-        </View>
-        {finished ? (
-          <Card style={styles.statusCard}>
-            <View style={styles.statusLine}>
-              <Ionicons name="checkmark-circle" size={20} color={colors.textPrimary} />
+      <Page footer={footer}>
+        <Section>
+          <PlanCover
+            slug={plan.slug}
+            title={plan.title}
+            detail={t('reading_plans.common.days', { count: plan.durationDays })}
+            size="hero"
+          />
+          {finished ? (
+            <Card style={styles.statusCard}>
+              <View style={styles.statusLine}>
+                <Icon
+                  name="checkmark-circle"
+                  size={pageSpecs.rowIconSize}
+                  color={colors.textPrimary}
+                />
+                <Text style={[text.titleSm, { color: colors.textPrimary }]}>
+                  {t('reading_plans.home.finishedOn', {
+                    date: finished.completedAt
+                      ? formatPlanDate(finished.completedAt, i18n.language)
+                      : '',
+                  })}
+                </Text>
+              </View>
+              <Text style={[text.label, { color: colors.textSecondary }]}>
+                {running
+                  ? t('reading_plans.plan.earlierRun', {
+                      day: running.dayDue,
+                      total: running.durationDays,
+                    })
+                  : t('reading_plans.plan.finishedRun')}
+              </Text>
+            </Card>
+          ) : null}
+          {!finished && running ? (
+            <Card style={styles.statusCard}>
               <Text style={[text.titleSm, { color: colors.textPrimary }]}>
-                {t('reading_plans.home.finishedOn', {
-                  date: finished.completedAt
-                    ? formatPlanDate(finished.completedAt, i18n.language)
-                    : '',
+                {t('reading_plans.common.dayOf', {
+                  day: running.dayDue,
+                  total: running.durationDays,
                 })}
               </Text>
-            </View>
+              <PlanProgress percent={running.progressPercent} />
+              <Text style={[text.label, { color: colors.textSecondary }]}>
+                {t('reading_plans.plan.readingThisPlan', { percent: running.progressPercent })}
+              </Text>
+            </Card>
+          ) : null}
+          <Text style={[text.body, { color: colors.textPrimary }]}>{plan.description}</Text>
+          {plan.publisherName ? (
             <Text style={[text.label, { color: colors.textSecondary }]}>
-              {running
-                ? t('reading_plans.plan.earlierRun', {
-                    day: running.dayDue,
-                    total: running.durationDays,
-                  })
-                : t('reading_plans.plan.finishedRun')}
+              {t('reading_plans.plan.credit', { publisher: plan.publisherName })}
             </Text>
-          </Card>
-        ) : null}
-        {!finished && running ? (
-          <Card style={styles.statusCard}>
-            <Text style={[text.titleSm, { color: colors.textPrimary }]}>
-              {t('reading_plans.common.dayOf', {
-                day: running.dayDue,
-                total: running.durationDays,
-              })}
-            </Text>
-            <PlanProgress percent={running.progressPercent} />
-            <Text style={[text.label, { color: colors.textSecondary }]}>
-              {t('reading_plans.plan.readingThisPlan', { percent: running.progressPercent })}
-            </Text>
-          </Card>
-        ) : null}
-        <Text style={[text.body, { color: colors.textPrimary }]}>{plan.description}</Text>
-        {plan.publisherName ? (
-          <Text style={[text.label, { color: colors.textSecondary }]}>
-            {t('reading_plans.plan.credit', { publisher: plan.publisherName })}
-          </Text>
-        ) : null}
-        <View style={styles.daysHead}>
-          <Text accessibilityRole="header" style={[text.titleSm, { color: colors.textPrimary }]}>
-            {t('reading_plans.plan.days')}
-          </Text>
+          ) : null}
+        </Section>
+        <Section title={t('reading_plans.plan.days')}>
           <Text style={[text.label, { color: colors.textSecondary }]}>
             {t('reading_plans.plan.daysHint')}
           </Text>
-        </View>
-        <Card>
-          {shownDays.map((d, i) => (
-            <RowCard
-              key={d.dayNumber}
-              last={i === shownDays.length - 1 && !hasMore}
-              label={t('reading_plans.plan.dayLabel', { day: d.dayNumber, title: d.title })}
-              onPress={() => setSampleDay(d.dayNumber)}
-              testID={`plan-day-${d.dayNumber}`}
-            >
-              <Text style={[text.label, styles.dayNumber, { color: colors.textSecondary }]}>
-                {t('reading_plans.plan.dayNumber', { day: d.dayNumber })}
-              </Text>
-              <Text
-                style={[text.body, styles.flex, styles.dayTitle, { color: colors.textPrimary }]}
+          <Card>
+            {shownDays.map((d, i) => (
+              <RowCard
+                key={d.dayNumber}
+                last={i === shownDays.length - 1 && !hasMore}
+                label={t('reading_plans.plan.dayLabel', { day: d.dayNumber, title: d.title })}
+                onPress={() => setSampleDay(d.dayNumber)}
+                testID={`plan-day-${d.dayNumber}`}
               >
-                {d.title}
-              </Text>
-              <Chevron />
-            </RowCard>
-          ))}
-          {hasMore ? (
-            <RowCard
-              last
-              label={t('reading_plans.plan.showAllDays', { count: plan.days.length })}
-              onPress={() => setShowAll(true)}
-              testID="plan-show-all"
-            >
-              <Text
-                style={[
-                  text.body,
-                  styles.flex,
-                  { color: colors.textPrimary, fontWeight: fontWeights.medium },
-                ]}
+                <Text style={[text.label, styles.dayNumber, { color: colors.textSecondary }]}>
+                  {t('reading_plans.plan.dayNumber', { day: d.dayNumber })}
+                </Text>
+                <Text
+                  style={[text.body, styles.flex, styles.dayTitle, { color: colors.textPrimary }]}
+                >
+                  {d.title}
+                </Text>
+                <Chevron />
+              </RowCard>
+            ))}
+            {hasMore ? (
+              <RowCard
+                last
+                label={t('reading_plans.plan.showAllDays', { count: plan.days.length })}
+                onPress={() => setShowAll(true)}
+                testID="plan-show-all"
               >
-                {t('reading_plans.plan.showAllDays', { count: plan.days.length })}
-              </Text>
-              <Ionicons name="chevron-down" size={18} color={colors.textTertiary} />
-            </RowCard>
-          ) : null}
-        </Card>
+                <Text
+                  style={[
+                    text.body,
+                    styles.flex,
+                    { color: colors.textPrimary, fontWeight: fontWeights.regular },
+                  ]}
+                >
+                  {t('reading_plans.plan.showAllDays', { count: plan.days.length })}
+                </Text>
+                <Icon
+                  name="chevron-down"
+                  size={iconSpecs.chevronSize}
+                  color={colors.textSecondary}
+                />
+              </RowCard>
+            ) : null}
+          </Card>
+        </Section>
       </Page>
+      <Toast visible={failure !== null} message={failure ?? ''} kind="error" onHide={hideFailure} />
       {sampleDay !== null ? (
         <SampleSheet
           plan={plan}
@@ -372,45 +367,43 @@ function SampleSheet({
           {t('reading_plans.plan.sampleNote')}
         </Text>
       </View>
-      {day.segments.map((s, i) => (
+      {day.segments.map((s) => (
         <RowCard
           key={s.position}
-          last={i === day.segments.length - 1}
+          bare
           label={s.label}
           onPress={s.kind === 'passage' ? () => onOpen(s) : undefined}
           testID={`plan-sample-segment-${s.position}`}
         >
-          <Ionicons
+          <Icon
             name={s.kind === 'devotional' ? 'document-text-outline' : 'book-outline'}
-            size={20}
+            size={pageSpecs.rowIconSize}
             color={colors.textSecondary}
           />
           <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>{s.label}</Text>
         </RowCard>
       ))}
-      <View style={styles.sampleActions}>
-        {canStart ? (
+      {/* The drawer's close button closes it; the only button here is the action */}
+      {canStart ? (
+        <View style={styles.sampleActions}>
           <PrimaryButton
             title={t('reading_plans.plan.startPlan')}
             onPress={onStart}
             testID="plan-sample-start"
           />
-        ) : null}
-        <SecondaryButton title={t('reading_plans.common.close')} onPress={onClose} />
-      </View>
+        </View>
+      ) : null}
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  intro: { gap: spacing.xs },
   statusCard: { padding: spacing.lg, gap: spacing.sm },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  daysHead: { gap: 2, marginTop: spacing.sm },
   dayNumber: { width: 64, fontVariant: ['tabular-nums'] },
   dayTitle: { paddingVertical: spacing.md },
-  sampleBody: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
-  sampleActions: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md },
-  footerStack: { gap: spacing.sm },
+  // The drawer sets the side margin
+  sampleBody: { paddingBottom: drawerSpecs.labelToContent, gap: spacing.xs },
+  sampleActions: { paddingTop: drawerSpecs.contentToActions },
 });

@@ -75,7 +75,8 @@ describe('Signup Screen', () => {
   it('renders signup form with all fields', () => {
     render(<Signup />);
 
-    expect(screen.getByText('Create Account')).toBeTruthy();
+    // The title and the button both say "Create Account"
+    expect(screen.getAllByText('Create Account')).toHaveLength(2);
     expect(screen.getByTestId('signup-first-name')).toBeTruthy();
     expect(screen.getByTestId('signup-last-name')).toBeTruthy();
     expect(screen.getByTestId('signup-email')).toBeTruthy();

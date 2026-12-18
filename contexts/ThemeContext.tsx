@@ -310,3 +310,14 @@ export function useTheme(): ThemeContextValue {
 
   return context;
 }
+
+/**
+ * Hands the theme to content that renders outside the provider.
+ *
+ * A gorhom BottomSheetModal draws through a portal above `ThemeProvider`, so anything inside it that
+ * calls `useTheme()` (the drawer header, an icon, the blurred backdrop) throws and takes the app
+ * down. The sheet reads the theme where it exists and wraps its portal content in this.
+ */
+export function ThemeBridge({ value, children }: { value: ThemeContextValue; children: ReactNode }) {
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}

@@ -32,6 +32,7 @@ import ChapterScreen from '../[bookId]/[chapterNumber]';
 
 // Mock expo-router
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: jest.fn(),
   // The reading progress bar publishes its height on focus; without a
   // navigator the real hook throws.

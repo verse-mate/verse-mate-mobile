@@ -1,9 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import type React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getPasswordRequirements } from '@/lib/auth/password-validation';
 import type { getColors } from '@/theme/tokens';
+import { fontSizes, iconSizes } from '@/theme/tokens';
 
 /**
  * PasswordRequirements Component
@@ -36,16 +37,16 @@ export const PasswordRequirements: React.FC<PasswordRequirementsProps> = ({ pass
         return (
           <View key={requirement.text} style={styles.requirementItem}>
             {isMet ? (
-              <Ionicons
+              <Icon
                 name="checkmark-circle"
-                size={20}
+                size={iconSizes.control}
                 color={colors.goldText}
                 testID={`requirement-${index}-met`}
               />
             ) : (
-              <Ionicons
+              <Icon
                 name="ellipse-outline"
-                size={20}
+                size={iconSizes.control}
                 color={hasContent ? colors.error : colors.textTertiary}
                 testID={`requirement-${index}-unmet`}
               />
@@ -71,7 +72,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     },
     requirementText: {
       marginLeft: 8,
-      fontSize: 14,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
     },
   });

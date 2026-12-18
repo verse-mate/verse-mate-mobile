@@ -1,20 +1,28 @@
 import type React from 'react';
-import { Text, TouchableOpacity } from 'react-native';
-import { useTheme } from '@/contexts/ThemeContext';
+import { ActivityIndicator, Text } from 'react-native';
+import { Tappable } from '@/components/ui/Tappable';
+import { useSurfaceTheme } from '@/hooks/use-elevated-theme';
 import { createButtonStyles } from '@/theme/recipes';
 
 /**
  * Button Component
- * Primary button component for VerseMate app interactions.
+ * The app's text button: the gold main action (`primary`) and the grey button for everything
+ * else (`quiet`).
  *
  * Styling lives in the Button recipe (`theme/recipes.ts`) — this component
  * is the rendering shell.
+ *
+ * - Pressed: fades, like every control (`Tappable`).
+ * - `disabled`: fades to the disabled opacity and takes no taps.
+ * - `loading`: a spinner replaces the label and the button takes no taps, at its full colour, so
+ *   the screen does not jump while a request is on its way.
  */
 export interface ButtonProps {
   title: string;
   onPress: () => void;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'outline' | 'outlineGold' | 'auth';
+  loading?: boolean;
+  variant?: 'primary' | 'quiet' | 'outlineGold';
   fullWidth?: boolean;
   testID?: string;
 }
@@ -23,32 +31,37 @@ export const Button: React.FC<ButtonProps> = ({
   title,
   onPress,
   disabled = false,
+  loading = false,
   variant = 'primary',
   fullWidth = false,
   testID,
 }) => {
-  const theme = useTheme();
+  // On a page, the page's colours; inside a drawer or dialog, the ones for a floating surface
+  const theme = useSurfaceTheme();
   const styles = createButtonStyles(theme);
+  const label = styles[`${variant}Text`];
 
   return (
-    <TouchableOpacity
+    <Tappable
       style={[
         styles.button,
         styles[variant],
-        disabled && styles.buttonDisabled,
+        disabled && !loading && styles.buttonDisabled,
         fullWidth && styles.fullWidth,
       ]}
       onPress={onPress}
-      disabled={disabled}
+      disabled={disabled || loading}
       testID={testID}
       accessible={true}
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
     >
-      <Text style={[styles.text, styles[`${variant}Text`], disabled && styles.textDisabled]}>
-        {title}
-      </Text>
-    </TouchableOpacity>
+      {loading ? (
+        <ActivityIndicator color={label.color} testID={testID ? `${testID}-spinner` : undefined} />
+      ) : (
+        <Text style={[styles.text, label]}>{title}</Text>
+      )}
+    </Tappable>
   );
 };

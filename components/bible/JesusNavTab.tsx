@@ -8,20 +8,29 @@
  *
  * Two modes, mirroring `BookSelector`:
  *  - idle: browse rows — Follow His Life, Sermons, then every kind, then every study,
- *    each with its count — ending in "Open the Jesus tab →" for the hub.
+ *    each with its count — with "Open the Jesus section →" for the hub fixed under the list.
  *  - searching: facets, not events, because someone typing "born again" wants
  *    the saying rather than the scene that contains it. That is the entries
  *    family (`/jesus/entries`), a different endpoint from the hub's.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/contexts/ThemeContext';
+import { Icon } from '@/components/ui/Icon';
 import { useJesusEntriesOverview, useJesusEntrySearch } from '@/hooks/jesus';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { SERMONS } from '@/lib/jesus/sermons';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSpecs,
+  interaction,
+  spacing,
+} from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -33,7 +42,7 @@ interface NavRow {
 }
 
 export function JesusNavTab({ query, onNavigate }: { query: string; onNavigate: () => void }) {
-  const { colors } = useTheme();
+  const { colors } = useElevatedTheme();
   const { t } = useTranslation();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -127,7 +136,11 @@ export function JesusNavTab({ query, onNavigate }: { query: string; onNavigate: 
                 {entry.references?.[0] ? ` · ${entry.references[0].display}` : ''}
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+            <Icon
+              name="chevron-forward"
+              size={iconSpecs.chevronSize}
+              color={colors.textSecondary}
+            />
           </Pressable>
         ))}
       </ScrollView>
@@ -143,29 +156,39 @@ export function JesusNavTab({ query, onNavigate }: { query: string; onNavigate: 
   }
 
   return (
-    <ScrollView testID="jesus-tab-list" keyboardShouldPersistTaps="handled">
-      {rows.map((row) => (
-        <Pressable
-          key={row.to}
-          onPress={() => go(row.to)}
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          testID={row.testID}
-          accessibilityRole="button"
-        >
-          <Text style={styles.rowLabel}>{row.label}</Text>
-          {row.count > 0 ? <Text style={styles.rowCount}>{row.count}</Text> : null}
-          <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
-        </Pressable>
-      ))}
+    <View style={styles.fill}>
+      <ScrollView testID="jesus-tab-list" keyboardShouldPersistTaps="handled" style={styles.fill}>
+        {rows.map((row) => (
+          <Pressable
+            key={row.to}
+            onPress={() => go(row.to)}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            testID={row.testID}
+            accessibilityRole="button"
+          >
+            <Text style={styles.rowLabel}>{row.label}</Text>
+            {row.count > 0 ? <Text style={styles.rowCount}>{row.count}</Text> : null}
+            <Icon
+              name="chevron-forward"
+              size={iconSpecs.chevronSize}
+              color={colors.textSecondary}
+            />
+          </Pressable>
+        ))}
+      </ScrollView>
+      {/*
+        The way to the Jesus page stays in view under the list. As the list's last row it was only
+        found after scrolling past some twenty rows.
+      */}
       <Pressable
         onPress={() => go('/jesus')}
         style={({ pressed }) => [styles.hubRow, pressed && styles.pressed]}
         testID="jesus-tab-open-hub"
         accessibilityRole="button"
       >
-        <Text style={styles.hubText}>{t('jesus.tab.openHub', 'Open the Jesus tab →')}</Text>
+        <Text style={styles.hubText}>{t('jesus.tab.openHub', 'Open the Jesus section →')}</Text>
       </Pressable>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -178,19 +201,29 @@ function createStyles(colors: Colors) {
       alignItems: 'center',
       gap: spacing.sm,
       paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
+      // The drawer's own margin, like the search field above and the book rows on the other
+      // tabs. Padded, not inset: the hairline under the row runs edge to edge
+      paddingHorizontal: drawerSpecs.sidePadding,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.divider,
+      borderBottomColor: colors.borderSecondary,
     },
-    pressed: { opacity: 0.7 },
+    pressed: { opacity: interaction.pressedOpacity },
     rowLabel: { flex: 1, fontSize: fontSizes.body, color: colors.textPrimary },
     rowMeta: { fontSize: fontSizes.caption, color: colors.textTertiary, marginTop: 2 },
     rowCount: { fontSize: fontSizes.bodySmall, color: colors.textTertiary },
-    hubRow: { paddingVertical: spacing.lg, alignItems: 'center' },
+    fill: { flex: 1 },
+    // Fixed under the list: as tall as a button, with the rows' own hairline where they pass under
+    hubRow: {
+      height: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.borderSecondary,
+    },
     hubText: {
       fontSize: fontSizes.bodySmall,
       color: colors.goldText,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
     },
   });
 }

@@ -262,7 +262,7 @@ export function useBookmarks(): UseBookmarksResult {
         queryClient.setQueryData(bookmarksQueryKey, context.previousBookmarks);
       }
       console.error('Failed to add bookmark:', error);
-      showToast('Failed to add bookmark. Please try again.');
+      showToast('Failed to add bookmark. Please try again.', { kind: 'error' });
     },
     onSuccess: async (data, variables) => {
       // Track analytics: BOOKMARK_ADDED event
@@ -375,7 +375,7 @@ export function useBookmarks(): UseBookmarksResult {
         queryClient.setQueryData(bookmarksQueryKey, context.previousBookmarks);
       }
       console.error('Failed to remove bookmark:', error);
-      showToast('Failed to remove bookmark. Please try again.');
+      showToast('Failed to remove bookmark. Please try again.', { kind: 'error' });
     },
     onSuccess: async (_data, variables) => {
       // Track analytics: BOOKMARK_REMOVED event

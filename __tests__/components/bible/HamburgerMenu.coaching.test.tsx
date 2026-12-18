@@ -12,8 +12,16 @@ import { featuresHandler } from '../../mocks/handlers/features.handlers';
 import { mockPostHog } from '../../mocks/posthog-mock';
 import { server } from '../../mocks/server';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn() },
+  useIsFocused: () => true,
+}));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+// The menu reports a failure with the app's toast
+const mockShowToast = jest.fn();
+jest.mock('@/contexts/ToastContext', () => ({
+  useToast: () => ({ showToast: mockShowToast, hideToast: jest.fn() }),
+}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -159,7 +167,9 @@ describe('HamburgerMenu coaching row', () => {
     fireEvent.press(await screen.findByTestId('menu-item-coaching'));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
-    expect(await screen.findByText(PORTAL, { exact: false })).toBeTruthy();
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining(PORTAL), { kind: 'error' })
+    );
   });
 
   it('shows no row for a reader the coaching service refuses, and does not report it as an error', async () => {

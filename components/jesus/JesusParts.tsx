@@ -8,11 +8,22 @@
  * Everything here is presentational — no fetching, no navigation decisions — so
  * the screens stay readable and these stay testable without a router.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, fontWeights, type getColors, radii, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSpecs,
+  interaction,
+  labelWeightOf,
+  pillSpecs,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { JesusEventCard } from '@/types/jesus';
 
 type Colors = ReturnType<typeof getColors>;
@@ -133,7 +144,7 @@ export function EventRow({
           <Text style={styles.rowGospels}>{uniqueGospels(event.gospels).join(' · ')}</Text>
         ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+      <Icon name="chevron-forward" size={iconSpecs.chevronSize} color={colors.textSecondary} />
     </Pressable>
   );
 }
@@ -161,23 +172,22 @@ function createStyles(colors: Colors) {
       paddingBottom: spacing.sm,
     },
     heading: {
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.goldText,
-      letterSpacing: 1,
       textTransform: 'uppercase',
     },
-    headingCount: { fontSize: fontSizes.bodySmall, color: colors.textTertiary },
+    headingCount: { ...typography.caption, color: colors.textTertiary },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
+      // Divider rule: every hairline runs edge to edge, so the row is padded, not inset
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.lg,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.divider,
+      borderBottomColor: colors.borderSecondary,
       gap: spacing.md,
     },
-    rowPressed: { backgroundColor: colors.ripple },
+    rowPressed: { backgroundColor: colors.control },
     rowBody: { flex: 1, gap: spacing.xs },
     rowTitleLine: { flexDirection: 'row', alignItems: 'center' },
     rowTitle: {
@@ -192,34 +202,46 @@ function createStyles(colors: Colors) {
       alignItems: 'center',
       gap: spacing.sm,
       paddingVertical: spacing.md,
-      paddingHorizontal: spacing.md,
+      // 16 inside, like every other list card (settings, highlights, the menu)
+      paddingHorizontal: spacing.lg,
       marginHorizontal: spacing.lg,
       marginBottom: spacing.sm,
-      borderRadius: radii.md,
-      backgroundColor: colors.backgroundSecondary,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
     },
-    navCardEmphasis: { borderWidth: 1, borderColor: colors.gold },
+    // The one emphasised card in a group: the gold see-through wash, no outline (the same
+    // treatment as the chapter theme card)
+    navCardEmphasis: { backgroundColor: colors.goldTint },
     navIcon: { width: 24, alignItems: 'center' },
     navTitle: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontSize: fontSizes.bodyLarge,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
     navBlurb: { fontSize: fontSizes.bodySmall, color: colors.textTertiary, marginTop: 2 },
     navCount: { fontSize: fontSizes.bodySmall, color: colors.textTertiary },
+    // JesusPill is always tappable and can be selected, so it is a chip, not a tag.
     pill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.xs,
-      paddingVertical: spacing.xs,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.full,
-      backgroundColor: colors.backgroundSecondary,
+      height: pillSpecs.chip.height,
+      paddingHorizontal: pillSpecs.chip.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      // On the page itself, so the same grey as the tab track
+      backgroundColor: colors.tabTrack,
     },
     pillActive: { backgroundColor: colors.gold },
-    pillText: { fontSize: fontSizes.bodySmall, color: colors.textPrimary },
-    pillTextActive: { color: colors.onGold, fontWeight: fontWeights.semibold },
+    pillPressed: { opacity: interaction.pressedOpacity },
+    pillText: {
+      flexShrink: 1,
+      fontSize: pillSpecs.chip.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      color: colors.textPrimary,
+    },
+    pillTextActive: { color: colors.onGold, fontWeight: fontWeights.onGold },
     pillCount: { fontSize: fontSizes.caption, color: colors.textTertiary },
+    pillCountActive: { color: colors.onGold, fontWeight: fontWeights.onGold },
     rowGospels: { fontSize: fontSizes.caption, color: colors.textTertiary },
   });
 }
@@ -232,7 +254,7 @@ function createStyles(colors: Colors) {
  * blurb the taxonomy ships for every kind ("What He taught, and what it means")
  * and made the hub a wall of numbers.
  *
- * `emphasis` is the gold-bordered treatment "Follow His Life" gets, so the one
+ * `emphasis` is the gold-washed treatment "Follow His Life" gets, so the one
  * chronological way in reads as the hero rather than as another row.
  */
 export function JesusNavCard({
@@ -272,7 +294,7 @@ export function JesusNavCard({
         {blurb ? <Text style={styles.navBlurb}>{blurb}</Text> : null}
       </View>
       {count !== undefined && count > 0 ? <Text style={styles.navCount}>{count}</Text> : null}
-      <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+      <Icon name="chevron-forward" size={iconSpecs.chevronSize} color={colors.textSecondary} />
     </Pressable>
   );
 }
@@ -302,13 +324,15 @@ export function JesusPill({
       style={({ pressed }) => [
         styles.pill,
         active && styles.pillActive,
-        pressed && styles.rowPressed,
+        pressed && styles.pillPressed,
       ]}
     >
       <Text style={[styles.pillText, active && styles.pillTextActive]} numberOfLines={1}>
         {label}
       </Text>
-      {count !== undefined ? <Text style={styles.pillCount}>{count}</Text> : null}
+      {count !== undefined ? (
+        <Text style={[styles.pillCount, active && styles.pillCountActive]}>{count}</Text>
+      ) : null}
     </Pressable>
   );
 }

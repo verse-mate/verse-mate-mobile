@@ -14,19 +14,20 @@
  * @see Spec: agent-os/specs/2026-02-01-chapter-header-slide-sync-v3/spec.md
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChapterPage } from '@/components/bible/ChapterPage';
 import { FloatingActionButtons } from '@/components/bible/FloatingActionButtons';
 import { SimpleChapterPager } from '@/components/bible/SimpleChapterPager';
+import { Icon } from '@/components/ui/Icon';
 import { ReadingProgressBar } from '@/components/ui/ReadingProgressBar';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useBookProgress } from '@/hooks/bible';
 import { useBibleTestaments } from '@/src/api';
-import { fontSizes, fontWeights, type getColors, getSplitViewSpecs, spacing } from '@/theme/tokens';
+import { type getColors, getSplitViewSpecs, iconSizes, spacing, typography } from '@/theme/tokens';
 
 /**
  * Props for BibleContentPanel
@@ -193,14 +194,14 @@ export function BibleContentPanel({
   return (
     <View style={styles.container} testID={testID}>
       {/* Header Bar */}
-      <Pressable style={styles.header} onPress={onHeaderPress} testID={`${testID}-header`}>
+      <Tappable style={styles.header} onPress={onHeaderPress} testID={`${testID}-header`}>
         <View style={styles.headerContent}>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {bookName} {chapterNumber}
           </Text>
-          <Ionicons name="chevron-down" size={20} color={specs.headerTextColor} />
+          <Icon name="chevron-down" size={iconSizes.control} color={specs.headerTextColor} />
         </View>
-      </Pressable>
+      </Tappable>
 
       {/* SimpleChapterPager - V3 3-page window with linear navigation */}
       <View style={styles.pagerContainer}>
@@ -258,8 +259,8 @@ function createStyles(
       height: specs.headerHeight,
     },
     headerTitle: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontSize: typography.screenTitle.fontSize,
+      fontWeight: typography.screenTitle.fontWeight,
       color: specs.headerTextColor,
       marginRight: spacing.xs,
     },

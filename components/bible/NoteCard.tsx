@@ -29,11 +29,22 @@
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
 import { NOTES_CONFIG } from '@/constants/notes';
 import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 import type { Note } from '@/types/notes';
 
 /**
@@ -118,6 +129,8 @@ export function NoteCard({
         {isExpanded ? (
           <View style={styles.expandedActions}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="More options"
               onPress={(e) => {
                 e?.stopPropagation?.();
                 onMenuPress(note);
@@ -126,11 +139,17 @@ export function NoteCard({
               testID={`note-menu-${note.note_id}`}
               hitSlop={12}
             >
-              <Ionicons name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
+              <Icon
+                name="ellipsis-horizontal"
+                size={iconSizes.control}
+                color={colors.textSecondary}
+              />
             </Pressable>
           </View>
         ) : (
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="More options"
             onPress={(e) => {
               e?.stopPropagation?.();
               onMenuPress(note);
@@ -139,7 +158,11 @@ export function NoteCard({
             testID={`note-menu-${note.note_id}`}
             hitSlop={12}
           >
-            <Ionicons name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
+            <Icon
+              name="ellipsis-horizontal"
+              size={iconSizes.control}
+              color={colors.textSecondary}
+            />
           </Pressable>
         )}
       </View>
@@ -151,33 +174,34 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     card: {
       flexDirection: 'row',
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      marginBottom: spacing.sm,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
+      // The same box as a highlight card; the list sets the gap between cards
+      padding: pageSpecs.boxPadding,
       alignItems: 'center',
       borderWidth: 1,
       borderColor: colors.borderSecondary,
     },
     cardPressed: {
-      opacity: 0.7, // Visual feedback
+      opacity: interaction.pressedOpacity,
     },
     content: {
       flex: 1,
       marginRight: spacing.md,
     },
+    // The small label on a card, the same as on a highlight card: grey capitals. It is not
+    // tappable on its own and not a section label, so it is not gold.
     verseLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
-      color: colors.goldText,
-      marginBottom: 2,
+      ...typography.eyebrow,
+      color: colors.textSecondary,
+      textTransform: 'uppercase',
+      marginBottom: spacing.xs,
     },
     text: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.regular,
       color: colors.textPrimary,
-      lineHeight: fontSizes.body * 1.5,
+      lineHeight: lineHeights.body,
     },
     actions: {
       flexDirection: 'row',

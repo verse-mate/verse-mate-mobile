@@ -1,16 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 import { Card, text, usePalette } from '@/components/reading-plans/ui';
+import { Icon } from '@/components/ui/Icon';
 import type { Run } from '@/lib/reading-plans/types';
-import { spacing } from '@/theme/tokens';
+import { iconSizes, spacing } from '@/theme/tokens';
 
 export function ReminderCard(_props: { run: Run }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
     <Card style={styles.message}>
-      <Ionicons name="phone-portrait-outline" size={20} color={colors.textSecondary} />
+      <Icon name="phone-portrait-outline" size={iconSizes.control} color={colors.textSecondary} />
       <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
         {t('reading_plans.reminder.appsOnly')}
       </Text>

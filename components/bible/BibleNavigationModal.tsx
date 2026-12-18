@@ -18,7 +18,6 @@
  * @see Spec lines 238-250, 610-698 (Modal specifications)
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { type BibleReference, ReferenceParser } from '@versemate/bible-search';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -30,13 +29,10 @@ import {
   Keyboard,
   Modal,
   Platform,
-  Pressable,
-  Animated as RNAnimated,
   ScrollView,
   SectionList,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import {
@@ -63,26 +59,41 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusNavTab } from '@/components/bible/JesusNavTab';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Icon } from '@/components/ui/Icon';
+import { SearchField } from '@/components/ui/SearchField';
+import { SwitcherLabel, stretchTo } from '@/components/ui/SwitcherSlide';
+import { Tappable } from '@/components/ui/Tappable';
 import { useOfflineContext } from '@/contexts/OfflineContext';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useRecentBooks } from '@/hooks/bible/use-recent-books';
 import { useVerseSearch } from '@/hooks/bible/use-verse-search';
 import { useCachedTopics } from '@/hooks/topics/use-cached-topics';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { analytics } from '@/lib/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
 import type { VerseSearchResult } from '@/lib/bible-search/types';
 import { useBibleTestaments } from '@/src/api';
+import { floatingEdge } from '@/theme/recipes';
 import {
+  controlSpecs,
+  drawerSpecs,
   fontSizes,
   fontWeights,
   type getColors,
   getModalSpecs,
+  iconSizes,
+  iconSpecs,
+  labelWeightOf,
   lineHeights,
+  pillSpecs,
+  radii,
+  shapeSpecs,
   spacing,
   springConfig,
   type ThemeMode,
+  typography,
 } from '@/theme/tokens';
 import type { BookMetadata, Testament } from '@/types/bible';
 import { getTestamentFromBookId, MAX_RECENT_BOOKS } from '@/types/bible';
@@ -90,6 +101,18 @@ import type { TopicCategory } from '@/types/topics';
 import { splitBookScope } from '@/utils/bible/bookScope';
 
 const SHEET_TOPIC_CATEGORIES: TopicCategory[] = ['EVENT', 'PROPHECY', 'THEME'];
+
+/**
+ * The switcher track's inset is also the gap between two tabs, which is the
+ * distance the sliding indicator adds to a tab's width for each step.
+ */
+const SWITCHER_GAP = pillSpecs.switcher.inset;
+
+/** A tab is 36 tall inside the 44 track; the slop gives it the full track height to tap. */
+const SWITCHER_HIT_SLOP = { top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset };
+
+/** The back arrow beside the search field in search mode: a square as tall as the field. */
+const SEARCH_BACK_SIZE = pillSpecs.search.height;
 
 interface BibleNavigationModalProps {
   /** Whether modal is visible */
@@ -171,7 +194,7 @@ function BibleNavigationModalComponent({
   useModalComponent = true,
   customTranslateY,
 }: BibleNavigationModalProps) {
-  const { colors, mode } = useTheme();
+  const { colors, mode } = useElevatedTheme();
   const insets = useSafeAreaInsets();
   const { useSplitView, isTablet } = useDeviceInfo();
   const modalSpecs = useMemo(() => getModalSpecs(mode), [mode]); // Define modalSpecs here
@@ -229,8 +252,12 @@ function BibleNavigationModalComponent({
   // Animation state for sliding indicators
   const [singleMeasuredTabWidth, setSingleMeasuredTabWidth] = useState(0);
   const [singleMeasuredCategoryTabWidth, setSingleMeasuredCategoryTabWidth] = useState(0);
-  const mainTabSlideAnim = useRef(new RNAnimated.Value(TAB_ORDER.indexOf(selectedTab))).current;
-  const categoryTabSlideAnim = useRef(new RNAnimated.Value(0)).current;
+  // Each pill's two edges, as tab positions: it stretches towards the tapped tab and its back edge
+  // springs after it, the same motion as every other switcher (see SwitcherSlide)
+  const mainPillLeft = useSharedValue(TAB_ORDER.indexOf(selectedTab));
+  const mainPillRight = useSharedValue(TAB_ORDER.indexOf(selectedTab));
+  const categoryPillLeft = useSharedValue(0);
+  const categoryPillRight = useSharedValue(0);
 
   // Track if modal is effectively open (visible prop OR dragging down)
   const [isOpenOrDragging, setIsOpenOrDragging] = useState(visible);
@@ -245,25 +272,38 @@ function BibleNavigationModalComponent({
 
   // Animate main tab indicator when selectedTab changes
   useEffect(() => {
-    const tabIndex = TAB_ORDER.indexOf(selectedTab);
-    RNAnimated.spring(mainTabSlideAnim, {
-      toValue: tabIndex,
-      useNativeDriver: true,
-      friction: 8,
-      tension: 50,
-    }).start();
-  }, [selectedTab, mainTabSlideAnim]);
+    stretchTo(mainPillLeft, mainPillRight, TAB_ORDER.indexOf(selectedTab));
+  }, [selectedTab, mainPillLeft, mainPillRight]);
 
   // Animate category tab indicator when selectedTopicCategory changes
   useEffect(() => {
     const categoryIndex = Math.max(0, SHEET_TOPIC_CATEGORIES.indexOf(selectedTopicCategory));
-    RNAnimated.spring(categoryTabSlideAnim, {
-      toValue: categoryIndex,
-      useNativeDriver: true,
-      friction: 8,
-      tension: 50,
-    }).start();
-  }, [selectedTopicCategory, categoryTabSlideAnim]);
+    stretchTo(categoryPillLeft, categoryPillRight, categoryIndex);
+  }, [selectedTopicCategory, categoryPillLeft, categoryPillRight]);
+
+  // Where each pill is drawn: its left edge, stretched to its right edge
+  const mainPillStyle = useAnimatedStyle(() => {
+    const step = singleMeasuredTabWidth + SWITCHER_GAP;
+    return {
+      width: Math.max(
+        0,
+        singleMeasuredTabWidth + (mainPillRight.value - mainPillLeft.value) * step
+      ),
+      transform: [{ translateX: mainPillLeft.value * step }],
+    };
+  }, [singleMeasuredTabWidth]);
+  const categoryPillStyle = useAnimatedStyle(() => {
+    const step = singleMeasuredCategoryTabWidth + SWITCHER_GAP;
+    return {
+      width: Math.max(
+        0,
+        singleMeasuredCategoryTabWidth + (categoryPillRight.value - categoryPillLeft.value) * step
+      ),
+      transform: [{ translateX: categoryPillLeft.value * step }],
+    };
+  }, [singleMeasuredCategoryTabWidth]);
+  const mainPill = { left: mainPillLeft, right: mainPillRight };
+  const categoryPill = { left: categoryPillLeft, right: categoryPillRight };
 
   // Animation values for swipe-to-dismiss
   const localTranslateY = useSharedValue(-1000);
@@ -912,11 +952,12 @@ function BibleNavigationModalComponent({
     return {
       height: chromeHeight * (1 - foldProgress.value),
       opacity: 1 - foldProgress.value,
-      marginBottom: -spacing.lg * foldProgress.value,
+      // Takes the container's gap below the chrome along (see `container.gap`)
+      marginBottom: -controlSpecs.gap * foldProgress.value,
     };
   }, [chromeHeight]);
   const backArrowStyle = useAnimatedStyle(() => ({
-    width: 36 * foldProgress.value,
+    width: SEARCH_BACK_SIZE * foldProgress.value,
     marginRight: spacing.xs * foldProgress.value,
     opacity: foldProgress.value,
   }));
@@ -932,36 +973,19 @@ function BibleNavigationModalComponent({
     );
   };
 
-  // Calculate translateX for main tab indicator
-  const mainTabTranslateX = mainTabSlideAnim.interpolate({
-    inputRange: [0, 1, 2],
-    outputRange: [
-      0,
-      singleMeasuredTabWidth + spacing.xs,
-      (singleMeasuredTabWidth + spacing.xs) * 2,
-    ],
-  });
-
   // Render main tabs (OT, NT, Topics)
   const renderMainTabs = () => (
     <View style={styles.testamentTabsContainer}>
       <View style={styles.tabsRow}>
         {/* Sliding indicator for main tabs */}
-        <RNAnimated.View
-          style={[
-            styles.mainTabIndicator,
-            {
-              width: singleMeasuredTabWidth, // Use measured width
-              transform: [{ translateX: mainTabTranslateX }],
-            },
-          ]}
-        />
-        <Pressable
+        <Animated.View style={[styles.mainTabIndicator, mainPillStyle]} />
+        <Tappable
           onPress={() => handleTabChange('OT')}
           style={styles.testamentTab}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTab === 'OT' }}
           testID="tab-old-testament"
+          hitSlop={SWITCHER_HIT_SLOP}
           onLayout={(event) => {
             // Update measured width whenever layout changes (e.g. orientation change)
             const width = event.nativeEvent.layout.width;
@@ -970,37 +994,51 @@ function BibleNavigationModalComponent({
             }
           }}
         >
-          <Text
+          <SwitcherLabel
+            slide={mainPill}
+            index={TAB_ORDER.indexOf('OT')}
+            activeColor={colors.onGold}
+            inactiveColor={colors.textPrimary}
             style={[styles.testamentTabText, selectedTab === 'OT' && styles.testamentTabTextActive]}
             numberOfLines={1}
           >
             {otLabel}
-          </Text>
-        </Pressable>
+          </SwitcherLabel>
+        </Tappable>
 
-        <Pressable
+        <Tappable
           onPress={() => handleTabChange('NT')}
           style={styles.testamentTab}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTab === 'NT' }}
           testID="tab-new-testament"
+          hitSlop={SWITCHER_HIT_SLOP}
         >
-          <Text
+          <SwitcherLabel
+            slide={mainPill}
+            index={TAB_ORDER.indexOf('NT')}
+            activeColor={colors.onGold}
+            inactiveColor={colors.textPrimary}
             style={[styles.testamentTabText, selectedTab === 'NT' && styles.testamentTabTextActive]}
             numberOfLines={1}
           >
             {ntLabel}
-          </Text>
-        </Pressable>
+          </SwitcherLabel>
+        </Tappable>
 
-        <Pressable
+        <Tappable
           onPress={() => handleTabChange('JESUS')}
           style={styles.testamentTab}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTab === 'JESUS' }}
           testID="tab-jesus"
+          hitSlop={SWITCHER_HIT_SLOP}
         >
-          <Text
+          <SwitcherLabel
+            slide={mainPill}
+            index={TAB_ORDER.indexOf('JESUS')}
+            activeColor={colors.onGold}
+            inactiveColor={colors.textPrimary}
             style={[
               styles.testamentTabText,
               selectedTab === 'JESUS' && styles.testamentTabTextActive,
@@ -1008,17 +1046,22 @@ function BibleNavigationModalComponent({
             numberOfLines={1}
           >
             {t('navigation.jesus', 'Jesus')}
-          </Text>
-        </Pressable>
+          </SwitcherLabel>
+        </Tappable>
 
-        <Pressable
+        <Tappable
           onPress={() => handleTabChange('TOPICS')}
           style={styles.testamentTab}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTab === 'TOPICS' }}
           testID="tab-topics"
+          hitSlop={SWITCHER_HIT_SLOP}
         >
-          <Text
+          <SwitcherLabel
+            slide={mainPill}
+            index={TAB_ORDER.indexOf('TOPICS')}
+            activeColor={colors.onGold}
+            inactiveColor={colors.textPrimary}
             style={[
               styles.testamentTabText,
               selectedTab === 'TOPICS' && styles.testamentTabTextActive,
@@ -1026,41 +1069,24 @@ function BibleNavigationModalComponent({
             numberOfLines={1}
           >
             {t('navigation.topics', 'Topics')}
-          </Text>
-        </Pressable>
+          </SwitcherLabel>
+        </Tappable>
       </View>
     </View>
   );
-
-  // Calculate translateX for category tab indicator
-  const categoryTabTranslateX = categoryTabSlideAnim.interpolate({
-    inputRange: [0, 1, 2],
-    outputRange: [
-      0,
-      singleMeasuredCategoryTabWidth + spacing.xs,
-      (singleMeasuredCategoryTabWidth + spacing.xs) * 2,
-    ],
-  });
 
   // Render topic category tabs
   const renderTopicCategoryTabs = () => (
     <View style={styles.categoryTabsContainer}>
       <View style={styles.categoryTabsRow}>
         {/* Sliding indicator for category tabs */}
-        <RNAnimated.View
-          style={[
-            styles.categoryTabIndicator,
-            {
-              width: singleMeasuredCategoryTabWidth, // Use measured width
-              transform: [{ translateX: categoryTabTranslateX }],
-            },
-          ]}
-        />
-        <Pressable
+        <Animated.View style={[styles.categoryTabIndicator, categoryPillStyle]} />
+        <Tappable
           onPress={() => handleTopicCategoryChange('EVENT')}
           style={styles.categoryTab}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTopicCategory === 'EVENT' }}
+          hitSlop={SWITCHER_HIT_SLOP}
           onLayout={(event) => {
             const width = event.nativeEvent.layout.width;
             if (Math.abs(singleMeasuredCategoryTabWidth - width) > 0.5) {
@@ -1068,7 +1094,11 @@ function BibleNavigationModalComponent({
             }
           }}
         >
-          <Text
+          <SwitcherLabel
+            slide={categoryPill}
+            index={SHEET_TOPIC_CATEGORIES.indexOf('EVENT')}
+            activeColor={colors.onGold}
+            inactiveColor={colors.textPrimary}
             style={[
               styles.categoryTabText,
               selectedTopicCategory === 'EVENT' && styles.categoryTabTextActive,
@@ -1077,16 +1107,21 @@ function BibleNavigationModalComponent({
             adjustsFontSizeToFit
           >
             Events
-          </Text>
-        </Pressable>
+          </SwitcherLabel>
+        </Tappable>
 
-        <Pressable
+        <Tappable
           onPress={() => handleTopicCategoryChange('PROPHECY')}
           style={styles.categoryTab}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTopicCategory === 'PROPHECY' }}
+          hitSlop={SWITCHER_HIT_SLOP}
         >
-          <Text
+          <SwitcherLabel
+            slide={categoryPill}
+            index={SHEET_TOPIC_CATEGORIES.indexOf('PROPHECY')}
+            activeColor={colors.onGold}
+            inactiveColor={colors.textPrimary}
             style={[
               styles.categoryTabText,
               selectedTopicCategory === 'PROPHECY' && styles.categoryTabTextActive,
@@ -1095,16 +1130,21 @@ function BibleNavigationModalComponent({
             adjustsFontSizeToFit
           >
             Prophecies
-          </Text>
-        </Pressable>
+          </SwitcherLabel>
+        </Tappable>
 
-        <Pressable
+        <Tappable
           onPress={() => handleTopicCategoryChange('THEME')}
           style={styles.categoryTab}
           accessibilityRole="tab"
           accessibilityState={{ selected: selectedTopicCategory === 'THEME' }}
+          hitSlop={SWITCHER_HIT_SLOP}
         >
-          <Text
+          <SwitcherLabel
+            slide={categoryPill}
+            index={SHEET_TOPIC_CATEGORIES.indexOf('THEME')}
+            activeColor={colors.onGold}
+            inactiveColor={colors.textPrimary}
             style={[
               styles.categoryTabText,
               selectedTopicCategory === 'THEME' && styles.categoryTabTextActive,
@@ -1113,8 +1153,8 @@ function BibleNavigationModalComponent({
             adjustsFontSizeToFit
           >
             Themes
-          </Text>
-        </Pressable>
+          </SwitcherLabel>
+        </Tappable>
       </View>
     </View>
   );
@@ -1141,7 +1181,7 @@ function BibleNavigationModalComponent({
           style={[styles.searchBackContainer, backArrowStyle]}
           pointerEvents={searchMode ? 'auto' : 'none'}
         >
-          <Pressable
+          <Tappable
             onPress={exitSearchMode}
             style={styles.searchBackButton}
             accessibilityRole="button"
@@ -1151,26 +1191,21 @@ function BibleNavigationModalComponent({
             hitSlop={8}
             testID="search-mode-back"
           >
-            <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
-          </Pressable>
+            <Icon name={iconSpecs.back} size={iconSpecs.backSize} color={colors.textPrimary} />
+          </Tappable>
         </Animated.View>
-        <View style={[styles.filterInputWrapper, styles.filterInputFlex]}>
-          <Ionicons name="search" size={18} color={colors.textTertiary} />
-          <TextInput
-            style={styles.filterInput}
-            placeholder={placeholder}
-            placeholderTextColor={colors.textTertiary}
-            value={currentFilterText}
-            onChangeText={onChangeText}
-            onFocus={() => setSearchMode(true)}
-            onSubmitEditing={handleSubmitSearch}
-            returnKeyType="search"
-            autoCorrect={false}
-            autoCapitalize="none"
-            accessibilityLabel={placeholder}
-            testID={isTopicsMode ? 'topics-search-input' : 'books-search-input'}
-          />
-        </View>
+        <SearchField
+          surface="drawer"
+          style={styles.filterInputFlex}
+          placeholder={placeholder}
+          value={currentFilterText}
+          onChangeText={onChangeText}
+          onFocus={() => setSearchMode(true)}
+          onSubmitEditing={handleSubmitSearch}
+          clearLabel={t('search.clear', 'Clear search')}
+          testID={isTopicsMode ? 'topics-search-input' : 'books-search-input'}
+          clearTestID="books-search-clear"
+        />
       </View>
     );
   };
@@ -1186,7 +1221,7 @@ function BibleNavigationModalComponent({
     const isHighlighted = isSelected || isCurrent;
 
     return (
-      <Pressable
+      <Tappable
         key={book.id}
         onPress={() => handleBookSelect(book, section)}
         style={styles.bookItem}
@@ -1200,16 +1235,16 @@ function BibleNavigationModalComponent({
         </Text>
         <View style={styles.bookItemRight}>
           {isRecent ? (
-            <Ionicons name="time-outline" size={20} color={colors.textTertiary} />
+            <Icon name="time-outline" size={iconSizes.control} color={colors.textTertiary} />
           ) : (
-            <Ionicons
+            <Icon
               name="chevron-forward"
-              size={20}
-              color={isHighlighted ? colors.goldText : colors.textTertiary}
+              size={iconSpecs.chevronSize}
+              color={isHighlighted ? colors.goldText : colors.textSecondary}
             />
           )}
         </View>
-      </Pressable>
+      </Tappable>
     );
   };
 
@@ -1236,7 +1271,7 @@ function BibleNavigationModalComponent({
     switch (row.kind) {
       case 'goto':
         return (
-          <Pressable
+          <Tappable
             onPress={() => handleGoTo(row.ref)}
             style={styles.bookItem}
             accessibilityRole="button"
@@ -1244,20 +1279,20 @@ function BibleNavigationModalComponent({
             testID={row._listKey}
           >
             <View style={styles.goToContent}>
-              <Ionicons name="return-down-forward" size={20} color={colors.goldText} />
+              <Icon name="return-down-forward" size={iconSizes.control} color={colors.goldText} />
               <Text style={styles.bookItemText}>
                 {t('search.goTo', 'Go to')}{' '}
                 <Text style={styles.goToReference}>{row.ref.display}</Text>
               </Text>
             </View>
-          </Pressable>
+          </Tappable>
         );
       case 'verse': {
         const r = row.result;
         return (
           <View>
             {row.groupLabel && <Text style={styles.verseGroupLabel}>{row.groupLabel}</Text>}
-            <Pressable
+            <Tappable
               onPress={() => handleVerseSelect(r, row.index)}
               style={styles.verseRow}
               accessibilityRole="button"
@@ -1266,7 +1301,7 @@ function BibleNavigationModalComponent({
             >
               <Text style={styles.verseReference}>{`${r.bookName} ${r.chapter}:${r.verse}`}</Text>
               <Text style={styles.verseText}>{renderHighlighted(r.text, r.highlights)}</Text>
-            </Pressable>
+            </Tappable>
           </View>
         );
       }
@@ -1282,7 +1317,7 @@ function BibleNavigationModalComponent({
         );
       case 'more':
         return (
-          <Pressable
+          <Tappable
             onPress={verseSearch.loadMore}
             disabled={verseSearch.isLoadingMore}
             style={styles.loadMoreButton}
@@ -1294,7 +1329,7 @@ function BibleNavigationModalComponent({
                 ? t('search.loading', 'Loading…')
                 : t('search.loadMore', 'Load more')}
             </Text>
-          </Pressable>
+          </Tappable>
         );
     }
   };
@@ -1319,7 +1354,8 @@ function BibleNavigationModalComponent({
       onPress: () => void,
       testID: string
     ) => (
-      <Pressable
+      <Tappable
+        hitSlop={{ top: 6, bottom: 6 }}
         key={testID}
         onPress={onPress}
         style={[styles.chip, selected && styles.chipSelected]}
@@ -1330,7 +1366,7 @@ function BibleNavigationModalComponent({
         <Text style={[styles.chipText, selected && styles.chipTextSelected]} numberOfLines={1}>
           {label} <Text style={selected ? styles.chipTextSelected : styles.chipCount}>{count}</Text>
         </Text>
-      </Pressable>
+      </Tappable>
     );
     return (
       <View style={styles.versesHeader} testID="verse-search-header">
@@ -1495,7 +1531,7 @@ function BibleNavigationModalComponent({
           keyboardDismissMode="on-drag"
           keyExtractor={(item) => item.topic_id.toString()}
           renderItem={({ item: topic }) => (
-            <Pressable
+            <Tappable
               onPress={() => handleTopicSelect(topic.topic_id)}
               style={styles.bookItem}
               accessibilityRole="button"
@@ -1510,8 +1546,12 @@ function BibleNavigationModalComponent({
                   </Text>
                 )}
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
-            </Pressable>
+              <Icon
+                name="chevron-forward"
+                size={iconSpecs.chevronSize}
+                color={colors.textSecondary}
+              />
+            </Tappable>
           )}
         />
       </GestureDetector>
@@ -1553,7 +1593,7 @@ function BibleNavigationModalComponent({
             const isCurrent = selectedBookId === currentBookId && chapter === currentChapter;
 
             return (
-              <Pressable
+              <Tappable
                 key={chapter}
                 onPress={() => handleChapterSelect(chapter)}
                 style={[styles.chapterButton, isCurrent && styles.chapterButtonCurrent]}
@@ -1577,7 +1617,7 @@ function BibleNavigationModalComponent({
                     {chapter}
                   </Text>
                 </View>
-              </Pressable>
+              </Tappable>
             );
           })}
         </View>
@@ -1595,6 +1635,7 @@ function BibleNavigationModalComponent({
           customTranslateY ? { pointerEvents: internalVisible ? 'auto' : 'none' } : undefined,
         ]}
       >
+        <BlurredBackdrop />
         {/* Backdrop that handles both tap to close and swipe to dismiss - positioned first to be behind modal */}
         <GestureDetector gesture={Gesture.Simultaneous(backdropPanGesture, backdropTapGesture)}>
           <Animated.View style={styles.backdropTouchable} testID="close-modal-button" />
@@ -1694,7 +1735,7 @@ export const BibleNavigationModal = BibleNavigationModalComponent;
 
 const createStyles = (
   colors: ReturnType<typeof getColors>,
-  mode: ThemeMode,
+  _mode: ThemeMode,
   topInset: number,
   modalSpecs: ReturnType<typeof getModalSpecs>,
   useSplitView: boolean,
@@ -1706,7 +1747,7 @@ const createStyles = (
   return StyleSheet.create({
     backdrop: {
       flex: 1,
-      backgroundColor: modalSpecs.backdropColor,
+      // BlurredBackdrop draws the blur and dim inside it
       justifyContent: 'flex-start',
       alignItems: useSplitView || isTabletPortrait ? 'center' : 'stretch',
     },
@@ -1717,10 +1758,11 @@ const createStyles = (
       height: modalSpecs.height,
       width: useSplitView ? '60%' : isTabletPortrait ? '70%' : '100%',
       backgroundColor: modalSpecs.backgroundColor,
-      borderBottomLeftRadius: 30,
-      borderBottomRightRadius: 30,
-      paddingTop: spacing.lg + topInset,
-      gap: spacing.lg,
+      borderBottomLeftRadius: shapeSpecs.drawerRadius,
+      borderBottomRightRadius: shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'top'),
+      paddingTop: drawerSpecs.sidePadding + topInset,
+      gap: controlSpecs.gap,
     },
     handleContainer: {
       width: '100%',
@@ -1732,18 +1774,20 @@ const createStyles = (
       width: 72,
       height: 4,
       backgroundColor: modalSpecs.handleColor,
-      borderRadius: 100,
+      borderRadius: radii.full,
     },
     titleContainer: {
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      // Title to tabs: titleToContent in total, on top of the chromeInner gap
+      marginBottom: drawerSpecs.titleToContent - controlSpecs.gap,
     },
     titleText: {
-      fontSize: 24,
-      fontWeight: fontWeights.medium,
+      fontSize: fontSizes.heading2,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      lineHeight: 32,
+      lineHeight: lineHeights.heading2,
     },
     breadcrumbContainer: {
       flexDirection: 'row',
@@ -1751,61 +1795,61 @@ const createStyles = (
       justifyContent: 'space-between',
       paddingHorizontal: spacing.xl,
       paddingVertical: spacing.md,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
     breadcrumbText: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
       color: colors.goldText,
-      lineHeight: fontSizes.body * lineHeights.ui,
+      lineHeight: lineHeights.body,
     },
     testamentTabsContainer: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
+    // Old / New / Jesus / Topics switcher (pillSpecs.switcher): a 44 track with the
+    // tabs inset by 4 on every side, and a gold indicator the size of one tab.
     tabsRow: {
-      backgroundColor: mode === 'dark' ? colors.gray200 : colors.gray50,
-      borderRadius: 100,
-      padding: 4,
+      backgroundColor: colors.control,
+      borderRadius: pillSpecs.radius,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
       flexDirection: 'row',
       justifyContent: 'space-between',
       position: 'relative',
-      gap: 4,
-      minHeight: 36,
+      gap: SWITCHER_GAP,
     },
     mainTabIndicator: {
       position: 'absolute',
-      height: 28,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: colors.gold,
-      borderRadius: 100,
-      top: 4,
-      left: 4,
+      borderRadius: pillSpecs.radius,
+      top: pillSpecs.switcher.inset,
+      left: pillSpecs.switcher.inset,
     },
     testamentTab: {
       flex: 1,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: 2,
-      borderRadius: 100,
+      paddingHorizontal: spacing.sm,
+      borderRadius: pillSpecs.radius,
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: 28,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: 'transparent',
       zIndex: 1,
     },
-    testamentTabActive: {
-      backgroundColor: 'transparent',
-    },
     testamentTabText: {
-      fontSize: 14,
-      fontWeight: '400',
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      lineHeight: lineHeights.bodySmall,
       color: colors.textPrimary,
       ...(Platform.OS === 'ios' && { includeFontPadding: false }),
     },
     testamentTabTextActive: {
-      color: colors.black,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     filterContainer: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     filterRow: {
       flexDirection: 'row',
@@ -1816,12 +1860,12 @@ const createStyles = (
     },
     searchBackContainer: {
       overflow: 'hidden',
-      height: 36,
+      height: pillSpecs.search.height,
       justifyContent: 'center',
     },
     searchBackButton: {
-      width: 36,
-      height: 36,
+      width: SEARCH_BACK_SIZE,
+      height: pillSpecs.search.height,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -1829,7 +1873,7 @@ const createStyles = (
       overflow: 'hidden',
     },
     chromeInner: {
-      gap: spacing.lg,
+      gap: controlSpecs.gap,
     },
     contentArea: {
       flex: 1,
@@ -1847,7 +1891,7 @@ const createStyles = (
       backgroundColor: modalSpecs.backgroundColor,
       paddingTop: spacing.md,
       paddingBottom: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
       gap: spacing.sm,
     },
@@ -1855,75 +1899,78 @@ const createStyles = (
       flexDirection: 'row',
       alignItems: 'baseline',
       justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     versesCount: {
-      fontSize: 13,
+      fontSize: fontSizes.bodySmall,
       color: colors.textTertiary,
     },
     chipsRow: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
       gap: spacing.sm,
     },
+    // Filter chips (pillSpecs.chip): a control fill, gold when selected.
     chip: {
-      height: 32,
-      paddingHorizontal: spacing.md,
-      borderRadius: 100,
-      borderWidth: 1,
-      borderColor: colors.border,
+      height: pillSpecs.chip.height,
+      paddingHorizontal: pillSpecs.chip.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      backgroundColor: colors.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     chipSelected: {
       backgroundColor: colors.gold,
-      borderColor: colors.gold,
     },
     chipText: {
-      fontSize: 13,
+      fontSize: pillSpecs.chip.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      lineHeight: lineHeights.bodySmall,
       color: colors.textPrimary,
     },
     chipTextSelected: {
-      color: colors.black,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     chipCount: {
-      color: colors.textTertiary,
+      color: colors.textSecondary,
     },
     offlineNote: {
-      fontSize: 12,
+      fontSize: fontSizes.caption,
       color: colors.textTertiary,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     scopeText: {
-      fontSize: 13,
+      fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     scopeLink: {
       color: colors.goldText,
-      fontWeight: '600',
+      fontWeight: fontWeights.semibold,
     },
     verseGroupLabel: {
-      fontSize: 12,
-      color: colors.textTertiary,
-      paddingHorizontal: spacing.lg,
+      ...typography.eyebrow,
+      color: colors.textSecondary,
+      paddingHorizontal: drawerSpecs.sidePadding,
       paddingTop: spacing.md,
       paddingBottom: spacing.xs,
     },
     verseRow: {
-      paddingHorizontal: spacing.lg,
+      // Divider rule: every hairline runs edge to edge, so the row is padded, not inset
+      paddingHorizontal: drawerSpecs.sidePadding,
       paddingVertical: spacing.md,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
       gap: spacing.xs,
     },
     verseReference: {
-      fontSize: 13,
-      fontWeight: fontWeights.medium,
+      fontSize: fontSizes.bodySmall,
+      fontWeight: fontWeights.regular,
       color: colors.goldText,
     },
     verseText: {
       fontSize: fontSizes.body,
-      lineHeight: fontSizes.body * lineHeights.body,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
     },
     verseMatch: {
@@ -1934,7 +1981,7 @@ const createStyles = (
       fontSize: fontSizes.body,
       color: colors.textSecondary,
       textAlign: 'center',
-      paddingHorizontal: spacing.xl,
+      paddingHorizontal: drawerSpecs.sidePadding,
       paddingVertical: spacing.xl,
     },
     loadMoreButton: {
@@ -1945,27 +1992,7 @@ const createStyles = (
       fontSize: fontSizes.body,
       color: colors.goldText,
     },
-    filterInputWrapper: {
-      backgroundColor: mode === 'dark' ? colors.gray200 : colors.gray50,
-      borderRadius: 100,
-      height: 36,
-      paddingHorizontal: spacing.lg,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    filterInput: {
-      flex: 1,
-      fontSize: 14,
-      color: colors.textPrimary,
-      padding: 0,
-      includeFontPadding: false,
-    },
-    filterClearButton: {
-      position: 'absolute',
-      right: spacing.xl + spacing.md,
-      padding: spacing.xs,
-    },
+    // Search field (pillSpecs.search)
     bookList: {
       flex: 1,
     },
@@ -1976,10 +2003,9 @@ const createStyles = (
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingLeft: spacing.lg,
-      paddingRight: spacing.sm,
+      paddingHorizontal: drawerSpecs.sidePadding,
       paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
       minHeight: 48,
       backgroundColor: modalSpecs.backgroundColor,
@@ -1990,30 +2016,29 @@ const createStyles = (
     },
     sectionHeader: {
       minHeight: 48,
-      paddingLeft: spacing.lg,
-      paddingRight: spacing.sm,
+      paddingHorizontal: drawerSpecs.sidePadding,
       paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
       backgroundColor: modalSpecs.backgroundColor,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // The app's one section label, grey here because the drawer's title is already gold
     sectionHeaderText: {
-      fontSize: 13,
-      fontWeight: fontWeights.medium,
-      color: colors.textTertiary,
+      ...typography.eyebrow,
+      color: colors.textSecondary,
       textAlign: 'center',
     },
     bookItemText: {
       fontSize: fontSizes.body,
       fontWeight: fontWeights.regular,
       color: colors.textPrimary,
-      lineHeight: fontSizes.body * lineHeights.ui,
+      lineHeight: lineHeights.body,
     },
     bookItemTextSelected: {
       color: colors.goldText,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
     },
     bookItemRight: {
       flexDirection: 'row',
@@ -2037,7 +2062,7 @@ const createStyles = (
       flex: 1,
     },
     chapterGridContent: {
-      paddingHorizontal: spacing.xl,
+      paddingHorizontal: drawerSpecs.sidePadding,
       paddingTop: spacing.xl,
       paddingBottom: spacing.lg,
     },
@@ -2049,72 +2074,69 @@ const createStyles = (
     chapterButton: {
       width: isTablet ? 75 : '17.4%', // Smaller fixed width on tablets (both portrait & landscape), 5 columns on phones
       aspectRatio: 1,
-      backgroundColor: modalSpecs.backgroundColor,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: colors.border,
+      // A number tile is a button: the button's corners and grey fill, gold when it is the
+      // chapter you are in
+      backgroundColor: colors.control,
+      borderRadius: controlSpecs.radius,
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: spacing.sm,
     },
     chapterButtonCurrent: {
       backgroundColor: colors.gold,
-      borderColor: colors.gold,
     },
     chapterButtonText: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
+      fontWeight: fontWeights.regular,
       color: colors.textPrimary,
       textAlign: 'center',
     },
     chapterButtonTextCurrent: {
       color: colors.onGold,
-      fontWeight: fontWeights.semibold,
+      fontWeight: fontWeights.onGold,
     },
     // Topics styles
     categoryTabsContainer: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
+    // Events / Prophecies / Themes switcher: the same pillSpecs.switcher as the main tabs.
     categoryTabsRow: {
-      backgroundColor: mode === 'dark' ? colors.gray200 : colors.gray50,
-      borderRadius: 100,
-      padding: 4,
+      backgroundColor: colors.control,
+      borderRadius: pillSpecs.radius,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
       flexDirection: 'row',
       justifyContent: 'space-between',
-      gap: 4,
+      gap: SWITCHER_GAP,
       position: 'relative',
-      minHeight: 36,
     },
     categoryTabIndicator: {
       position: 'absolute',
-      height: 28,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: colors.gold,
-      borderRadius: 100,
-      top: 4,
-      left: 4,
+      borderRadius: pillSpecs.radius,
+      top: pillSpecs.switcher.inset,
+      left: pillSpecs.switcher.inset,
     },
     categoryTab: {
       flex: 1,
-      paddingHorizontal: 4,
-      paddingVertical: 2,
-      borderRadius: 100,
+      paddingHorizontal: spacing.sm,
+      borderRadius: pillSpecs.radius,
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: 28,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: 'transparent',
       zIndex: 1,
     },
-    categoryTabActive: {
-      backgroundColor: 'transparent',
-    },
     categoryTabText: {
-      fontSize: 13, // Slightly smaller to fit "Prophecies"
-      fontWeight: '400',
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      lineHeight: lineHeights.bodySmall,
       color: colors.textPrimary,
     },
     categoryTabTextActive: {
-      color: colors.black,
-      fontWeight: fontWeights.medium,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     topicItemContent: {
       flex: 1,
@@ -2123,12 +2145,12 @@ const createStyles = (
     topicDescription: {
       fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
+      lineHeight: lineHeights.bodySmall,
     },
     currentChapterDisplay: {
       paddingHorizontal: spacing.xl,
       paddingVertical: spacing.lg,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
       minHeight: 56,
       backgroundColor: modalSpecs.backgroundColor,

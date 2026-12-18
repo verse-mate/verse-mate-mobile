@@ -2,13 +2,13 @@
  * ChapterContentTabs Component
  *
  * Pill-style tab switcher for Bible reading modes (Summary, By Line, Study, Visuals).
- * Active tab is highlighted with gold background, inactive tabs have gray background.
+ * Sizes and colours follow `pillSpecs.switcher`: the selected tab is gold, on a `control` track.
  * Includes haptic feedback and integrates with useActiveTab hook for persistence.
  *
  * Features:
  * - Pill-style buttons: "Summary", "By Line", "Study", "Visuals" (last is gated)
- * - Active tab: gold background, dark text
- * - Inactive tabs: gray background, white text
+ * - Active tab: gold indicator, `onGold` text
+ * - Inactive tabs: no fill of their own (the track shows through), primary text
  * - Sliding indicator animates on the UI thread via Reanimated, driven by a
  *   shared sharedValue (`activeTabProgress`) the parent updates synchronously
  *   on tap — so the indicator + text colors flip the same frame as the press,
@@ -22,15 +22,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ScrollViewInstance } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
-  Easing,
   type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
+import { stretchTo, tabCoverage } from '@/components/ui/SwitcherSlide';
 import { useTheme } from '@/contexts/ThemeContext';
-import { type getColors, getTabSpecs, spacing, type ThemeMode } from '@/theme/tokens';
+import {
+  fontWeights,
+  type getColors,
+  interaction,
+  labelWeightOf,
+  lineHeights,
+  pillSpecs,
+  spacing,
+} from '@/theme/tokens';
 import type { ContentTabType } from '@/types/bible';
 
 interface ChapterContentTabsProps {
@@ -94,6 +101,15 @@ const VISUALS_TAB: Tab = { id: 'visuals', label: 'Visuals' };
 const MIN_TAB_WIDTH = 88;
 
 /**
+ * The track's inset is also the gap between two tabs, so one number drives the
+ * tab widths, the indicator's slide distance and the scroll-into-view maths.
+ */
+const TAB_GAP = pillSpecs.switcher.inset;
+
+/** A tab is 36 tall inside the 44 track; the slop gives it the full track height to tap. */
+const TAB_HIT_SLOP = { top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset };
+
+/**
  * ChapterContentTabs Component
  *
  * Renders pill-style tab buttons for switching reading modes.
@@ -108,9 +124,8 @@ export function ChapterContentTabs({
   showStudy = false,
   showVisuals = false,
 }: ChapterContentTabsProps) {
-  const { colors, mode } = useTheme();
-  const specs = getTabSpecs(mode);
-  const styles = createStyles(colors, mode);
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   // Memoise the tab list so getTabIndex's deps are stable. When any
   // of the show* flags flip, tab count and tab width both recompute
@@ -138,28 +153,26 @@ export function ChapterContentTabs({
   }, [activeTab, localActiveTabProgress, activeTabProgress]);
   const effectiveTabProgress = activeTabProgress ?? localActiveTabProgress;
 
-  // Numeric index of the active tab. animatedIndex is the sharedValue
-  // the indicator + text color worklets actually read; it's driven by a
-  // useAnimatedReaction that fires withTiming whenever the parent's
-  // activeTabProgress changes. This pattern is more reliable than
-  // `useDerivedValue(() => withTiming(...))` — the derived form
-  // occasionally lost frames or snapped instead of sliding because the
-  // animation state isn't preserved between derived-value re-runs.
+  // Numeric index of the active tab. The pill's edges (pillLeft / pillRight) are the sharedValues
+  // the indicator + label worklets read; they are driven by a useAnimatedReaction that starts the
+  // move whenever the parent's activeTabProgress changes, on the UI thread.
   const initialIndex = useMemo(() => {
     const idx = tabs.findIndex((t) => t.id === activeTab);
     return idx < 0 ? 0 : idx;
   }, [tabs, activeTab]);
-  const animatedIndex = useSharedValue(initialIndex);
+  // The pill's two edges, as tab positions: it stretches towards the tapped tab and its back edge
+  // springs after it, the same motion as every other switcher (see SwitcherSlide)
+  const pillLeft = useSharedValue(initialIndex);
+  const pillRight = useSharedValue(initialIndex);
+  const pillTarget = useSharedValue(initialIndex);
   useAnimatedReaction(
     () => effectiveTabProgress.value,
     (current) => {
       'worklet';
       const idx = tabs.findIndex((t) => t.id === current);
-      if (idx < 0) return;
-      animatedIndex.value = withTiming(idx, {
-        duration: 250,
-        easing: Easing.out(Easing.cubic),
-      });
+      if (idx < 0 || idx === pillTarget.value) return;
+      pillTarget.value = idx;
+      stretchTo(pillLeft, pillRight, idx);
     },
     [tabs]
   );
@@ -173,7 +186,7 @@ export function ChapterContentTabs({
   const tabWidth =
     trackWidth > 0
       ? Math.max(
-          (trackWidth - 8 - (tabs.length - 1) * 4) / tabs.length,
+          (trackWidth - TAB_GAP * 2 - (tabs.length - 1) * TAB_GAP) / tabs.length,
           MIN_TAB_WIDTH,
           widestLabel + spacing.sm * 2
         )
@@ -197,9 +210,9 @@ export function ChapterContentTabs({
 
   // Measure container width to calculate tab positions. Math is
   // derived from tabs.length so adding the Visuals tab doesn't break
-  // layout: container has 4px padding on each side and a 4px gap
-  // between tabs, so usable width = W - 8 - (N-1)*4 and per-tab
-  // width = usable / N.
+  // layout: the track has the switcher inset (4) on each side and the
+  // same gap between tabs, so usable width = W - 8 - (N-1)*4 and
+  // per-tab width = usable / N.
   const handleLayout = (event: { nativeEvent: { layout: { width: number } } }) => {
     setTrackWidth(event.nativeEvent.layout.width);
   };
@@ -210,25 +223,27 @@ export function ChapterContentTabs({
     if (trackWidth <= 0 || tabWidth <= 0) return;
     const idx = getTabIndex(activeTab);
     if (idx < 0) return;
-    const tabStart = idx * (tabWidth + 4);
+    const tabStart = idx * (tabWidth + TAB_GAP);
     const target = Math.max(0, tabStart - (trackWidth - tabWidth) / 2);
     scrollRef.current?.scrollTo({ x: target, animated: true });
   }, [activeTab, tabWidth, trackWidth, getTabIndex]);
 
   // Indicator translateX animation runs on the UI thread driven by
-  // animatedIndex (smoothed targetIndex). Translates to index * (tabWidth + 4).
+  // the pill's two edges: left edge at pillLeft * (tabWidth + gap), stretched to pillRight.
   const indicatorAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
+    const step = tabWidth + TAB_GAP;
     return {
-      transform: [{ translateX: animatedIndex.value * (tabWidth + 4) }],
+      width: Math.max(0, tabWidth + (pillRight.value - pillLeft.value) * step),
+      transform: [{ translateX: pillLeft.value * step }],
     };
   }, [tabWidth]);
 
   // Per-tab text color animation — cross-fade between active and inactive
-  // colors based on how close animatedIndex is to this tab's index.
+  // colors based on how much of this tab the pill covers.
   // Distance 0 = active (fully active color); distance >= 1 = inactive.
-  const activeColor = specs.active.textColor;
-  const inactiveColor = specs.inactive.textColor;
+  const activeColor = colors.onGold;
+  const inactiveColor = colors.textPrimary;
 
   return (
     <View style={styles.container} testID="chapter-content-tabs">
@@ -254,7 +269,8 @@ export function ChapterContentTabs({
               tab={tab}
               index={index}
               width={tabWidth}
-              animatedIndex={animatedIndex}
+              pillLeft={pillLeft}
+              pillRight={pillRight}
               activeColor={activeColor}
               inactiveColor={inactiveColor}
               onPress={handleTabPress}
@@ -301,7 +317,8 @@ function TabButton({
   tab,
   index,
   width,
-  animatedIndex,
+  pillLeft,
+  pillRight,
   activeColor,
   inactiveColor,
   onPress,
@@ -312,7 +329,8 @@ function TabButton({
   tab: Tab;
   index: number;
   width: number;
-  animatedIndex: SharedValue<number>;
+  pillLeft: SharedValue<number>;
+  pillRight: SharedValue<number>;
   activeColor: string;
   inactiveColor: string;
   onPress: (id: ContentTabType) => void;
@@ -335,13 +353,11 @@ function TabButton({
    */
   const activeTextStyle = useAnimatedStyle(() => {
     'worklet';
-    const distance = Math.min(1, Math.abs(animatedIndex.value - index));
-    return { opacity: 1 - distance };
+    return { opacity: tabCoverage(pillLeft.value, pillRight.value, index) };
   }, [index]);
   const inactiveTextStyle = useAnimatedStyle(() => {
     'worklet';
-    const distance = Math.min(1, Math.abs(animatedIndex.value - index));
-    return { opacity: distance };
+    return { opacity: 1 - tabCoverage(pillLeft.value, pillRight.value, index) };
   }, [index]);
 
   return (
@@ -359,13 +375,18 @@ function TabButton({
       accessibilityHint={`Switch to ${tab.label} reading mode`}
       testID={`tab-${tab.id}`}
       disabled={disabled}
+      hitSlop={TAB_HIT_SLOP}
     >
       {/* Stacked so both occupy the same box: the inactive copy is absolutely positioned over the
           active one, and only their opacities animate. `collapsable={false}` keeps Android from
           flattening the wrapper away, which would break the stacking. */}
       <View collapsable={false}>
         <Animated.Text
-          style={[styles.tabText, { color: activeColor }, activeTextStyle]}
+          style={[
+            styles.tabText,
+            { color: activeColor, fontWeight: fontWeights.onGold },
+            activeTextStyle,
+          ]}
           numberOfLines={1}
         >
           {tab.label}
@@ -390,17 +411,13 @@ function TabButton({
   );
 }
 
-const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => {
-  const specs = getTabSpecs(mode);
-
-  return StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof getColors>) =>
+  StyleSheet.create({
     container: {
       backgroundColor: colors.background,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.md,
+      paddingTop: pillSpecs.switcher.topGap,
+      paddingBottom: pillSpecs.switcher.bandGap,
       paddingHorizontal: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.gold,
     },
     // Visible track wrapping the horizontal ScrollView. onLayout here measures
     // the available width (used for even-split vs. clamp + active-tab centring).
@@ -422,57 +439,44 @@ const createStyles = (colors: ReturnType<typeof getColors>, mode: ThemeMode) => 
       left: 0,
       right: 0,
     },
+    // The switcher track (pillSpecs.switcher): 44 tall, tabs inset by 4 on every side.
     tabsRow: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 100,
-      paddingHorizontal: 4,
+      backgroundColor: colors.tabTrack,
+      borderRadius: pillSpecs.radius,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
       flexDirection: 'row',
-      gap: 4,
+      gap: TAB_GAP,
       // No justifyContent: tabs have explicit widths (even-split or clamped),
       // so they fill the track exactly when fitting and scroll when overflowing.
       position: 'relative',
-      minHeight: 44,
     },
     slidingIndicator: {
       position: 'absolute',
-      height: 36,
-      backgroundColor: specs.active.backgroundColor,
-      borderRadius: 100,
-      top: 4,
-      left: 4,
+      height: pillSpecs.switcher.tabHeight,
+      backgroundColor: colors.gold,
+      borderRadius: pillSpecs.radius,
+      top: pillSpecs.switcher.inset,
+      left: pillSpecs.switcher.inset,
     },
     tab: {
-      borderRadius: 100,
-      paddingVertical: 2,
+      borderRadius: pillSpecs.radius,
       paddingHorizontal: spacing.sm,
       justifyContent: 'center',
       alignItems: 'center',
-      minHeight: 44,
+      height: pillSpecs.switcher.tabHeight,
       backgroundColor: 'transparent',
       zIndex: 1,
-    },
-    tabActive: {
-      backgroundColor: 'transparent',
-    },
-    tabInactive: {
-      backgroundColor: 'transparent',
     },
     tabPressed: {
       // No opacity change - keep buttons visible during press
     },
     tabDisabled: {
-      opacity: 0.5,
+      opacity: interaction.disabledOpacity,
     },
     tabText: {
-      fontSize: 14,
-      fontWeight: '400',
-      letterSpacing: 0,
-    },
-    tabTextActive: {
-      color: specs.active.textColor,
-    },
-    tabTextInactive: {
-      color: specs.inactive.textColor,
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      lineHeight: lineHeights.bodySmall,
     },
   });
-};

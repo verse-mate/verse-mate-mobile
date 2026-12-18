@@ -70,7 +70,14 @@ import { perfAdd, usePerfMountSpan, useWhyRender, watchFrames } from '@/lib/perf
 import { useStableList } from '@/lib/perf/use-stable-list';
 import { setRatingPromptHold, useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
 import { useBibleByLine, useBibleChapter, useBibleSummary } from '@/src/api';
-import { animations, type getColors, spacing } from '@/theme/tokens';
+import {
+  animations,
+  fontSizes,
+  type getColors,
+  pageSpecs,
+  pillSpecs,
+  spacing,
+} from '@/theme/tokens';
 import type { AutoHighlight } from '@/types/auto-highlights';
 import type { ChapterContent, ContentTabType, ExplanationContent } from '@/types/bible';
 import type { Note } from '@/types/notes';
@@ -101,10 +108,22 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
     contentContainer: {
       flexGrow: 1,
       paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.xxl,
+      paddingTop: pageSpecs.topGap,
       // FAB height + bottom offset + progress bar + extra spacing, plus the
       // device's bottom safe-area inset so the last verse clears the home
       // indicator on notched iPhones (VER-70).
+      paddingBottom: 60 + bottomInset,
+    },
+    // Under the Insight tabs: the tab band already keeps part of the gap, the content adds the rest
+    tabContentContainer: {
+      flexGrow: 1,
+      paddingHorizontal: spacing.lg,
+      paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
+      paddingBottom: 60 + bottomInset,
+    },
+    // For a panel that brings its own side and top padding (Study)
+    panelContentContainer: {
+      flexGrow: 1,
       paddingBottom: 60 + bottomInset,
     },
     readerContainer: {
@@ -117,7 +136,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
       paddingHorizontal: spacing.xxl,
     },
     errorText: {
-      fontSize: 16,
+      fontSize: fontSizes.body,
       color: colors.textSecondary,
       textAlign: 'center',
     },
@@ -308,7 +327,7 @@ function TabContent({
           zIndex: -1,
         },
       ]}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={styles.tabContentContainer}
       showsVerticalScrollIndicator={visible}
       testID={testID}
       onScroll={visible ? onScroll : undefined}
@@ -558,6 +577,12 @@ export interface ChapterPageProps {
    */
   fabVisible?: boolean;
   /**
+   * Where the verse-jump button sits above the page's bottom edge. Leave unset when the
+   * chapter arrows are showing (it stacks above the next arrow); pass a small value when
+   * they are not, as in plan reading, so it rests just above the plan bar.
+   */
+  verseJumpBottomOffset?: number;
+  /**
    * Called when the user taps the verse-jump pill. Wire to `showButtons` from
    * `useFABVisibility` so the arrows and the pill re-show together.
    */
@@ -607,6 +632,7 @@ export function ChapterPage({
   onTap,
   hideChapterTitle = false,
   fabVisible = true,
+  verseJumpBottomOffset,
   onFABInteraction,
 }: ChapterPageProps) {
   const { colors } = useTheme();
@@ -2019,6 +2045,7 @@ export function ChapterPage({
               verses={byLineVerses}
               onSelect={handleByLineVerseJump}
               visible={fabVisible}
+              bottomOffset={verseJumpBottomOffset}
               onInteraction={onFABInteraction}
               testID={`chapter-page-${bookId}-${chapterNumber}-verse-jump`}
             />
@@ -2033,7 +2060,7 @@ export function ChapterPage({
               <ScrollView
                 ref={studyScrollRef}
                 style={styles.container}
-                contentContainerStyle={styles.contentContainer}
+                contentContainerStyle={styles.panelContentContainer}
                 showsVerticalScrollIndicator={activeTab === 'study'}
                 testID={`chapter-page-scroll-${bookId}-${chapterNumber}-study`}
                 onScroll={activeTab === 'study' ? handleScroll : undefined}
@@ -2173,9 +2200,8 @@ export function ChapterPage({
         NOTES-1: Force a fresh NotesModal instance per chapter.
         This route reuses the same ChapterPage component when the
         bookId/chapterNumber params change (Expo Router behavior),
-        so the modal's local `recentNotes` state would otherwise leak
-        across chapters and surface notes from the previously visited
-        chapter on the current one.
+        so the modal's local state (the draft, the notes hidden or
+        reworded in it) would otherwise leak across chapters.
       */}
       <NotesModal
         key={`notes-${bookId}-${chapterNumber}`}

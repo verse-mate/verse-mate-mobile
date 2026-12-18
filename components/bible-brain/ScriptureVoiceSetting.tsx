@@ -12,9 +12,10 @@
  * greyed out" is answered by the row itself rather than by a toast after the
  * tap.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useScriptureDownload } from '@/hooks/bible-brain/use-scripture-download';
@@ -23,7 +24,17 @@ import { pickAudioFileset } from '@/hooks/bible-brain/use-scripture-versions';
 import { useScriptureVoice } from '@/hooks/bible-brain/use-scripture-voice';
 import type { ScriptureVersion } from '@/lib/bible-brain/api';
 import { isSameTranslation } from '@/lib/bible-brain/language';
-import { fontSizes, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fieldSurfaceOf,
+  fontSizes,
+  iconSizes,
+  iconSpecs,
+  interaction,
+  lineHeights,
+  radii,
+  spacing,
+} from '@/theme/tokens';
 
 /** Both filesets of a version, NT and OT, ignoring the ones it does not have. */
 function filesetsOf(version: ScriptureVersion): string[] {
@@ -122,49 +133,60 @@ export function ScriptureVoiceSetting() {
       onPress={onPress}
       style={({ pressed }) => [
         styles.option,
-        { borderBottomColor: colors.divider },
-        selected && { backgroundColor: `${colors.gold}1A` },
-        pressed && { opacity: 0.6 },
+        { borderBottomColor: colors.borderSecondary },
+        // Selected like every other picker in Settings: grey fill, gold text
+        selected && { backgroundColor: colors.control },
+        pressed && { opacity: interaction.pressedOpacity },
       ]}
     >
       <View style={styles.optionText}>
-        <Text style={[styles.optionTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+        <Text
+          style={[styles.optionTitle, { color: selected ? colors.goldText : colors.textPrimary }]}
+          numberOfLines={2}
+        >
           {title}
         </Text>
         {meta ? (
           <Text style={[styles.optionMeta, { color: colors.textSecondary }]}>{meta}</Text>
         ) : null}
       </View>
-      {selected ? <Ionicons name="checkmark" size={20} color={colors.goldText} /> : null}
+      {selected ? <Icon name="checkmark" size={iconSizes.control} color={colors.goldText} /> : null}
     </Pressable>
   );
 
   return (
     <View testID="scripture-voice-setting">
-      <Pressable
+      <Tappable
         testID="scripture-voice-toggle"
         accessibilityRole="button"
         accessibilityLabel={`Narration voice, currently ${summary}`}
         accessibilityState={{ expanded }}
-        style={[styles.selectButton, { backgroundColor: colors.backgroundElevated }]}
+        style={[
+          styles.selectButton,
+          // The same box as the pickers above it on the settings page
+          { borderColor: colors.borderSecondary },
+          fieldSurfaceOf(colors, colors.card),
+        ]}
         onPress={() => setExpanded(!expanded)}
       >
-        <View style={styles.selectText}>
-          <Text style={[styles.selectLabel, { color: colors.textSecondary }]}>Narration voice</Text>
-          <Text style={[styles.selectValue, { color: colors.textPrimary }]} numberOfLines={1}>
-            {summary}
-          </Text>
-        </View>
-        <Ionicons
+        {/* The "Narration voice" label sits above the box, like every other field on the page */}
+        <Text style={[styles.selectValue, { color: colors.textPrimary }]} numberOfLines={1}>
+          {summary}
+        </Text>
+        <Icon
           name={expanded ? 'chevron-up' : 'chevron-down'}
-          size={20}
+          size={iconSpecs.chevronSize}
           color={colors.textSecondary}
         />
-      </Pressable>
+      </Tappable>
 
       {expanded ? (
         <View
-          style={[styles.picker, { backgroundColor: colors.backgroundElevated }]}
+          style={[
+            styles.picker,
+            { borderColor: colors.borderSecondary },
+            fieldSurfaceOf(colors, colors.card),
+          ]}
           testID="scripture-voice-picker"
         >
           {!isOnline && selectable.length === 0 ? (
@@ -216,29 +238,33 @@ export function ScriptureVoiceSetting() {
 
 const styles = StyleSheet.create({
   stateBlock: { paddingVertical: spacing.md, alignItems: 'center' },
-  stateText: { fontSize: fontSizes.bodySmall, textAlign: 'center', lineHeight: 20 },
+  stateText: {
+    fontSize: fontSizes.bodySmall,
+    textAlign: 'center',
+    lineHeight: lineHeights.bodySmall,
+  },
   selectButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    borderRadius: 12,
+    borderRadius: controlSpecs.radius,
+    borderWidth: 1,
+    minHeight: controlSpecs.height,
   },
-  selectText: { flex: 1, gap: 2 },
-  selectLabel: { fontSize: fontSizes.caption },
-  selectValue: { fontSize: fontSizes.body },
-  picker: { marginTop: spacing.sm, borderRadius: 12, overflow: 'hidden' },
+  selectValue: { flex: 1, fontSize: fontSizes.body },
+  picker: { marginTop: spacing.sm, borderRadius: radii.lg, borderWidth: 1, overflow: 'hidden' },
   pickerScroll: { maxHeight: 280 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   optionText: { flex: 1, gap: 2 },
-  optionTitle: { fontSize: fontSizes.bodySmall, lineHeight: 20 },
+  optionTitle: { fontSize: fontSizes.body, lineHeight: lineHeights.body },
   optionMeta: { fontSize: fontSizes.caption },
 });

@@ -39,12 +39,7 @@ import {
   View,
 } from 'react-native';
 import { BookmarkToggle } from '@/components/bible/BookmarkToggle';
-import {
-  ByLineSection,
-  ByLineToggleAll,
-  useByLineExpansion,
-} from '@/components/bible/ByLineSections';
-import { ErrorModal } from '@/components/bible/ErrorModal';
+import { ByLineSection, useByLineExpansion } from '@/components/bible/ByLineSections';
 import { HighlightedText } from '@/components/bible/HighlightedText';
 import { createInsightMarkdownStyles as createMarkdownStyles } from '@/components/bible/insightMarkdownStyles';
 import { LexiconPopover } from '@/components/bible/LexiconPopover';
@@ -52,6 +47,7 @@ import { NotesButton } from '@/components/bible/NotesButton';
 import type { NoteVerseContext } from '@/components/bible/NotesModal';
 import { ShareButton } from '@/components/bible/ShareButton';
 import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
+import { ReadingHeader } from '@/components/ui/ReadingHeader';
 import type { HighlightColor } from '@/constants/highlight-colors';
 import { getHighlightColor } from '@/constants/highlight-colors';
 import { useBibleInteraction } from '@/contexts/BibleInteractionContext';
@@ -81,6 +77,8 @@ import {
   type getColors,
   getHeaderSpecs,
   lineHeights,
+  colors as palette,
+  readingSpecs,
   spacing,
 } from '@/theme/tokens';
 import type { AutoHighlight } from '@/types/auto-highlights';
@@ -88,6 +86,7 @@ import type { ChapterContent, ContentTabType, ExplanationContent } from '@/types
 import {
   findGroupByHighlightId,
   groupConsecutiveHighlights,
+  type HighlightGroup,
 } from '@/utils/bible/groupConsecutiveHighlights';
 import { parseByLineSections } from '@/utils/bible/parseByLineExplanation';
 import { SEARCH_MARK_HIGHLIGHT_ID } from '@/utils/bible/searchMark';
@@ -120,12 +119,9 @@ const GROUP_WINDOW_BUFFER_PX = 600;
  */
 let lastMeasuredParagraphWidth = 0;
 
-const LEX_UNDERLINE_COLOR = 'rgba(176,154,109,0.55)';
-const LEX_UNDERLINE_THEME_COLOR = 'rgba(199,176,116,0.75)';
+const LEX_UNDERLINE_COLOR = palette.dark.lexiconUnderline;
+const LEX_UNDERLINE_THEME_COLOR = palette.dark.lexiconUnderlineStrong;
 const LEX_UNDERLINE_THICKNESS = 1;
-
-/** Tap/selection wash, matching HighlightedText's selectionStyles. */
-const SELECTION_COLOR = '#3390FF40';
 
 /**
  * Stable key for a section, used to look up its memoised paragraph groups.
@@ -366,10 +362,7 @@ export function ChapterReader({
       ),
     [redLetterEnabled, chapter.bookId, chapter.chapterNumber]
   );
-  const redLetterStyle = useMemo(
-    () => ({ color: mode === 'dark' ? '#ff6b6b' : '#c1121f' }),
-    [mode]
-  );
+  const redLetterStyle = useMemo(() => ({ color: colors.redLetter }), [colors.redLetter]);
   const markdownStyles = useMemo(
     () => createMarkdownStyles(colors, userFontSize),
     [colors, userFontSize]
@@ -421,10 +414,6 @@ export function ChapterReader({
     };
   }, []);
 
-  // Error modal state (still local for generic errors)
-  const [errorModalVisible, setErrorModalVisible] = useState(false);
-  const [errorMessage, _setErrorMessage] = useState('An error occurred. Please try again.');
-
   // Group consecutive manual highlights
   // The search mark (a display-only highlight) never joins a saved group.
   const highlightGroups = useMemo(() => {
@@ -469,7 +458,7 @@ export function ChapterReader({
   const [wordToDefine, setWordToDefine] = useState<{ word: string; verseNumber: number } | null>(
     null
   );
-  useRatingPromptBlocker(lexiconActive !== null || wordToDefine !== null || errorModalVisible);
+  useRatingPromptBlocker(lexiconActive !== null || wordToDefine !== null);
 
   // Line layout information for paragraph groups (for accurate tap detection)
   const paragraphLineLayoutsRef = useRef<
@@ -589,7 +578,7 @@ export function ChapterReader({
     const calibration = defaultCalibration(
       userFontSize,
       Math.max(windowWidth - 32, 1),
-      userFontSize * 2.0
+      userFontSize * lineHeights.scripture
     );
     return estimateHeight(chars, calibration);
   };
@@ -617,7 +606,8 @@ export function ChapterReader({
       // (textDecorationStyle is a no-op there), and the reason the module exists.
       lexUnderlineStyle: 'dotted',
       redLetterColor: redLetterStyle.color,
-      selectionColor: SELECTION_COLOR,
+      // Tap/selection wash, the same theme colour HighlightedText uses.
+      selectionColor: colors.selection,
       // Gold, so the number reads as a control rather than a footnote mark. It
       // is the only way into a verse's insight now that plain text is inert,
       // so it has to look like something you can press.
@@ -626,7 +616,7 @@ export function ChapterReader({
       // size the paragraph is actually rendered at.
       baseFontSize: userFontSize,
     }),
-    [mode, redLetterStyle.color, userFontSize, colors.goldText]
+    [mode, redLetterStyle.color, userFontSize, colors.goldText, colors.selection]
   );
 
   /**
@@ -836,6 +826,26 @@ export function ChapterReader({
     onOpenNotes?.();
   };
 
+  /** The words a highlight covers, read from the chapter: part of one verse, or whole verses */
+  const highlightedText = (group: HighlightGroup): string | undefined => {
+    const verses = chapter.sections
+      .flatMap((section) => section.verses)
+      .filter((v) => v.verseNumber >= group.startVerse && v.verseNumber <= group.endVerse);
+    if (verses.length === 0) return undefined;
+    const only = group.highlights.length === 1 ? group.highlights[0] : undefined;
+    if (
+      only &&
+      verses.length === 1 &&
+      typeof only.start_char === 'number' &&
+      typeof only.end_char === 'number' &&
+      only.end_char > only.start_char
+    ) {
+      const part = verses[0].text.slice(only.start_char, only.end_char).trim();
+      if (part) return part;
+    }
+    return verses.map((v) => v.text).join(' ');
+  };
+
   /**
    * Handle tap on highlighted text
    * Shows grouped tooltip via context
@@ -863,10 +873,12 @@ export function ChapterReader({
     }
 
     if (group) {
+      // A highlight loaded from the server carries no text of its own; without it Copy and Share
+      // had nothing to send and did nothing. Read the words back from the chapter instead.
       const text =
         typeof group.highlights[0]?.selected_text === 'string'
           ? group.highlights[0].selected_text
-          : undefined;
+          : highlightedText(group);
       openVerseTooltip(null, group, text, 'highlight');
     } else {
       // Fallback
@@ -936,7 +948,7 @@ export function ChapterReader({
             : t('highlights.removed_many', 'Highlights removed')
         );
       } catch {
-        showToast(t('highlights.remove_failed', 'Failed to remove highlight'));
+        showToast(t('highlights.remove_failed', 'Failed to remove highlight'), { kind: 'error' });
       }
     };
   };
@@ -1370,19 +1382,36 @@ export function ChapterReader({
             ? explanation.content.replace(/^#{1,6}\s+.+?(?:\r?\n|$)/, '')
             : explanation.content;
 
+          // By Line folds by verse, so its sections are worked out before the header: the header
+          // carries the Expand All / Collapse All action when there is something to fold.
+          const byLineSections =
+            activeTab === 'byline' && onByLineSectionRegister
+              ? parseByLineSections(contentWithoutTitle, chapter.chapterNumber)
+              : [];
+          // Progressive reveal: parent caps via maxBylineSections so
+          // long chapters (e.g. Psalm 119 with 176 verses) don't
+          // parse every Markdown subtree on first paint. Sections
+          // beyond the cap mount as the parent ramps the prop up.
+          const visibleSections =
+            typeof maxBylineSections === 'number' && maxBylineSections < byLineSections.length
+              ? byLineSections.slice(0, Math.max(1, maxBylineSections))
+              : byLineSections;
+          const sectionId = (section: (typeof byLineSections)[number], index: number) =>
+            `${section.verseNumber}-${index}`;
+
           return (
             <View style={styles.explanationContainer} collapsable={false}>
-              {/* Title row with action buttons */}
-              {title && (
-                <View style={styles.explanationTitleRow}>
-                  <Text style={styles.explanationTitle}>{title}</Text>
-                  <View style={styles.explanationTitleActions}>
+              {/* The same header as every Insight tab: title, icons, optional text action */}
+              <ReadingHeader
+                title={title}
+                icons={
+                  <>
                     <ShareButton
                       bookId={chapter.bookId}
                       chapterNumber={chapter.chapterNumber}
                       bookName={chapter.bookName}
                       insightType={activeTab}
-                      size={22}
+                      size={readingSpecs.titleIconSize}
                       color={colors.textSecondary}
                       testID="insight-title-share-button"
                     />
@@ -1399,48 +1428,35 @@ export function ChapterReader({
                         testID="insight-title-bookmark-button"
                       /> 
                     */}
-                  </View>
-                </View>
-              )}
+                  </>
+                }
+                action={
+                  byLineSections.length > 0
+                    ? {
+                        label: byLineExpansion.allOpen
+                          ? t('chapter_reader.collapse_all', 'Collapse All')
+                          : t('chapter_reader.expand_all', 'Expand All'),
+                        onPress: () => byLineExpansion.setAll(!byLineExpansion.allOpen),
+                        testID: 'byline-toggle-all',
+                      }
+                    : undefined
+                }
+              />
 
               {/* Markdown content */}
-              {activeTab === 'byline' && onByLineSectionRegister ? (
-                (() => {
-                  const sections = parseByLineSections(contentWithoutTitle, chapter.chapterNumber);
-                  if (sections.length === 0) {
-                    return <Markdown style={markdownStyles}>{contentWithoutTitle}</Markdown>;
-                  }
-                  // Progressive reveal: parent caps via maxBylineSections so
-                  // long chapters (e.g. Psalm 119 with 176 verses) don't
-                  // parse every Markdown subtree on first paint. Sections
-                  // beyond the cap mount as the parent ramps the prop up.
-                  const visible =
-                    typeof maxBylineSections === 'number' && maxBylineSections < sections.length
-                      ? sections.slice(0, Math.max(1, maxBylineSections))
-                      : sections;
-                  const sectionId = (section: (typeof sections)[number], index: number) =>
-                    `${section.verseNumber}-${index}`;
-                  return (
-                    <>
-                      <ByLineToggleAll
-                        allOpen={byLineExpansion.allOpen}
-                        onPress={() => byLineExpansion.setAll(!byLineExpansion.allOpen)}
-                        testID="byline-toggle-all"
-                      />
-                      {visible.map((section, index) => (
-                        <ByLineSection
-                          key={`byline-section-${section.verseNumber}-${index}`}
-                          markdown={section.markdown}
-                          open={byLineExpansion.isOpen(sectionId(section, index))}
-                          onToggle={() => byLineExpansion.toggle(sectionId(section, index))}
-                          markdownStyles={markdownStyles}
-                          sectionRef={(node) => onByLineSectionRegister(section.verseNumber, node)}
-                          testID={`byline-verse-section-${section.verseNumber}`}
-                        />
-                      ))}
-                    </>
-                  );
-                })()
+              {byLineSections.length > 0 ? (
+                visibleSections.map((section, index) => (
+                  <ByLineSection
+                    key={`byline-section-${section.verseNumber}-${index}`}
+                    markdown={section.markdown}
+                    open={byLineExpansion.isOpen(sectionId(section, index))}
+                    onToggle={() => byLineExpansion.toggle(sectionId(section, index))}
+                    markdownStyles={markdownStyles}
+                    first={index === 0}
+                    sectionRef={(node) => onByLineSectionRegister?.(section.verseNumber, node)}
+                    testID={`byline-verse-section-${section.verseNumber}`}
+                  />
+                ))
               ) : (
                 <Markdown style={markdownStyles}>{contentWithoutTitle}</Markdown>
               )}
@@ -1454,13 +1470,6 @@ export function ChapterReader({
           This allows them to float over the SplitView right panel without being clipped
           by the left panel's overflow.
       */}
-
-      {/* Error Modal */}
-      <ErrorModal
-        visible={errorModalVisible}
-        message={errorMessage}
-        onClose={() => setErrorModalVisible(false)}
-      />
 
       {/* Lexicon Popover — opens on tap of a word with a Greek/Hebrew entry.
           Long-press is reserved for native text selection. */}
@@ -1512,36 +1521,42 @@ const createStyles = (
     container: {
       flex: 1,
     },
+    // Icons sit on the title's first line (their 40 box matches its line height), so they don't
+    // move when a long title wraps
     titleRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'space-between',
       marginBottom: spacing.xxl,
     },
     chapterTitle: {
       flex: 1,
       fontSize: fontSizes.displayMedium,
-      fontWeight: fontWeights.bold,
-      lineHeight: fontSizes.displayMedium * lineHeights.display,
-      color: colors.textPrimary,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.displayMedium,
+      color: colors.textHeading,
       marginRight: spacing.md,
     },
+    // Centred on the title's first line: the buttons' 44 box on a 40 line
     iconButtons: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.xs,
+      marginTop: (lineHeights.displayMedium - 44) / 2,
+      // The last icon (24 in a 44 tap area), not the tap area, sits on the page margin
+      marginRight: -(44 - 24) / 2,
     },
     sectionSubtitle: {
       fontSize: fontSizes.heading2,
       fontWeight: fontWeights.semibold,
-      lineHeight: fontSizes.heading2 * lineHeights.heading,
-      color: colors.textPrimary,
+      lineHeight: lineHeights.heading2,
+      color: colors.textHeading,
       marginBottom: spacing.sm,
     },
     verseRange: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.regular,
-      lineHeight: fontSizes.caption * lineHeights.ui,
+      lineHeight: lineHeights.caption,
       color: colors.textSecondary,
       marginBottom: spacing.md,
     },
@@ -1551,7 +1566,7 @@ const createStyles = (
       // numbers, break copy and paste, and read badly to a screen reader, and
       // being pre-shrunk they cannot express a size at all.
       fontSize: userFontSize * 0.85,
-      fontWeight: fontWeights.bold,
+      fontWeight: fontWeights.semibold,
       // Gold, because this is now the only way into a verse's insight and has
       // to read as something you can press rather than as a footnote mark.
       color: colors.goldText,
@@ -1581,40 +1596,23 @@ const createStyles = (
     verseTextInline: {
       fontSize: userFontSize,
       fontWeight: fontWeights.regular,
-      lineHeight: userFontSize * 2.0,
-      color: colors.textPrimary,
+      lineHeight: userFontSize * lineHeights.scripture,
+      color: colors.textBody,
     },
     verseTextParagraph: {
       fontSize: userFontSize,
       fontWeight: fontWeights.regular,
-      lineHeight: userFontSize * 2.0,
-      color: colors.textPrimary,
+      lineHeight: userFontSize * lineHeights.scripture,
+      color: colors.textBody,
       marginBottom: spacing.md,
     },
     explanationContainer: {
       marginTop: explanationsOnly ? 0 : spacing.xxxl,
       paddingTop: explanationsOnly ? 0 : spacing.xxl,
-      borderTopWidth: explanationsOnly ? 0 : 1,
-      borderTopColor: colors.border,
-    },
-    explanationTitleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: spacing.lg,
-    },
-    // Removed explanationTitleContainer as we are reverting to direct Text usage like titleRow
-    explanationTitle: {
-      flex: 1,
-      fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.heading1 * lineHeights.heading, // Fixed: Multiply fontSize by lineHeight
-      marginRight: spacing.md,
-    },
-    explanationTitleActions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
+      // Divider rule: where the line is drawn it runs edge to edge, past the page margin
+      marginHorizontal: explanationsOnly ? 0 : -spacing.lg,
+      paddingHorizontal: explanationsOnly ? 0 : spacing.lg,
+      borderTopWidth: explanationsOnly ? 0 : StyleSheet.hairlineWidth,
+      borderTopColor: colors.borderSecondary,
     },
   });

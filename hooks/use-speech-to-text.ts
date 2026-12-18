@@ -11,6 +11,7 @@ import {
   hasNativeModule,
   isRecognitionAvailable,
   requestPermissions,
+  resolveRecognitionLocale,
   startRecognition,
   stopRecognition,
 } from '@/lib/speech-recognition';
@@ -38,6 +39,8 @@ export function useSpeechToText({
   const [errorCount, setErrorCount] = useState(0);
   const [interimTranscript, setInterimTranscript] = useState('');
   const isListeningRef = useRef(false);
+  /** True between the tap and the recogniser starting, while its language is being chosen */
+  const lookingUpLanguageRef = useRef(false);
   const onTranscriptRef = useRef(onTranscript);
   const onErrorRef = useRef(onError);
 
@@ -78,6 +81,10 @@ export function useSpeechToText({
       if (event.error === 'no-speech') {
         flashError();
         onErrorRef.current?.('No speech detected');
+      } else if (event.error === 'language-not-supported') {
+        // The native message lists every language the recogniser knows; far too long to show
+        flashError();
+        onErrorRef.current?.('Voice input is not available in your language');
       } else if (event.error !== 'aborted') {
         flashError();
         onErrorRef.current?.(event.message || 'Speech recognition failed');
@@ -117,11 +124,19 @@ export function useSpeechToText({
     setIsListening(true);
     isListeningRef.current = true;
 
-    const deviceLang = Localization.getLocales()[0]?.languageTag ?? 'en-US';
+    // The device's languages in the user's order; the recogniser may not know the first as it is
+    const deviceTags = Localization.getLocales()
+      .map((locale) => locale.languageTag)
+      .filter(Boolean);
+    lookingUpLanguageRef.current = true;
+    const lang = await resolveRecognitionLocale(deviceTags);
+    lookingUpLanguageRef.current = false;
+    // Stopped (or the screen closed) while the language was being looked up
+    if (!isListeningRef.current) return;
 
     try {
       startRecognition({
-        lang: deviceLang,
+        lang,
         interimResults: true,
         // iOS-only: adds punctuation automatically; ignored on Android
         addsPunctuation: true,
@@ -135,16 +150,22 @@ export function useSpeechToText({
   }, [flashError]);
 
   const stopListening = useCallback(() => {
-    if (isListeningRef.current) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      stopRecognition();
+    if (!isListeningRef.current) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (lookingUpLanguageRef.current) {
+      // Nothing is recording yet, so there is no `end` event to wait for
+      isListeningRef.current = false;
+      setIsListening(false);
+      return;
     }
+    stopRecognition();
   }, []);
 
   useEffect(() => {
     return () => {
       if (isListeningRef.current) {
-        abortRecognition();
+        isListeningRef.current = false;
+        if (!lookingUpLanguageRef.current) abortRecognition();
       }
     };
   }, []);

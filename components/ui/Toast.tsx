@@ -1,92 +1,172 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect } from 'react';
-import { StyleSheet, Text, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+/**
+ * Toast
+ *
+ * A short message about something that just happened ("Copied", "Couldn't start the plan"). It
+ * slides in under the status bar, stays a few seconds and leaves on its own; a tap sends it away
+ * sooner. It never asks a question: a decision is a dialog, and a state that lasts (an empty page,
+ * no connection) is shown on the page itself.
+ *
+ * Three kinds, told apart by the icon only, so the card itself stays the same quiet surface:
+ *   success  a gold tick          something worked
+ *   error    a red warning mark   something failed; stays longer and gives an error haptic
+ *   info     a grey "i"           a notice, or work that is still going on
+ *
+ * Use it through `useToast().showToast(message, { kind })` (`contexts/ToastContext.tsx`). It is
+ * read out to screen readers when it appears, and on iOS it is drawn above open drawers and
+ * dialogs, so a message is not lost behind them.
+ */
+
+import * as Haptics from 'expo-haptics';
+import { Fragment, useEffect } from 'react';
+import {
+  AccessibilityInfo,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDeviceInfo } from '@/hooks/use-device-info';
-import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  getShadows,
+  iconSizes,
+  pageSpecs,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
+
+export type ToastKind = 'success' | 'error' | 'info';
+
+/** How long each kind stays: a failure is read more slowly than a "Copied" */
+export const TOAST_DURATION: Record<ToastKind, number> = {
+  success: 2500,
+  info: 3000,
+  error: 4000,
+};
+
+const ICON: Record<ToastKind, IconName> = {
+  success: 'checkmark-circle',
+  error: 'alert-circle',
+  info: 'information-circle-outline',
+};
+
+/** Never wider than this, however wide the screen */
+const MAX_WIDTH = 480;
+
+// Above open drawers and dialogs on iOS; elsewhere the root view is already on top of the screen
+const Layer = Platform.OS === 'ios' ? FullWindowOverlay : Fragment;
 
 interface ToastProps {
   visible: boolean;
   message: string;
-  onHide?: () => void;
+  kind?: ToastKind;
+  /** Milliseconds; the default depends on the kind */
   duration?: number;
-  icon?: keyof typeof Ionicons.glyphMap;
+  onHide?: () => void;
+  /** Changes with every new message, so a second message restarts the clock */
+  id?: number;
 }
 
-export function Toast({
-  visible,
-  message,
-  onHide,
-  duration = 2000,
-  icon = 'checkmark-circle',
-}: ToastProps) {
-  const { colors } = useTheme();
+export function Toast({ visible, message, kind = 'success', duration, onHide, id }: ToastProps) {
+  const { colors, mode } = useTheme();
   const insets = useSafeAreaInsets();
   const { useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
   const { width: windowWidth } = useWindowDimensions();
+  const stay = duration ?? TOAST_DURATION[kind];
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `id` and `message` restart the clock for a new message
   useEffect(() => {
-    if (visible && onHide) {
-      const timer = setTimeout(onHide, duration);
-      return () => clearTimeout(timer);
+    if (!visible || !onHide) return;
+    const timer = setTimeout(onHide, stay);
+    return () => clearTimeout(timer);
+  }, [visible, stay, onHide, id, message]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `id` announces a repeated message again
+  useEffect(() => {
+    if (!visible || !message) return;
+    AccessibilityInfo.announceForAccessibility(message);
+    if (kind === 'error') {
+      // A device without haptics (or a test) must not turn a message into a crash
+      Promise.resolve()
+        .then(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
+        .catch(() => {});
     }
-  }, [visible, duration, onHide]);
+  }, [visible, message, kind, id]);
 
   if (!visible) return null;
 
-  // Calculate horizontal position for split view
-  // In split view, center toast on the left panel (Bible content)
-  const leftPanelWidth =
+  // In split view the message belongs to the reading panel on the left
+  const paneWidth =
     useSplitView && splitViewMode !== 'left-full' ? windowWidth * splitRatio : windowWidth;
-
-  const horizontalPosition =
-    useSplitView && splitViewMode !== 'left-full'
-      ? { left: leftPanelWidth / 2, marginLeft: -150 } // Center on left panel (assuming ~300px toast width)
-      : { alignSelf: 'center' as const }; // Center on full screen
+  const width = Math.min(paneWidth - pageSpecs.sidePadding * 2, MAX_WIDTH);
+  const tint =
+    kind === 'success' ? colors.gold : kind === 'error' ? colors.error : colors.textSecondary;
 
   return (
-    <Animated.View
-      style={[
-        styles.container,
-        {
-          backgroundColor: colors.textPrimary, // High contrast
-          bottom: insets.bottom + 120, // Floating at bottom
-        },
-        horizontalPosition,
-        { maxWidth: leftPanelWidth - spacing.lg * 2 },
-      ]}
-      entering={FadeIn}
-      exiting={FadeOut}
-      pointerEvents="none" // Non-blocking
-    >
-      <Ionicons name={icon} size={24} color={colors.background} />
-      <Text style={[styles.text, { color: colors.background }]}>{message}</Text>
-    </Animated.View>
+    <Layer>
+      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+        <Animated.View
+          key={id}
+          entering={FadeInUp.duration(220)}
+          exiting={FadeOutUp.duration(180)}
+          style={[
+            styles.toast,
+            getShadows(mode).floating,
+            {
+              top: insets.top + spacing.sm,
+              left: (paneWidth - width) / 2,
+              width,
+              backgroundColor: colors.toast,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Pressable
+            onPress={onHide}
+            style={styles.row}
+            accessibilityRole="alert"
+            accessibilityLabel={message}
+            accessibilityLiveRegion="polite"
+            testID="toast"
+          >
+            <Icon
+              name={ICON[kind]}
+              size={iconSizes.control}
+              color={tint}
+              knockout={colors.onGold}
+            />
+            <Text style={[styles.text, { color: colors.textPrimary }]}>{message}</Text>
+          </Pressable>
+        </Animated.View>
+      </View>
+    </Layer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  toast: {
     position: 'absolute',
-    alignSelf: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: 30,
+    borderRadius: radii.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-    zIndex: 9999,
+    gap: spacing.md,
+    minHeight: controlSpecs.height,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   text: {
-    flexShrink: 1,
-    fontSize: fontSizes.body,
-    fontWeight: fontWeights.medium,
+    ...typography.label,
+    flex: 1,
   },
 });

@@ -1,44 +1,83 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
-import type { BadgeEarned, BadgeKind, Run } from '@/lib/reading-plans/types';
-import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
-import { badgeProgress, continueDayAfter } from './plan-flow';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Icon } from '@/components/ui/Icon';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { usePlanStreak } from '@/hooks/reading-plans/use-plan-progress';
+import { ElevatedSurface } from '@/hooks/use-elevated-theme';
+import type { BadgeEarned, BadgeKind, Run, Streak } from '@/lib/reading-plans/types';
+import { floatingEdge } from '@/theme/recipes';
+import { dialogSpecs, iconSizes, radii, spacing } from '@/theme/tokens';
+import {
+  type BadgeEmblemKind,
+  BLANK_OPACITY,
+  badgeBlank,
+  badgeCoin,
+  badgeScene,
+} from './badge-emblems';
+import {
+  type BadgeTier,
+  planTierAt,
+  streakTierJustReached,
+  TIER_AMOUNTS,
+  tierProgress,
+  tierSteps,
+} from './badge-tiers';
+import { continueDayAfter, streakWithToday } from './plan-flow';
+import { StreakWeek } from './streak-week';
 import { PlanCover, PrimaryButton, SecondaryButton, text, usePalette } from './ui';
+
+/**
+ * The one big coin of a badge: at the top of its details drawer and in the dialog that says it was
+ * earned. The pictures are 384 px wide, so this is the largest size that stays sharp on a phone.
+ */
+export const BADGE_HERO_SIZE = 128;
 
 export const BADGE_NAME_KEYS: Record<BadgeKind, string> = {
   plan_started: 'reading_plans.badges.planStarted',
   plan_completed: 'reading_plans.badges.planCompleted',
 };
 
-export function BadgeMedal({ level, earnedNow }: { level: number | null; earnedNow?: boolean }) {
+/**
+ * A badge: its picture, in the coin of the level reached. Not earned yet, it is the same picture
+ * in a blank coin, all grey. Nothing is written on it: the level is said beside it, by whatever
+ * holds it (the tile on the Badges page, the sentence in a dialog), and here to a screen reader.
+ */
+export function BadgeMedal({
+  kind,
+  tier,
+  size = 56,
+}: {
+  kind: BadgeEmblemKind;
+  tier: BadgeTier | null;
+  size?: number;
+}) {
   const { t } = useTranslation();
-  const { colors, mode, tabs } = usePalette();
-  if (level === null) {
-    return (
-      <View
-        accessible
-        accessibilityLabel={t('reading_plans.badges.notEarned')}
-        style={[styles.medal, { borderWidth: 1, borderColor: colors.border }]}
-      >
-        <Ionicons name="ribbon-outline" size={24} color={colors.textTertiary} />
-      </View>
-    );
-  }
-  const fill = earnedNow ? colors.gold : mode === 'dark' ? colors.backgroundOverlay : colors.black;
+  const { mode } = usePalette();
+  const box = { width: size, height: size };
   return (
     <View
       accessible
-      accessibilityLabel={t('reading_plans.badges.level', { level })}
-      style={[styles.medal, { backgroundColor: fill }]}
+      accessibilityLabel={
+        tier ? t(`reading_plans.badges.tiers.${tier}`) : t('reading_plans.badges.notEarned')
+      }
+      style={box}
     >
-      <Text
-        style={[styles.medalNumber, { color: earnedNow ? tabs.active.textColor : colors.white }]}
-      >
-        {level}
-      </Text>
+      {tier ? (
+        <>
+          <Image source={badgeScene(kind, tier)} style={box} contentFit="contain" />
+          <Image source={badgeCoin(tier)} style={[box, styles.coin]} contentFit="contain" />
+        </>
+      ) : (
+        <Image
+          source={badgeBlank(kind)}
+          style={[box, { opacity: BLANK_OPACITY[mode === 'dark' ? 'dark' : 'light'] }]}
+          contentFit="contain"
+        />
+      )}
     </View>
   );
 }
@@ -47,52 +86,102 @@ function MomentCard({
   onRequestClose,
   children,
   testID,
-  roomy,
 }: {
   onRequestClose: () => void;
   children: ReactNode;
   testID: string;
-  roomy?: boolean;
 }) {
   const { colors } = usePalette();
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onRequestClose}>
-      <View style={[styles.backdrop, { backgroundColor: colors.backdrop }]}>
+      <View style={styles.backdrop}>
+        <BlurredBackdrop />
         <View
           accessibilityViewIsModal
-          style={[styles.card, roomy && styles.roomy, { backgroundColor: colors.background }]}
+          // The same surface as the app's other centred dialogs
+          style={[
+            styles.card,
+            { backgroundColor: colors.backgroundElevated },
+            floatingEdge(colors, 'none'),
+          ]}
           testID={testID}
         >
-          {children}
+          <ElevatedSurface>{children}</ElevatedSurface>
         </View>
       </View>
     </Modal>
   );
 }
 
+/**
+ * The four levels of a badge in a row, each with what it takes. Levels reached show their coin;
+ * the ones still ahead show the grey blank, so the row reads as a path with a place on it.
+ */
+function BadgeLevels({ kind, reached }: { kind: BadgeKind; reached: number }) {
+  const { t } = useTranslation();
+  const { colors } = usePalette();
+  return (
+    <View style={[styles.levels, { borderColor: colors.borderSecondary }]}>
+      {tierSteps(TIER_AMOUNTS[kind], reached).map((step) => (
+        <View key={step.tier} style={styles.level}>
+          <BadgeMedal kind={kind} tier={step.reached ? step.tier : null} size={40} />
+          <Text
+            style={[
+              text.label,
+              { color: step.reached ? colors.textPrimary : colors.textSecondary },
+            ]}
+          >
+            {t(`reading_plans.badges.tiers.${step.tier}`)}
+          </Text>
+          <Text style={[text.caption, { color: colors.textSecondary }]}>
+            {t('reading_plans.badges.tile.plans', { count: step.amount })}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Shown when starting a plan earns the Plan Started badge or takes it up a level. It says what
+ * this is (a badge), which one, the level reached and why, and how far the next level is.
+ */
 export function BadgeMoment({ badge, onContinue }: { badge: BadgeEarned; onContinue: () => void }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const name = t(BADGE_NAME_KEYS[badge.kind]);
-  const first = badge.level === 1;
+  const progress = tierProgress(TIER_AMOUNTS[badge.kind], badge.level);
+  const tier = progress.tier;
+  const tierName = tier ? t(`reading_plans.badges.tiers.${tier}`) : '';
   return (
-    <MomentCard onRequestClose={onContinue} testID="plan-badge-moment" roomy>
+    <MomentCard onRequestClose={onContinue} testID="plan-badge-moment">
+      <SectionLabel style={[styles.center, styles.flush]}>
+        {t(badge.level === 1 ? 'reading_plans.badges.newBadge' : 'reading_plans.badges.newLevel')}
+      </SectionLabel>
       <View style={styles.centerSelf}>
-        <BadgeMedal level={badge.level} earnedNow />
+        <BadgeMedal kind={badge.kind} tier={tier} size={BADGE_HERO_SIZE} />
       </View>
-      <Text
-        accessibilityRole="header"
-        style={[text.title, styles.center, { color: colors.textPrimary }]}
-      >
-        {first
-          ? t('reading_plans.badges.earned', { badge: name })
-          : t('reading_plans.complete.badgeLevel', { badge: name, level: badge.level })}
-      </Text>
+      <View style={styles.momentHead}>
+        <Text
+          accessibilityRole="header"
+          style={[text.title, styles.center, { color: colors.textPrimary }]}
+        >
+          {name}
+        </Text>
+        <Text style={[text.titleSm, styles.center, { color: colors.textSecondary }]}>
+          {t('reading_plans.badges.tierBadge', { tier: tierName })}
+        </Text>
+      </View>
       <Text style={[text.body, styles.center, { color: colors.textSecondary }]}>
-        {first
-          ? t('reading_plans.badges.firstPlanUnderway')
-          : t('reading_plans.badges.startedPlans', { count: badge.level })}
+        {t('reading_plans.badges.startedPlansWhy', { count: badge.level })}{' '}
+        {progress.next && progress.remaining !== null
+          ? t('reading_plans.badges.startMoreToTier', {
+              count: progress.remaining,
+              tier: t(`reading_plans.badges.tiers.${progress.next}`),
+            })
+          : t('reading_plans.badges.highestWhy')}
       </Text>
+      <BadgeLevels kind={badge.kind} reached={badge.level} />
       <PrimaryButton
         title={t('reading_plans.badges.goToDay1')}
         onPress={onContinue}
@@ -107,16 +196,17 @@ function CompleteHead({ run }: { run: Run }) {
   return (
     <>
       <View style={styles.centerSelf}>
-        <PlanCover title={run.title} coverStyle={run.coverStyle} size="card" />
+        <PlanCover slug={run.slug} title={run.title} size="card" />
       </View>
       <Animated.View
         entering={ZoomIn.duration(320)}
         style={[
           styles.check,
-          { backgroundColor: colors.textPrimary, borderColor: colors.background },
+          // The ring is the dialog's own surface
+          { backgroundColor: colors.gold, borderColor: colors.backgroundElevated },
         ]}
       >
-        <Ionicons name="checkmark" size={30} color={colors.background} />
+        <Icon name="checkmark" size={iconSizes.large} color={colors.onGold} />
       </Animated.View>
     </>
   );
@@ -137,6 +227,8 @@ export function DayCompleteModal({
   const { colors } = usePalette();
   const next = continueDayAfter(run, dayNumber);
   const done = run.days.filter((d) => d.complete).length;
+  // Finishing a day is what a streak is made of, so the dialog shows it
+  const streak = usePlanStreak().data;
   return (
     <MomentCard onRequestClose={onBack} testID="plan-day-complete">
       <CompleteHead run={run} />
@@ -151,6 +243,7 @@ export function DayCompleteModal({
           ? t('reading_plans.complete.stillToRead', { day: next })
           : t('reading_plans.complete.daysRead', { done, total: run.durationDays })}
       </Text>
+      {streak ? <DayStreak streak={streakWithToday(streak)} /> : null}
       <View style={styles.actions}>
         {next !== null ? (
           <PrimaryButton
@@ -169,28 +262,63 @@ export function DayCompleteModal({
   );
 }
 
-function CompletedBadgeRow({ level }: { level: number }) {
+/**
+ * The streak in the "Day complete" dialog: how many days in a row, and the week as dots. On the
+ * day the streak reaches a badge level the flame gives way to the badge itself.
+ */
+function DayStreak({ streak }: { streak: Streak }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
-  const progress = badgeProgress(level);
+  if (streak.current < 1) return null;
+  const tier = streakTierJustReached(streak);
+  return (
+    <View
+      style={[styles.streak, { borderColor: colors.borderSecondary }]}
+      testID="plan-day-complete-streak"
+    >
+      <View style={styles.streakLine}>
+        {tier !== null ? (
+          <BadgeMedal kind="streak" tier={tier} size={44} />
+        ) : (
+          <Icon name="flame-outline" size={iconSizes.control} color={colors.gold} />
+        )}
+        <Text style={[text.titleSm, { color: colors.textPrimary }]}>
+          {tier !== null
+            ? t('reading_plans.complete.badgeTier', {
+                badge: t('reading_plans.badges.streak'),
+                tier: t(`reading_plans.badges.tiers.${tier}`),
+              })
+            : t('reading_plans.complete.streak', { count: streak.current })}
+        </Text>
+      </View>
+      <StreakWeek streak={streak} compact />
+    </View>
+  );
+}
+
+/** The Plan Completed badge, on the plan that takes it to a new level */
+function CompletedBadgeRow({ count, tier }: { count: number; tier: BadgeTier }) {
+  const { t } = useTranslation();
+  const { colors } = usePalette();
+  const progress = tierProgress(TIER_AMOUNTS.plan_completed, count);
   return (
     <View style={[styles.badgeRow, { borderColor: colors.borderSecondary }]}>
-      <BadgeMedal level={level} earnedNow />
+      <BadgeMedal kind="plan_completed" tier={tier} />
       <View style={styles.flex}>
         <Text style={[text.titleSm, { color: colors.textPrimary }]}>
-          {t('reading_plans.complete.badgeLevel', {
+          {t('reading_plans.complete.badgeTier', {
             badge: t(BADGE_NAME_KEYS.plan_completed),
-            level,
+            tier: t(`reading_plans.badges.tiers.${tier}`),
           })}
         </Text>
         <Text style={[text.label, { color: colors.textSecondary }]}>
-          {progress
-            ? t('reading_plans.badges.finishedPlans', {
-                count: level,
+          {progress.next && progress.remaining !== null
+            ? t('reading_plans.badges.finishedPlansTier', {
+                count,
                 remaining: progress.remaining,
-                level: progress.nextLevel,
+                tier: t(`reading_plans.badges.tiers.${progress.next}`),
               })
-            : t('reading_plans.badges.finishedPlansHighest', { count: level })}
+            : t('reading_plans.badges.finishedPlansHighest', { count })}
         </Text>
       </View>
     </View>
@@ -212,6 +340,8 @@ export function PlanCompleteModal({
   const { colors } = usePalette();
   const completedLevels = badges.filter((b) => b.kind === 'plan_completed').map((b) => b.level);
   const level = completedLevels.length > 0 ? Math.max(...completedLevels) : null;
+  // Only a plan that reaches a new level shows the badge (the server also marks 5, which is none)
+  const tier = level !== null ? planTierAt(level) : null;
   return (
     <MomentCard onRequestClose={onClose} testID="plan-complete">
       <CompleteHead run={run} />
@@ -224,7 +354,7 @@ export function PlanCompleteModal({
       <Text style={[text.body, styles.center, { color: colors.textSecondary }]}>
         {t('reading_plans.complete.planBody', { total: run.durationDays, plan: run.title })}
       </Text>
-      {level !== null ? <CompletedBadgeRow level={level} /> : null}
+      {level !== null && tier ? <CompletedBadgeRow count={level} tier={tier} /> : null}
       <View style={styles.actions}>
         <PrimaryButton
           title={t('reading_plans.complete.seeCompleted')}
@@ -240,26 +370,28 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   centerSelf: { alignSelf: 'center' },
-  medal: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
+  // The label's own gap below is for a page section; here the card's gap does that job
+  flush: { marginBottom: 0 },
+  // The badge's name with its level right under it, read as one
+  momentHead: { gap: spacing.xs },
+  // The four levels side by side, set off by a hairline above
+  levels: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.lg,
+    marginTop: spacing.xs,
+    marginBottom: spacing.sm,
   },
-  medalNumber: {
-    fontSize: fontSizes.heading2,
-    fontWeight: fontWeights.bold,
-    fontVariant: ['tabular-nums'],
-  },
+  level: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  coin: { position: 'absolute', left: 0, top: 0 },
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.xxl },
-  card: { borderRadius: 16, padding: spacing.xl, gap: spacing.md },
-  roomy: { padding: spacing.xxl },
+  // The corner of every dialog, which is the drawer's
+  card: { borderRadius: dialogSpecs.radius, padding: dialogSpecs.padding, gap: spacing.md },
   check: {
     alignSelf: 'center',
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: radii.full,
     borderWidth: 4,
     alignItems: 'center',
     justifyContent: 'center',
@@ -271,7 +403,26 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
+    // Divider rule: both hairlines run to the dialog's edges, past its padding (`card`)
+    marginHorizontal: -dialogSpecs.padding,
+    paddingHorizontal: dialogSpecs.padding,
     paddingVertical: spacing.md,
+  },
+  streak: {
+    gap: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    // Divider rule, as above: the hairlines run to the dialog's edges
+    marginHorizontal: -dialogSpecs.padding,
+    paddingHorizontal: dialogSpecs.padding,
+    paddingVertical: spacing.lg,
+    marginTop: spacing.xs,
+  },
+  streakLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
   },
   actions: { gap: spacing.md, marginTop: spacing.sm },
 });

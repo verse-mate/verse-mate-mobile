@@ -9,6 +9,7 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type React from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { HighlightEditMenu } from '@/components/bible/HighlightEditMenu';
 import { HighlightSelectionSheet } from '@/components/bible/HighlightSelectionSheet';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -22,7 +23,16 @@ jest.mock('expo-haptics', () => ({
 }));
 
 const renderWithTheme = (component: React.ReactElement) => {
-  return render(<ThemeProvider>{component}</ThemeProvider>);
+  return render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <ThemeProvider>{component}</ThemeProvider>
+    </SafeAreaProvider>
+  );
 };
 
 describe('HighlightSelectionSheet', () => {
@@ -44,7 +54,7 @@ describe('HighlightSelectionSheet', () => {
     );
 
     expect(screen.getByText('Verse 2')).toBeTruthy();
-    expect(screen.getByText('HIGHLIGHT VERSE')).toBeTruthy();
+    expect(screen.getByText('Highlight verse')).toBeTruthy();
   });
 
   it('renders with verse range for multiple verses', () => {
@@ -237,7 +247,7 @@ describe('HighlightEditMenu', () => {
       />
     );
 
-    expect(screen.getByText('CHANGE COLOR')).toBeTruthy();
+    expect(screen.getByText('Change Color')).toBeTruthy();
     // Current color should show checkmark
     expect(screen.getByTestId('checkmark-green')).toBeTruthy();
   });

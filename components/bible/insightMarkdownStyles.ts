@@ -9,7 +9,15 @@
  * One definition, two readers.
  */
 import { StyleSheet } from 'react-native';
-import { fontSizes, fontWeights, type getColors, lineHeights, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  lineHeights,
+  radii,
+  readingSpecs,
+  spacing,
+} from '@/theme/tokens';
 
 export const createInsightMarkdownStyles = (
   colors: ReturnType<typeof getColors>,
@@ -24,55 +32,55 @@ export const createInsightMarkdownStyles = (
   const bodyFont = fontSizes.bodyLarge * contentScale;
   const heading1Font = fontSizes.heading1 * contentScale;
   const heading2Font = fontSizes.heading2 * contentScale;
-  const heading3Font = fontSizes.heading3 * contentScale;
+  const heading3Font = fontSizes.bodyLarge * contentScale;
   return StyleSheet.create({
     body: {
       fontSize: bodyFont,
-      lineHeight: bodyFont * 2.0,
-      color: colors.textPrimary,
+      lineHeight: bodyFont * lineHeights.reading,
+      color: colors.textBody,
     },
     heading1: {
       fontSize: heading1Font,
-      fontWeight: fontWeights.bold,
-      lineHeight: heading1Font * lineHeights.heading,
-      color: colors.textPrimary,
-      marginTop: spacing.xxl,
-      marginBottom: spacing.md,
+      fontWeight: fontWeights.semibold,
+      lineHeight: heading1Font * lineHeights.readingHeading,
+      color: colors.textHeading,
+      marginTop: readingSpecs.sectionGap,
+      marginBottom: readingSpecs.headingGap,
     },
     heading2: {
       fontSize: heading2Font,
       fontWeight: fontWeights.semibold,
-      lineHeight: heading2Font * lineHeights.heading,
-      color: colors.textPrimary,
-      marginTop: 64,
-      marginBottom: spacing.sm,
+      lineHeight: heading2Font * lineHeights.readingHeading,
+      color: colors.textHeading,
+      marginTop: readingSpecs.sectionGap,
+      marginBottom: readingSpecs.headingGap,
     },
     heading3: {
       fontSize: heading3Font,
       fontWeight: fontWeights.semibold,
-      lineHeight: heading3Font * lineHeights.heading,
-      color: colors.textPrimary,
-      marginTop: 64,
-      marginBottom: spacing.sm,
+      lineHeight: heading3Font * lineHeights.readingHeading,
+      color: colors.textHeading,
+      marginTop: readingSpecs.subheadingGap,
+      marginBottom: readingSpecs.headingGap,
     },
     paragraph: {
       fontSize: bodyFont,
-      lineHeight: bodyFont * 2.0,
-      color: colors.textPrimary,
-      marginBottom: spacing.lg,
+      lineHeight: bodyFont * lineHeights.reading,
+      color: colors.textBody,
+      marginBottom: readingSpecs.paragraphGap,
     },
     strong: {
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
+      fontWeight: fontWeights.semibold,
+      color: colors.textHeading,
     },
     em: {
       fontStyle: 'italic',
-      color: colors.textPrimary,
+      color: colors.textBody,
     },
     list_item: {
       fontSize: bodyFont,
-      lineHeight: bodyFont * 2.0,
-      color: colors.textPrimary,
+      lineHeight: bodyFont * lineHeights.reading,
+      color: colors.textBody,
       marginBottom: spacing.sm,
     },
     bullet_list: {
@@ -84,27 +92,23 @@ export const createInsightMarkdownStyles = (
     code_inline: {
       fontFamily: 'monospace',
       fontSize: fontSizes.bodySmall,
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.card,
       paddingHorizontal: spacing.xs,
       paddingVertical: 2,
-      borderRadius: 3,
+      borderRadius: radii.sm,
       color: colors.textPrimary,
     },
     fence: {
       fontFamily: 'monospace',
       fontSize: fontSizes.bodySmall,
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.card,
       padding: spacing.md,
-      borderRadius: 4,
+      borderRadius: radii.lg,
       marginBottom: spacing.lg,
       color: colors.textPrimary,
     },
     blockquote: {
-      backgroundColor: colors.backgroundElevated,
-      borderLeftWidth: 4,
-      borderLeftColor: colors.gold,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
+      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
       marginBottom: spacing.lg,
     },
     link: {
@@ -112,9 +116,11 @@ export const createInsightMarkdownStyles = (
       textDecorationLine: 'underline',
     },
     hr: {
-      backgroundColor: colors.border,
-      height: 1,
+      backgroundColor: colors.borderSecondary,
+      height: StyleSheet.hairlineWidth,
       marginVertical: spacing.xl,
+      // Divider rule: hairlines run edge to edge, past the page margin the text keeps
+      marginHorizontal: -spacing.lg,
     },
   });
 };

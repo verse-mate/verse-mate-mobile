@@ -1,9 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatPlanDate } from '@/components/reading-plans/format';
 import {
   Card,
@@ -23,6 +21,10 @@ import {
   usePalette,
   WrongDate,
 } from '@/components/reading-plans/ui';
+import { Icon } from '@/components/ui/Icon';
+import { SearchField } from '@/components/ui/SearchField';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { Tappable } from '@/components/ui/Tappable';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   planLoadFailure,
@@ -31,7 +33,7 @@ import {
   usePlanSearch,
 } from '@/hooks/reading-plans/use-plan-progress';
 import type { PlanCard, PlanList, RunSummary } from '@/lib/reading-plans/types';
-import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
+import { fontWeights, pageSpecs, pillSpecs, spacing } from '@/theme/tokens';
 
 type HomeTab = 'my' | 'find' | 'completed';
 type ViewSource = 'catalog' | 'search' | 'my_plans' | 'completed';
@@ -53,7 +55,6 @@ export default function PlansHome() {
     const asked = TABS.find((key) => key === params.tab);
     if (asked) setTab(asked);
   }, [params.tab]);
-  const [menuOpen, setMenuOpen] = useState(false);
   const list = usePlanList({ enabled: isAuthenticated });
   const signedIn = isAuthenticated && list.error?.code !== 'unauthorized';
   const active = !signedIn && tab === 'completed' ? 'my' : tab;
@@ -63,10 +64,12 @@ export default function PlansHome() {
     ...(signedIn ? [{ key: 'completed' as const, label: t('reading_plans.home.completed') }] : []),
   ];
   return (
-    <View style={[styles.flex, { backgroundColor: colors.backgroundSecondary }]}>
+    <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
       <Header
         title={t('reading_plans.common.title')}
-        onMenu={() => setMenuOpen(true)}
+        // Reading Plans is opened from the menu like Settings or Bookmarks, so it has the same
+        // back arrow, to where the reader was, and no menu button of its own
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         right={
           signedIn && list.data ? (
             <StreakCounter
@@ -87,7 +90,6 @@ export default function PlansHome() {
       ) : null}
       {active === 'find' ? <FindPlans /> : null}
       {active === 'completed' ? <Completed list={list} onFind={() => setTab('find')} /> : null}
-      <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
   );
 }
@@ -134,10 +136,16 @@ function MyPlans({
   if (list.isPending) return <Loading />;
   if (list.isError && !list.data) return <ListFailure list={list} />;
   const active = list.data.active;
-  return (
-    <ScrollView contentContainerStyle={styles.list}>
-      {noLongerFollowed ? <NoLongerFollowed /> : null}
-      {active.length === 0 ? (
+  // The empty message sits straight on the page, like the one on Completed, so both have the
+  // same width and place; inside the list it got the list's side margin on top of its own
+  if (active.length === 0)
+    return (
+      <View style={styles.empty}>
+        {noLongerFollowed ? (
+          <View style={styles.emptyBanner}>
+            <NoLongerFollowed />
+          </View>
+        ) : null}
         <Notice
           icon="calendar-outline"
           title={t('reading_plans.home.emptyTitle')}
@@ -150,13 +158,16 @@ function MyPlans({
             />
           }
         />
-      ) : (
-        <Card>
-          {active.map((run, i) => (
-            <ActiveRow key={run.subscriptionId} run={run} last={i === active.length - 1} />
-          ))}
-        </Card>
-      )}
+      </View>
+    );
+  return (
+    <ScrollView contentContainerStyle={styles.list}>
+      {noLongerFollowed ? <NoLongerFollowed /> : null}
+      <Card>
+        {active.map((run, i) => (
+          <ActiveRow key={run.subscriptionId} run={run} last={i === active.length - 1} />
+        ))}
+      </Card>
     </ScrollView>
   );
 }
@@ -166,9 +177,13 @@ function NoLongerFollowed() {
   const { colors } = usePalette();
   return (
     <Card style={styles.banner}>
-      <Ionicons name="information-circle-outline" size={22} color={colors.textSecondary} />
+      <Icon
+        name="information-circle-outline"
+        size={pageSpecs.rowIconSize}
+        color={colors.textSecondary}
+      />
       <View style={styles.flex}>
-        <Text style={[text.titleSm, { color: colors.textPrimary }]}>
+        <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
           {t('reading_plans.home.noLongerFollowedTitle')}
         </Text>
         <Text style={[text.label, { color: colors.textSecondary }]}>
@@ -185,14 +200,15 @@ function ActiveRow({ run, last }: { run: RunSummary; last: boolean }) {
   const day = t('reading_plans.common.dayOf', { day: run.dayDue, total: run.durationDays });
   return (
     <RowCard
+      cover
       last={last}
       label={`${run.title}, ${day}`}
       onPress={() => router.push(`/plans/run/${run.subscriptionId}`)}
       testID={`plans-active-${run.slug}`}
     >
-      <PlanCover title={run.title} coverStyle={run.coverStyle} size="row" slug={run.slug} />
+      <PlanCover slug={run.slug} title={run.title} size="row" />
       <View style={styles.rowBody}>
-        <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
+        <Text numberOfLines={2} style={[text.rowTitle, { color: colors.textPrimary }]}>
           {run.title}
         </Text>
         <Text style={[text.label, { color: colors.textSecondary }]}>{day}</Text>
@@ -200,55 +216,6 @@ function ActiveRow({ run, last }: { run: RunSummary; last: boolean }) {
       </View>
       <Chevron />
     </RowCard>
-  );
-}
-
-function SearchField({
-  value,
-  onChange,
-  onSubmit,
-  onClear,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  onSubmit: () => void;
-  onClear: () => void;
-}) {
-  const { t } = useTranslation();
-  const { colors } = usePalette();
-  return (
-    <View
-      style={[
-        styles.search,
-        { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-      ]}
-    >
-      <Ionicons name="search" size={18} color={colors.textSecondary} />
-      <TextInput
-        accessibilityLabel={t('reading_plans.home.searchPlans')}
-        placeholder={t('reading_plans.home.searchPlans')}
-        placeholderTextColor={colors.textSecondary}
-        value={value}
-        onChangeText={onChange}
-        returnKeyType="search"
-        onSubmitEditing={onSubmit}
-        autoCorrect={false}
-        style={[styles.searchInput, { color: colors.textPrimary }]}
-        testID="plans-search"
-      />
-      {value ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('reading_plans.home.clearSearch')}
-          hitSlop={8}
-          onPress={onClear}
-          style={styles.clear}
-          testID="plans-search-clear"
-        >
-          <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
-        </Pressable>
-      ) : null}
-    </View>
   );
 }
 
@@ -269,12 +236,16 @@ function FindPlans() {
       <View style={styles.pad}>
         <SearchField
           value={typed}
-          onChange={(value) => {
+          onChangeText={(value) => {
             setTyped(value);
             if (!value.trim()) setQuery('');
           }}
-          onSubmit={() => setQuery(typed)}
+          onSubmitEditing={() => setQuery(typed)}
           onClear={clear}
+          placeholder={t('reading_plans.home.searchPlans')}
+          clearLabel={t('reading_plans.home.clearSearch')}
+          testID="plans-search"
+          clearTestID="plans-search-clear"
         />
       </View>
       {shown.isPending ? <Loading /> : null}
@@ -301,20 +272,16 @@ function ShelfRow({ title, plans }: { title: string; plans: PlanCard[] }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
-    <View style={styles.shelf}>
-      <Text
-        accessibilityRole="header"
-        style={[text.titleSm, styles.pad, { color: colors.textPrimary }]}
-      >
-        {title}
-      </Text>
+    <View>
+      {/* The app's section label: gold capitals, 8 above the shelf */}
+      <SectionLabel style={styles.pad}>{title}</SectionLabel>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.shelfRow}
       >
         {plans.map((plan) => (
-          <Pressable
+          <Tappable
             key={plan.slug}
             accessibilityRole="button"
             accessibilityLabel={plan.title}
@@ -323,12 +290,7 @@ function ShelfRow({ title, plans }: { title: string; plans: PlanCard[] }) {
             style={styles.planCard}
             testID={`plans-card-${plan.slug}`}
           >
-            <PlanCover
-              title={plan.title}
-              coverStyle={plan.coverStyle}
-              size="card"
-              slug={plan.slug}
-            />
+            <PlanCover slug={plan.slug} title={plan.title} size="card" />
             <Text
               numberOfLines={2}
               style={[text.label, styles.cardTitle, { color: colors.textPrimary }]}
@@ -338,7 +300,7 @@ function ShelfRow({ title, plans }: { title: string; plans: PlanCard[] }) {
             <Text style={[text.caption, { color: colors.textSecondary }]}>
               {t('reading_plans.common.days', { count: plan.durationDays })}
             </Text>
-          </Pressable>
+          </Tappable>
         ))}
       </ScrollView>
     </View>
@@ -382,20 +344,16 @@ function Results({
           const days = t('reading_plans.common.days', { count: plan.durationDays });
           return (
             <RowCard
+              cover
               key={plan.slug}
               last={i === plans.length - 1}
               label={`${plan.title}, ${days}`}
               onPress={() => openPlan(plan.slug, 'search')}
               testID={`plans-result-${plan.slug}`}
             >
-              <PlanCover
-                title={plan.title}
-                coverStyle={plan.coverStyle}
-                size="row"
-                slug={plan.slug}
-              />
+              <PlanCover slug={plan.slug} title={plan.title} size="row" />
               <View style={styles.rowBody}>
-                <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
+                <Text numberOfLines={2} style={[text.rowTitle, { color: colors.textPrimary }]}>
                   {plan.title}
                 </Text>
                 <Text style={[text.label, { color: colors.textSecondary }]}>{days}</Text>
@@ -421,7 +379,7 @@ function Completed({ list, onFind }: { list: ListQuery; onFind: () => void }) {
         icon="ribbon-outline"
         title={t('reading_plans.home.completedEmptyTitle')}
         body={t('reading_plans.home.completedEmptyBody')}
-        action={<SecondaryButton title={t('reading_plans.common.findAPlan')} onPress={onFind} />}
+        action={<PrimaryButton title={t('reading_plans.common.findAPlan')} onPress={onFind} />}
       />
     );
   return (
@@ -433,22 +391,23 @@ function Completed({ list, onFind }: { list: ListQuery; onFind: () => void }) {
           });
           return (
             <RowCard
+              cover
               key={run.subscriptionId}
               last={i === done.length - 1}
               label={`${run.title}, ${finished}`}
               onPress={() => openPlan(run.slug, 'completed', run.subscriptionId)}
               testID={`plans-completed-${run.subscriptionId}`}
             >
-              <PlanCover title={run.title} coverStyle={run.coverStyle} size="row" slug={run.slug} />
+              <PlanCover slug={run.slug} title={run.title} size="row" />
               <View style={styles.rowBody}>
-                <Text numberOfLines={2} style={[text.titleSm, { color: colors.textPrimary }]}>
+                <Text numberOfLines={2} style={[text.rowTitle, { color: colors.textPrimary }]}>
                   {run.title}
                 </Text>
                 <Text style={[text.label, { color: colors.textSecondary }]}>{finished}</Text>
               </View>
-              <Ionicons
+              <Icon
                 name="checkmark-circle"
-                size={20}
+                size={pageSpecs.rowIconSize}
                 color={colors.textSecondary}
                 accessibilityLabel={t('reading_plans.home.completed')}
               />
@@ -463,25 +422,36 @@ function Completed({ list, onFind }: { list: ListQuery; onFind: () => void }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { gap: spacing.md },
-  list: { padding: spacing.lg, gap: spacing.lg, flexGrow: 1 },
-  banner: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg, alignItems: 'flex-start' },
-  rowBody: { flex: 1, gap: 4, paddingVertical: spacing.md },
-  find: { paddingTop: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xxl, flexGrow: 1 },
-  pad: { paddingHorizontal: spacing.lg },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 44,
-    borderRadius: 8,
-    borderWidth: 1,
-    paddingLeft: spacing.md,
+  // Under the tab band: the band keeps part of the gap, the list adds the rest
+  list: {
+    padding: pageSpecs.sidePadding,
+    paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
+    gap: pageSpecs.itemGap,
+    flexGrow: 1,
   },
-  searchInput: { flex: 1, fontSize: fontSizes.body, minHeight: 44 },
-  clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  shelf: { gap: spacing.md },
-  shelfRow: { paddingHorizontal: spacing.lg, gap: spacing.md },
-  planCard: { width: 148, gap: 4 },
+  empty: { flex: 1 },
+  emptyBanner: {
+    paddingHorizontal: pageSpecs.sidePadding,
+    paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
+  },
+  banner: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    padding: pageSpecs.boxPadding,
+    alignItems: 'flex-start',
+  },
+  // The row's own padding sets the space above and below, so the cover and the words share it
+  rowBody: { flex: 1, gap: spacing.xs },
+  // The search field and each shelf are sections of the page
+  find: {
+    paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
+    paddingBottom: spacing.xxl,
+    gap: pageSpecs.sectionGap,
+    flexGrow: 1,
+  },
+  pad: { paddingHorizontal: pageSpecs.sidePadding },
+  shelfRow: { paddingHorizontal: pageSpecs.sidePadding, gap: pageSpecs.itemGap },
+  planCard: { width: 148, gap: spacing.xs },
   cardTitle: { fontWeight: fontWeights.semibold, marginTop: spacing.xs },
   count: { marginBottom: spacing.sm },
 });

@@ -1,6 +1,27 @@
-import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useMemo } from 'react';
+import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  dialogSpecs,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  interaction,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
+/**
+ * The three Delete Account steps are one family: a 48 red icon over the title, the app's dialog
+ * width, and the two buttons stacked (Cancel first, the red action under it), so even the longest
+ * label fits beside its icon on a narrow phone.
+ */
 interface DeleteAccountFinalModalProps {
   visible: boolean;
   onCancel: () => void;
@@ -14,12 +35,21 @@ export function DeleteAccountFinalModal({
   onConfirm,
   isLoading,
 }: DeleteAccountFinalModalProps) {
+  const { colors } = useElevatedTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.overlay}>
+        <BlurredBackdrop />
         <View style={styles.modalContainer}>
           <View style={styles.header}>
-            <Ionicons name="alert-circle-outline" size={64} color="#dc2626" style={styles.icon} />
+            <Icon
+              name="alert-circle-outline"
+              size={iconSizes.dialog}
+              color={colors.error}
+              style={styles.icon}
+            />
             <Text style={styles.title}>Are You Absolutely Sure?</Text>
           </View>
 
@@ -31,7 +61,7 @@ export function DeleteAccountFinalModal({
           </View>
 
           <View style={styles.buttonContainer}>
-            <TouchableOpacity
+            <Tappable
               style={[styles.cancelButton, isLoading && styles.buttonDisabled]}
               onPress={onCancel}
               disabled={isLoading}
@@ -39,9 +69,9 @@ export function DeleteAccountFinalModal({
               accessibilityRole="button"
             >
               <Text style={styles.cancelButtonText}>Cancel</Text>
-            </TouchableOpacity>
+            </Tappable>
 
-            <TouchableOpacity
+            <Tappable
               style={[styles.confirmButton, isLoading && styles.buttonDisabled]}
               onPress={onConfirm}
               disabled={isLoading}
@@ -50,11 +80,14 @@ export function DeleteAccountFinalModal({
               accessibilityHint="This action cannot be undone"
             >
               {isLoading ? (
-                <ActivityIndicator color="#ffffff" size="small" />
+                <ActivityIndicator color={colors.error} size="small" />
               ) : (
-                <Text style={styles.confirmButtonText}>Yes, Delete My Account</Text>
+                <>
+                  <Icon name="trash-outline" size={iconSizes.control} color={colors.error} />
+                  <Text style={styles.confirmButtonText}>Yes, Delete My Account</Text>
+                </>
               )}
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
       </View>
@@ -62,84 +95,87 @@ export function DeleteAccountFinalModal({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 24,
-    width: '100%',
-    maxWidth: 400,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  icon: {
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#111827',
-    textAlign: 'center',
-  },
-  warningBox: {
-    backgroundColor: '#fef2f2',
-    borderLeftWidth: 4,
-    borderLeftColor: '#dc2626',
-    padding: 16,
-    borderRadius: 8,
-    marginBottom: 24,
-  },
-  warningTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#991b1b',
-    marginBottom: 8,
-  },
-  warningText: {
-    fontSize: 14,
-    color: '#7f1d1d',
-    lineHeight: 20,
-  },
-  buttonContainer: {
-    flexDirection: 'column',
-    gap: 12,
-  },
-  cancelButton: {
-    backgroundColor: '#f3f4f6',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
-  },
-  confirmButton: {
-    backgroundColor: '#dc2626',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-  },
-  confirmButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-});
+const createStyles = (colors: ReturnType<typeof getColors>) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.xl,
+    },
+    modalContainer: {
+      backgroundColor: colors.backgroundElevated,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
+      padding: spacing.xxl,
+      width: '100%',
+      maxWidth: dialogSpecs.maxWidth,
+    },
+    header: {
+      alignItems: 'center',
+      marginBottom: spacing.lg,
+    },
+    icon: {
+      marginBottom: spacing.md,
+    },
+    title: {
+      ...typography.heading,
+      color: colors.textPrimary,
+      textAlign: 'center',
+    },
+    // A plain content box, like the list in the first step: no coloured edge
+    warningBox: {
+      backgroundColor: colors.backgroundTint,
+      padding: spacing.lg,
+      borderRadius: radii.lg,
+      marginBottom: spacing.xl,
+    },
+    warningTitle: {
+      ...typography.body,
+      fontWeight: fontWeights.semibold,
+      color: colors.error,
+      marginBottom: spacing.sm,
+    },
+    warningText: {
+      ...typography.label,
+      color: colors.error,
+    },
+    // Stacked: Cancel first, the red action under it (the same in all three steps)
+    buttonContainer: {
+      gap: controlSpecs.gap,
+    },
+    cancelButton: {
+      backgroundColor: colors.control,
+      paddingHorizontal: spacing.lg,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cancelButtonText: {
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.textPrimary,
+    },
+    confirmButton: {
+      // Rule: no red fills. A delete button is the grey button with a red icon and a red label
+      backgroundColor: colors.control,
+      paddingHorizontal: spacing.lg,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      flexDirection: 'row',
+      gap: spacing.xs,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    confirmButtonText: {
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.error,
+    },
+    buttonDisabled: {
+      opacity: interaction.disabledOpacity,
+    },
+  });

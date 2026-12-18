@@ -12,26 +12,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AuthError, AuthScreen, AuthSubmit, AuthSwitchLink } from '@/components/auth/AuthScreen';
 import { PasswordRequirements } from '@/components/auth/PasswordRequirements';
 import { PlanSignInTop } from '@/components/auth/PlanSignInTop';
 import { SSOButtons } from '@/components/auth/SSOButtons';
 import { Button } from '@/components/Button';
 import { TextInput } from '@/components/ui/TextInput';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useSignup } from '@/hooks/useSignup';
 import { validatePassword } from '@/lib/auth/password-validation';
 import { safeReturnTo } from '@/lib/auth/return-to';
-import type { getColors } from '@/theme/tokens';
+import { pageSpecs } from '@/theme/tokens';
 
 /**
  * Signup Screen Component
@@ -49,8 +41,6 @@ import type { getColors } from '@/theme/tokens';
  */
 export default function Signup() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const styles = createStyles(colors);
   const params = useLocalSearchParams<{
     fromOnboarding?: string;
     returnTo?: string;
@@ -189,198 +179,120 @@ export default function Signup() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+    <AuthScreen
+      title={t('auth.signup.title')}
+      subtitle={t('auth.signup.subtitle')}
+      top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="signup-close" /> : null}
+      footer={
+        returnTo ? null : (
+          <Button
+            title={t('auth.login.continue_without')}
+            onPress={handleContinueWithout}
+            variant="quiet"
+            fullWidth
+            testID="signup-continue-without-account"
+          />
+        )
+      }
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="always">
-        <View style={styles.content}>
-          {returnTo ? <PlanSignInTop returnTo={returnTo} testID="signup-close" /> : null}
-          <View style={styles.header}>
-            <Text style={styles.heading}>{t('auth.signup.title')}</Text>
-            <Text style={styles.subtitle}>{t('auth.signup.subtitle')}</Text>
-          </View>
+      {/* SSO Buttons */}
+      <SSOButtons
+        onGooglePress={signInWithGoogle}
+        onApplePress={signInWithApple}
+        isGoogleLoading={isGoogleLoading}
+        isAppleLoading={isAppleLoading}
+        error={ssoError}
+      />
 
-          {/* Form */}
-          <View style={styles.form}>
-            {/* SSO Buttons */}
-            <SSOButtons
-              onGooglePress={signInWithGoogle}
-              onApplePress={signInWithApple}
-              isGoogleLoading={isGoogleLoading}
-              isAppleLoading={isAppleLoading}
-              error={ssoError}
-            />
-
-            {/* First Name and Last Name Row */}
-            <View style={styles.nameRow}>
-              <View style={styles.nameField}>
-                <TextInput
-                  label={t('auth.signup.first_name_label')}
-                  value={firstName}
-                  onChangeText={setFirstName}
-                  placeholder={t('auth.signup.first_name_label')}
-                  error={errors.firstName}
-                  testID="signup-first-name"
-                  autoCapitalize="words"
-                />
-              </View>
-              <View style={styles.nameField}>
-                <TextInput
-                  label={t('auth.signup.last_name_label')}
-                  value={lastName}
-                  onChangeText={setLastName}
-                  placeholder={t('auth.signup.last_name_label')}
-                  error={errors.lastName}
-                  testID="signup-last-name"
-                  autoCapitalize="words"
-                />
-              </View>
-            </View>
-
-            {/* Email */}
-            <TextInput
-              label={t('auth.signup.email_label')}
-              value={email}
-              onChangeText={setEmail}
-              placeholder={t('auth.signup.email_label')}
-              keyboardType="email-address"
-              autoCorrect={false}
-              spellCheck={false}
-              error={errors.email}
-              testID="signup-email"
-            />
-
-            {/* Password */}
-            <TextInput
-              label={t('auth.signup.password_label')}
-              value={password}
-              onChangeText={setPassword}
-              placeholder={t('auth.signup.password_label')}
-              secureTextEntry
-              autoCorrect={false}
-              spellCheck={false}
-              error={errors.password}
-              testID="signup-password"
-              autoComplete="off"
-              textContentType="none"
-            />
-
-            {/* Password Requirements */}
-            <PasswordRequirements password={password} />
-
-            {/* Network Error Display */}
-            {error && !ssoError && (
-              <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>
-                  {error?.message || t('auth.errors.network_error')}
-                </Text>
-              </View>
-            )}
-
-            {/* Submit Button */}
-            <Button
-              title={isPending ? t('common.loading') : t('auth.signup.submit')}
-              onPress={handleSubmit}
-              variant="auth"
-              fullWidth
-              disabled={!isFormValid() || isPending || isGoogleLoading || isAppleLoading}
-              testID="signup-submit"
-            />
-
-            {/* Login Link */}
-            <View style={styles.linkContainer}>
-              <Text style={styles.linkText}>{t('auth.signup.have_account')} </Text>
-              <TouchableOpacity onPress={handleLoginPress} testID="signup-login-link">
-                <Text style={styles.linkTextUnderlined}>{t('auth.signup.sign_in')}</Text>
-              </TouchableOpacity>
-            </View>
-
-            {returnTo ? null : (
-              <TouchableOpacity
-                onPress={handleContinueWithout}
-                testID="signup-continue-without-account"
-              >
-                <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+      {/* First Name and Last Name Row */}
+      <View style={styles.nameRow}>
+        <View style={styles.nameField}>
+          <TextInput
+            label={t('auth.signup.first_name_label')}
+            value={firstName}
+            onChangeText={setFirstName}
+            error={errors.firstName}
+            testID="signup-first-name"
+            autoCapitalize="words"
+          />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <View style={styles.nameField}>
+          <TextInput
+            label={t('auth.signup.last_name_label')}
+            value={lastName}
+            onChangeText={setLastName}
+            error={errors.lastName}
+            testID="signup-last-name"
+            autoCapitalize="words"
+          />
+        </View>
+      </View>
+
+      {/* Email */}
+      <TextInput
+        label={t('auth.signup.email_label')}
+        value={email}
+        onChangeText={setEmail}
+        placeholder={t('auth.login.email_placeholder')}
+        keyboardType="email-address"
+        autoCorrect={false}
+        spellCheck={false}
+        error={errors.email}
+        testID="signup-email"
+      />
+
+      {/* Password */}
+      <TextInput
+        label={t('auth.signup.password_label')}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoCorrect={false}
+        spellCheck={false}
+        error={errors.password}
+        testID="signup-password"
+        autoComplete="off"
+        textContentType="none"
+      />
+
+      {/* Password Requirements */}
+      <PasswordRequirements password={password} />
+
+      {/* Network Error Display */}
+      {error && !ssoError && (
+        <AuthError message={error?.message || t('auth.errors.network_error')} />
+      )}
+
+      {/* Submit Button */}
+      <AuthSubmit>
+        <Button
+          title={t('auth.signup.submit')}
+          loading={isPending}
+          onPress={handleSubmit}
+          variant="primary"
+          fullWidth
+          disabled={!isFormValid() || isGoogleLoading || isAppleLoading}
+          testID="signup-submit"
+        />
+      </AuthSubmit>
+
+      {/* Login Link */}
+      <AuthSwitchLink
+        prompt={t('auth.signup.have_account')}
+        action={t('auth.signup.sign_in')}
+        onPress={handleLoginPress}
+        testID="signup-login-link"
+      />
+    </AuthScreen>
   );
 }
 
-const createStyles = (colors: ReturnType<typeof getColors>) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollContent: {
-      flexGrow: 1,
-    },
-    content: {
-      flex: 1,
-      paddingHorizontal: 24,
-      paddingTop: 48,
-      paddingBottom: 24,
-    },
-    header: {
-      marginBottom: 32,
-    },
-    heading: {
-      fontSize: 32,
-      fontWeight: 'bold',
-      color: colors.textPrimary,
-      marginBottom: 8,
-    },
-    subtitle: {
-      fontSize: 16,
-      color: colors.textSecondary,
-      lineHeight: 24,
-    },
-    form: {
-      flex: 1,
-    },
-    nameRow: {
-      flexDirection: 'row',
-      gap: 16,
-      marginBottom: 0,
-    },
-    nameField: {
-      flex: 1,
-    },
-    errorContainer: {
-      marginBottom: 16,
-      padding: 12,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: colors.error,
-    },
-    errorText: {
-      color: colors.error,
-      fontSize: 14,
-    },
-    linkContainer: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      marginTop: 24,
-      marginBottom: 16,
-    },
-    linkText: {
-      fontSize: 16,
-      color: colors.textPrimary,
-    },
-    linkTextUnderlined: {
-      fontSize: 16,
-      color: colors.textPrimary,
-      textDecorationLine: 'underline',
-    },
-    continueText: {
-      fontSize: 16,
-      color: colors.goldText,
-      textAlign: 'center',
-    },
-  });
+const styles = StyleSheet.create({
+  nameRow: {
+    flexDirection: 'row',
+    gap: pageSpecs.fieldGap,
+  },
+  nameField: {
+    flex: 1,
+  },
+});

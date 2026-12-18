@@ -14,13 +14,19 @@
  * @see Task 6.2 - Implement FloatingActionButtons component
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
-import { animationDurations, getFabSpecs, type ThemeMode } from '@/theme/tokens';
+import {
+  animationDurations,
+  getFabSpecs,
+  getShadows,
+  interaction,
+  type ThemeMode,
+} from '@/theme/tokens';
 
 interface FloatingActionButtonsProps {
   /** Callback fired when previous button is tapped */
@@ -111,7 +117,7 @@ export function FloatingActionButtons({
               animatedStyle,
             ]}
           >
-            <Ionicons name="chevron-back" size={specs.iconSize} color={specs.iconColor} />
+            <Icon name="chevron-back" size={specs.iconSize} color={specs.iconColor} />
           </Animated.View>
         )}
       </Pressable>
@@ -136,7 +142,7 @@ export function FloatingActionButtons({
               animatedStyle,
             ]}
           >
-            <Ionicons name="chevron-forward" size={specs.iconSize} color={specs.iconColor} />
+            <Icon name="chevron-forward" size={specs.iconSize} color={specs.iconColor} />
           </Animated.View>
         )}
       </Pressable>
@@ -171,25 +177,14 @@ const createStyles = (mode: ThemeMode) => {
       backgroundColor: specs.backgroundColor,
       justifyContent: 'center',
       alignItems: 'center',
-      // Platform-specific shadows
-      ...Platform.select({
-        ios: {
-          shadowColor: specs.shadowColor,
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: specs.shadowOpacity,
-          shadowRadius: specs.shadowRadius,
-        },
-        android: {
-          elevation: 8,
-        },
-      }),
+      ...getShadows(mode).floating,
     },
     fabPressed: {
       // Slight opacity change on press for visual feedback
-      opacity: 0.85,
+      opacity: interaction.pressedOpacity,
     },
     fabDisabled: {
-      opacity: 0.3,
+      opacity: interaction.disabledOpacity,
     },
   });
 };

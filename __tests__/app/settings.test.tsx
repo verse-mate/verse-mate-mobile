@@ -418,11 +418,11 @@ describe('SettingsScreen', () => {
       fireEvent.press(logoutButton);
 
       expect(alertSpy).toHaveBeenCalledWith(
-        'Logout',
-        'Are you sure you want to logout?',
+        'Log Out',
+        'Are you sure you want to log out?',
         expect.arrayContaining([
           expect.objectContaining({ text: 'Cancel' }),
-          expect.objectContaining({ text: 'Logout' }),
+          expect.objectContaining({ text: 'Log Out' }),
         ])
       );
     });
@@ -448,7 +448,7 @@ describe('SettingsScreen', () => {
       // Get the alert confirmation callback and execute it
       const alertCall = alertSpy.mock.calls[0];
       const buttons = alertCall[2] as { text: string; onPress?: () => void }[];
-      const logoutConfirmButton = buttons.find((btn) => btn.text === 'Logout');
+      const logoutConfirmButton = buttons.find((btn) => btn.text === 'Log Out');
 
       await logoutConfirmButton?.onPress?.();
 

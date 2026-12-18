@@ -32,7 +32,6 @@
  * orientation itself.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import {
   absolutizeVisualUrl,
   BOOKS_WITH_VISUALS,
@@ -42,8 +41,7 @@ import {
   type VideoEntry,
   type VisualCard,
 } from '@versemate/visuals';
-// `expo-file-system/legacy` exposes the classic file API (`downloadAsync`,
-// `cacheDirectory`). The non-legacy module's top-level `downloadAsync` is
+// `expo-file-system/legacy` exposes the classic file API (`downloadAsync`, // `cacheDirectory`). The non-legacy module's top-level `downloadAsync` is
 // flagged `@deprecated` and throws at runtime, so importing from `/legacy`
 // is the supported path for this workflow until the project migrates to
 // the new `File.downloadFileAsync` API end-to-end.
@@ -70,9 +68,23 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import YoutubePlayer from 'react-native-youtube-iframe';
+import { Icon } from '@/components/ui/Icon';
+import { ReadingHeader } from '@/components/ui/ReadingHeader';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
-import { fontSizes, fontWeights, type getColors, lineHeights, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  lineHeights,
+  colors as palette,
+  pillSpecs,
+  radii,
+  spacing,
+} from '@/theme/tokens';
 import { getBookSlug } from '@/utils/bookSlugs';
 
 // expo-image's `Image` is fine for static use, but it does not always
@@ -83,6 +95,11 @@ import { getBookSlug } from '@/utils/bookSlugs';
 // visuals — expo-image's blurhash/disk cache wins don't apply once the
 // image is in the lightbox.
 const AnimatedImage = Reanimated.createAnimatedComponent(RNImage);
+
+// The full-screen viewer, the video area and the labels over images are dark by
+// design, whatever the app theme, so their scrims and secondary text come from
+// the dark palette.
+const darkColors = palette.dark;
 
 // How long the lightbox chrome (top bar + attribution) stays visible
 // after the user interacts before fading away.
@@ -414,11 +431,8 @@ export function VisualsPanel({
 
   return (
     <View style={styles.container} testID={testID}>
-      {/* Title — mirrors the web header. Copy/share live on the parent
-          chrome (ShareButton) on mobile, so we don't duplicate them here. */}
-      <Text style={styles.title} testID={`${testID}-title`} accessibilityRole="header">
-        Visuals for {bookName} {chapter}
-      </Text>
+      {/* The same header as every Insight tab. No icons: there is nothing here to copy or share. */}
+      <ReadingHeader title={`Visuals for ${bookName} ${chapter}`} titleTestID={`${testID}-title`} />
 
       {/* Video card — only rendered when this chapter is covered by a
           BibleProject overview. Tapping the thumbnail swaps it for an
@@ -432,9 +446,9 @@ export function VisualsPanel({
         <View style={styles.videoCard} testID={`${testID}-video-card`}>
           {videoError ? (
             <View style={styles.videoErrorOverlay}>
-              <Ionicons name="alert-circle-outline" size={32} color="#FAF6EA" />
+              <Icon name="alert-circle-outline" size={iconSizes.large} color={colors.white} />
               <Text style={styles.videoErrorTitle}>Video can&apos;t play in-app</Text>
-              <Pressable
+              <Tappable
                 onPress={handleVideoFallback}
                 style={styles.videoErrorButton}
                 accessibilityRole="button"
@@ -442,7 +456,7 @@ export function VisualsPanel({
                 testID={`${testID}-video-open-external`}
               >
                 <Text style={styles.videoErrorButtonText}>Watch on BibleProject</Text>
-              </Pressable>
+              </Tappable>
             </View>
           ) : (
             // YoutubePlayer mounts directly with `play={false}` so the
@@ -479,7 +493,7 @@ export function VisualsPanel({
           today, but kept distinct in the registry for future-proofing). */}
       <View style={styles.grid}>
         {cards.map((card, cardIndex) => (
-          <Pressable
+          <Tappable
             // Index-suffixed because `card.id` is NOT unique: the upstream @versemate/visuals registry
             // ships 8 duplicated ids (precept-book-luketime, precept-chart, bp-poster, ...), which React
             // reports as "Encountered two children with the same key" — 15 times in one session — and
@@ -514,7 +528,7 @@ export function VisualsPanel({
             <Text style={styles.cardTitle} numberOfLines={2}>
               {card.title}
             </Text>
-          </Pressable>
+          </Tappable>
         ))}
       </View>
 
@@ -566,7 +580,8 @@ export function VisualsPanel({
                     {openCard.title}
                   </Text>
                   {openCard.download ? (
-                    <Pressable
+                    <Tappable
+                      hitSlop={10}
                       style={styles.lightboxDownload}
                       onPress={handlePdfDownload}
                       accessibilityRole="button"
@@ -574,9 +589,9 @@ export function VisualsPanel({
                       testID={`${testID}-lightbox-download`}
                     >
                       <Text style={styles.lightboxDownloadText}>PDF ↓</Text>
-                    </Pressable>
+                    </Tappable>
                   ) : null}
-                  <Pressable
+                  <Tappable
                     style={styles.lightboxClose}
                     onPress={closeLightbox}
                     accessibilityRole="button"
@@ -584,8 +599,8 @@ export function VisualsPanel({
                     testID={`${testID}-lightbox-close`}
                     hitSlop={12}
                   >
-                    <Ionicons name="close" size={22} color="#FAF6EA" />
-                  </Pressable>
+                    <Icon name="close" size={iconSizes.header} color={colors.white} />
+                  </Tappable>
                 </Animated.View>
                 <GestureDetector gesture={composedGesture}>
                   <AnimatedImage
@@ -624,16 +639,20 @@ const createStyles = (
   StyleSheet.create({
     container: {
       paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
+      // Sits under a tab band: the band keeps part of the gap, this adds the rest
+      paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
       paddingBottom: spacing.xxl,
     },
     emptyContainer: {
-      padding: spacing.xl,
+      // Starts as far below the tabs as every other tab's content
+      paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
+      paddingHorizontal: spacing.xl,
+      paddingBottom: spacing.xl,
       alignItems: 'center',
     },
     emptyTitle: {
       fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
+      fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
       textAlign: 'center',
       marginBottom: spacing.sm,
@@ -643,123 +662,48 @@ const createStyles = (
       color: colors.textSecondary,
       textAlign: 'center',
     },
-    title: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-      marginBottom: spacing.lg,
-    },
-
     // ─── Video card ─────────────────────────────────────────────────────
     videoCard: {
       width: '100%',
       aspectRatio: 16 / 9,
-      borderRadius: 12,
+      borderRadius: radii.lg,
       overflow: 'hidden',
       marginBottom: spacing.lg,
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.card,
       borderWidth: 1,
-      borderColor: colors.gray100,
-    },
-    videoBackdrop: {
-      ...StyleSheet.absoluteFill,
-      opacity: 0.55,
-    },
-    videoOverlay: {
-      ...StyleSheet.absoluteFill,
-      backgroundColor: 'rgba(0,0,0,0.45)',
-    },
-    videoOverlayContent: {
-      ...StyleSheet.absoluteFill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.md,
-    },
-    playButton: {
-      width: 60,
-      height: 60,
-      borderRadius: 30,
-      backgroundColor: colors.gold,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: spacing.sm,
-      // 2px nudge so the triangle is optically centered.
-      paddingLeft: 4,
-    },
-    videoTitle: {
-      fontSize: fontSizes.heading3,
-      fontWeight: fontWeights.bold,
-      color: '#FAF6EA',
-      textAlign: 'center',
-      marginBottom: 2,
-    },
-    videoSubtitle: {
-      fontSize: fontSizes.bodySmall,
-      color: 'rgba(250,246,234,0.85)',
-      textAlign: 'center',
-    },
-    videoRange: {
-      fontSize: fontSizes.caption,
-      color: 'rgba(250,246,234,0.75)',
-      textAlign: 'center',
-      marginTop: 2,
-    },
-    attributionBadge: {
-      position: 'absolute',
-      bottom: 8,
-      right: 8,
-      backgroundColor: 'rgba(0,0,0,0.55)',
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 4,
+      borderColor: colors.borderSecondary,
     },
     videoWebView: {
       flex: 1,
-      backgroundColor: '#000',
-    },
-    videoCloseButton: {
-      position: 'absolute',
-      top: 8,
-      right: 8,
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: 'rgba(0,0,0,0.65)',
-      zIndex: 2,
+      backgroundColor: colors.black,
     },
     videoErrorOverlay: {
       ...StyleSheet.absoluteFill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: '#1B1B1B',
+      backgroundColor: darkColors.backgroundSecondary,
       padding: spacing.md,
     },
     videoErrorTitle: {
       marginTop: spacing.sm,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: '#FAF6EA',
+      color: colors.white,
       textAlign: 'center',
       marginBottom: spacing.md,
     },
     videoErrorButton: {
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
-      borderRadius: 6,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      justifyContent: 'center',
       backgroundColor: colors.gold,
     },
     videoErrorButtonText: {
       fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-      color: '#1B1B1B',
-    },
-    attributionBadgeText: {
-      fontSize: 10,
-      color: 'rgba(250,246,234,0.9)',
-      fontWeight: fontWeights.semibold,
-      letterSpacing: 0.2,
+      fontWeight: fontWeights.onGold,
+      color: colors.onGold,
     },
 
     // ─── Image grid ─────────────────────────────────────────────────────
@@ -778,10 +722,10 @@ const createStyles = (
     cardThumbBox: {
       position: 'relative',
       aspectRatio: 16 / 9,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 12,
+      backgroundColor: colors.card,
+      borderRadius: radii.lg,
       borderWidth: 1,
-      borderColor: colors.gray100,
+      borderColor: colors.borderSecondary,
       overflow: 'hidden',
     },
     cardThumb: {
@@ -793,31 +737,33 @@ const createStyles = (
       bottom: 6,
       right: 6,
       maxWidth: '70%',
-      backgroundColor: 'rgba(0,0,0,0.55)',
+      backgroundColor: darkColors.backdrop,
       paddingHorizontal: 7,
       paddingVertical: 2,
-      borderRadius: 4,
+      borderRadius: radii.sm,
     },
     cardAttributionText: {
-      fontSize: 10,
+      fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
-      color: 'rgba(250,246,234,0.9)',
-      letterSpacing: 0.2,
+      color: darkColors.textPrimary,
     },
     cardTitle: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      lineHeight: fontSizes.caption * lineHeights.body,
+      lineHeight: lineHeights.caption,
       marginTop: spacing.xs,
     },
 
     credits: {
       marginTop: spacing.md,
+      // Divider rule: the hairline above the credits runs edge to edge, past the panel's padding
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: colors.divider,
-      fontSize: 10.5,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.borderSecondary,
+      fontSize: fontSizes.caption,
       color: colors.textSecondary,
       opacity: 0.75,
     },
@@ -825,7 +771,7 @@ const createStyles = (
     // ─── Lightbox ───────────────────────────────────────────────────────
     lightboxBackdrop: {
       flex: 1,
-      backgroundColor: '#0a0a0a',
+      backgroundColor: colors.black,
       // The image fills the viewport; chrome floats on top.
     },
     lightboxFrame: {
@@ -847,54 +793,53 @@ const createStyles = (
       paddingLeft: Math.max(insets.left, spacing.md),
       paddingRight: Math.max(insets.right, spacing.md),
       paddingBottom: spacing.sm,
-      backgroundColor: 'rgba(0,0,0,0.55)',
+      backgroundColor: darkColors.backdrop,
     },
     lightboxTitle: {
       flex: 1,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.semibold,
-      color: '#FAF6EA',
+      color: colors.white,
       marginRight: spacing.md,
     },
     lightboxDownload: {
       paddingHorizontal: 10,
       paddingVertical: 4,
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.gold,
-      backgroundColor: 'rgba(0,0,0,0.55)',
+      // A small pill on the always-dark lightbox: grey fill, no outline
+      borderRadius: radii.full,
+      backgroundColor: darkColors.control,
       marginRight: spacing.sm,
     },
     lightboxDownloadText: {
       fontSize: fontSizes.caption,
       fontWeight: fontWeights.semibold,
-      color: '#FAF6EA',
+      color: colors.white,
     },
     lightboxClose: {
       width: 36,
       height: 36,
-      borderRadius: 18,
+      borderRadius: radii.full,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: 'rgba(0,0,0,0.55)',
+      backgroundColor: darkColors.backdrop,
     },
     lightboxImage: {
       flex: 1,
       width: '100%',
-      backgroundColor: '#0a0a0a',
+      backgroundColor: colors.black,
     },
     lightboxAttribution: {
       position: 'absolute',
       bottom: spacing.lg,
       left: spacing.md,
-      backgroundColor: 'rgba(0,0,0,0.55)',
+      backgroundColor: darkColors.backdrop,
       paddingHorizontal: 8,
       paddingVertical: 3,
-      borderRadius: 4,
+      borderRadius: radii.sm,
     },
     lightboxAttributionText: {
-      fontSize: 10,
-      color: 'rgba(250,246,234,0.85)',
+      fontSize: fontSizes.caption,
+      color: darkColors.textPrimary,
       fontWeight: fontWeights.semibold,
     },
   });

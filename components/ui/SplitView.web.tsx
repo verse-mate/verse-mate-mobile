@@ -8,17 +8,12 @@
  * @see SplitView.tsx (native version)
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  type HostInstance,
-  type LayoutChangeEvent,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { type HostInstance, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
-import { getSplitViewSpecs } from '@/theme/tokens';
+import { getSplitViewSpecs, iconSizes, radii } from '@/theme/tokens';
 import { BREAKPOINTS, calculatePanelWidths } from '@/utils/device-detection';
 
 export type SplitViewMode = 'split' | 'left-full' | 'right-full';
@@ -190,7 +185,7 @@ export function SplitView({
             ref={dividerRef}
             style={[
               styles.dividerContainer,
-              isDragging && styles.dividerContainerActive,
+              isDragging && { backgroundColor: colors.shadow },
               {
                 opacity: isSplit ? 1 : 0,
                 pointerEvents: isSplit ? 'auto' : 'none',
@@ -202,12 +197,13 @@ export function SplitView({
             testID={`${testID}-divider`}
           >
             <View style={[styles.dividerLine, { backgroundColor: specs.dividerColor }]} />
-            <Pressable
+            <Tappable
               style={[
                 styles.dividerHandle,
                 {
                   backgroundColor: colors.backgroundElevated,
                   borderColor: specs.dividerColor,
+                  shadowColor: colors.shadow,
                 },
                 isDragging && {
                   backgroundColor: specs.dividerHandleActiveColor,
@@ -216,12 +212,12 @@ export function SplitView({
               ]}
               onPress={handleDividerClick}
             >
-              <Ionicons
+              <Icon
                 name="swap-horizontal-outline"
-                size={16}
+                size={iconSizes.small}
                 color={isDragging ? colors.textPrimary : colors.textTertiary}
               />
-            </Pressable>
+            </Tappable>
           </View>
 
           {/* Right Panel */}
@@ -250,17 +246,21 @@ export function SplitView({
             pointerEvents={isRightFull ? 'box-none' : 'none'}
             testID={`${testID}-left-edge-tab`}
           >
-            <Pressable
+            <Tappable
               style={[
                 styles.edgeTabButton,
                 styles.leftEdgeTabButton,
-                { backgroundColor: colors.backgroundElevated },
+                {
+                  backgroundColor: colors.backgroundElevated,
+                  borderColor: colors.borderSecondary,
+                  shadowColor: colors.shadow,
+                },
               ]}
               onPress={() => onViewModeChange?.('split')}
               testID={`${testID}-left-edge-tab-button`}
             >
-              <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
-            </Pressable>
+              <Icon name="chevron-forward" size={iconSizes.control} color={colors.textPrimary} />
+            </Tappable>
           </View>
 
           {/* Right Edge Tab (visible when left-full) */}
@@ -277,17 +277,21 @@ export function SplitView({
             pointerEvents={isLeftFull ? 'box-none' : 'none'}
             testID={`${testID}-right-edge-tab`}
           >
-            <Pressable
+            <Tappable
               style={[
                 styles.edgeTabButton,
                 styles.rightEdgeTabButton,
-                { backgroundColor: colors.backgroundElevated },
+                {
+                  backgroundColor: colors.backgroundElevated,
+                  borderColor: colors.borderSecondary,
+                  shadowColor: colors.shadow,
+                },
               ]}
               onPress={() => onViewModeChange?.('split')}
               testID={`${testID}-right-edge-tab-button`}
             >
-              <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
-            </Pressable>
+              <Icon name="chevron-back" size={iconSizes.control} color={colors.textPrimary} />
+            </Tappable>
           </View>
         </>
       )}
@@ -315,9 +319,6 @@ const styles = StyleSheet.create({
     marginLeft: -10,
     marginRight: -10,
   },
-  dividerContainerActive: {
-    backgroundColor: 'rgba(0, 0, 0, 0.05)',
-  },
   dividerLine: {
     position: 'absolute',
     width: 1,
@@ -326,11 +327,10 @@ const styles = StyleSheet.create({
   dividerHandle: {
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: radii.full,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: 'rgba(0,0,0,0.15)',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -359,8 +359,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.1)',
-    shadowColor: 'rgba(0,0,0,0.15)',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 4,

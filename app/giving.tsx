@@ -7,21 +7,23 @@
  *
  * Features:
  * - Header with back navigation
- * - Hero image + SUPPORT VERSEMATE heading and mission body
+ * - Mission block laid out like About: rounded picture, section label, heading and body
  * - Monthly / One-time cadence toggle
  * - Preset donation amount chips ($10 / $25 / $50 / $100 / $250 / $500)
  * - Custom amount input
  * - Dynamic "Give $X" CTA that composes a prefilled mailto with amount + cadence
  * - Trust badges (501(c)(3), Secure)
  * - Theme-aware styling, haptics on interactions
+ *
+ * Layout follows About: a rounded picture, then heading and text on the page,
+ * 32 between blocks. Section labels are the app's `SectionLabel`.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import {
-  ImageBackground,
+  Image,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -29,29 +31,49 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ErrorModal } from '@/components/bible/ErrorModal';
+import { Icon } from '@/components/ui/Icon';
+import { InlineInput } from '@/components/ui/InlineInput';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SectionLabel } from '@/components/ui/SectionLabel';
+import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
-import { type getColors, spacing } from '@/theme/tokens';
+import { useToast } from '@/contexts/ToastContext';
+import { useInputFocus } from '@/hooks/use-input-focus';
+import {
+  controlSpecs,
+  fieldSurfaceOf,
+  fontSizes,
+  fontWeights,
+  type getColors,
+  iconSizes,
+  interaction,
+  labelWeightOf,
+  pageSpecs,
+  pillSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 type Cadence = 'monthly' | 'once';
 
 const PRESETS = [10, 25, 50, 100, 250, 500] as const;
 
 export default function GivingScreen() {
+  const { showToast } = useToast();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const amountFocus = useInputFocus();
   const styles = createStyles(colors);
 
   const [cadence, setCadence] = useState<Cadence>('monthly');
+  // The gold pill slides between Monthly and One-time
+  const cadenceSlide = useSwitcherSlide(cadence === 'monthly' ? 0 : 1, 2);
   const [selectedAmount, setSelectedAmount] = useState<number>(25);
   const [customAmount, setCustomAmount] = useState<string>('');
-
-  const [errorModalVisible, setErrorModalVisible] = useState(false);
-  const [errorModalContent, setErrorModalContent] = useState({ title: '', message: '' });
 
   const effectiveAmount = customAmount
     ? Math.max(1, Number.parseInt(customAmount.replace(/\D/g, ''), 10) || 0)
@@ -76,11 +98,9 @@ export default function GivingScreen() {
 
   const handleDonate = async () => {
     if (effectiveAmount < 1) {
-      setErrorModalContent({
-        title: 'Enter an amount',
-        message: 'Please choose a preset amount or enter a custom amount greater than $0.',
+      showToast('Please choose a preset amount or enter a custom amount greater than $0.', {
+        kind: 'error',
       });
-      setErrorModalVisible(true);
       return;
     }
 
@@ -107,19 +127,15 @@ export default function GivingScreen() {
       if (canOpen) {
         await Linking.openURL(mailtoUrl);
       } else {
-        setErrorModalContent({
-          title: 'Email Not Available',
-          message: 'Unable to open email app. Please email us directly at info@versemate.org',
+        showToast('Unable to open email app. Please email us directly at info@versemate.org', {
+          kind: 'error',
         });
-        setErrorModalVisible(true);
       }
     } catch (error) {
       console.error('Error opening email:', error);
-      setErrorModalContent({
-        title: 'Error',
-        message: 'Unable to open email app. Please email us directly at info@versemate.org',
+      showToast('Unable to open email app. Please email us directly at info@versemate.org', {
+        kind: 'error',
       });
-      setErrorModalVisible(true);
     }
   };
 
@@ -134,19 +150,12 @@ export default function GivingScreen() {
         keyboardVerticalOffset={0}
       >
         {/* Header */}
-        <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-          <Pressable
-            onPress={handleBackPress}
-            style={styles.backButton}
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            testID="giving-back-button"
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle}>Giving</Text>
-          <View style={styles.headerSpacer} />
-        </View>
+        <PageHeader
+          title="Giving"
+          onBack={handleBackPress}
+          backAccessibilityLabel="Go back"
+          backTestID="giving-back-button"
+        />
 
         {/* Content */}
         <ScrollView
@@ -158,142 +167,155 @@ export default function GivingScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Hero Section — kept from prior design */}
-          <View style={styles.heroSection}>
-            <ImageBackground
+          {/* Mission: the same picture, heading and text block as About */}
+          <View style={[styles.section, styles.sectionFirst]}>
+            <Image
               source={require('@/assets/images/giving-hero.jpg')}
-              style={styles.heroBackground}
+              style={styles.heroImage}
               resizeMode="cover"
-            >
-              <View style={styles.heroOverlay}>
-                <View style={styles.heroContent}>
-                  <View style={styles.titleBorder}>
-                    <Text style={styles.supportTitle}>SUPPORT VERSEMATE</Text>
-                  </View>
-
-                  <View style={styles.textContainer}>
-                    <Text style={styles.heroHeading}>
-                      Help People Everywhere Engage with God&apos;s Word
-                    </Text>
-                    <Text style={styles.heroBody}>
-                      Your generosity helps us create resources and tools that make Scripture clear
-                      and accessible to people worldwide. Every gift you give makes a direct
-                      impact—whether it&apos;s supporting the translation of content, improving our
-                      technology, or helping us reach new communities with the truth of God&apos;s
-                      Word.{'\n\n'}Through your partnership, VerseMate can continue developing
-                      simple, powerful tools that guide people not only to read the Bible, but to
-                      truly understand and apply it in their daily lives.
-                    </Text>
-                  </View>
-                </View>
+            />
+            <View style={styles.textContainer}>
+              <View>
+                <SectionLabel>Support VerseMate</SectionLabel>
+                <Text style={styles.heading}>
+                  Help People Everywhere Engage with God&apos;s Word
+                </Text>
               </View>
-            </ImageBackground>
+              <Text style={styles.body}>
+                Your generosity helps us create resources and tools that make Scripture clear and
+                accessible to people worldwide. Every gift you give makes a direct impact—whether
+                it&apos;s supporting the translation of content, improving our technology, or
+                helping us reach new communities with the truth of God&apos;s Word.{'\n\n'}Through
+                your partnership, VerseMate can continue developing simple, powerful tools that
+                guide people not only to read the Bible, but to truly understand and apply it in
+                their daily lives.
+              </Text>
+            </View>
           </View>
 
-          {/* Donation Menu — mirrors web "Warm Mission" design */}
-          <View style={styles.donationSection}>
-            {/* Kicker + divider */}
-            <View style={styles.kickerWrapper}>
-              <Text style={styles.kicker}>GIVE TODAY</Text>
-              <View style={styles.kickerDivider} />
-            </View>
-
-            {/* Headline */}
-            <Text style={styles.donationHeadline}>Give the Word to the world.</Text>
-
-            {/* Lead */}
-            <Text style={styles.donationLead}>
-              Every gift keeps Scripture free, clear, and accessible for everyone, everywhere.
-            </Text>
-
-            {/* Cadence toggle */}
-            <View style={styles.cadenceToggle} accessibilityRole="tablist">
-              {(['monthly', 'once'] as const).map((c) => {
-                const active = cadence === c;
-                return (
-                  <Pressable
-                    key={c}
-                    onPress={() => handleCadenceSelect(c)}
-                    style={[styles.cadenceButton, active && styles.cadenceButtonActive]}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={c === 'monthly' ? 'Monthly donation' : 'One-time donation'}
-                    testID={`giving-cadence-${c}`}
-                  >
-                    <Text
-                      style={[styles.cadenceButtonText, active && styles.cadenceButtonTextActive]}
-                    >
-                      {c === 'monthly' ? 'Monthly' : 'One-time'}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* Preset amount chips — 3x2 grid */}
-            <View style={styles.presetGrid}>
-              {PRESETS.map((amount) => {
-                const selected = !customAmount && amount === selectedAmount;
-                return (
-                  <Pressable
-                    key={amount}
-                    onPress={() => handlePresetSelect(amount)}
-                    style={[styles.presetChip, selected && styles.presetChipSelected]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Donate $${amount}`}
-                    accessibilityState={{ selected }}
-                    testID={`giving-preset-${amount}`}
-                  >
-                    <Text
-                      style={[styles.presetChipText, selected && styles.presetChipTextSelected]}
-                    >
-                      ${amount}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* Custom amount input */}
-            <View style={styles.customAmountContainer}>
-              <Text style={styles.customAmountPrefix}>$</Text>
-              <TextInput
-                style={styles.customAmountInput}
-                value={customAmount}
-                onChangeText={(v) => setCustomAmount(v.replace(/\D/g, ''))}
-                placeholder="Other amount"
-                placeholderTextColor={colors.textTertiary}
-                keyboardType="number-pad"
-                inputMode="numeric"
-                maxLength={6}
-                accessibilityLabel="Custom donation amount"
-                testID="giving-custom-amount"
-              />
-            </View>
-
-            {/* CTA — dynamic amount + cadence */}
-            <Pressable
-              style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
-              onPress={handleDonate}
-              accessibilityRole="button"
-              accessibilityLabel={`Give $${effectiveAmount}${cadenceLabel}`}
-              testID="giving-submit-button"
-            >
-              <Ionicons name="heart" size={18} color="#000000" />
-              <Text style={styles.ctaText}>
-                Give ${effectiveAmount}
-                {cadenceLabel}
+          {/* Donation menu */}
+          <View style={styles.section}>
+            <View style={styles.textContainer}>
+              <View>
+                <SectionLabel>Give today</SectionLabel>
+                <Text style={styles.heading}>Give the Word to the world.</Text>
+              </View>
+              <Text style={styles.body}>
+                Every gift keeps Scripture free, clear, and accessible for everyone, everywhere.
               </Text>
-            </Pressable>
+            </View>
+
+            <View style={styles.form}>
+              {/* Cadence toggle */}
+              <View style={styles.cadenceToggle} accessibilityRole="tablist">
+                <SwitcherIndicator slide={cadenceSlide} color={colors.gold} />
+                {(['monthly', 'once'] as const).map((c, index) => {
+                  const active = cadence === c;
+                  return (
+                    <Tappable
+                      key={c}
+                      onPress={() => handleCadenceSelect(c)}
+                      onLayout={cadenceSlide.onTabLayout(index)}
+                      style={[
+                        styles.cadenceButton,
+                        active && !cadenceSlide.ready && styles.cadenceButtonActive,
+                      ]}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={
+                        c === 'monthly' ? 'Monthly donation' : 'One-time donation'
+                      }
+                      testID={`giving-cadence-${c}`}
+                    >
+                      <SwitcherLabel
+                        slide={cadenceSlide}
+                        index={index}
+                        activeColor={colors.onGold}
+                        inactiveColor={colors.textPrimary}
+                        style={[styles.cadenceButtonText, active && styles.cadenceButtonTextActive]}
+                      >
+                        {c === 'monthly' ? 'Monthly' : 'One-time'}
+                      </SwitcherLabel>
+                    </Tappable>
+                  );
+                })}
+              </View>
+
+              {/* Preset amount chips — 3x2 grid */}
+              <View style={styles.presetGrid}>
+                {PRESETS.map((amount) => {
+                  const selected = !customAmount && amount === selectedAmount;
+                  return (
+                    <Tappable
+                      key={amount}
+                      onPress={() => handlePresetSelect(amount)}
+                      style={[styles.presetChip, selected && styles.presetChipSelected]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Donate $${amount}`}
+                      accessibilityState={{ selected }}
+                      testID={`giving-preset-${amount}`}
+                    >
+                      <Text
+                        style={[styles.presetChipText, selected && styles.presetChipTextSelected]}
+                      >
+                        ${amount}
+                      </Text>
+                    </Tappable>
+                  );
+                })}
+              </View>
+
+              {/* Custom amount input */}
+              <View style={[styles.customAmountContainer, amountFocus.focusStyle]}>
+                <Text style={styles.customAmountPrefix}>$</Text>
+                <InlineInput
+                  style={styles.customAmountInput}
+                  value={customAmount}
+                  onChangeText={(v) => setCustomAmount(v.replace(/\D/g, ''))}
+                  placeholder="Other amount"
+                  placeholderTextColor={colors.textTertiary}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={6}
+                  accessibilityLabel="Custom donation amount"
+                  testID="giving-custom-amount"
+                  returnKeyType="done"
+                  {...amountFocus.inputProps}
+                />
+              </View>
+
+              {/* CTA — dynamic amount + cadence */}
+              <Pressable
+                style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
+                onPress={handleDonate}
+                accessibilityRole="button"
+                accessibilityLabel={`Give $${effectiveAmount}${cadenceLabel}`}
+                testID="giving-submit-button"
+              >
+                <Icon name="heart" size={iconSizes.control} color={colors.onGold} />
+                <Text style={styles.ctaText}>
+                  Give ${effectiveAmount}
+                  {cadenceLabel}
+                </Text>
+              </Pressable>
+            </View>
 
             {/* Trust badges */}
             <View style={styles.trustBadges}>
               <View style={styles.trustBadge}>
-                <Ionicons name="shield-checkmark-outline" size={14} color="#808080" />
+                <Icon
+                  name="shield-checkmark-outline"
+                  size={iconSizes.small}
+                  color={colors.textSecondary}
+                />
                 <Text style={styles.trustBadgeText}>501(c)(3)</Text>
               </View>
               <View style={styles.trustBadge}>
-                <Ionicons name="lock-closed-outline" size={14} color="#808080" />
+                <Icon
+                  name="lock-closed-outline"
+                  size={iconSizes.small}
+                  color={colors.textSecondary}
+                />
                 <Text style={styles.trustBadgeText}>Secure</Text>
               </View>
             </View>
@@ -305,13 +327,6 @@ export default function GivingScreen() {
             </Text>
           </View>
         </ScrollView>
-
-        <ErrorModal
-          visible={errorModalVisible}
-          title={errorModalContent.title}
-          message={errorModalContent.message}
-          onClose={() => setErrorModalVisible(false)}
-        />
       </KeyboardAvoidingView>
     </>
   );
@@ -321,29 +336,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.md,
-      backgroundColor: colors.backgroundSecondary,
-    },
-    backButton: {
-      width: 40,
-      alignItems: 'flex-start',
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: 18,
-      fontWeight: '300',
-      color: colors.textPrimary,
-      textAlign: 'center',
-    },
-    headerSpacer: {
-      width: 40,
+      backgroundColor: colors.background,
     },
     scrollView: {
       flex: 1,
@@ -353,204 +346,145 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       flexGrow: 1,
     },
 
-    // Hero
-    heroSection: {
+    // Sections: the same layout as About (picture, heading, text), 32 between blocks
+    section: {
+      paddingHorizontal: pageSpecs.sidePadding,
+      paddingVertical: pageSpecs.sectionGap,
+      gap: pageSpecs.sectionGap,
+    },
+    // The first section starts where every page starts under its header
+    sectionFirst: {
+      paddingTop: pageSpecs.topGap,
+      paddingBottom: 0,
+    },
+    heroImage: {
       width: '100%',
-    },
-    heroBackground: {
-      width: '100%',
-      minHeight: 520,
-    },
-    heroOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    },
-    heroContent: {
-      paddingHorizontal: 24,
-      paddingVertical: 48,
-      gap: 40,
-    },
-    titleBorder: {
-      borderBottomWidth: 6,
-      borderBottomColor: '#c2b291',
-      paddingVertical: 8,
-      alignSelf: 'flex-start',
-    },
-    supportTitle: {
-      fontSize: 16,
-      fontWeight: 'bold',
-      color: '#ffffff',
-      letterSpacing: 1.6,
-      textTransform: 'uppercase',
+      height: pageSpecs.heroImageHeight,
+      borderRadius: pageSpecs.heroImageRadius,
     },
     textContainer: {
-      gap: 16,
+      gap: spacing.lg,
     },
-    heroHeading: {
-      fontSize: 32,
-      fontWeight: 'bold',
-      color: '#ffffff',
-      lineHeight: 40,
+    heading: {
+      ...typography.display,
+      color: colors.textPrimary,
     },
-    heroBody: {
-      fontSize: 16,
-      fontWeight: '300',
-      color: '#ffffff',
-      lineHeight: 24,
+    body: {
+      ...typography.body,
+      color: colors.textSecondary,
     },
 
-    // Donation menu (dark section)
-    donationSection: {
-      backgroundColor: '#1b1b1b',
-      paddingHorizontal: 24,
-      paddingVertical: 40,
-      gap: 20,
-    },
-    kickerWrapper: {
-      alignItems: 'center',
-      gap: 12,
-    },
-    kicker: {
-      fontSize: 12,
-      fontWeight: '700',
-      letterSpacing: 2.4,
-      color: '#b09a6d',
-      textTransform: 'uppercase',
-    },
-    kickerDivider: {
-      height: 1,
-      width: 48,
-      backgroundColor: '#b09a6d',
-      opacity: 0.6,
-    },
-    donationHeadline: {
-      fontSize: 26,
-      fontWeight: '400',
-      color: '#ffffff',
-      textAlign: 'center',
-      lineHeight: 34,
-    },
-    donationLead: {
-      fontSize: 15,
-      fontWeight: '300',
-      color: 'rgba(255, 255, 255, 0.7)',
-      textAlign: 'center',
-      lineHeight: 22,
+    // The giving controls: 12 between them, like any stack of buttons
+    form: {
+      gap: controlSpecs.gap,
     },
 
-    // Cadence toggle (pill)
+    // Cadence toggle: a two-way tab switcher
     cadenceToggle: {
       flexDirection: 'row',
-      backgroundColor: 'rgba(0, 0, 0, 0.4)',
-      borderRadius: 999,
-      padding: 4,
-      marginTop: 4,
+      gap: pillSpecs.switcher.inset,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
+      backgroundColor: colors.control,
+      borderRadius: pillSpecs.radius,
+      marginBottom: spacing.xs,
     },
     cadenceButton: {
       flex: 1,
-      paddingVertical: 12,
-      borderRadius: 999,
+      height: pillSpecs.switcher.tabHeight,
+      borderRadius: pillSpecs.radius,
       alignItems: 'center',
       justifyContent: 'center',
     },
     cadenceButtonActive: {
-      backgroundColor: '#c2b291',
+      backgroundColor: colors.gold,
     },
     cadenceButtonText: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: 'rgba(255, 255, 255, 0.7)',
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      color: colors.textPrimary,
     },
     cadenceButtonTextActive: {
-      color: '#000000',
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
 
-    // Preset grid (3 columns x 2 rows)
+    // Preset grid (3 columns x 2 rows): each amount is a standard button,
+    // secondary until it is picked, then primary
     presetGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: 12,
+      gap: controlSpecs.gap,
     },
     presetChip: {
       flexGrow: 1,
       flexBasis: '30%',
-      height: 56,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: 'rgba(194, 178, 145, 0.4)',
-      backgroundColor: 'rgba(194, 178, 145, 0.08)',
+      minHeight: controlSpecs.height,
+      borderRadius: controlSpecs.radius,
+      backgroundColor: colors.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     presetChipSelected: {
-      borderColor: '#c2b291',
-      backgroundColor: '#c2b291',
+      backgroundColor: colors.gold,
     },
     presetChipText: {
-      fontSize: 18,
-      fontWeight: '600',
-      color: '#c2b291',
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.textPrimary,
     },
     presetChipTextSelected: {
-      color: '#000000',
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
 
-    // Custom amount input
+    // Custom amount: the app's standard input
     customAmountContainer: {
       flexDirection: 'row',
       alignItems: 'center',
       borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: 'rgba(255, 255, 255, 0.2)',
-      borderRadius: 12,
-      paddingHorizontal: 16,
-      paddingVertical: Platform.OS === 'ios' ? 14 : 10,
-      gap: 12,
+      borderColor: colors.borderSecondary,
+      borderRadius: controlSpecs.radius,
+      height: controlSpecs.height,
+      paddingHorizontal: spacing.lg,
+      gap: spacing.sm,
+      ...fieldSurfaceOf(colors, colors.card),
     },
     customAmountPrefix: {
-      fontSize: 16,
-      fontWeight: '600',
-      color: 'rgba(255, 255, 255, 0.6)',
+      fontSize: fontSizes.body,
+      color: colors.textSecondary,
     },
+    // Fills the field's height so the amount sits on the same line as the "$"
     customAmountInput: {
-      flex: 1,
-      fontSize: 16,
-      color: '#ffffff',
-      padding: 0,
+      fontSize: fontSizes.body,
+      color: colors.textPrimary,
     },
 
-    // CTA
+    // CTA: the standard primary button
     cta: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
-      backgroundColor: '#c2b291',
-      borderRadius: 999,
-      paddingVertical: 16,
-      marginTop: 4,
-      shadowColor: '#c2b291',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.25,
-      shadowRadius: 16,
-      elevation: 3,
+      backgroundColor: colors.gold,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      marginTop: spacing.xs,
     },
     ctaPressed: {
-      opacity: 0.88,
+      opacity: interaction.pressedOpacity,
     },
     ctaText: {
-      fontSize: 17,
-      fontWeight: '700',
-      color: '#000000',
-      letterSpacing: 0.2,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: fontWeights.onGold,
+      color: colors.onGold,
     },
 
     // Trust badges
     trustBadges: {
       flexDirection: 'row',
       justifyContent: 'center',
-      gap: 24,
-      marginTop: 8,
+      gap: spacing.xxl,
     },
     trustBadge: {
       flexDirection: 'row',
@@ -558,19 +492,15 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       gap: 6,
     },
     trustBadgeText: {
-      fontSize: 12,
-      color: '#808080',
-      fontWeight: '400',
+      ...typography.label,
+      color: colors.textSecondary,
     },
 
     // Footer note
+    // Supporting text: 14, grey, like everywhere else
     footerNote: {
-      fontSize: 12,
-      fontWeight: '300',
-      color: 'rgba(255, 255, 255, 0.4)',
+      ...typography.label,
+      color: colors.textSecondary,
       textAlign: 'center',
-      lineHeight: 18,
-      marginTop: 4,
-      paddingHorizontal: 8,
     },
   });

@@ -117,7 +117,7 @@ describe('AutoHighlightTooltip', () => {
       jest.advanceTimersByTime(500);
     });
 
-    const saveButton = screen.getByText('Save as My Highlight');
+    const saveButton = screen.getByText('Save');
     fireEvent.press(saveButton);
 
     // Updated expectation: includes the extracted verse text

@@ -1,20 +1,19 @@
 /**
  * HighlightEditMenu Component
  *
- * Dark overlay menu for editing existing highlights.
- * Appears when user taps on highlighted text.
+ * Bottom drawer for an existing highlight: change its colour or delete it. Opens from
+ * Verse Insight's Color button.
+ *
+ * It follows the drawer rule (handle, gold title, close button, no dividers) like every other
+ * drawer. It used to be a card floating in the middle of the screen, the only one in the app.
  *
  * Features:
- * - Dark charcoal background with white text
- * - "CHANGE COLOR" section with 6-color picker
- * - Current highlight color pre-selected
- * - Red "Delete Highlight" option with trash icon
- * - Floating overlay appearance (not full-screen)
- * - Haptic feedback on color change and delete
- * - Closes on backdrop tap or after action completes
+ * - Colour picker with the current colour ticked
+ * - Red "Delete Highlight" button under it
+ * - Haptic feedback on colour change and delete
+ * - Closes on backdrop tap, on the close button, or after an action completes
  *
  * @see Spec: .agent-os/specs/2025-11-06-highlight-feature/spec.md (lines 65-75)
- * @see Visual: .agent-os/specs/2025-11-06-highlight-feature/planning/visuals/highlight-clicked.png
  *
  * @example
  * ```tsx
@@ -28,24 +27,29 @@
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useMemo } from 'react';
 import {
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HighlightColorPicker } from '@/components/bible/HighlightColorPicker';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import type { HighlightColor } from '@/constants/highlight-colors';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useDeviceInfo } from '@/hooks/use-device-info';
-import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
+import { useDrawerMotion } from '@/hooks/use-drawer-motion';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import { drawerSpecs, getModalSpecs, type ThemeMode } from '@/theme/tokens';
 
 /**
  * Props for HighlightEditMenu component
@@ -68,7 +72,7 @@ export interface HighlightEditMenuProps {
 /**
  * HighlightEditMenu Component
  *
- * Dark overlay menu for editing existing highlights with color picker and delete option.
+ * Bottom drawer for editing an existing highlight: colour picker and delete.
  */
 export function HighlightEditMenu({
   visible,
@@ -78,14 +82,19 @@ export function HighlightEditMenu({
   onClose,
   useModal = true,
 }: HighlightEditMenuProps) {
-  const { colors, mode } = useTheme();
+  const { mode } = useElevatedTheme();
   const { useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
   const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
-  // Calculate left padding to center over right panel in split view
-  const leftPadding = useSplitView && splitViewMode !== 'left-full' ? windowWidth * splitRatio : 0;
+  // In split view the drawer sits over the right panel only
+  const rightPanelWidth =
+    useSplitView && splitViewMode !== 'left-full' ? windowWidth * (1 - splitRatio) : undefined;
 
-  const styles = createStyles(colors, leftPadding);
+  const styles = useMemo(
+    () => createStyles(mode, insets.bottom, rightPanelWidth),
+    [mode, insets.bottom, rightPanelWidth]
+  );
 
   /**
    * Handle color change with haptic feedback
@@ -103,6 +112,9 @@ export function HighlightEditMenu({
     onDelete();
   };
 
+  // The drawer rises on the shared spring and leaves the same way
+  const motion = useDrawerMotion(visible, onClose);
+
   /**
    * Handle backdrop press with haptic feedback
    */
@@ -117,63 +129,64 @@ export function HighlightEditMenu({
       style={styles.modalContainer}
       pointerEvents="box-none"
     >
-      <Pressable
-        style={[
-          styles.backdrop,
-          // Constrain backdrop to right panel in split view mode
-          !useModal && leftPadding > 0
-            ? {
-                left: leftPadding,
-                width: windowWidth - leftPadding,
-              }
-            : undefined,
-        ]}
-        onPress={handleBackdropPress}
-        testID="backdrop"
-        pointerEvents="auto"
-      />
+      <Animated.View
+        style={[StyleSheet.absoluteFill, motion.backdropStyle]}
+        pointerEvents="box-none"
+      >
+        <Pressable
+          style={[
+            styles.backdrop,
+            // Constrain backdrop to right panel in split view mode
+            !useModal && rightPanelWidth
+              ? {
+                  left: windowWidth - rightPanelWidth,
+                  width: rightPanelWidth,
+                }
+              : undefined,
+          ]}
+          onPress={handleBackdropPress}
+          testID="backdrop"
+          pointerEvents="auto"
+        >
+          <BlurredBackdrop />
+        </Pressable>
+      </Animated.View>
 
-      <SafeAreaView style={styles.centerContainer} pointerEvents="box-none">
-        <View style={styles.menuContent}>
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>CHANGE COLOR</Text>
-          </View>
+      <Animated.View style={[styles.modalContent, motion.sheetStyle]} {...motion.panHandlers}>
+        <DrawerHeader
+          title="Change Color"
+          onClose={handleBackdropPress}
+          closeTestID="highlight-edit-close"
+        />
 
-          {/* Color Picker */}
-          <View style={styles.colorPickerContainer}>
-            <HighlightColorPicker
-              selectedColor={currentColor}
-              onColorSelect={handleColorChange}
-              variant={mode === 'dark' ? 'dark' : 'light'}
-            />
-          </View>
+        <View style={styles.body}>
+          <HighlightColorPicker selectedColor={currentColor} onColorSelect={handleColorChange} />
 
-          {/* Delete Button */}
-          <Pressable
-            style={styles.deleteButton}
-            onPress={handleDelete}
-            accessibilityRole="button"
+          <DrawerWideButton
+            icon="trash-outline"
+            label="Delete Highlight"
             accessibilityLabel="Delete highlight"
-          >
-            <Ionicons name="trash-outline" size={20} color={colors.error} />
-            <Text style={styles.deleteButtonText}>Delete Highlight</Text>
-          </Pressable>
+            onPress={handleDelete}
+            destructive
+            testID="highlight-edit-delete"
+          />
         </View>
-      </SafeAreaView>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 
+  // Stays mounted while it animates out
+  if (!motion.mounted) return null;
+
   if (useModal) {
     return (
-      <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
+      <Modal visible animationType="none" transparent={true} onRequestClose={onClose}>
         {content}
       </Modal>
     );
   }
 
   // Non-modal rendering (Overlay)
-  if (!visible) return null;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -182,62 +195,31 @@ export function HighlightEditMenu({
   );
 }
 
-const createStyles = (colors: ReturnType<typeof getColors>, leftPadding: number) =>
-  StyleSheet.create({
+const createStyles = (mode: ThemeMode, bottomInset: number, rightPanelWidth?: number) => {
+  const modalSpecs = getModalSpecs(mode);
+
+  return StyleSheet.create({
     modalContainer: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingLeft: leftPadding, // Push content to the right panel area
+      justifyContent: 'flex-end',
+      alignItems: rightPanelWidth ? 'flex-end' : undefined, // Align to right if split view
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: colors.backdrop,
+      // BlurredBackdrop draws the blur and dim inside it
     },
-    centerContainer: {
-      width: '100%',
-      paddingHorizontal: spacing.xl,
-      alignItems: 'center',
+    modalContent: {
+      width: rightPanelWidth ?? '100%',
+      backgroundColor: modalSpecs.backgroundColor,
+      borderTopLeftRadius: modalSpecs.borderTopLeftRadius,
+      borderTopRightRadius: rightPanelWidth ? 0 : modalSpecs.borderTopRightRadius,
+      ...floatingEdge({ edge: modalSpecs.handleColor }, 'bottom'),
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
-    menuContent: {
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 16,
-      padding: spacing.lg,
-      width: '100%',
-      maxWidth: 340,
-      // Shadow for floating effect
-      shadowColor: colors.shadow,
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.3,
-      shadowRadius: 12,
-      elevation: 8,
-    },
-    header: {
-      marginBottom: spacing.lg,
-    },
-    headerTitle: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      letterSpacing: 1,
-      textAlign: 'center',
-    },
-    colorPickerContainer: {
-      marginBottom: spacing.lg,
-    },
-    deleteButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: spacing.md,
-      gap: spacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: colors.divider,
-      marginTop: spacing.sm,
-    },
-    deleteButtonText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.medium,
-      color: colors.error,
+    body: {
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
+      gap: drawerSpecs.contentToActions,
     },
   });
+};

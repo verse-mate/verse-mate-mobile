@@ -16,11 +16,7 @@ import type { InductiveStudy } from '@versemate/studies';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
-import {
-  ByLineSection,
-  ByLineToggleAll,
-  useByLineExpansion,
-} from '@/components/bible/ByLineSections';
+import { ByLineSection, useByLineExpansion } from '@/components/bible/ByLineSections';
 import { createInsightMarkdownStyles } from '@/components/bible/insightMarkdownStyles';
 import { StudyPanel } from '@/components/bible/StudyPanel';
 import {
@@ -29,6 +25,7 @@ import {
   queryPhase,
   uniqueGospels,
 } from '@/components/jesus/JesusParts';
+import { ReadingHeader } from '@/components/ui/ReadingHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useFontSize } from '@/hooks/bible/use-font-size';
 import { useJesusCompare } from '@/hooks/jesus';
@@ -48,8 +45,11 @@ import {
   fontSizes,
   fontWeights,
   type getColors,
+  letterSpacing,
   lineHeights,
+  pillSpecs,
   radii,
+  readingSpecs,
   spacing,
 } from '@/theme/tokens';
 import type { JesusEventDetail, JesusEventPassage, JesusReveal } from '@/types/jesus';
@@ -84,7 +84,7 @@ function useTabStyles() {
 
 export const JESUS_TABS = [
   { id: 'summary', label: 'Summary' },
-  { id: 'byline', label: 'By-Line' },
+  { id: 'byline', label: 'By Line' },
   { id: 'study', label: 'Study' },
   { id: 'compare', label: 'Compare' },
 ] as const;
@@ -123,14 +123,11 @@ function SummaryBody({ detail }: { detail: JesusEventDetail }) {
 
   return (
     <View style={styles.body} testID="jesus-summary-body">
-      <Text style={styles.tabTitle}>
-        {t('jesus.event.summaryOf', 'Summary of {{title}}', { title: event.title })}
-      </Text>
-      {where ? (
-        <Text style={styles.where} testID="jesus-event-where">
-          {where}
-        </Text>
-      ) : null}
+      <ReadingHeader
+        title={t('jesus.event.summaryOf', 'Summary of {{title}}', { title: event.title })}
+        subtitle={where || undefined}
+        subtitleTestID="jesus-event-where"
+      />
 
       {detail.explanation?.overview || event.summary ? (
         <View style={styles.prose}>
@@ -207,10 +204,13 @@ function SummaryBody({ detail }: { detail: JesusEventDetail }) {
 function BylineAccount({
   passage,
   labelled,
+  first,
   expansion,
 }: {
   passage: JesusEventPassage;
   labelled: boolean;
+  /** The tab's first account: the header above it already sets the gap */
+  first: boolean;
   expansion: ReturnType<typeof useByLineExpansion>;
 }) {
   const { t } = useTranslation();
@@ -238,7 +238,11 @@ function BylineAccount({
     <View testID={`jesus-byline-account-${passage.display}`}>
       {/* One account needs no heading — the tab title already names it. Two or
           more and the reader has to be told which telling is which. */}
-      {labelled ? <Text style={styles.bylineAccount}>{passage.display}</Text> : null}
+      {labelled ? (
+        <Text style={[styles.sectionLabel, first ? styles.sectionLabelFirst : null]}>
+          {passage.display}
+        </Text>
+      ) : null}
 
       {query.isPending ? (
         <Text style={styles.bylineNote}>{t('common.loading', 'Loading…')}</Text>
@@ -256,18 +260,19 @@ function BylineAccount({
       ) : (
         // `row.markdown` already opens with the reference as its own heading —
         // the same subtree the reader renders — so nothing is printed above it.
-        rows.map((row) => {
+        rows.map((row, index) => {
           const id = `${passage.book_id}-${passage.chapter}-${row.verse}`;
           return (
-            <View key={row.verse} style={styles.bylineRow}>
-              <ByLineSection
-                markdown={row.markdown}
-                open={expansion.isOpen(id)}
-                onToggle={() => expansion.toggle(id)}
-                markdownStyles={md}
-                testID={`jesus-byline-row-${id}`}
-              />
-            </View>
+            <ByLineSection
+              key={row.verse}
+              markdown={row.markdown}
+              open={expansion.isOpen(id)}
+              onToggle={() => expansion.toggle(id)}
+              markdownStyles={md}
+              // The first row follows the header or its account label, which set the gap above it
+              first={index === 0}
+              testID={`jesus-byline-row-${id}`}
+            />
           );
         })
       )}
@@ -303,21 +308,24 @@ function BylineBody({ detail }: { detail: JesusEventDetail }) {
 
   return (
     <View style={styles.body} testID="jesus-byline-body">
-      <Text style={styles.tabTitle}>
-        {t('jesus.event.bylineOf', 'Line-by-Line Analysis of {{title}}', {
+      <ReadingHeader
+        title={t('jesus.event.bylineOf', 'Line-by-Line Analysis of {{title}}', {
           title: detail.event.title,
         })}
-      </Text>
-      <ByLineToggleAll
-        allOpen={expansion.allOpen}
-        onPress={() => expansion.setAll(!expansion.allOpen)}
-        testID="jesus-byline-toggle-all"
+        action={{
+          label: expansion.allOpen
+            ? t('chapter_reader.collapse_all', 'Collapse All')
+            : t('chapter_reader.expand_all', 'Expand All'),
+          onPress: () => expansion.setAll(!expansion.allOpen),
+          testID: 'jesus-byline-toggle-all',
+        }}
       />
-      {passages.map((passage) => (
+      {passages.map((passage, index) => (
         <BylineAccount
           key={passage.display}
           passage={passage}
           labelled={passages.length > 1}
+          first={index === 0}
           expansion={expansion}
         />
       ))}
@@ -392,13 +400,11 @@ function StudyBody({ detail }: { detail: JesusEventDetail }) {
 
   return (
     <View style={styles.body} testID="jesus-study-body">
-      <Text style={styles.tabTitle}>
-        {t('jesus.event.studyOf', 'Study: {{title}}', { title: event.title })}
-      </Text>
-
+      {/* No title of its own: the study below opens with the shared header ("Inductive Study of …"),
+          and a second title above it made this the only tab with two. */}
       {questions.length > 0 ? (
         <>
-          <Text style={styles.sectionLabel}>
+          <Text style={[styles.sectionLabel, styles.sectionLabelFirst]}>
             {t('jesus.study.questions', 'Questions He asks here')}
           </Text>
           {questions.map((question) => (
@@ -416,7 +422,9 @@ function StudyBody({ detail }: { detail: JesusEventDetail }) {
 
       {passages.length > 1 ? (
         <>
-          <Text style={styles.sectionLabel}>
+          <Text
+            style={[styles.sectionLabel, questions.length > 0 ? null : styles.sectionLabelFirst]}
+          >
             {t('jesus.study.accountPicker', 'Study each account')}
           </Text>
           <View style={styles.accountPicker} testID="jesus-study-accounts">
@@ -489,6 +497,7 @@ function GeneratedEventStudy({
       chapter={first?.chapter ?? 0}
       study={study}
       testID="jesus-study-panel"
+      embedded
       header={
         <Text style={styles.studyScope} testID="jesus-study-scope">
           {t('jesus.study.acrossAccounts', 'Across {{accounts}}', {
@@ -562,6 +571,7 @@ function AllAccountsStudy({ passages, title }: { passages: JesusEventPassage[]; 
       chapter={first.chapter}
       study={result.study}
       testID="jesus-study-panel"
+      embedded
       chapterContext={{
         steps: result.chapterScopedSteps,
         label: t('jesus.study.chapterContext', 'Chapter context'),
@@ -651,6 +661,7 @@ function StudyAccount({ passage }: { passage: JesusEventPassage }) {
       chapter={span.chapter}
       study={narrowed.study}
       testID="jesus-study-panel"
+      embedded
       chapterContext={
         narrowed.narrowed
           ? {
@@ -700,9 +711,9 @@ function CompareBody({ detail }: { detail: JesusEventDetail }) {
 
   return (
     <View style={styles.body} testID="jesus-compare-body">
-      <Text style={styles.tabTitle}>
-        {t('jesus.event.compareOf', 'Compare: {{title}}', { title: detail.event.title })}
-      </Text>
+      <ReadingHeader
+        title={t('jesus.event.compareOf', 'Compare: {{title}}', { title: detail.event.title })}
+      />
 
       {/* Rendered like Summary's overview. It used to be a bare <Text> under
           `prose` — a margin-only container style — so it got React Native's
@@ -758,38 +769,31 @@ function CompareBody({ detail }: { detail: JesusEventDetail }) {
 function createStyles(colors: Colors, scale: number) {
   const size = (base: number) => Math.round(base * scale);
   return StyleSheet.create({
-    body: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-    // The reader's Insight title (ChapterReader `explanationTitle`), verbatim.
-    tabTitle: {
-      fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.bold,
-      lineHeight: fontSizes.heading1 * lineHeights.heading,
-      color: colors.textPrimary,
+    // Under the tab band: the band keeps part of the gap, this adds the rest
+    body: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
     },
-    // Where + who — was 12pt tertiary, the smallest text on a screen Andy
-    // flagged for small text. One step up and secondary, still clearly a
-    // caption to the title rather than competing with the commentary.
-    where: {
-      fontSize: size(fontSizes.bodySmall),
-      lineHeight: size(fontSizes.bodySmall) * 1.4,
-      color: colors.textSecondary,
-      marginTop: spacing.xs,
-    },
-    // Holds a <Markdown> using the reader's styles; only spacing lives here.
-    prose: { marginTop: spacing.md },
+    // Holds a <Markdown> using the reader's styles. The header above it sets the gap.
+    prose: {},
     sectionLabel: {
       fontSize: size(fontSizes.caption),
       fontWeight: fontWeights.semibold,
-      letterSpacing: 1,
+      letterSpacing: letterSpacing.eyebrow,
       textTransform: 'uppercase',
       color: colors.goldText,
-      marginTop: spacing.xl,
-      marginBottom: spacing.sm,
+      marginTop: readingSpecs.sectionGap,
+      marginBottom: readingSpecs.headingGap,
     },
+    // The first thing under the header or the tabs, which already set the gap above it
+    sectionLabelFirst: { marginTop: 0 },
     group: { marginBottom: spacing.md },
+    // A group inside a section: the same small capitals as the section label, in grey
     groupLabel: {
-      fontSize: size(fontSizes.bodySmall),
+      fontSize: size(fontSizes.caption),
       fontWeight: fontWeights.semibold,
+      letterSpacing: letterSpacing.eyebrow,
+      textTransform: 'uppercase',
       color: colors.textSecondary,
       marginBottom: spacing.xs,
     },
@@ -797,20 +801,20 @@ function createStyles(colors: Colors, scale: number) {
     revealWho: { fontSize: size(fontSizes.bodySmall), color: colors.goldText },
     revealText: {
       fontSize: size(fontSizes.bodyLarge),
-      lineHeight: size(fontSizes.bodyLarge) * 1.6,
-      color: colors.textPrimary,
+      lineHeight: size(fontSizes.bodyLarge) * lineHeights.reading,
+      color: colors.textBody,
     },
     reference: { fontSize: size(fontSizes.caption), color: colors.textTertiary, marginTop: 2 },
     facetCard: {
       marginTop: spacing.sm,
       padding: spacing.md,
-      borderRadius: radii.md,
-      backgroundColor: colors.backgroundSecondary,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
     },
     facetTitle: {
       fontSize: size(fontSizes.bodySmall),
       fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
+      color: colors.textHeading,
     },
     facetQuote: {
       fontSize: size(fontSizes.body),
@@ -818,49 +822,34 @@ function createStyles(colors: Colors, scale: number) {
       color: colors.textPrimary,
       marginTop: 2,
     },
-    bylineAccount: {
-      fontSize: size(fontSizes.caption),
-      fontWeight: fontWeights.semibold,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
-      color: colors.textTertiary,
-      marginTop: spacing.lg,
-      marginBottom: spacing.xs,
-    },
     bylineNote: {
       fontSize: size(fontSizes.bodySmall),
       color: colors.textTertiary,
       fontStyle: 'italic',
       paddingVertical: spacing.sm,
     },
-    // A rule between verses, not a row of controls: the reference heading comes
-    // from the commentary's own markdown, as it does in the reader.
-    bylineRow: {
-      paddingBottom: spacing.md,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.divider,
-    },
     accountPicker: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: spacing.sm,
-      marginBottom: spacing.md,
+      marginBottom: readingSpecs.headerGap,
     },
+    // Sits in the shared header, between the title and its subtitle
     studyScope: {
       fontSize: size(fontSizes.caption),
       color: colors.textTertiary,
-      marginBottom: spacing.sm,
+      marginTop: readingSpecs.metaGap,
     },
     accountCard: {
       marginTop: spacing.sm,
       padding: spacing.md,
-      borderRadius: radii.md,
-      backgroundColor: colors.backgroundSecondary,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
     },
     accountName: {
       fontSize: size(fontSizes.body),
       fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
+      color: colors.textHeading,
     },
     accountPassage: { marginTop: spacing.sm },
     accountAdds: {

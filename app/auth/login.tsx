@@ -12,24 +12,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { AuthError, AuthScreen, AuthSubmit, AuthSwitchLink } from '@/components/auth/AuthScreen';
 import { PlanSignInTop } from '@/components/auth/PlanSignInTop';
 import { SSOButtons } from '@/components/auth/SSOButtons';
 import { Button } from '@/components/Button';
 import { TextInput } from '@/components/ui/TextInput';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useLogin } from '@/hooks/useLogin';
 import { safeReturnTo } from '@/lib/auth/return-to';
-import type { getColors } from '@/theme/tokens';
 
 /**
  * Login Screen Component
@@ -45,8 +35,6 @@ import type { getColors } from '@/theme/tokens';
  */
 export default function Login() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const styles = createStyles(colors);
   const params = useLocalSearchParams<{
     fromOnboarding?: string;
     returnTo?: string;
@@ -98,6 +86,7 @@ export default function Login() {
 
   // Handle form submission
   const handleSubmit = () => {
+    if (isPending || isGoogleLoading || isAppleLoading) return;
     // Reset errors
     setErrors({
       email: '',
@@ -155,161 +144,86 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+    <AuthScreen
+      title={t('auth.login.welcome_back')}
+      subtitle={t('auth.login.subtitle')}
+      top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
+      keepEndAboveKeyboard
+      footer={
+        returnTo ? null : (
+          <Button
+            title={t('auth.login.continue_without')}
+            onPress={handleContinueWithout}
+            variant="quiet"
+            fullWidth
+            testID="login-continue-without-account"
+          />
+        )
+      }
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="always">
-        <View style={styles.content}>
-          {returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
-          <View style={styles.header}>
-            <Text style={styles.heading}>{t('auth.login.welcome_back')}</Text>
-            <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
-          </View>
+      {/* SSO Buttons */}
+      <SSOButtons
+        onGooglePress={signInWithGoogle}
+        onApplePress={signInWithApple}
+        isGoogleLoading={isGoogleLoading}
+        isAppleLoading={isAppleLoading}
+        error={ssoError}
+      />
 
-          {/* Form */}
-          <View style={styles.form}>
-            {/* SSO Buttons */}
-            <SSOButtons
-              onGooglePress={signInWithGoogle}
-              onApplePress={signInWithApple}
-              isGoogleLoading={isGoogleLoading}
-              isAppleLoading={isAppleLoading}
-              error={ssoError}
-            />
+      {/* Email */}
+      <TextInput
+        label={t('auth.login.email_label')}
+        value={email}
+        onChangeText={setEmail}
+        placeholder={t('auth.login.email_placeholder')}
+        keyboardType="email-address"
+        autoCorrect={false}
+        spellCheck={false}
+        error={errors.email}
+        testID="login-email"
+      />
 
-            {/* Email */}
-            <TextInput
-              label={t('auth.login.email_label')}
-              value={email}
-              onChangeText={setEmail}
-              placeholder={t('auth.login.email_label')}
-              keyboardType="email-address"
-              autoCorrect={false}
-              spellCheck={false}
-              error={errors.email}
-              testID="login-email"
-            />
+      {/* Password */}
+      <TextInput
+        label={t('auth.login.password_label')}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoCorrect={false}
+        spellCheck={false}
+        error={errors.password}
+        testID="login-password"
+        autoComplete="off"
+        textContentType="none"
+        returnKeyType="go"
+        onSubmitEditing={handleSubmit}
+      />
 
-            {/* Password */}
-            <TextInput
-              label={t('auth.login.password_label')}
-              value={password}
-              onChangeText={setPassword}
-              placeholder={t('auth.login.password_label')}
-              secureTextEntry
-              autoCorrect={false}
-              spellCheck={false}
-              error={errors.password}
-              testID="login-password"
-              autoComplete="off"
-              textContentType="none"
-            />
+      {/* Network Error Display */}
+      {error && !ssoError && (
+        <AuthError message={error?.message || t('auth.errors.network_error')} />
+      )}
 
-            {/* Network Error Display */}
-            {error && !ssoError && (
-              <View style={styles.errorContainer}>
-                <Text style={styles.errorText}>
-                  {error?.message || t('auth.errors.network_error')}
-                </Text>
-              </View>
-            )}
+      {/* Submit Button */}
+      <AuthSubmit>
+        <Button
+          title={t('auth.login.submit')}
+          loading={isPending}
+          onPress={handleSubmit}
+          variant="primary"
+          fullWidth
+          disabled={!isFormValid() || isGoogleLoading || isAppleLoading}
+          testID="login-submit"
+        />
+      </AuthSubmit>
 
-            {/* Submit Button */}
-            <Button
-              title={isPending ? t('common.loading') : t('auth.login.submit')}
-              onPress={handleSubmit}
-              variant="auth"
-              fullWidth
-              disabled={!isFormValid() || isPending || isGoogleLoading || isAppleLoading}
-              testID="login-submit"
-            />
-
-            {/* Signup Link */}
-            <View style={styles.linkContainer}>
-              <Text style={styles.linkText}>{t('auth.login.no_account')} </Text>
-              <TouchableOpacity onPress={handleSignupPress} testID="login-signup-link">
-                <Text style={styles.linkTextUnderlined}>{t('auth.login.create_account')}</Text>
-              </TouchableOpacity>
-            </View>
-
-            {returnTo ? null : (
-              <TouchableOpacity
-                onPress={handleContinueWithout}
-                testID="login-continue-without-account"
-              >
-                <Text style={styles.continueText}>{t('auth.login.continue_without')}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      {/* Signup Link */}
+      <AuthSwitchLink
+        prompt={t('auth.login.no_account')}
+        action={t('auth.login.create_account')}
+        onPress={handleSignupPress}
+        testID="login-signup-link"
+      />
+    </AuthScreen>
   );
 }
-
-const createStyles = (colors: ReturnType<typeof getColors>) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollContent: {
-      flexGrow: 1,
-    },
-    content: {
-      flex: 1,
-      paddingHorizontal: 24,
-      paddingTop: 48,
-      paddingBottom: 24,
-    },
-    header: {
-      marginBottom: 32,
-    },
-    heading: {
-      fontSize: 32,
-      fontWeight: 'bold',
-      color: colors.textPrimary,
-      marginBottom: 8,
-    },
-    subtitle: {
-      fontSize: 16,
-      color: colors.textSecondary,
-      lineHeight: 24,
-    },
-    form: {
-      flex: 1,
-    },
-    errorContainer: {
-      marginBottom: 16,
-      padding: 12,
-      backgroundColor: colors.backgroundElevated,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: colors.error,
-    },
-    errorText: {
-      color: colors.error,
-      fontSize: 14,
-    },
-    linkContainer: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      marginTop: 24,
-      marginBottom: 16,
-    },
-    linkText: {
-      fontSize: 16,
-      color: colors.textPrimary,
-    },
-    linkTextUnderlined: {
-      fontSize: 16,
-      color: colors.textPrimary,
-      textDecorationLine: 'underline',
-    },
-    continueText: {
-      fontSize: 16,
-      color: colors.goldText,
-      textAlign: 'center',
-    },
-  });

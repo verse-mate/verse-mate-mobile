@@ -1,7 +1,7 @@
 import {
-  badgeProgress,
   continueDayAfter,
   passageInChapter,
+  streakWithToday,
 } from '@/components/reading-plans/plan-flow';
 import type { PlanSegment, Run } from '@/lib/reading-plans/types';
 
@@ -92,12 +92,38 @@ describe('a passage in the chapter the reader shows', () => {
   });
 });
 
-describe('badge progress', () => {
-  it('names the next level and how many plans reach it', () => {
-    expect(badgeProgress(3)).toEqual({ nextLevel: 5, remaining: 2 });
+describe('streakWithToday', () => {
+  const week = (todayRead: boolean) => [
+    { date: '2026-12-15', read: false },
+    { date: '2026-12-16', read: true },
+    { date: '2026-12-17', read: todayRead },
+  ];
+
+  it('counts today in when the streak was read before today was finished', () => {
+    const after = streakWithToday({
+      current: 1,
+      best: 1,
+      today: '2026-12-17',
+      lastSeven: week(false),
+    });
+    expect(after.current).toBe(2);
+    expect(after.best).toBe(2);
+    expect(after.lastSeven[2]).toEqual({ date: '2026-12-17', read: true });
   });
 
-  it('has no next level at 25', () => {
-    expect(badgeProgress(25)).toBeNull();
+  it('keeps a longer best streak', () => {
+    const after = streakWithToday({
+      current: 0,
+      best: 9,
+      today: '2026-12-17',
+      lastSeven: week(false),
+    });
+    expect(after.current).toBe(1);
+    expect(after.best).toBe(9);
+  });
+
+  it('changes nothing once the streak already has today', () => {
+    const streak = { current: 2, best: 2, today: '2026-12-17', lastSeven: week(true) };
+    expect(streakWithToday(streak)).toBe(streak);
   });
 });

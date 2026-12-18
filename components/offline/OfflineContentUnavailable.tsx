@@ -1,8 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
-import { fontSizes, spacing } from '@/theme/tokens';
+import {
+  controlSpecs,
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  lineHeights,
+  spacing,
+} from '@/theme/tokens';
 
 type ContentType = 'chapter' | 'explanation' | 'topic';
 
@@ -33,35 +41,37 @@ export function OfflineContentUnavailable({
 
   return (
     <View style={styles.container} testID="offline-content-unavailable">
-      <Ionicons
+      <Icon
         name="cloud-offline-outline"
-        size={48}
+        size={iconSizes.dialog}
         color={colors.textTertiary}
         style={styles.icon}
       />
       <Text style={[styles.title, { color: colors.textPrimary }]}>You&apos;re offline</Text>
       <Text style={[styles.message, { color: colors.textSecondary }]}>{MESSAGES[contentType]}</Text>
       {onDownload && (
-        <Pressable
+        <Tappable
           style={[styles.button, { backgroundColor: colors.gold }]}
           onPress={onDownload}
           testID="offline-download-button"
         >
-          <Ionicons name="download-outline" size={18} color={colors.onGold} />
-          <Text style={[styles.buttonText, { color: colors.onGold }]}>
+          <Icon name="download-outline" size={iconSizes.control} color={colors.onGold} />
+          <Text
+            style={[styles.buttonText, { color: colors.onGold, fontWeight: fontWeights.onGold }]}
+          >
             {downloadLabel || 'Download'}
           </Text>
-        </Pressable>
+        </Tappable>
       )}
-      <Pressable
-        style={[styles.secondaryButton, { borderColor: colors.textTertiary }]}
+      <Tappable
+        style={[styles.secondaryButton, { backgroundColor: colors.control }]}
         onPress={handleGoToDownloads}
         testID="offline-go-to-downloads"
       >
-        <Text style={[styles.secondaryButtonText, { color: colors.textSecondary }]}>
+        <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>
           Manage Downloads
         </Text>
-      </Pressable>
+      </Tappable>
     </View>
   );
 }
@@ -77,15 +87,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   title: {
-    fontSize: fontSizes.heading3,
-    fontWeight: '600',
+    fontSize: fontSizes.bodyLarge,
+    fontWeight: fontWeights.semibold,
     marginBottom: spacing.sm,
     textAlign: 'center',
   },
   message: {
     fontSize: fontSizes.body,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: lineHeights.body,
     marginBottom: spacing.xl,
   },
   button: {
@@ -94,20 +104,24 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
-    borderRadius: 8,
+    borderRadius: controlSpecs.radius,
+    minHeight: controlSpecs.height,
     marginBottom: spacing.md,
   },
   buttonText: {
     fontSize: fontSizes.body,
-    fontWeight: '600',
+    fontWeight: controlSpecs.labelFontWeight,
   },
   secondaryButton: {
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.lg,
-    borderRadius: 8,
-    borderWidth: 1,
+    borderRadius: controlSpecs.radius,
+    minHeight: controlSpecs.height,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   secondaryButtonText: {
-    fontSize: fontSizes.caption,
+    fontSize: fontSizes.body,
+    fontWeight: controlSpecs.labelFontWeight,
   },
 });

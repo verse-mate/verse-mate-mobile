@@ -32,7 +32,6 @@ describe('HighlightColorPicker', () => {
   const defaultProps = {
     selectedColor: 'yellow' as const,
     onColorSelect: mockOnColorSelect,
-    variant: 'light' as const,
   };
 
   beforeEach(() => {
@@ -89,20 +88,6 @@ describe('HighlightColorPicker', () => {
     await waitFor(() => {
       expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
     });
-  });
-
-  it('should render with light variant styling', () => {
-    renderWithTheme(<HighlightColorPicker {...defaultProps} variant="light" />);
-
-    // Component should render without errors
-    expect(screen.getByTestId('color-button-yellow')).toBeTruthy();
-  });
-
-  it('should render with dark variant styling', () => {
-    renderWithTheme(<HighlightColorPicker {...defaultProps} variant="dark" />);
-
-    // Component should render without errors
-    expect(screen.getByTestId('color-button-yellow')).toBeTruthy();
   });
 
   it('should have correct accessibility labels', () => {

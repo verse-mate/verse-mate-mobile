@@ -398,6 +398,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
           const epoch = currentUserDataEpoch();
           if (needsSync && (await downloadUserDataService()) && epoch === currentUserDataEpoch()) {
+            queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
             setIsUserDataSynced(true);
             setLastSyncTime(new Date());
           } else if (__DEV__) {
@@ -613,6 +614,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     try {
       const epoch = currentUserDataEpoch();
       if ((await downloadUserDataService(setSyncProgress)) && epoch === currentUserDataEpoch()) {
+        queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
         setIsUserDataSynced(true);
       }
 

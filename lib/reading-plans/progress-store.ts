@@ -17,7 +17,7 @@ import type {
   GetReadingPlansMeResponse,
   GetReadingPlansPlansBySlugResponse,
 } from '@/src/api/generated/types.gen';
-import { toPlanStoreError } from './errors';
+import { startMayHaveHappened, toPlanStoreError } from './errors';
 import type {
   Badge,
   BadgeEarned,
@@ -221,6 +221,16 @@ export const apiPlanProgressStore: PlanProgressStore = {
       const open = failure.details.subscription_id;
       if (failure.code === 'plan_already_active' && typeof open === 'string') {
         return { kind: 'already-active', subscriptionId: open };
+      }
+      // The server can report a failure after it has started the plan, or say the plan is already
+      // active without naming the run. So before the reader is told the start failed, look at
+      // their plans: if this one is running, open it instead.
+      if (startMayHaveHappened(failure)) {
+        const running = await apiPlanProgressStore
+          .list(today)
+          .then((plans) => plans.active.find((run) => run.slug === slug))
+          .catch(() => undefined);
+        if (running) return { kind: 'already-active', subscriptionId: running.subscriptionId };
       }
       throw failure;
     }

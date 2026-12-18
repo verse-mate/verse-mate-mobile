@@ -78,13 +78,13 @@ describe('NotesModal', () => {
     renderWithTheme(<NotesModal {...defaultProps} />);
 
     expect(screen.getByText('Notes for Genesis 1')).toBeTruthy();
-    // Simplified modal no longer shows existing notes header or empty state list
-    expect(screen.queryByText(/Existing Notes/)).toBeNull();
+    // Nothing saved on the chapter: no notes list, only the field
+    expect(screen.queryByText('Notes on this chapter')).toBeNull();
     expect(screen.getByText('Add New Note')).toBeTruthy();
     expect(screen.getByPlaceholderText('Write your note here...')).toBeTruthy();
   });
 
-  it('should not render existing notes list anymore', () => {
+  it("should list the chapter's saved notes, so a filled notes icon leads to them", () => {
     const mockNotes: Note[] = [
       {
         note_id: 'note-1',
@@ -112,8 +112,9 @@ describe('NotesModal', () => {
 
     renderWithTheme(<NotesModal {...defaultProps} />);
 
-    // Existing notes section has been removed in simplified modal
-    expect(screen.queryByText(/Existing Notes/)).toBeNull();
+    expect(screen.getByText('Notes on this chapter')).toBeTruthy();
+    expect(screen.getByText('First note content')).toBeTruthy();
+    expect(screen.getByText('Second note content')).toBeTruthy();
     expect(screen.getByText('Add New Note')).toBeTruthy();
   });
 
@@ -150,6 +151,93 @@ describe('NotesModal', () => {
     await waitFor(() => {
       expect(mockAddNote).toHaveBeenCalledWith(1, 1, 'On the light', 5);
     });
+  });
+
+  it('lists a note added here once, while its saved copy still has a temporary id', async () => {
+    // useNotes puts a `temp-` copy in the saved list while the note saves, then addNote resolves
+    // with the server's id. The drawer used to keep its own copy as well, so both were listed.
+    const pending: Note = {
+      note_id: 'temp-1700000000000',
+      content: 'New note content',
+      created_at: '2025-01-01T12:00:00Z',
+      updated_at: '2025-01-01T12:00:00Z',
+      chapter_number: 1,
+      book_id: 1,
+      book_name: 'Genesis',
+      verse_number: null,
+    };
+    mockAddNote.mockImplementationOnce(async () => {
+      mockGetNotesByChapter.mockReturnValue([pending]);
+      return { ...pending, note_id: 'server-1', book_name: '' };
+    });
+
+    renderWithTheme(<NotesModal {...defaultProps} />);
+    fireEvent.changeText(
+      screen.getByPlaceholderText('Write your note here...'),
+      'New note content'
+    );
+    await act(async () => {
+      fireEvent.press(screen.getByText('Add Note'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByText('New note content')).toHaveLength(1);
+    });
+  });
+
+  it('offers no options on a note until it is saved and has its own id', async () => {
+    const note: Note = {
+      note_id: 'saving-1700000000000-1',
+      content: 'Still saving',
+      created_at: '2025-01-01T12:00:00Z',
+      updated_at: '2025-01-01T12:00:00Z',
+      chapter_number: 1,
+      book_id: 1,
+      book_name: 'Genesis',
+      verse_number: null,
+    };
+    mockGetNotesByChapter.mockReturnValue([note]);
+    const { unmount } = renderWithTheme(<NotesModal {...defaultProps} />);
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('More options'));
+    });
+    expect(screen.queryByText('Note Options')).toBeNull();
+
+    unmount();
+    mockGetNotesByChapter.mockReturnValue([{ ...note, note_id: 'server-1' }]);
+    renderWithTheme(<NotesModal {...defaultProps} />);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('More options'));
+    });
+    expect(screen.getByText('Note Options')).toBeTruthy();
+  });
+
+  it('offers options on a note written offline, while another note saves', async () => {
+    mockGetNotesByChapter.mockReturnValue([
+      {
+        note_id: 'temp-1700000000000',
+        content: 'Written offline',
+        created_at: '2025-01-01T12:00:00Z',
+        updated_at: '2025-01-01T12:00:00Z',
+        chapter_number: 1,
+        book_id: 1,
+        book_name: 'Genesis',
+        verse_number: null,
+      },
+    ]);
+    (useNotes as jest.Mock).mockReturnValue({
+      addNote: mockAddNote,
+      getNotesByChapter: mockGetNotesByChapter,
+      isAddingNote: true,
+      deleteNote: mockDeleteNote,
+    });
+    renderWithTheme(<NotesModal {...defaultProps} />);
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('More options'));
+    });
+    expect(screen.getByText('Note Options')).toBeTruthy();
   });
 
   it('should not call addNote when textarea is empty', async () => {

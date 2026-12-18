@@ -33,7 +33,8 @@
  */
 
 import MarkdownDisplay, { MarkdownIt } from 'react-native-markdown-display';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useMemo } from 'react';
+import { quoteBlockRule } from './quote-rule';
 
 /**
  * One parser for the whole app, built on first use.
@@ -59,7 +60,13 @@ export type MarkdownProps = ComponentProps<typeof MarkdownDisplay>;
 export function ReactMarkdown(props: MarkdownProps) {
   // An explicit `markdownit` in props still wins, so a caller that needs its own
   // configured parser is not blocked by this.
-  return <MarkdownDisplay markdownit={getSharedParser()} {...props} />;
+  // Quotes are drawn the app's one way unless a caller brings its own quote rule.
+  const { rules, style } = props;
+  const withQuoteRule = useMemo(
+    () => ({ blockquote: quoteBlockRule(style as Record<string, unknown> | undefined), ...rules }),
+    [rules, style]
+  );
+  return <MarkdownDisplay markdownit={getSharedParser()} {...props} rules={withQuoteRule} />;
 }
 
 export default ReactMarkdown;

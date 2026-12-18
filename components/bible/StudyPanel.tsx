@@ -20,7 +20,6 @@
  * to default-collapsed, since the IDs are chapter-scoped on web too.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import type { InductiveStudy } from '@versemate/studies';
 import type {
   StepBullets,
@@ -36,18 +35,27 @@ import type {
 } from '@versemate/studies/types';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '@/components/ui/Icon';
+import { QuoteBlock } from '@/components/ui/QuoteBlock';
+import { ReadingAction, ReadingHeader } from '@/components/ui/ReadingHeader';
+import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useFontSize } from '@/hooks/bible/use-font-size';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useStudy, useStudyLabels } from '@/src/api';
 import {
-  fontSizes as baseFontSizes,
+  fontSizes,
   fontWeights,
   type getColors,
+  iconSpecs,
   lineHeights,
+  pillSpecs,
+  radii,
+  readingSpecs,
   spacing,
+  typography,
 } from '@/theme/tokens';
 import { quoteScripture } from '@/utils/bible/quoteScripture';
 
@@ -78,6 +86,11 @@ export interface StudyPanelProps {
    * cards (JesusStudyBody's ChapterContextBadge).
    */
   chapterContext?: { steps: ReadonlySet<number>; label: string };
+  /**
+   * The panel sits inside a page that already sets the side and top padding (the Jesus event tabs),
+   * so it adds none of its own and its text lines up with the rest of that page.
+   */
+  embedded?: boolean;
 }
 
 type Colors = ReturnType<typeof getColors>;
@@ -120,12 +133,15 @@ export function StudyPanel({
   study: studyOverride,
   header,
   chapterContext,
+  embedded = false,
 }: StudyPanelProps) {
   const { colors } = useTheme();
   const { fontSize } = useFontSize();
-  const scale = fontSize / baseFontSizes.bodyLarge;
-  const styles = useMemo(() => createStyles(colors, scale), [colors, scale]);
-  const markdownStyles = useMemo(() => createMarkdownStyles(colors, scale), [colors, scale]);
+  const styles = useMemo(() => createStyles(colors, fontSize), [colors, fontSize]);
+  // The body text's size and line height, for the quote rule that is sized to it
+  const bodySize = fontSize;
+  const bodyLine = fontSize * lineHeights.reading;
+  const markdownStyles = useMemo(() => createMarkdownStyles(colors, fontSize), [colors, fontSize]);
 
   // Study language follows the same content-language axis as AI explanations.
   // The DB-backed study endpoint serves the translation for this language when
@@ -273,67 +289,70 @@ export function StudyPanel({
   const mounted = (index: number) => index < cardLimit;
 
   return (
-    <View style={styles.container} testID={testID}>
-      {/* Title row + Copy / Share */}
-      <View style={styles.titleRow}>
-        <Text style={styles.title} testID={`${testID}-title`} accessibilityRole="header">
-          {labels.inductiveStudyOf} {study.title}
-        </Text>
-        <View style={styles.titleActions}>
-          <Pressable
-            onPress={onCopy}
-            style={styles.iconButton}
-            accessibilityRole="button"
-            accessibilityLabel="Copy study"
-            testID={`${testID}-copy`}
-            hitSlop={8}
-          >
-            <Ionicons
-              name={copied ? 'checkmark' : 'copy-outline'}
-              size={20}
-              color={copied ? colors.goldText : colors.textPrimary}
-            />
-          </Pressable>
-          <Pressable
-            onPress={onShare}
-            style={styles.iconButton}
-            accessibilityRole="button"
-            accessibilityLabel="Share study"
-            testID={`${testID}-share`}
-            hitSlop={8}
-          >
-            <Ionicons name="share-outline" size={20} color={colors.textPrimary} />
-          </Pressable>
-        </View>
-      </View>
+    <View style={[styles.container, embedded ? styles.containerEmbedded : null]} testID={testID}>
+      {/* The same header as every Insight tab: title, icons, subtitle, text action */}
+      <ReadingHeader
+        title={`${labels.inductiveStudyOf} ${study.title}`}
+        titleTestID={`${testID}-title`}
+        scale={fontSize / fontSizes.bodyLarge}
+        subtitle={study.subtitle || undefined}
+        icons={
+          <>
+            <Tappable
+              onPress={onCopy}
+              style={styles.iconButton}
+              accessibilityRole="button"
+              accessibilityLabel="Copy study"
+              testID={`${testID}-copy`}
+              hitSlop={8}
+            >
+              <Icon
+                name={copied ? 'checkmark' : 'copy-outline'}
+                size={readingSpecs.titleIconSize}
+                color={copied ? colors.goldText : colors.textSecondary}
+              />
+            </Tappable>
+            <Tappable
+              onPress={onShare}
+              style={styles.iconButton}
+              accessibilityRole="button"
+              accessibilityLabel="Share study"
+              testID={`${testID}-share`}
+              hitSlop={8}
+            >
+              <Icon
+                name="share-outline"
+                size={readingSpecs.titleIconSize}
+                color={colors.textSecondary}
+              />
+            </Tappable>
+          </>
+        }
+      >
+        {/* Caller-supplied scope note (Jesus event: which verses this covers). */}
+        {header}
+      </ReadingHeader>
 
-      {/* Caller-supplied scope note (Jesus event: which verses this covers). */}
-      {header}
-
-      {/* Subtitle + theme line — small, muted, just below the title row */}
-      {study.subtitle ? <Text style={styles.subtitle}>{study.subtitle}</Text> : null}
+      {/* The chapter in one sentence, as a quote: the text stays white, the rule is the accent */}
       {study.themeOneLine ? (
-        <Text style={styles.theme} testID={`${testID}-theme`}>
-          {study.themeOneLine}
-        </Text>
+        <QuoteBlock fontSize={bodySize} lineHeight={bodyLine}>
+          <Text style={styles.body} testID={`${testID}-theme`}>
+            {study.themeOneLine}
+          </Text>
+        </QuoteBlock>
       ) : null}
 
-      {/* Expand All / Collapse All */}
-      <View style={styles.expandAllRow}>
-        <Pressable
+      {/* Expand All / Collapse All: under the quote, above the first section it acts on */}
+      <View style={[styles.toggleAllRow, study.themeOneLine ? styles.toggleAllRowGap : null]}>
+        <ReadingAction
+          label={allOpen ? labels.collapseAll : labels.expandAll}
           onPress={() => setAll(!allOpen)}
-          accessibilityRole="button"
           testID={`${testID}-toggle-all`}
-          hitSlop={6}
-        >
-          <Text style={styles.expandAllText}>
-            {allOpen ? labels.collapseAll : labels.expandAll}
-          </Text>
-        </Pressable>
+        />
       </View>
 
       {/* OBSERVATION */}
-      <SectionHeading label={labels.observationSection} colors={colors} styles={styles} />
+      <SectionHeading label={labels.observationSection} first colors={colors} styles={styles} />
       {mounted(observationIntroIndex) ? (
         <Card
           open={isOpen('observation-intro')}
@@ -343,7 +362,7 @@ export function StudyPanel({
           styles={styles}
           testID={`${testID}-observation-intro`}
         >
-          <Text style={styles.sectionIntro}>{labels.aboutObservationBody.replace(/\*/g, '')}</Text>
+          <Text style={styles.body}>{labels.aboutObservationBody.replace(/\*/g, '')}</Text>
         </Card>
       ) : null}
       {study.steps.map((step, stepIdx) =>
@@ -373,7 +392,7 @@ export function StudyPanel({
           styles={styles}
           testID={`${testID}-interpretation-intro`}
         >
-          <Text style={styles.sectionIntro}>{study.interpretation.intro}</Text>
+          <Text style={styles.body}>{study.interpretation.intro}</Text>
         </Card>
       ) : null}
       {study.interpretation.movements.map((movement, mvIdx) =>
@@ -405,9 +424,7 @@ export function StudyPanel({
           testID={`${testID}-application`}
         >
           {study.application.intro ? (
-            <Text style={[styles.sectionIntro, styles.applicationIntro]}>
-              {study.application.intro}
-            </Text>
+            <Text style={[styles.body, styles.applicationIntro]}>{study.application.intro}</Text>
           ) : null}
           {study.application.questions.map((q, i) => (
             <ApplicationRow
@@ -445,16 +462,30 @@ function totalTopLevelCards(study: InductiveStudy): number {
 
 interface SectionHeadingProps {
   label: string;
+  /** The first section, which sits close under the Expand All line */
+  first?: boolean;
   colors: Colors;
   styles: Styles;
 }
 
-function SectionHeading({ label, styles }: SectionHeadingProps) {
+/**
+ * A section label: a small uppercase label over a group of rows, the same label the Jesus pages
+ * use. It is a different kind of thing from the row titles under it, so the two never blend. A
+ * label written as "Name — detail" ("Observation — 9 Inductive Steps") shows the name in gold and
+ * the detail in the quiet colour beside it.
+ */
+function SectionHeading({ label, first = false, styles }: SectionHeadingProps) {
+  const [name, ...rest] = label.split(' — ');
+  const detail = rest.join(' — ');
   return (
-    <View style={styles.sectionHeadingWrap}>
-      <Text style={styles.sectionHeadingText} accessibilityRole="header">
-        {label}
-      </Text>
+    <View
+      style={[styles.sectionHeadingWrap, first ? styles.sectionHeadingFirst : null]}
+      accessibilityRole="header"
+      accessibilityLabel={label}
+      accessible
+    >
+      <Text style={styles.sectionLabel}>{name}</Text>
+      {detail ? <Text style={styles.eyebrow}>{detail}</Text> : null}
     </View>
   );
 }
@@ -468,7 +499,7 @@ interface StepCardProps {
   colors: Colors;
   styles: Styles;
   markdownStyles: MarkdownStyles;
-  /** Small pill under the heading — "Chapter context" on a narrowed study. */
+  /** Quiet tag above the heading — "Chapter context" on a narrowed study. */
   badge?: string;
   testID: string;
 }
@@ -558,7 +589,7 @@ function StepBody({
         />
       );
     case 'contrasts':
-      return <ContrastsStep step={step} colors={colors} styles={styles} />;
+      return <ContrastsStep step={step} styles={styles} />;
     case 'bullets':
       return <BulletsStep step={step} styles={styles} markdownStyles={markdownStyles} />;
     case 'segments':
@@ -614,25 +645,25 @@ function QAStep({
 
 function KeywordsStep({ step, styles }: { step: StepKeywords; styles: Styles }) {
   const labels = useStudyLabels(usePreferredLanguage());
-  // Each keyword is wrapped in its own card (darker background, padding, rounded)
-  // to match the web layout. The word + Greek + count badge sit on the top row,
-  // the verses listing comes next, and the definition reads underneath.
+  // Each keyword is wrapped in its own card (darker background, padding, rounded).
+  // The count tag sits on its own line above the word (the tag rule), the word and
+  // its Greek share the title line, then the verses listing and the definition.
   return (
     <View style={styles.keywordsContainer}>
       {step.inventory.map((kw, i) => (
         <View key={`${kw.word}-${i}`} style={styles.keywordCard}>
-          <View style={styles.keywordHeader}>
-            <Text style={styles.keywordWord}>{kw.word}</Text>
-            {kw.greek ? <Text style={styles.keywordGreek}>{kw.greek}</Text> : null}
-            <View style={styles.countBadge}>
-              <Text style={styles.countBadgeText}>×{kw.count}</Text>
-            </View>
+          <View style={styles.tagLine}>
+            <Tag label={`×${kw.count}`} styles={styles} onBox />
           </View>
-          <Text style={styles.keywordVerses}>
-            <Text style={styles.keywordVersesLabel}>{labels.versesLabel} </Text>
+          <View style={styles.keywordHeader}>
+            <Text style={styles.heading}>{kw.word}</Text>
+            {kw.greek ? <Text style={[styles.secondary, styles.italic]}>{kw.greek}</Text> : null}
+          </View>
+          <Text style={[styles.secondary, styles.keywordVerses]}>
+            <Text style={styles.semibold}>{labels.versesLabel} </Text>
             {kw.verses}
           </Text>
-          {kw.definition ? <Text style={styles.keywordDef}>{kw.definition}</Text> : null}
+          {kw.definition ? <Text style={styles.body}>{kw.definition}</Text> : null}
         </View>
       ))}
     </View>
@@ -654,11 +685,10 @@ function ListsStep({
   styles: Styles;
   testIDPrefix: string;
 }) {
-  // Two-column VERSE | TRUTH table layout matching the web. The verse pill
-  // column is fixed-width (90px) so the truth column always starts at the
-  // same x even when long verse refs like "1:3, 6, 9, 11, 14, 20, 24, 26"
-  // wrap inside the pill, instead of pushing the truth column out of
-  // alignment.
+  // VERSE / TRUTH rows. Each row follows the tag rule: the verse tag on its own
+  // line, the truth under it from the left edge. The tag is as wide as its
+  // reference, so a long one like "1:3, 6, 9, 11, 14, 20, 24, 26" is not cut to
+  // a fixed column, and the truth always starts at the same x.
   return (
     <View>
       {step.lists.map((list, listIdx) => {
@@ -676,21 +706,17 @@ function ListsStep({
             testID={`${testIDPrefix}-list-${listIdx}`}
           >
             <View style={styles.listHeaderRow}>
-              <Text style={[styles.listHeaderCell, styles.listHeaderRef]}>
-                {String(verseCol).toUpperCase()}
-              </Text>
-              <Text style={[styles.listHeaderCell, styles.listHeaderTruth]}>
+              <Text style={styles.eyebrow}>{String(verseCol).toUpperCase()}</Text>
+              <Text style={[styles.eyebrow, styles.listHeaderTruth]}>
                 {String(truthCol).toUpperCase()}
               </Text>
             </View>
             {list.rows.map((row, i) => (
-              <View key={`${row.ref}-${i}`} style={styles.listRow}>
-                <View style={styles.listRefPill}>
-                  <Text style={styles.listRefPillText} numberOfLines={1}>
-                    {row.ref}
-                  </Text>
+              <View key={`${row.ref}-${i}`} style={styles.taggedRow}>
+                <View style={styles.tagLine}>
+                  <Tag label={row.ref} styles={styles} />
                 </View>
-                <Text style={styles.listTruth}>{row.truth}</Text>
+                <Text style={styles.body}>{row.truth}</Text>
               </View>
             ))}
           </NestedCard>
@@ -700,58 +726,22 @@ function ListsStep({
   );
 }
 
-function ContrastsStep({
-  step,
-  colors,
-  styles,
-}: {
-  step: StepContrasts;
-  colors: Colors;
-  styles: Styles;
-}) {
+function ContrastsStep({ step, styles }: { step: StepContrasts; styles: Styles }) {
+  // The verse tag (gold) and the type tag (quiet; its word says which kind) share
+  // the tag line above the pairing.
   return (
     <View>
       {step.items.map((item, i) => (
         <View key={`${item.verses}-${i}`} style={styles.contrastRow}>
-          <View style={styles.contrastMeta}>
-            <View style={styles.contrastVersesPill}>
-              <Text style={styles.contrastVersesPillText} numberOfLines={1}>
-                {item.verses}
-              </Text>
-            </View>
-            <View style={[styles.contrastTypePill, contrastTypePillStyle(item.type, colors)]}>
-              <Text
-                style={[
-                  styles.contrastTypePillText,
-                  { color: contrastTypeTextColor(item.type, colors) },
-                ]}
-              >
-                {String(item.type).toUpperCase()}
-              </Text>
-            </View>
+          <View style={styles.tagLine}>
+            <Tag label={item.verses} styles={styles} onBox />
+            <Tag label={String(item.type).toUpperCase()} styles={styles} onBox />
           </View>
-          <Text style={styles.contrastPairing}>{item.pairing}</Text>
+          <Text style={styles.body}>{item.pairing}</Text>
         </View>
       ))}
     </View>
   );
-}
-
-/**
- * Web styles CONTRAST as solid-gold border and COMPARISON as dashed-gold;
- * other types (Metaphor, Irony, etc.) fall through to comparison.
- */
-function contrastTypePillStyle(type: string, colors: Colors) {
-  const upper = String(type).toUpperCase();
-  const dashed = upper === 'COMPARISON';
-  return {
-    borderColor: colors.gold,
-    borderStyle: dashed ? ('dashed' as const) : ('solid' as const),
-  };
-}
-
-function contrastTypeTextColor(_type: string, colors: Colors) {
-  return colors.goldText;
 }
 
 function BulletsStep({
@@ -763,22 +753,19 @@ function BulletsStep({
   styles: Styles;
   markdownStyles: MarkdownStyles;
 }) {
-  // POSTURE / EYES / WILL pattern: gold pill in a fixed-width left margin
-  // column, body text wraps to the right of it. Matches web's two-column
-  // bullet layout (stacking the pill above the text wastes vertical space).
+  // POSTURE / EYES / WILL pattern: the gold tag on its own line, the text under
+  // it from the left edge (the tag rule).
   return (
     <View>
       {step.intro ? <Markdown style={markdownStyles}>{step.intro}</Markdown> : null}
       {step.items.map((item, i) => (
-        <View key={`${item.text.slice(0, 30)}-${i}`} style={styles.bulletItem}>
+        <View key={`${item.text.slice(0, 30)}-${i}`} style={styles.taggedRow}>
           {item.tag ? (
-            <View style={styles.bulletTag}>
-              <Text style={styles.bulletTagText}>{item.tag}</Text>
+            <View style={styles.tagLine}>
+              <Tag label={item.tag} styles={styles} />
             </View>
           ) : null}
-          <View style={styles.bulletBody}>
-            <Markdown style={markdownStyles}>{item.text}</Markdown>
-          </View>
+          <Markdown style={markdownStyles}>{item.text}</Markdown>
         </View>
       ))}
       {step.note ? (
@@ -803,12 +790,12 @@ function SegmentsStep({
   return (
     <View>
       <View style={styles.themeBlock}>
-        <Text style={styles.themeLabel}>{labels.chapterThemeLabel}</Text>
-        <Text style={styles.themeHeadline}>{step.themeHeadline}</Text>
+        <Text style={[styles.eyebrow, styles.themeLabel]}>{labels.chapterThemeLabel}</Text>
+        <Text style={styles.heading}>{step.themeHeadline}</Text>
       </View>
       {step.segments.map((seg, i) => (
         <View key={`${seg.title}-${i}`} style={styles.segmentBlock}>
-          <Text style={styles.segmentTitle}>{seg.title}</Text>
+          <Text style={[styles.heading, styles.segmentTitle]}>{seg.title}</Text>
           <Markdown style={markdownStyles}>{seg.body}</Markdown>
         </View>
       ))}
@@ -827,12 +814,18 @@ function MovementBody({
   styles: Styles;
   markdownStyles: MarkdownStyles;
 }) {
+  // The quote rule is sized from the text it sits beside
+  const bodyText = StyleSheet.flatten(styles.body);
   return (
     <View>
       {movement.excerpt ? (
-        <View style={styles.excerptBlock}>
-          <Text style={styles.excerptText}>{quoteScripture(movement.excerpt)}</Text>
-        </View>
+        <QuoteBlock
+          fontSize={Number(bodyText?.fontSize ?? fontSizes.bodyLarge)}
+          lineHeight={Number(bodyText?.lineHeight ?? lineHeights.bodyLarge)}
+          style={styles.excerptBlock}
+        >
+          <Text style={styles.body}>{quoteScripture(movement.excerpt)}</Text>
+        </QuoteBlock>
       ) : null}
       <Markdown style={markdownStyles}>{movement.body}</Markdown>
     </View>
@@ -851,17 +844,14 @@ function ApplicationRow({
   styles: Styles;
   testID: string;
 }) {
-  // Verse-range pill in fixed-width left margin column, question wraps
-  // to the right of it (web parity). The flex on appQuestion ensures the
-  // question text fills the remaining column width.
+  // The verse-range tag on its own line, the question under it from the left
+  // edge (the tag rule).
   return (
     <View style={styles.appRow} testID={testID}>
-      <View style={styles.appRangePill}>
-        <Text style={styles.appRangePillText} numberOfLines={1}>
-          {question.range}
-        </Text>
+      <View style={styles.tagLine}>
+        <Tag label={question.range} styles={styles} />
       </View>
-      <Text style={styles.appQuestion}>{question.question}</Text>
+      <Text style={styles.body}>{question.question}</Text>
     </View>
   );
 }
@@ -875,7 +865,7 @@ interface CardProps {
   subheading?: string;
   /** Number for the gold circle on Observation step cards. */
   stepNumber?: number;
-  /** Verse-range pill rendered to the left of the heading (interpretation movements). */
+  /** Verse-range tag on its own line above the heading (interpretation movements). */
   subPill?: string;
   badge?: string;
   colors: Colors;
@@ -899,7 +889,7 @@ function Card({
 }: CardProps) {
   return (
     <View style={styles.card} testID={testID}>
-      <Pressable
+      <Tappable
         onPress={onToggle}
         style={styles.cardHeaderPressable}
         accessibilityRole="button"
@@ -907,44 +897,41 @@ function Card({
         accessibilityLabel={heading}
         testID={`${testID}-toggle`}
       >
+        {/* Tags (a movement's verse range, the "Chapter context" badge) always sit
+            on their own line above the heading, so the heading starts at the left
+            edge whether or not it wraps. */}
+        {subPill || badge ? (
+          <View style={styles.tagLine}>
+            {subPill ? <Tag label={subPill} styles={styles} /> : null}
+            {badge ? <Tag label={badge} styles={styles} testID={`${testID}-badge`} /> : null}
+          </View>
+        ) : null}
+        {/* The step-number circle, the heading's first line and the chevron share
+            one first-line box (see createStyles), so they stay centred on each
+            other at every reader font size. */}
         <View style={styles.cardHeader}>
-          <View style={styles.cardHeaderContent}>
-            {/* Movement cards show the verse-range pill inline with the
-                heading (web parity). Observation step cards show the gold
-                step-number circle inline. Both are anchored to the first
-                line via alignItems:flex-start so wrapped headings don't
-                push the pill/circle down. */}
-            <View style={styles.cardHeadingRow}>
-              {subPill ? (
-                <View style={styles.rangePill}>
-                  <Text style={styles.rangePillText} numberOfLines={1}>
-                    {subPill}
-                  </Text>
-                </View>
-              ) : null}
-              {typeof stepNumber === 'number' ? (
-                <View style={styles.stepNumberCircle}>
-                  <Text style={styles.stepNumberText}>{stepNumber}</Text>
-                </View>
-              ) : null}
-              <Text style={styles.cardHeading} accessibilityRole="header">
-                {heading}
+          {typeof stepNumber === 'number' ? (
+            <View style={styles.stepNumberCircle}>
+              <Text style={styles.stepNumberText} maxFontSizeMultiplier={TAG_MAX_FONT_SCALE}>
+                {stepNumber}
               </Text>
             </View>
-            {subheading ? <Text style={styles.cardSubheading}>{subheading}</Text> : null}
-            {badge ? (
-              <View style={styles.badge} testID={`${testID}-badge`}>
-                <Text style={styles.badgeText}>{badge}</Text>
-              </View>
-            ) : null}
+          ) : null}
+          <View style={styles.cardHeaderContent}>
+            <Text style={[styles.heading, styles.cardHeading]} accessibilityRole="header">
+              {heading}
+            </Text>
+            {subheading ? <Text style={styles.secondary}>{subheading}</Text> : null}
           </View>
-          <Ionicons
-            name={open ? 'chevron-up' : 'chevron-down'}
-            size={18}
-            color={colors.textSecondary}
-          />
+          <View style={styles.cardChevron}>
+            <Icon
+              name={open ? 'chevron-up' : 'chevron-down'}
+              size={readingSpecs.chevronSize}
+              color={colors.textSecondary}
+            />
+          </View>
         </View>
-      </Pressable>
+      </Tappable>
       {open ? <View style={styles.cardBody}>{children}</View> : null}
     </View>
   );
@@ -973,7 +960,7 @@ function NestedCard({
 }: NestedCardProps) {
   return (
     <View style={styles.nestedCard} testID={testID}>
-      <Pressable
+      <Tappable
         onPress={onToggle}
         style={styles.nestedHeaderPressable}
         accessibilityRole="button"
@@ -981,27 +968,59 @@ function NestedCard({
         accessibilityLabel={heading}
         testID={`${testID}-toggle`}
       >
-        <View style={styles.nestedHeader}>
-          {/* WHO / TO WHOM / etc tag sits in a fixed-width left margin
-              column with the heading text wrapping in the remaining
-              column to its right (web parity). When there's no tag the
-              heading takes the full row. */}
-          <View style={styles.nestedHeaderContent}>
-            {tag ? (
-              <View style={styles.nestedTag}>
-                <Text style={styles.nestedTagText}>{tag}</Text>
-              </View>
-            ) : null}
-            <Text style={styles.nestedHeading}>{heading}</Text>
+        {/* WHO / TO WHOM / etc tag on its own line above the heading (the tag
+            rule); the heading starts at the left edge with or without one. */}
+        {tag ? (
+          <View style={styles.tagLine}>
+            <Tag label={tag} styles={styles} />
           </View>
-          <Ionicons
-            name={open ? 'chevron-up' : 'chevron-down'}
-            size={16}
-            color={colors.textSecondary}
-          />
+        ) : null}
+        <View style={styles.nestedHeader}>
+          <Text style={[styles.heading, styles.nestedHeading]}>{heading}</Text>
+          <View style={styles.nestedChevron}>
+            <Icon
+              name={open ? 'chevron-up' : 'chevron-down'}
+              size={iconSpecs.chevronSize}
+              color={colors.textSecondary}
+            />
+          </View>
         </View>
-      </Pressable>
+      </Tappable>
       {open ? <View style={styles.nestedBody}>{children}</View> : null}
+    </View>
+  );
+}
+
+// ─── Tag ─────────────────────────────────────────────────────────────────
+
+/**
+ * Tags are a fixed height, so their label may only grow with the system text
+ * size until it fills that height (caption line 16 x 1.5 = the tag's 24).
+ */
+const TAG_MAX_FONT_SCALE = pillSpecs.tag.height / lineHeights.caption;
+
+/**
+ * A tag: verse range, count, label. One size (`pillSpecs.tag`) and one quiet look everywhere: a
+ * tag labels the text under it and is not an accent. It is UI, so it does not follow the reader
+ * font-size setting, and it always sits on its own line above the text it labels.
+ */
+function Tag({
+  label,
+  styles,
+  testID,
+  onBox,
+}: {
+  label: string;
+  styles: Styles;
+  testID?: string;
+  /** The tag sits inside a box rather than on the page, so it takes the lighter control grey */
+  onBox?: boolean;
+}) {
+  return (
+    <View style={[styles.tag, onBox ? styles.tagOnBox : null]} testID={testID}>
+      <Text style={styles.tagText} numberOfLines={1} maxFontSizeMultiplier={TAG_MAX_FONT_SCALE}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -1121,100 +1140,164 @@ export function buildStudyCopyText(study: InductiveStudy): string {
 
 // ─── Styles ──────────────────────────────────────────────────────────────
 
-const scaledFontSizes = (scale: number) =>
-  Object.fromEntries(Object.entries(baseFontSizes).map(([name, size]) => [name, size * scale])) as {
-    [Name in keyof typeof baseFontSizes]: number;
-  };
+/**
+ * Apart from the loading / empty message (app body text), the panel uses these text styles and
+ * no others. The title is the shared `ReadingHeader`, the same on every Insight tab.
+ *
+ *   heading    18 semibold   every card, nested-card and box heading
+ *   body       18 regular    everything that is read (answers, truths, questions, intros, excerpts)
+ *   secondary  14 regular    short supporting lines (step summary, verse lists, a section's detail)
+ *   eyebrow    12 semibold   uppercase labels: section names in gold, the rest quiet
+ *   tag label  12 semibold   tags and the step number, quiet grey
+ *
+ * Gold marks the three section names, what can be tapped (Expand All) and the quote rule.
+ *
+ * A heading is the body size in semibold, never smaller than the text under it. Italic is not a
+ * style of its own: it appears only where the content emphasises a word, and on a Greek word.
+ *
+ * The first four are reading text and follow the reader's font-size setting (`readerFontSize`,
+ * 18 by default; the sizes above are at that default), with line heights that scale too so lines
+ * never collide at larger sizes. The last two are UI and stay fixed.
+ */
+const createStyles = (colors: Colors, readerFontSize: number) => {
+  const scale = readerFontSize / fontSizes.bodyLarge;
+  const headingSize = readerFontSize;
+  const secondarySize = fontSizes.bodySmall * scale;
+  const headingLine = headingSize * lineHeights.readingHeading;
 
-const createStyles = (colors: Colors, scale: number) => {
-  const fontSizes = scaledFontSizes(scale);
+  // Step number circle: the same size as a tag, so every pill on the screen is one height.
+  const stepCircleSize = pillSpecs.tag.height;
+  // The circle, the heading's first line and the chevron are each centred in this box. Whichever
+  // of the circle and the line of text is shorter is pushed down by half the difference, so the
+  // number stays level with the first line of a wrapped heading at any reader font size.
+  const firstLine = Math.max(stepCircleSize, headingLine);
+
   return StyleSheet.create({
     container: {
       paddingHorizontal: spacing.lg,
-      paddingTop: spacing.md,
+      // Sits under a tab band: the band keeps part of the gap, this adds the rest
+      paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
       paddingBottom: spacing.xxl,
+    },
+    containerEmbedded: {
+      paddingHorizontal: 0,
+      paddingTop: 0,
     },
     emptyContainer: {
       padding: spacing.xl,
       alignItems: 'center',
     },
     emptyText: {
-      fontSize: fontSizes.body,
+      ...typography.body,
       color: colors.textSecondary,
       textAlign: 'center',
     },
 
-    titleRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-start',
-      marginBottom: spacing.xs,
-      gap: spacing.sm,
-    },
-    title: {
-      flex: 1,
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.heading2 * lineHeights.heading,
-    },
-    titleActions: {
-      flexDirection: 'row',
-      gap: spacing.xs,
-    },
-    iconButton: {
-      padding: 6,
-    },
-    subtitle: {
-      fontSize: fontSizes.bodySmall,
-      fontStyle: 'italic',
-      color: colors.textSecondary,
-      marginBottom: spacing.xs,
-    },
-    theme: {
-      fontSize: fontSizes.body,
+    // ── Text ──
+    heading: {
+      fontSize: headingSize,
       fontWeight: fontWeights.semibold,
+      lineHeight: headingLine,
+      color: colors.textHeading,
+    },
+    body: {
+      fontSize: readerFontSize,
+      fontWeight: fontWeights.regular,
+      lineHeight: readerFontSize * lineHeights.reading,
+      color: colors.textBody,
+    },
+    secondary: {
+      fontSize: secondarySize,
+      fontWeight: fontWeights.regular,
+      lineHeight: secondarySize * lineHeights.reading,
+      color: colors.textSecondary,
+    },
+    sectionLabel: {
+      ...typography.eyebrow,
+      textTransform: 'uppercase',
       color: colors.goldText,
-      lineHeight: fontSizes.body * lineHeights.body,
-      marginBottom: spacing.sm,
+    },
+    eyebrow: {
+      ...typography.eyebrow,
+      textTransform: 'uppercase',
+      color: colors.textSecondary,
+    },
+    italic: {
+      fontStyle: 'italic',
+    },
+    semibold: {
+      fontWeight: fontWeights.semibold,
     },
 
-    expandAllRow: {
+    // ── Tags ──
+    // A row of one or more tags, on its own line above the text it labels.
+    tagLine: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+      marginBottom: pillSpecs.tag.titleGap,
+    },
+    tag: {
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      alignItems: 'center',
+      justifyContent: 'center',
+      // As wide as its label, and never wider than the row (a long reference is cut with "…").
+      maxWidth: '100%',
+      // On the page itself, so the same grey as the tab track
+      backgroundColor: colors.tabTrack,
+    },
+    // Inside a box, which is the tab track's grey itself: one step lighter so the tag still shows
+    tagOnBox: { backgroundColor: colors.control },
+    tagText: {
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
+      lineHeight: lineHeights.caption,
+      color: colors.textSecondary,
+    },
+
+    // ── Title icons ──
+    iconButton: {
+      width: readingSpecs.titleIconBox,
+      height: readingSpecs.titleIconBox,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
+    // Name and its quiet detail on one line, on the same baseline
+    sectionHeadingWrap: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      flexWrap: 'wrap',
+      columnGap: spacing.sm,
+      marginTop: readingSpecs.sectionGap,
+      marginBottom: readingSpecs.headingGap,
+    },
+    sectionHeadingFirst: {
+      marginTop: spacing.lg,
+    },
+    toggleAllRow: {
       flexDirection: 'row',
       justifyContent: 'flex-end',
-      marginBottom: spacing.sm,
     },
-    expandAllText: {
-      fontSize: fontSizes.bodySmall,
-      color: colors.goldText,
-      fontWeight: fontWeights.semibold,
-    },
-
-    sectionHeadingWrap: {
-      marginTop: spacing.xl,
-      marginBottom: spacing.sm,
-    },
-    sectionHeadingText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.goldText,
-      textTransform: 'uppercase',
-      letterSpacing: 2,
-    },
-
-    sectionIntro: {
-      fontSize: fontSizes.bodySmall,
-      color: colors.textSecondary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
+    toggleAllRowGap: {
+      marginTop: spacing.md,
     },
     applicationIntro: {
       marginBottom: spacing.md,
     },
 
-    // Card
+    // ── Card ──
+    // Divider rule: hairlines run edge to edge. The panel (or the Jesus tab it is embedded in)
+    // pads its content by the page margin, so every block that draws a line reaches back out
+    // to the screen edges and pads itself by the same amount. Nested blocks do the same, so
+    // the text column never moves.
     card: {
-      borderBottomWidth: 1,
-      borderBottomColor: colors.gray100,
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.borderSecondary,
     },
     cardHeaderPressable: {
       paddingVertical: spacing.md,
@@ -1222,465 +1305,179 @@ const createStyles = (colors: Colors, scale: number) => {
     cardHeader: {
       flexDirection: 'row',
       alignItems: 'flex-start',
-      justifyContent: 'space-between',
       gap: spacing.sm,
     },
+    // Heading with its summary under it. Sits to the right of the step number when there is one, so
+    // both lines share the same left edge without a hand-set indent.
     cardHeaderContent: {
       flex: 1,
       minWidth: 0,
       gap: spacing.xs,
     },
-    cardHeadingRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: spacing.sm,
-      flexWrap: 'wrap',
-    },
     cardHeading: {
-      flexShrink: 1,
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.body * lineHeights.heading,
+      marginTop: (firstLine - headingLine) / 2,
     },
-    cardSubheading: {
-      fontSize: fontSizes.bodySmall,
-      fontStyle: 'italic',
-      color: colors.textSecondary,
-      marginTop: spacing.xs,
-      paddingLeft: 36, // align under step title (28px circle + ~8px gap)
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
-    },
-    badge: {
-      alignSelf: 'flex-start',
-      marginTop: spacing.xs,
-      marginLeft: 36, // align under step title, like cardSubheading
-      paddingHorizontal: 7,
-      paddingVertical: 1,
-      borderRadius: 999,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.textSecondary,
-    },
-    badgeText: {
-      fontSize: 11 * scale,
-      letterSpacing: 0.4,
-      textTransform: 'uppercase',
-      color: colors.textSecondary,
+    cardChevron: {
+      height: firstLine,
+      justifyContent: 'center',
     },
     cardBody: {
       paddingBottom: spacing.md,
     },
-
-    // Step number circle
     stepNumberCircle: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      backgroundColor: colors.gold,
+      width: stepCircleSize,
+      height: stepCircleSize,
+      borderRadius: pillSpecs.radius,
+      marginTop: (firstLine - stepCircleSize) / 2,
+      // On the page itself, so the same grey as the tab track
+      backgroundColor: colors.tabTrack,
       alignItems: 'center',
       justifyContent: 'center',
     },
     stepNumberText: {
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.bold,
-      color: colors.onGold,
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
+      lineHeight: lineHeights.caption,
+      color: colors.textSecondary,
     },
 
-    // Range pill (interpretation movement cards) — sits inline with the
-    // movement heading on the first line via cardHeadingRow's flex layout.
-    rangePill: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 999,
-      backgroundColor: colors.gold,
-      alignSelf: 'flex-start',
-    },
-    rangePillText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.onGold,
-    },
-
-    // NestedCard
+    // ── NestedCard ──
     nestedCard: {
-      borderTopWidth: 1,
-      borderTopColor: colors.gray100,
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.borderSecondary,
     },
     nestedHeaderPressable: {
-      paddingVertical: spacing.sm,
+      paddingVertical: spacing.md,
     },
     nestedHeader: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-    },
-    nestedHeaderContent: {
-      flex: 1,
-      // Tag pill sits in a fixed-width left margin column, heading wraps
-      // in the remaining column to its right (web's two-column pattern).
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: spacing.sm,
     },
     nestedHeading: {
-      // flex: 1 to fill the column to the right of the fixed-width tag.
       flex: 1,
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.heading,
     },
-    nestedTag: {
-      width: 88,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 999,
-      backgroundColor: colors.gold,
-    },
-    nestedTagText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.onGold,
-      letterSpacing: 0.5,
-      textAlign: 'center',
+    nestedChevron: {
+      height: headingLine,
+      justifyContent: 'center',
     },
     nestedBody: {
       paddingBottom: spacing.sm,
     },
 
-    // Keywords — each row is wrapped in its own elevated card with rounded
-    // corners (web parity: darker background, padding, borderRadius).
+    // ── A tag with its text under it, as a divided row (list rows, bullets) ──
+    taggedRow: {
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.borderSecondary,
+    },
+
+    // ── Boxes (keywords, contrasts, segments): one look ──
     keywordsContainer: {
       gap: spacing.sm,
       paddingTop: spacing.xs,
     },
+    // Content boxes inside an opened row: a faint fill and no outline, so they sit back and the
+    // gold-washed chapter theme is the one box that stands out.
     keywordCard: {
       padding: spacing.md,
-      borderRadius: 12,
-      backgroundColor: colors.backgroundElevated,
-      borderWidth: 1,
-      borderColor: colors.gray100,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
     },
     keywordHeader: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'baseline',
       flexWrap: 'wrap',
-      gap: spacing.sm,
+      columnGap: spacing.sm,
       marginBottom: spacing.xs,
-    },
-    keywordWord: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
-    },
-    keywordGreek: {
-      fontSize: fontSizes.bodySmall,
-      fontStyle: 'italic',
-      color: colors.textSecondary,
-    },
-    countBadge: {
-      marginLeft: 'auto',
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: colors.gold,
-    },
-    countBadgeText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.goldText,
     },
     keywordVerses: {
-      fontSize: fontSizes.caption,
-      color: colors.textSecondary,
       marginBottom: spacing.xs,
     },
-    keywordVersesLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.textSecondary,
-      letterSpacing: 1,
-    },
-    keywordDef: {
-      fontSize: fontSizes.bodySmall,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
-    },
-
-    // Lists — 2-column VERSE | TRUTH table. Fixed-width pill column (90px)
-    // keeps the truth column's x-position consistent across rows even when
-    // a verse ref like "1:3, 6, 9, 11, 14, 20, 24, 26" wraps inside its
-    // pill. Without the fixed width, long refs would push every other
-    // row's truth column further right and break the table alignment.
-    listHeaderRow: {
-      flexDirection: 'row',
-      gap: spacing.sm,
-      paddingBottom: spacing.xs,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.gray100,
-      marginBottom: spacing.xs,
-    },
-    listHeaderCell: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.goldText,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
-    },
-    listHeaderRef: {
-      width: 90,
-    },
-    listHeaderTruth: {
-      flex: 1,
-    },
-    listRow: {
-      flexDirection: 'row',
-      // Baseline alignment so the pill TEXT's baseline lines up with the
-      // body text's first-line baseline — same as the web's
-      // `vertical-align: baseline`. With `flex-start` the pill's BOX
-      // top-aligns with the body text's line-box, which leaves the pill
-      // visually higher because the pill is shorter than the body's
-      // line-height. Baseline mode delegates positioning to font metrics
-      // and visually centers correctly without magic numbers.
-      alignItems: 'baseline',
-      gap: spacing.sm,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.gray100,
-    },
-    listRefPill: {
-      width: 90,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 999,
-      backgroundColor: colors.gold,
-    },
-    listRefPillText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.onGold,
-      textAlign: 'center',
-    },
-    listTruth: {
-      flex: 1,
-      fontSize: fontSizes.bodySmall,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
-    },
-
-    // Contrasts
     contrastRow: {
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.sm,
-      borderRadius: 8,
-      backgroundColor: colors.backgroundElevated,
-      borderWidth: 1,
-      borderColor: colors.gray100,
+      padding: spacing.md,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
+      marginBottom: spacing.sm,
+    },
+    segmentBlock: {
+      padding: spacing.md,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
+      marginBottom: spacing.sm,
+    },
+    segmentTitle: {
       marginBottom: spacing.xs,
-    },
-    contrastMeta: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      marginBottom: spacing.xs,
-      flexWrap: 'wrap',
-    },
-    contrastVersesPill: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 999,
-      backgroundColor: colors.gold,
-    },
-    contrastVersesPillText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.onGold,
-    },
-    contrastTypePill: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 999,
-      borderWidth: 1,
-    },
-    contrastTypePillText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      letterSpacing: 1,
-    },
-    contrastPairing: {
-      fontSize: fontSizes.bodySmall,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
-    },
-
-    // Bullets — POSTURE / EYES / WILL pattern: gold pill in a fixed-width
-    // left margin column, body text wraps to the right (web parity).
-    //
-    // This row deliberately does NOT use `alignItems: 'baseline'` the way `listRow` and `appRow` do. That is
-    // not a style preference — baseline alignment is BROKEN for this particular row, and it shipped broken
-    // in build 105.
-    //
-    // Yoga has no baseline function for a plain node, so when asked for one it recurses into the node's FIRST
-    // CHILD until it finds a node that provides one. RN's text nodes do provide a baseline (their first
-    // line's), which is why `listRow` and `appRow` still align correctly — their bodies are plain <Text>.
-    // This row's body is <Markdown>, which now renders through NativeMarkdown into the native VMText view: a
-    // measured LEAF with no children and no baseline function. Yoga's fallback for that case is the node's
-    // MEASURED HEIGHT, so the row's baseline became the BOTTOM of the whole paragraph and the pill sank with
-    // it. Reported from the store build: "the pills like posture eyes or will are at the bottom of the
-    // paragraph to the left of it instead of the top to the left of it."
-    //
-    // A native baseline function on VMText would be the general fix, but Expo module views share a generic
-    // shadow node we do not control, so there is nowhere to implement it without dropping to a hand-written
-    // Fabric component. Instead the pill is given the body's exact FIRST LINE BOX as its height and centers
-    // its own text inside it — visually where baseline alignment used to put it, and without the magic
-    // offset `listRow`'s comment warns about, because the height is the same token expression the markdown
-    // body uses for its `lineHeight`. The two cannot drift apart.
-    bulletItem: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: spacing.sm,
-      paddingVertical: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.gray100,
-    },
-    bulletTag: {
-      width: 88,
-      // Matches createMarkdownStyles().body.lineHeight exactly — see the note on bulletItem.
-      height: fontSizes.bodySmall * lineHeights.body,
-      justifyContent: 'center',
-      paddingHorizontal: spacing.sm,
-      borderRadius: 999,
-      backgroundColor: colors.gold,
-    },
-    bulletTagText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.onGold,
-      letterSpacing: 0.5,
-      textAlign: 'center',
-    },
-    bulletBody: {
-      flex: 1,
     },
     noteBlock: {
       marginTop: spacing.sm,
       padding: spacing.md,
-      borderRadius: 8,
-      backgroundColor: colors.backgroundElevated,
+      borderRadius: radii.lg,
+      backgroundColor: colors.contentBox,
     },
 
-    // Segments
+    // ── Lists: the two column names, as a legend above the rows ──
+    listHeaderRow: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xs,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.borderSecondary,
+    },
+    listHeaderTruth: {
+      flex: 1,
+    },
+
+    // ── Segments: chapter theme ──
     themeBlock: {
       marginBottom: spacing.md,
       padding: spacing.md,
-      borderRadius: 10,
-      backgroundColor: colors.backgroundElevated,
-      borderLeftWidth: 3,
-      borderLeftColor: colors.gold,
+      borderRadius: radii.lg,
+      backgroundColor: colors.goldTint,
     },
     themeLabel: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.goldText,
-      textTransform: 'uppercase',
-      letterSpacing: 1,
-      marginBottom: spacing.xs,
-    },
-    themeHeadline: {
-      fontSize: fontSizes.body,
-      fontStyle: 'italic',
-      color: colors.textPrimary,
-      fontWeight: fontWeights.semibold,
-      lineHeight: fontSizes.body * lineHeights.body,
-    },
-    segmentBlock: {
-      padding: spacing.md,
-      borderRadius: 8,
-      backgroundColor: colors.backgroundElevated,
-      borderWidth: 1,
-      borderColor: colors.gray100,
-      marginBottom: spacing.sm,
-    },
-    segmentTitle: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
       marginBottom: spacing.xs,
     },
 
-    // Movement excerpt
+    // ── Movement excerpt ──
     excerptBlock: {
-      borderLeftWidth: 3,
-      borderLeftColor: colors.gold,
-      paddingLeft: spacing.md,
-      paddingVertical: spacing.xs,
       marginBottom: spacing.sm,
     },
-    excerptText: {
-      fontSize: fontSizes.bodySmall,
-      fontStyle: 'italic',
-      color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
-    },
 
-    // Application — verse-range pill in fixed-width left margin column,
-    // question wraps to the right (web parity).
+    // ── Application ──
     appRow: {
-      flexDirection: 'row',
-      // See `listRow` for the rationale behind baseline alignment.
-      alignItems: 'baseline',
-      gap: spacing.sm,
       paddingVertical: spacing.sm,
-    },
-    appRangePill: {
-      width: 88,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: 999,
-      backgroundColor: colors.gold,
-    },
-    appRangePillText: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.bold,
-      color: colors.onGold,
-      textAlign: 'center',
-    },
-    appQuestion: {
-      flex: 1,
-      fontSize: fontSizes.bodySmall,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.bodySmall * lineHeights.body,
     },
   });
 };
 
-const createMarkdownStyles = (colors: Colors, scale: number) => {
-  const fontSizes = scaledFontSizes(scale);
+const createMarkdownStyles = (colors: Colors, readerFontSize: number) => {
   return {
+    // Same as `styles.body`: prose and plain rows read as one text style.
     body: {
-      fontSize: fontSizes.bodyLarge,
-      color: colors.textPrimary,
-      lineHeight: fontSizes.bodyLarge * lineHeights.body,
+      fontSize: readerFontSize,
+      color: colors.textBody,
+      lineHeight: readerFontSize * lineHeights.reading,
     },
     paragraph: {
       marginBottom: spacing.sm,
     },
     strong: {
-      fontWeight: fontWeights.bold,
-      color: colors.textPrimary,
+      fontWeight: fontWeights.semibold,
+      color: colors.textHeading,
     },
     em: {
       fontStyle: 'italic' as const,
     },
     blockquote: {
-      borderLeftWidth: 3,
-      borderLeftColor: colors.gold,
-      paddingLeft: spacing.md,
+      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
       marginVertical: spacing.sm,
-      backgroundColor: 'transparent',
-      fontStyle: 'italic' as const,
     },
     link: {
       color: colors.goldText,

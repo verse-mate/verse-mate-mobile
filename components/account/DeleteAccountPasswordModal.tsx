@@ -1,14 +1,29 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
   StyleSheet,
   Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { FocusTextInput } from '@/components/ui/FocusTextInput';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  dialogSpecs,
+  fieldSurfaceOf,
+  type getColors,
+  iconSizes,
+  interaction,
+  radii,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 interface DeleteAccountPasswordModalProps {
   visible: boolean;
@@ -25,6 +40,8 @@ export function DeleteAccountPasswordModal({
   isLoading,
   error,
 }: DeleteAccountPasswordModalProps) {
+  const { colors } = useElevatedTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -36,22 +53,32 @@ export function DeleteAccountPasswordModal({
   }, [visible]);
 
   const handleConfirm = () => {
-    if (password.trim()) {
+    if (!isLoading && password.trim()) {
       onConfirm(password);
     }
   };
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
+        <BlurredBackdrop />
         <View style={styles.modalContainer}>
+          {/* The same 48 red icon over the title as the steps before and after */}
+          <Icon
+            name="lock-closed-outline"
+            size={iconSizes.dialog}
+            color={colors.error}
+            style={styles.icon}
+          />
           <Text style={styles.title}>Verify Your Password</Text>
           <Text style={styles.subtitle}>Enter your password to confirm account deletion</Text>
 
           <View style={styles.inputContainer}>
-            <TextInput
+            <FocusTextInput
+              invalid={!!error}
               style={[styles.input, error ? styles.inputError : null]}
               placeholder="Password"
+              placeholderTextColor={colors.textTertiary}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
@@ -59,32 +86,34 @@ export function DeleteAccountPasswordModal({
               autoCorrect={false}
               editable={!isLoading}
               autoFocus
+              returnKeyType="go"
+              onSubmitEditing={handleConfirm}
               accessibilityLabel="Password input"
             />
-            <TouchableOpacity
+            <Tappable
               style={styles.eyeIcon}
               onPress={() => setShowPassword(!showPassword)}
               disabled={isLoading}
               accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               accessibilityRole="button"
             >
-              <Ionicons
+              <Icon
                 name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color="#6b7280"
+                size={iconSizes.header}
+                color={colors.textSecondary}
               />
-            </TouchableOpacity>
+            </Tappable>
           </View>
 
           {error && (
             <View style={styles.errorContainer}>
-              <Ionicons name="alert-circle-outline" size={16} color="#dc2626" />
+              <Icon name="alert-circle-outline" size={iconSizes.small} color={colors.error} />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
 
           <View style={styles.buttonContainer}>
-            <TouchableOpacity
+            <Tappable
               style={[styles.cancelButton, isLoading && styles.buttonDisabled]}
               onPress={onCancel}
               disabled={isLoading}
@@ -92,9 +121,9 @@ export function DeleteAccountPasswordModal({
               accessibilityRole="button"
             >
               <Text style={styles.cancelButtonText}>Cancel</Text>
-            </TouchableOpacity>
+            </Tappable>
 
-            <TouchableOpacity
+            <Tappable
               style={[
                 styles.deleteButton,
                 (isLoading || !password.trim()) && styles.buttonDisabled,
@@ -105,119 +134,134 @@ export function DeleteAccountPasswordModal({
               accessibilityRole="button"
             >
               {isLoading ? (
-                <ActivityIndicator color="#ffffff" size="small" />
+                <ActivityIndicator color={colors.error} size="small" />
               ) : (
-                <Text style={styles.deleteButtonText}>Delete Account</Text>
+                <>
+                  <Icon name="trash-outline" size={iconSizes.control} color={colors.error} />
+                  <Text style={styles.deleteButtonText}>Delete Account</Text>
+                </>
               )}
-            </TouchableOpacity>
+            </Tappable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalContainer: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 20,
-    width: '100%',
-    maxWidth: 400,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#111827',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#6b7280',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  inputContainer: {
-    position: 'relative',
-    marginBottom: 12,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    paddingRight: 48,
-    fontSize: 16,
-    color: '#111827',
-    backgroundColor: '#ffffff',
-  },
-  inputError: {
-    borderColor: '#dc2626',
-  },
-  eyeIcon: {
-    position: 'absolute',
-    right: 12,
-    top: 12,
-    padding: 4,
-  },
-  errorContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fef2f2',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    marginBottom: 12,
-  },
-  errorText: {
-    fontSize: 14,
-    color: '#dc2626',
-    marginLeft: 6,
-    flex: 1,
-  },
-  buttonContainer: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  cancelButton: {
-    flex: 1,
-    backgroundColor: '#f3f4f6',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
-  },
-  deleteButton: {
-    flex: 1,
-    backgroundColor: '#dc2626',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 48,
-  },
-  deleteButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-});
+const createStyles = (colors: ReturnType<typeof getColors>) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.xl,
+    },
+    modalContainer: {
+      backgroundColor: colors.backgroundElevated,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
+      padding: spacing.xxl,
+      width: '100%',
+      maxWidth: dialogSpecs.maxWidth,
+    },
+    icon: {
+      alignSelf: 'center',
+      marginBottom: spacing.md,
+    },
+    title: {
+      ...typography.heading,
+      color: colors.textPrimary,
+      textAlign: 'center',
+      marginBottom: spacing.sm,
+    },
+    subtitle: {
+      ...typography.body,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      marginBottom: spacing.xl,
+    },
+    inputContainer: {
+      position: 'relative',
+      marginBottom: spacing.md,
+    },
+    // The app's input: 48 tall, radius 14, the input outline. The fill is the page colour, not the
+    // usual elevated grey, because this field sits on an elevated dialog
+    input: {
+      borderWidth: 1,
+      borderColor: colors.borderSecondary,
+      borderRadius: controlSpecs.radius,
+      height: controlSpecs.height,
+      paddingHorizontal: spacing.lg,
+      paddingRight: controlSpecs.height,
+      fontSize: typography.body.fontSize,
+      color: colors.textPrimary,
+      ...fieldSurfaceOf(colors, colors.dialogField),
+    },
+    inputError: {
+      borderColor: colors.error,
+    },
+    eyeIcon: {
+      position: 'absolute',
+      right: 0,
+      top: 0,
+      width: controlSpecs.height,
+      height: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    errorContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.backgroundTint,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.lg,
+      marginBottom: spacing.md,
+    },
+    errorText: {
+      ...typography.label,
+      color: colors.error,
+      marginLeft: spacing.sm,
+      flex: 1,
+    },
+    // Stacked: Cancel first, the red action under it (the same in all three steps)
+    buttonContainer: {
+      gap: controlSpecs.gap,
+      marginTop: spacing.sm,
+    },
+    cancelButton: {
+      backgroundColor: colors.control,
+      paddingHorizontal: spacing.lg,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cancelButtonText: {
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.textPrimary,
+    },
+    deleteButton: {
+      // Rule: no red fills. A delete button is the grey button with a red icon and a red label
+      backgroundColor: colors.control,
+      paddingHorizontal: spacing.lg,
+      borderRadius: controlSpecs.radius,
+      minHeight: controlSpecs.height,
+      flexDirection: 'row',
+      gap: spacing.xs,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    deleteButtonText: {
+      ...typography.body,
+      fontSize: controlSpecs.labelFontSize,
+      fontWeight: controlSpecs.labelFontWeight,
+      color: colors.error,
+    },
+    buttonDisabled: {
+      opacity: interaction.disabledOpacity,
+    },
+  });

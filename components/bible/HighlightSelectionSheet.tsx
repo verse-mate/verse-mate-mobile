@@ -31,11 +31,10 @@
  * ```
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import type { ComponentProps } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -46,19 +45,34 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HighlightColorPicker } from '@/components/bible/HighlightColorPicker';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
+import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
+import type { IconName } from '@/components/ui/Icon';
+import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
+import { Tappable } from '@/components/ui/Tappable';
 import type { HighlightColor } from '@/constants/highlight-colors';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { useDrawerMotion } from '@/hooks/use-drawer-motion';
+import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { floatingEdge } from '@/theme/recipes';
 import {
+  controlSpecs,
+  drawerSpecs,
   fontSizes,
   fontWeights,
   type getColors,
   getModalSpecs,
+  labelWeightOf,
+  pillSpecs,
   spacing,
   type ThemeMode,
+  typography,
 } from '@/theme/tokens';
+import { animateNextLayout } from '@/utils/animate-next-layout';
 
 /**
  * Verse range for the highlight selection
@@ -80,7 +94,7 @@ export interface VerseRange {
  */
 export type HighlightScope = 'selection' | 'verse' | 'book';
 
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
+type IoniconName = IconName;
 
 /** Longest selection "Highlight all" is offered for: a word or a phrase, not a sentence. */
 const HIGHLIGHT_ALL_MAX_WORDS = 6;
@@ -175,17 +189,20 @@ export function HighlightSelectionSheet({
     if (visible) setScope('selection');
   }, [visible]);
   const activeScope: HighlightScope = scopes.length === 0 ? 'verse' : scope;
-  const { colors, mode } = useTheme();
+  // The gold pill slides between the scope tabs
+  const scopeSlide = useSwitcherSlide(Math.max(0, scopes.indexOf(activeScope)), scopes.length);
+  const { colors, mode } = useElevatedTheme();
   const { useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
   const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   // Calculate dynamic right panel width if in split view (and right panel is visible)
   const rightPanelWidth =
     useSplitView && splitViewMode !== 'left-full' ? windowWidth * (1 - splitRatio) : undefined;
 
   const styles = useMemo(
-    () => createStyles(colors, mode, rightPanelWidth),
-    [colors, mode, rightPanelWidth]
+    () => createStyles(colors, mode, insets.bottom, rightPanelWidth),
+    [colors, mode, insets.bottom, rightPanelWidth]
   );
 
   /**
@@ -213,16 +230,12 @@ export function HighlightSelectionSheet({
     action();
   };
 
-  const actionRows: {
-    key: keyof HighlightSheetActions;
-    label: string;
-    icon: IoniconName;
-    destructive?: boolean;
-  }[] = [
+  // The same buttons as Verse Insight: Copy, Share and Note side by side with stacked icons, and
+  // the one that removes as a wide red-labelled button under them.
+  const actionButtons: { key: 'copy' | 'share' | 'note'; label: string; icon: IoniconName }[] = [
     { key: 'copy', label: 'Copy', icon: 'copy-outline' },
     { key: 'share', label: 'Share', icon: 'share-outline' },
-    { key: 'note', label: 'Take a Note', icon: 'document-text-outline' },
-    { key: 'remove', label: 'Remove Highlight', icon: 'trash-outline', destructive: true },
+    { key: 'note', label: 'Note', icon: 'create-outline' },
   ];
 
   const scopeLabel = (value: HighlightScope) => {
@@ -242,6 +255,21 @@ export function HighlightSelectionSheet({
     key === 'remove' && removeAllInBook ? `Remove ${scopeLabel('book')}` : label;
 
   /**
+   * "All in <book>" adds a hint line and a remove button. Going to or from it, the drawer slides
+   * to its new height and those two fade in or out, instead of everything jumping.
+   */
+  const selectScope = (value: HighlightScope) => {
+    if ((value === 'book') !== (activeScope === 'book')) animateNextLayout();
+    setScope(value);
+  };
+
+  const hasActionRow = actionButtons.some(({ key }) => rowActions?.[key]);
+  const removeAction = rowActions?.remove;
+
+  // The drawer rises on the shared spring and leaves the same way
+  const motion = useDrawerMotion(visible, onClose);
+
+  /**
    * Handle backdrop press with haptic feedback
    */
   const handleBackdropPress = async () => {
@@ -255,53 +283,68 @@ export function HighlightSelectionSheet({
       style={styles.modalContainer}
       pointerEvents="box-none"
     >
-      <Pressable
-        style={[
-          styles.backdrop,
-          // Constrain backdrop to right panel in split view mode
-          !useModal && rightPanelWidth
-            ? {
-                left: windowWidth - rightPanelWidth,
-                width: rightPanelWidth,
-              }
-            : undefined,
-        ]}
-        onPress={handleBackdropPress}
-        testID="backdrop"
-        pointerEvents="auto"
-      />
+      <Animated.View
+        style={[StyleSheet.absoluteFill, motion.backdropStyle]}
+        pointerEvents="box-none"
+      >
+        <Pressable
+          style={[
+            styles.backdrop,
+            // Constrain backdrop to right panel in split view mode
+            !useModal && rightPanelWidth
+              ? {
+                  left: windowWidth - rightPanelWidth,
+                  width: rightPanelWidth,
+                }
+              : undefined,
+          ]}
+          onPress={handleBackdropPress}
+          testID="backdrop"
+          pointerEvents="auto"
+        >
+          <BlurredBackdrop />
+        </Pressable>
+      </Animated.View>
 
-      <SafeAreaView style={styles.modalContent}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.verseRangeLabel}>{verseRangeLabel}</Text>
-          <Pressable onPress={handleBackdropPress} style={styles.closeButton} testID="close-button">
-            <Ionicons name="close" size={24} color={colors.textPrimary} />
-          </Pressable>
-        </View>
+      <Animated.View style={[styles.modalContent, motion.sheetStyle]}>
+        <DrawerHeader
+          title={verseRangeLabel}
+          panHandlers={motion.panHandlers}
+          onClose={handleBackdropPress}
+          closeTestID="close-button"
+        />
 
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
           {scopes.length > 0 ? (
             <View style={styles.section}>
               <View style={styles.scopeRow} accessibilityRole="radiogroup">
-                {scopes.map((value) => {
+                <SwitcherIndicator slide={scopeSlide} color={colors.gold} />
+                {scopes.map((value, index) => {
                   const selected = value === activeScope;
                   return (
-                    <Pressable
+                    <Tappable
                       key={value}
-                      style={[styles.scopeOption, selected && styles.scopeOptionSelected]}
-                      onPress={() => setScope(value)}
+                      style={[
+                        styles.scopeOption,
+                        selected && !scopeSlide.ready && styles.scopeOptionSelected,
+                      ]}
+                      onPress={() => selectScope(value)}
+                      onLayout={scopeSlide.onTabLayout(index)}
                       accessibilityRole="radio"
                       accessibilityState={{ selected }}
                       testID={`highlight-scope-${value}`}
                     >
-                      <Text
+                      <SwitcherLabel
+                        slide={scopeSlide}
+                        index={index}
+                        activeColor={colors.onGold}
+                        inactiveColor={colors.textPrimary}
                         style={[styles.scopeText, selected && styles.scopeTextSelected]}
                         numberOfLines={1}
                       >
                         {scopeLabel(value)}
-                      </Text>
-                    </Pressable>
+                      </SwitcherLabel>
+                    </Tappable>
                   );
                 })}
               </View>
@@ -313,56 +356,66 @@ export function HighlightSelectionSheet({
             </View>
           ) : null}
 
-          <View style={[styles.section, styles.lastSection]}>
+          <View>
             <Text style={styles.sectionTitle}>
-              {activeScope === 'verse' && scopes.length === 0 ? 'HIGHLIGHT VERSE' : 'HIGHLIGHT'}
+              {activeScope === 'verse' && scopes.length === 0 ? 'Highlight verse' : 'Highlight'}
             </Text>
 
             {/* No colour ticked: nothing is highlighted until one is tapped. */}
-            <HighlightColorPicker
-              onColorSelect={handleColorSelect}
-              variant={mode === 'dark' ? 'dark' : 'light'}
-            />
+            <HighlightColorPicker onColorSelect={handleColorSelect} />
           </View>
         </ScrollView>
 
         {/* At the bottom of the sheet, outside the scrolling colour area (Sebastian). */}
-        {rowActions ? (
+        {rowActions || onRemoveAllInBook ? (
           <View style={styles.quickActions} testID="highlight-actions">
-            {actionRows.map(({ key, label, icon, destructive }) => {
-              const action = rowActions[key];
-              if (!action) return null;
-              const tint = destructive ? colors.error : colors.textSecondary;
-              return (
-                <Pressable
-                  key={key}
-                  style={styles.quickActionItem}
-                  onPress={() => handleAction(action)}
-                  testID={`highlight-action-${key}`}
-                >
-                  <Ionicons name={icon} size={20} color={tint} />
-                  <Text style={[styles.quickActionText, destructive && { color: colors.error }]}>
-                    {rowLabel(key, label)}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            {hasActionRow ? (
+              <View style={styles.quickActionRow}>
+                {actionButtons.map(({ key, label, icon }) => {
+                  const action = rowActions?.[key];
+                  if (!action) return null;
+                  return (
+                    <DrawerActionButton
+                      key={key}
+                      icon={icon}
+                      label={label}
+                      onPress={() => handleAction(action)}
+                      testID={`highlight-action-${key}`}
+                    />
+                  );
+                })}
+              </View>
+            ) : null}
+            {/* "Remove All in John" comes and goes with the scope */}
+            {removeAction ? (
+              <View style={hasActionRow ? styles.quickActionBelow : styles.quickActionAlone}>
+                <DrawerWideButton
+                  icon="trash-outline"
+                  label={rowLabel('remove', 'Remove Highlight')}
+                  onPress={() => handleAction(removeAction)}
+                  destructive
+                  testID="highlight-action-remove"
+                />
+              </View>
+            ) : null}
           </View>
         ) : null}
-      </SafeAreaView>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 
+  // Stays mounted while it animates out
+  if (!motion.mounted) return null;
+
   if (useModal) {
     return (
-      <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
+      <Modal visible animationType="none" transparent={true} onRequestClose={onClose}>
         {content}
       </Modal>
     );
   }
 
   // Non-modal rendering (Overlay)
-  if (!visible) return null;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -374,6 +427,7 @@ export function HighlightSelectionSheet({
 const createStyles = (
   colors: ReturnType<typeof getColors>,
   mode: ThemeMode,
+  bottomInset: number,
   rightPanelWidth?: number
 ) => {
   const modalSpecs = getModalSpecs(mode);
@@ -386,7 +440,7 @@ const createStyles = (
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
-      backgroundColor: modalSpecs.backdropColor,
+      // BlurredBackdrop draws the blur and dim inside it
     },
     modalContent: {
       // As tall as its content (capped), so Copy / Share / Note at the bottom sit just under the
@@ -396,93 +450,73 @@ const createStyles = (
       backgroundColor: modalSpecs.backgroundColor,
       borderTopLeftRadius: modalSpecs.borderTopLeftRadius,
       borderTopRightRadius: rightPanelWidth ? 0 : modalSpecs.borderTopRightRadius, // Remove corner if pinned
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    verseRangeLabel: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-      flex: 1,
-    },
-    closeButton: {
-      padding: spacing.xs,
+      ...floatingEdge(colors, 'bottom'),
+      paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     scrollView: {
       flexGrow: 0,
       flexShrink: 1,
     },
     scrollContent: {
-      padding: spacing.lg,
-      paddingBottom: 0,
+      paddingHorizontal: drawerSpecs.sidePadding,
+      paddingTop: drawerSpecs.titleToContent,
     },
     section: {
-      marginBottom: spacing.xl,
+      marginBottom: drawerSpecs.sectionGap,
     },
-    lastSection: {
-      marginBottom: 0,
-    },
+    // The app's one section label, grey here because the drawer's title is already gold
     sectionTitle: {
-      fontSize: fontSizes.caption,
-      fontWeight: fontWeights.semibold,
+      ...typography.eyebrow,
       color: colors.textSecondary,
-      letterSpacing: 1,
-      marginBottom: spacing.md,
+      marginBottom: drawerSpecs.labelToContent,
     },
+    // Tab switcher: the same track and gold selected tab as every other switcher
     scopeRow: {
       flexDirection: 'row',
-      borderRadius: 10,
-      padding: 3,
-      backgroundColor: colors.gray50,
-      gap: 3,
+      height: pillSpecs.switcher.height,
+      padding: pillSpecs.switcher.inset,
+      gap: pillSpecs.switcher.inset,
+      borderRadius: pillSpecs.radius,
+      backgroundColor: colors.control,
     },
     scopeOption: {
       flex: 1,
+      height: pillSpecs.switcher.tabHeight,
       alignItems: 'center',
-      paddingVertical: spacing.sm,
+      justifyContent: 'center',
       paddingHorizontal: spacing.xs,
-      borderRadius: 8,
+      borderRadius: pillSpecs.radius,
     },
     scopeOptionSelected: {
-      backgroundColor: colors.backgroundElevated,
+      backgroundColor: colors.gold,
     },
     scopeText: {
-      fontSize: fontSizes.bodySmall,
-      fontWeight: fontWeights.medium,
-      color: colors.textSecondary,
+      fontSize: pillSpecs.switcher.labelFontSize,
+      fontWeight: labelWeightOf(colors),
+      color: colors.textPrimary,
     },
     scopeTextSelected: {
-      color: colors.textPrimary,
-      fontWeight: fontWeights.semibold,
+      color: colors.onGold,
+      fontWeight: fontWeights.onGold,
     },
     quickActions: {
-      gap: spacing.xs,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.xxxl,
-      paddingBottom: spacing.lg,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
-    quickActionItem: {
+    quickActionRow: {
       flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
-      gap: spacing.md,
-      borderRadius: 8,
-      backgroundColor: colors.gray50,
+      gap: controlSpecs.gap,
+      paddingTop: drawerSpecs.contentToActions,
     },
-    quickActionText: {
-      fontSize: fontSizes.body,
-      fontWeight: fontWeights.regular,
-      color: colors.textPrimary,
+    // The gap above the wide button belongs to it, so it comes and goes with the button
+    quickActionBelow: {
+      paddingTop: controlSpecs.gap,
+    },
+    // With no Copy / Share / Note row above it, the wide button takes the content-to-buttons gap
+    quickActionAlone: {
+      paddingTop: drawerSpecs.contentToActions,
     },
     scopeHint: {
-      marginTop: spacing.sm,
+      paddingTop: spacing.sm,
       fontSize: fontSizes.caption,
       color: colors.textTertiary,
     },

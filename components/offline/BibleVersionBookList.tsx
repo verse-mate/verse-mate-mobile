@@ -1,12 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
+import { Icon } from '@/components/ui/Icon';
+import { Tappable } from '@/components/ui/Tappable';
 import { BIBLE_BOOKS } from '@/constants/bible-books';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
-import { fontSizes, spacing } from '@/theme/tokens';
+import { fontSizes, iconSizes, spacing, typography } from '@/theme/tokens';
 
 interface BibleVersionBookListProps {
   versionKey: string;
@@ -36,7 +37,8 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
     } catch (err) {
       const isOffline = (err as { code?: string } | undefined)?.code === 'OFFLINE';
       showToast(
-        isOffline ? "You're offline. Connect to the internet to download." : 'Download failed'
+        isOffline ? "You're offline. Connect to the internet to download." : 'Download failed',
+        { kind: 'error' }
       );
     } finally {
       setActionBookId(null);
@@ -48,7 +50,7 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
     try {
       await deleteBibleBook(versionKey, bookId);
     } catch {
-      showToast('Failed to delete book');
+      showToast('Failed to delete book', { kind: 'error' });
     } finally {
       setActionBookId(null);
     }
@@ -72,7 +74,10 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
         const isActive = actionBookId === book.id;
 
         return (
-          <View key={book.id} style={[styles.bookRow, { borderBottomColor: colors.divider }]}>
+          <View
+            key={book.id}
+            style={[styles.bookRow, { borderBottomColor: colors.borderSecondary }]}
+          >
             <View style={styles.bookInfo}>
               <Text style={[styles.bookName, { color: colors.textPrimary }]}>{book.name}</Text>
               <Text style={[styles.bookMeta, { color: colors.textTertiary }]}>
@@ -82,21 +87,27 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
             {isActive ? (
               <ActivityIndicator size="small" color={colors.goldText} />
             ) : isDownloaded ? (
-              <Pressable
+              <Tappable
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${book.name}`}
+                hitSlop={6}
                 onPress={() => askToDelete({ id: book.id, name: book.name })}
                 style={styles.actionButton}
                 testID={`book-delete-${book.id}`}
               >
-                <Ionicons name="trash-outline" size={18} color={colors.textTertiary} />
-              </Pressable>
+                <Icon name="trash-outline" size={iconSizes.control} color={colors.error} />
+              </Tappable>
             ) : (
-              <Pressable
+              <Tappable
+                accessibilityRole="button"
+                accessibilityLabel={`Download ${book.name}`}
+                hitSlop={6}
                 onPress={() => handleDownload(book.id)}
                 style={styles.actionButton}
                 testID={`book-download-${book.id}`}
               >
-                <Ionicons name="download-outline" size={18} color={colors.goldText} />
-              </Pressable>
+                <Icon name="download-outline" size={iconSizes.control} color={colors.goldText} />
+              </Tappable>
             )}
           </View>
         );
@@ -117,8 +128,9 @@ export function BibleVersionBookList({ versionKey }: BibleVersionBookListProps) 
 }
 
 const styles = StyleSheet.create({
+  // Book rows start on the same 16 as the version row they open from
   container: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
   },
   loadingContainer: {
@@ -126,16 +138,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sectionHeader: {
-    fontSize: fontSizes.caption,
+    ...typography.eyebrow,
     marginBottom: spacing.sm,
-    paddingHorizontal: spacing.sm,
   },
   bookRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    // Divider rule: the hairline runs to both edges of the card, past the list's padding
+    marginHorizontal: -spacing.lg,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   bookInfo: {
@@ -145,7 +158,7 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.body,
   },
   bookMeta: {
-    fontSize: fontSizes.overline,
+    fontSize: fontSizes.caption,
     marginTop: 2,
   },
   actionButton: {

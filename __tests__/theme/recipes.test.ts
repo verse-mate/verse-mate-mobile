@@ -14,7 +14,7 @@ import {
   createTextStyles,
   type RecipeTheme,
 } from '@/theme/recipes';
-import { getColors, radii, spacing, typography } from '@/theme/tokens';
+import { controlSpecs, getColors, interaction, radii, spacing, typography } from '@/theme/tokens';
 
 const lightTheme: RecipeTheme = {
   colors: getColors('light'),
@@ -37,20 +37,15 @@ describe('createButtonStyles', () => {
     it('base button uses spacing + radii from tokens', () => {
       expect(styles.button.paddingVertical).toBe(spacing.md);
       expect(styles.button.paddingHorizontal).toBe(spacing.xxl);
-      expect(styles.button.borderRadius).toBe(radii.md);
+      expect(styles.button.borderRadius).toBe(controlSpecs.radius);
     });
 
-    it('primary uses info background', () => {
-      expect(styles.primary.backgroundColor).toBe(lightTheme.colors.info);
+    it('primary is the gold button', () => {
+      expect(styles.primary.backgroundColor).toBe(lightTheme.colors.gold);
     });
 
-    it('secondary uses gray700 background', () => {
-      expect(styles.secondary.backgroundColor).toBe(lightTheme.colors.gray700);
-    });
-
-    it('outline uses transparent bg + info border', () => {
-      expect(styles.outline.backgroundColor).toBe('transparent');
-      expect(styles.outline.borderColor).toBe(lightTheme.colors.info);
+    it('quiet is the grey button', () => {
+      expect(styles.quiet.backgroundColor).toBe(lightTheme.colors.control);
     });
 
     it('outlineGold uses transparent bg + gold border', () => {
@@ -58,13 +53,8 @@ describe('createButtonStyles', () => {
       expect(styles.outlineGold.borderColor).toBe(lightTheme.colors.gold);
     });
 
-    it('auth uses gold background and radii.md', () => {
-      expect(styles.auth.backgroundColor).toBe(lightTheme.colors.gold);
-      expect(styles.auth.borderRadius).toBe(radii.md);
-    });
-
-    it('buttonDisabled uses gray300', () => {
-      expect(styles.buttonDisabled.backgroundColor).toBe(lightTheme.colors.gray300);
+    it('a disabled button fades, it does not change colour', () => {
+      expect(styles.buttonDisabled.opacity).toBe(interaction.disabledOpacity);
     });
 
     it('fullWidth modifier is 100% width', () => {
@@ -73,34 +63,30 @@ describe('createButtonStyles', () => {
 
     it('text uses typography.body.fontSize', () => {
       expect(styles.text.fontSize).toBe(typography.body.fontSize);
-      expect(styles.text.fontWeight).toBe('600');
+      expect(styles.text.fontWeight).toBe(controlSpecs.labelFontWeight);
     });
 
     it('text-color variants resolve to expected colors', () => {
-      expect(styles.primaryText.color).toBe(lightTheme.colors.white);
-      expect(styles.secondaryText.color).toBe(lightTheme.colors.white);
-      expect(styles.outlineText.color).toBe(lightTheme.colors.info);
+      expect(styles.primaryText.color).toBe(lightTheme.colors.onGold);
+      expect(styles.quietText.color).toBe(lightTheme.colors.textPrimary);
       expect(styles.outlineGoldText.color).toBe(lightTheme.colors.goldText);
-      expect(styles.authText.color).toBe(lightTheme.colors.onGold);
-      expect(styles.textDisabled.color).toBe(lightTheme.colors.gray500);
     });
   });
 
   describe('dark theme', () => {
     const styles = createButtonStyles(darkTheme);
 
-    it('primary resolves to dark info value, not light', () => {
-      expect(styles.primary.backgroundColor).toBe(darkTheme.colors.info);
-      expect(styles.primary.backgroundColor).not.toBe(lightTheme.colors.info);
+    it('primary uses the dark theme gold', () => {
+      expect(styles.primary.backgroundColor).toBe(darkTheme.colors.gold);
     });
 
-    it('auth uses dark gold + radii.md', () => {
-      expect(styles.auth.backgroundColor).toBe(darkTheme.colors.gold);
-      expect(styles.auth.borderRadius).toBe(radii.md);
+    it('primaryText uses the dark text-on-gold colour', () => {
+      expect(styles.primaryText.color).toBe(darkTheme.colors.onGold);
     });
 
-    it('authText uses the dark text-on-gold colour', () => {
-      expect(styles.authText.color).toBe(darkTheme.colors.onGold);
+    it('quiet uses the dark control grey, not the light one', () => {
+      expect(styles.quiet.backgroundColor).toBe(darkTheme.colors.control);
+      expect(styles.quiet.backgroundColor).not.toBe(lightTheme.colors.control);
     });
   });
 });
@@ -138,9 +124,9 @@ describe('createInputStyles', () => {
   const lightStyles = createInputStyles(lightTheme);
   const darkStyles = createInputStyles(darkTheme);
 
-  it('default uses border color + radii.md + body font size', () => {
+  it('default uses border color + the control radius + body font size', () => {
     expect(lightStyles.default.borderColor).toBe(lightTheme.colors.border);
-    expect(lightStyles.default.borderRadius).toBe(radii.md);
+    expect(lightStyles.default.borderRadius).toBe(controlSpecs.radius);
     expect(lightStyles.default.fontSize).toBe(typography.body.fontSize);
     expect(lightStyles.default.color).toBe(lightTheme.colors.textPrimary);
   });
@@ -149,8 +135,8 @@ describe('createInputStyles', () => {
     expect(lightStyles.error.borderColor).toBe(lightTheme.colors.error);
   });
 
-  it('disabled uses gray100 background and textDisabled color', () => {
-    expect(lightStyles.disabled.backgroundColor).toBe(lightTheme.colors.gray100);
+  it('disabled uses control background and textDisabled color', () => {
+    expect(lightStyles.disabled.backgroundColor).toBe(lightTheme.colors.control);
     expect(lightStyles.disabled.color).toBe(lightTheme.colors.textDisabled);
   });
 
@@ -164,19 +150,18 @@ describe('createTextStyles', () => {
   const lightStyles = createTextStyles(lightTheme);
   const darkStyles = createTextStyles(darkTheme);
 
-  it('exposes all 10 typography variant keys', () => {
+  it('exposes one variant per named text style', () => {
     expect(Object.keys(lightStyles).sort()).toEqual(
       [
         'body',
-        'bodyLarge',
-        'bodySmall',
         'caption',
-        'displayLarge',
-        'displayMedium',
-        'heading1',
-        'heading2',
-        'heading3',
-        'overline',
+        'display',
+        'eyebrow',
+        'heading',
+        'label',
+        'reading',
+        'screenTitle',
+        'title',
       ].sort()
     );
   });

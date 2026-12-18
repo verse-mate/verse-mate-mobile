@@ -189,6 +189,7 @@ jest.mock('@/contexts/ThemeContext', () => {
   const tokens = require('@/theme/tokens');
   return {
     ThemeProvider: ({ children }) => children,
+    ThemeBridge: ({ children }) => children,
     useTheme: () => ({
       preference: 'auto',
       mode: 'light',

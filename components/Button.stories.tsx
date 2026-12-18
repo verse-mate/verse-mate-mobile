@@ -15,9 +15,10 @@ const meta = {
     onPress: { action: 'pressed' },
     variant: {
       control: { type: 'select' },
-      options: ['primary', 'secondary', 'outline', 'outlineGold', 'auth'],
+      options: ['primary', 'quiet', 'outlineGold'],
     },
     disabled: { control: { type: 'boolean' } },
+    loading: { control: { type: 'boolean' } },
     fullWidth: { control: { type: 'boolean' } },
   },
   args: {
@@ -37,20 +38,16 @@ export const Primary: Story = {
   args: { title: 'Read Verse', variant: 'primary' },
 };
 
-export const Secondary: Story = {
-  args: { title: 'Cancel', variant: 'secondary' },
-};
-
-export const Outline: Story = {
-  args: { title: 'Learn More', variant: 'outline' },
+export const Quiet: Story = {
+  args: { title: 'Cancel', variant: 'quiet' },
 };
 
 export const OutlineGold: Story = {
   args: { title: 'Request Explanation', variant: 'outlineGold' },
 };
 
-export const Auth: Story = {
-  args: { title: 'Sign in with Email', variant: 'auth' },
+export const Loading: Story = {
+  args: { title: 'Sign in with Email', variant: 'primary', loading: true },
 };
 
 export const Disabled: Story = {

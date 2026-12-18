@@ -35,14 +35,25 @@ import Animated, {
 } from 'react-native-reanimated';
 import { BottomLogo } from '@/components/bible/BottomLogo';
 import { HighlightedText, type WordSelection } from '@/components/bible/HighlightedText';
+import { createInsightMarkdownStyles } from '@/components/bible/insightMarkdownStyles';
 import { ShareButton } from '@/components/bible/ShareButton';
 import { SkeletonLoader } from '@/components/bible/SkeletonLoader';
 import { TopicText, type VersePress } from '@/components/topics/TopicText';
+import { ReadingHeader } from '@/components/ui/ReadingHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { BOTTOM_THRESHOLD } from '@/hooks/bible/use-fab-visibility';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useTopicById, useTopicReferences } from '@/src/api';
-import { fontSizes, fontWeights, type getColors, lineHeights, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  type getColors,
+  lineHeights,
+  pageSpecs,
+  pillSpecs,
+  readingSpecs,
+  spacing,
+} from '@/theme/tokens';
 import type { ContentTabType } from '@/types/bible';
 import { runAfterInteractions } from '@/utils/after-interactions';
 
@@ -136,6 +147,38 @@ function splitMarkdownForVirtualization(markdown: string): { key: string; body: 
       .filter((p) => p.length > 0);
   }
   return parts.map((body, idx) => ({ key: `section-${idx}`, body }));
+}
+
+const EMPTY_INSIGHT: { title: string | null; sections: { key: string; body: string }[] } = {
+  title: null,
+  sections: [],
+};
+
+/**
+ * An Insight tab's content, ready for its list: the title lifted off the front (the page header
+ * shows it, as on a chapter) and the rest split into sections.
+ */
+function splitInsightContent(markdown: string): {
+  title: string | null;
+  sections: { key: string; body: string }[];
+} {
+  const text = markdown.replace(/\r\n/g, '\n').replace(/^\s+/, '');
+  // Only a top-level heading is the title; a tab that opens with a section heading keeps it
+  const match = text.match(/^#\s+(.+?)(?:\n|$)/);
+  return {
+    title: match ? match[1].trim() : null,
+    sections: splitMarkdownForVirtualization(match ? text.slice(match[0].length) : text),
+  };
+}
+
+/** The gap above a section of an Insight tab that opens with a heading (none above the first). */
+function insightSectionGap(body: string, index: number): number {
+  if (index === 0) return 0;
+  const level = body.match(/^(#{1,6})\s/)?.[1].length ?? 0;
+  if (level === 0) return 0;
+  // The section before it already leaves a paragraph gap under itself; the two overlap
+  const wanted = level <= 2 ? readingSpecs.sectionGap : readingSpecs.subheadingGap;
+  return wanted - readingSpecs.paragraphGap;
 }
 
 /**
@@ -249,6 +292,7 @@ export function TopicPage({
   // which breaks any Markdown component's prop-equality check downstream
   // and forces it to re-parse the entire markdown string on every render.
   const { styles, markdownStyles } = useMemo(() => createStyles(colors), [colors]);
+  const insightMarkdownStyles = useMemo(() => createInsightMarkdownStyles(colors), [colors]);
 
   // TODO: Implement Bible version selection in Settings page
   // For now, hardcoded to NASB1995 (backend default)
@@ -535,40 +579,43 @@ export function TopicPage({
   // the first-tap parse small. Splitter prefers `## ` headings;
   // falls back to paragraph boundaries when there are none (typical
   // for summary).
-  const summarySections = useMemo<{ key: string; body: string }[]>(() => {
+  const { title: summaryTitle, sections: summarySections } = useMemo(() => {
     const raw = displayTopicData?.explanation?.summary;
-    if (typeof raw !== 'string' || !raw) return [];
-    const processed = raw.replace(/#{1,6}\s*Summary\s*\n/gi, '\n');
-    return splitMarkdownForVirtualization(processed);
+    if (typeof raw !== 'string' || !raw) return EMPTY_INSIGHT;
+    return splitInsightContent(raw.replace(/#{1,6}\s*Summary\s*\n/gi, '\n'));
   }, [displayTopicData?.explanation?.summary]);
 
-  const bylineSections = useMemo<{ key: string; body: string }[]>(() => {
+  const { title: bylineTitle, sections: bylineSections } = useMemo(() => {
     const raw = displayTopicData?.explanation?.byline;
-    if (typeof raw !== 'string' || !raw) return [];
-    const processed = cleanupBylineReferences(raw).replace(/#{1,6}\s*Summary\s*\n/gi, '\n');
-    return splitMarkdownForVirtualization(processed);
+    if (typeof raw !== 'string' || !raw) return EMPTY_INSIGHT;
+    return splitInsightContent(
+      cleanupBylineReferences(raw).replace(/#{1,6}\s*Summary\s*\n/gi, '\n')
+    );
   }, [displayTopicData?.explanation?.byline]);
 
-  const detailedSections = useMemo<{ key: string; body: string }[]>(() => {
+  const { title: detailedTitle, sections: detailedSections } = useMemo(() => {
     const raw = displayTopicData?.explanation?.detailed;
-    if (typeof raw !== 'string' || !raw) return [];
-    const processed = raw.replace(/#{1,6}\s*Summary\s*\n/gi, '\n');
-    return splitMarkdownForVirtualization(processed);
+    if (typeof raw !== 'string' || !raw) return EMPTY_INSIGHT;
+    return splitInsightContent(raw.replace(/#{1,6}\s*Summary\s*\n/gi, '\n'));
   }, [displayTopicData?.explanation?.detailed]);
 
   // One render function shared across all three tabs — same Markdown
   // component, same rules, same styles per section.
+  // The Insight tabs read like a chapter's: the same text styles (`insightMarkdownStyles`), and
+  // the same gap above a section that opens with a heading.
   const renderMarkdownSection = useCallback(
-    ({ item }: { item: { key: string; body: string } }) => (
-      <Markdown
-        style={markdownStyles}
-        fallbackRules={dictionaryMarkdownRules}
-        onWordPress={handleMarkdownWordPress}
-      >
-        {item.body}
-      </Markdown>
+    ({ item, index }: { item: { key: string; body: string }; index: number }) => (
+      <View style={{ marginTop: insightSectionGap(item.body, index) }}>
+        <Markdown
+          style={insightMarkdownStyles}
+          fallbackRules={dictionaryMarkdownRules}
+          onWordPress={handleMarkdownWordPress}
+        >
+          {item.body}
+        </Markdown>
+      </View>
     ),
-    [markdownStyles, dictionaryMarkdownRules]
+    [insightMarkdownStyles, dictionaryMarkdownRules]
   );
   const sectionKeyExtractor = useCallback((item: { key: string; body: string }) => item.key, []);
 
@@ -765,9 +812,12 @@ export function TopicPage({
                 <FlatList
                   ref={summaryScrollRef}
                   style={styles.container}
-                  contentContainerStyle={styles.contentContainer}
+                  contentContainerStyle={styles.tabContentContainer}
                   data={summarySections}
                   keyExtractor={sectionKeyExtractor}
+                  ListHeaderComponent={
+                    summaryTitle ? <ReadingHeader title={summaryTitle} /> : undefined
+                  }
                   renderItem={renderMarkdownSection}
                   showsVerticalScrollIndicator={true}
                   testID={`topic-page-scroll-${topicId}-summary`}
@@ -800,9 +850,12 @@ export function TopicPage({
                 <FlatList
                   ref={bylineScrollRef}
                   style={styles.container}
-                  contentContainerStyle={styles.contentContainer}
+                  contentContainerStyle={styles.tabContentContainer}
                   data={bylineSections}
                   keyExtractor={sectionKeyExtractor}
+                  ListHeaderComponent={
+                    bylineTitle ? <ReadingHeader title={bylineTitle} /> : undefined
+                  }
                   renderItem={renderMarkdownSection}
                   showsVerticalScrollIndicator={true}
                   testID={`topic-page-scroll-${topicId}-byline`}
@@ -840,9 +893,12 @@ export function TopicPage({
                 <FlatList
                   ref={detailedScrollRef}
                   style={styles.container}
-                  contentContainerStyle={styles.contentContainer}
+                  contentContainerStyle={styles.tabContentContainer}
                   data={detailedSections}
                   keyExtractor={sectionKeyExtractor}
+                  ListHeaderComponent={
+                    detailedTitle ? <ReadingHeader title={detailedTitle} /> : undefined
+                  }
                   renderItem={renderMarkdownSection}
                   showsVerticalScrollIndicator={true}
                   testID={`topic-page-scroll-${topicId}-detailed`}
@@ -892,8 +948,15 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
     contentContainer: {
       flexGrow: 1,
       paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.xxl,
+      paddingTop: pageSpecs.topGap,
       // Add bottom padding to account for floating action buttons
+      paddingBottom: 60,
+    },
+    // Under the Insight tabs: the tab band already keeps part of the gap, the content adds the rest
+    tabContentContainer: {
+      flexGrow: 1,
+      paddingHorizontal: spacing.lg,
+      paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
       paddingBottom: 60,
     },
     titleRow: {
@@ -905,9 +968,9 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
     topicTitle: {
       flex: 1,
       fontSize: fontSizes.displayMedium,
-      fontWeight: fontWeights.bold,
-      lineHeight: fontSizes.displayMedium * lineHeights.display,
-      color: colors.textPrimary,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.displayMedium,
+      color: colors.textHeading,
       marginRight: spacing.md,
     },
     iconButtons: {
@@ -917,7 +980,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
     },
     topicDescription: {
       fontSize: fontSizes.body,
-      lineHeight: fontSizes.body * lineHeights.body,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
       marginBottom: spacing.xxl,
     },
@@ -927,8 +990,11 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
     explanationContainer: {
       marginTop: spacing.xxl,
       paddingTop: spacing.xxl,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
+      // Divider rule: the hairline runs edge to edge, past the page margin
+      marginHorizontal: -spacing.lg,
+      paddingHorizontal: spacing.lg,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.borderSecondary,
     },
     emptyContainer: {
       padding: spacing.xxl,
@@ -947,7 +1013,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
    */
   const verseNumberSuperscriptStyle = {
     fontSize: fontSizes.bodyLarge,
-    fontWeight: fontWeights.bold,
+    fontWeight: fontWeights.semibold,
     color: colors.textTertiary,
     marginRight: spacing.xs / 2,
   };
@@ -955,43 +1021,43 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
   const markdownStyles = StyleSheet.create({
     body: {
       fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * 2.0,
-      color: colors.textPrimary,
+      lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
+      color: colors.textBody,
     },
     heading1: {
       fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.bold,
-      lineHeight: fontSizes.heading1 * lineHeights.heading,
-      color: colors.textPrimary,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.heading1,
+      color: colors.textHeading,
       marginTop: spacing.xxl,
       marginBottom: spacing.md,
     },
     heading2: {
       fontSize: fontSizes.heading2,
       fontWeight: fontWeights.semibold,
-      lineHeight: fontSizes.heading2 * lineHeights.heading,
-      color: colors.textPrimary,
-      marginTop: 64,
-      marginBottom: spacing.sm,
+      lineHeight: lineHeights.heading2,
+      color: colors.textHeading,
+      marginTop: readingSpecs.sectionGap,
+      marginBottom: readingSpecs.headingGap,
     },
     heading3: {
-      fontSize: fontSizes.heading3,
+      fontSize: fontSizes.bodyLarge,
       fontWeight: fontWeights.semibold,
-      lineHeight: fontSizes.heading3 * lineHeights.heading,
-      color: colors.textPrimary,
-      marginTop: 64,
-      marginBottom: spacing.sm,
+      lineHeight: lineHeights.bodyLarge,
+      color: colors.textHeading,
+      marginTop: readingSpecs.subheadingGap,
+      marginBottom: readingSpecs.headingGap,
     },
     paragraph: {
       fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * 2.0,
-      color: colors.textPrimary,
+      lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
+      color: colors.textBody,
       marginBottom: spacing.md,
     },
     list_item: {
       fontSize: fontSizes.bodyLarge,
-      lineHeight: fontSizes.bodyLarge * 2.0,
-      color: colors.textPrimary,
+      lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
+      color: colors.textBody,
       marginBottom: spacing.xs,
     },
     bullet_list: {
@@ -1008,11 +1074,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
       fontStyle: 'italic',
     },
     blockquote: {
-      backgroundColor: colors.backgroundElevated,
-      borderLeftWidth: 4,
-      borderLeftColor: colors.gold,
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.lg,
+      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
       marginVertical: spacing.md,
     },
     verseNumberSuperscript: verseNumberSuperscriptStyle,
