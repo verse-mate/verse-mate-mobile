@@ -1,6 +1,6 @@
 const { withPageColour } = require('../../plugins/launch-screen-page-colour');
 
-/** The launch screen expo-splash-screen writes when the config has no picture (`image: null`) */
+/** The launch screen expo-splash-screen writes when the config has no picture (`image: ''`) */
 const WITHOUT_PICTURE = `<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB">
     <scenes>
         <scene sceneID="EXPO-SCENE-1">
@@ -80,8 +80,8 @@ describe('launch-screen-page-colour plugin', () => {
     );
 
     expect(plugins).toContain('./plugins/launch-screen-page-colour.js');
-    expect(splash[1].ios.image).toBeNull();
-    expect(splash[1].ios.dark.image).toBeNull();
+    expect(splash[1].ios.image).toBe('');
+    expect(splash[1].ios.dark.image).toBe('');
     expect(splash[1].ios.dark.backgroundColor).toBe('#121212');
   });
 });
