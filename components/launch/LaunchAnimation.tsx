@@ -10,7 +10,13 @@
  *
  * iOS cannot animate its launch screen, so that screen is the plain page colour (app.config.js)
  * and this overlay takes over from it: it covers the app from the first frame and starts moving
- * when `playing` turns true, which is when the launch screen has been hidden.
+ * when `playing` turns true, which is when the launch screen has been hidden. The app is still
+ * putting its first screen on the display for about half a second after that, and whatever is
+ * moving then stands still for a quarter of a second. So the page stays blank a little longer and
+ * the drawing starts when that is over. (A dot that came at once and rested was tried: it felt
+ * wrong.)
+ *
+ * With Reduce Motion on nothing moves: the finished wordmark is there for a second, then the app.
  */
 
 import { Image } from 'expo-image';
@@ -21,6 +27,7 @@ import Animated, {
   type EasingFunction,
   type EasingFunctionFactory,
   interpolate,
+  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
@@ -34,9 +41,21 @@ import { animationDurations } from '@/theme/tokens';
 const darkLogo = require('@/assets/images/logo/white-large-logo.png');
 const lightLogo = require('@/assets/images/logo/large-logo.png');
 
+/**
+ * How long the page stays blank before the dot. It covers the moment the app puts its first
+ * screen on the display, which freezes anything that is moving (see above).
+ */
+export const LAUNCH_PAUSE_MS = 400;
 /** How long the wordmark takes to draw itself, and how long it then stays before the app shows */
-export const LAUNCH_ANIMATION_MS = 2800;
-export const LAUNCH_HOLD_MS = 1000;
+export const LAUNCH_ANIMATION_MS = 1500;
+export const LAUNCH_HOLD_MS = 450;
+/** How long the overlay takes to fade and show the app */
+export const LAUNCH_FADE_MS = 250;
+/**
+ * With Reduce Motion on nothing is drawn, so the finished wordmark is all there is to see. It
+ * stays this long: for the short hold alone it would be a flash.
+ */
+export const LAUNCH_STILL_MS = 1000;
 
 /**
  * The wordmark picture is 828 x 226. In it VERSE ends where the line starts, at 449; the line is 7
@@ -64,13 +83,13 @@ const PARKED = 4;
 const LINE_START = LINE_WIDTH / HEIGHT;
 
 /**
- * The steps, as parts of the whole length. The dot does not rest: the line starts to grow while
- * the dot is still fading in.
+ * The steps, as parts of the drawing's length; all of them start `LAUNCH_PAUSE_MS` later than
+ * written here. The dot does not rest: the line starts to grow while the dot is still fading in.
  */
 const STEP = {
-  dot: { from: 0.12, to: 0.18 },
-  line: { from: 0.15, to: 0.52 },
-  words: { from: 0.5, to: 0.96 },
+  dot: { from: 0, to: 0.07 },
+  line: { from: 0.035, to: 0.475 },
+  words: { from: 0.45, to: 1 },
 } as const;
 
 const glide = Easing.bezier(0.65, 0, 0.35, 1);
@@ -98,30 +117,42 @@ export function LaunchAnimation({ playing, onDone }: LaunchAnimationProps) {
 
   useEffect(() => {
     if (!playing) return;
-    // With Reduce Motion on, the finished wordmark is simply there for the same hold
+    // With Reduce Motion on, the finished wordmark is simply there, and for longer than the hold
     const length = reduceMotion ? 0 : LAUNCH_ANIMATION_MS;
-    const step = (
-      part: { from: number; to: number },
-      easing: EasingFunction | EasingFunctionFactory = glide
-    ) =>
-      withDelay(
-        part.from * length,
-        withTiming(1, { duration: (part.to - part.from) * length, easing })
-      );
-    dot.value = step(STEP.dot, Easing.out(Easing.cubic));
-    line.value = step(STEP.line, grow);
-    words.value = step(STEP.words);
+    const pause = reduceMotion ? 0 : LAUNCH_PAUSE_MS;
+    const hold = reduceMotion ? LAUNCH_STILL_MS : LAUNCH_HOLD_MS;
+    if (reduceMotion) {
+      dot.value = 1;
+      line.value = 1;
+      words.value = 1;
+    } else {
+      const step = (
+        part: { from: number; to: number },
+        easing: EasingFunction | EasingFunctionFactory = glide
+      ) =>
+        withDelay(
+          pause + part.from * length,
+          withTiming(1, { duration: (part.to - part.from) * length, easing })
+        );
+      dot.value = step(STEP.dot, Easing.out(Easing.cubic));
+      line.value = step(STEP.line, grow);
+      words.value = step(STEP.words);
+    }
+    // The hold and the fade are not motion and must not be skipped. With Reduce Motion on the
+    // animation library ends every delay at once and jumps every animation to its end, unless
+    // told otherwise: the overlay was gone before the wordmark had been seen
     shown.value = withDelay(
-      length + LAUNCH_HOLD_MS,
-      withTiming(0, { duration: animationDurations.normal }, (finished) => {
+      pause + length + hold,
+      withTiming(0, { duration: LAUNCH_FADE_MS, reduceMotion: ReduceMotion.Never }, (finished) => {
         if (finished) runOnJS(onDone)();
-      })
+      }),
+      ReduceMotion.Never
     );
     // If the fade is cut short (the app is sent to the background mid-way), the overlay must
     // still go: nothing under it can be touched while it is up
     const lastResort = setTimeout(
       onDone,
-      length + LAUNCH_HOLD_MS + animationDurations.normal + animationDurations.slow
+      pause + length + hold + LAUNCH_FADE_MS + animationDurations.slow
     );
     return () => clearTimeout(lastResort);
   }, [playing, reduceMotion, dot, line, words, shown, onDone]);
