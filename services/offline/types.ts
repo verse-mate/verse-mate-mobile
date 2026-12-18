@@ -185,7 +185,7 @@ export interface LanguageBundle {
 // Sync Queue Types
 export type SyncActionType = 'NOTE' | 'HIGHLIGHT' | 'BOOKMARK';
 export type SyncActionOperation = 'CREATE' | 'UPDATE' | 'DELETE';
-export type SyncActionStatus = 'PENDING' | 'SYNCING' | 'FAILED' | 'COMPLETED';
+export type SyncActionStatus = 'PENDING' | 'SYNCING' | 'FAILED' | 'REJECTED' | 'COMPLETED';
 
 export interface OfflineSyncAction {
   id: number;
@@ -195,4 +195,5 @@ export interface OfflineSyncAction {
   created_at: string;
   status: SyncActionStatus;
   retry_count: number;
+  next_attempt_at?: number | null;
 }

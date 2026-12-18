@@ -203,6 +203,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   // Initialization state
   const [isInitialized, setIsInitialized] = useState(false);
+  const [syncRetryDue, setSyncRetryDue] = useState(0);
   const dbReady = useRef(false);
   const userDataSyncInProgress = useRef(false);
   const [manifest, setManifest] = useState<OfflineManifest | null>(null);
@@ -378,14 +379,18 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     if (!isOnline || !isInitialized) return;
 
     const SYNC_THROTTLE = 60 * 60 * 1000; // 1 hour
+    let stopped = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     const syncOnReconnect = async () => {
       if (userDataSyncInProgress.current) return;
       userDataSyncInProgress.current = true;
+      let nextRetryAt: number | null = null;
 
       try {
         // 1. Process any pending sync queue first
         const queueResult = await processSyncQueue();
+        nextRetryAt = queueResult.nextRetryAt;
 
         // 2. Then sync user data if authenticated
         if (isAuthenticated && dbReady.current) {
@@ -409,11 +414,21 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         console.warn('[Offline Context] Reconnect sync failed:', error);
       } finally {
         userDataSyncInProgress.current = false;
+        if (nextRetryAt !== null && !stopped) {
+          retryTimer = setTimeout(
+            () => setSyncRetryDue((due) => due + 1),
+            Math.max(0, nextRetryAt - Date.now())
+          );
+        }
       }
     };
 
     syncOnReconnect();
-  }, [isOnline, isInitialized, isAuthenticated]);
+    return () => {
+      stopped = true;
+      clearTimeout(retryTimer);
+    };
+  }, [isOnline, isInitialized, isAuthenticated, syncRetryDue]);
 
   // Set auto-sync
   const setAutoSyncEnabled = (enabled: boolean) => {

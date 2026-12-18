@@ -192,7 +192,8 @@ const CREATE_TABLES_SQL = `
     payload TEXT NOT NULL,
     created_at TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'PENDING',
-    retry_count INTEGER NOT NULL DEFAULT 0
+    retry_count INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER
   );
 `;
 
@@ -294,6 +295,18 @@ function performInitSync(): SQLite.SQLiteDatabase {
       }
     } catch {
       /* ignore */
+    }
+
+    try {
+      const queueCols = database.getAllSync<{ name: string }>(
+        'PRAGMA table_info(offline_sync_queue)'
+      );
+      if (!queueCols.some((c) => c.name === 'next_attempt_at')) {
+        database.execSync('ALTER TABLE offline_sync_queue ADD COLUMN next_attempt_at INTEGER');
+      }
+    } catch (error) {
+      if (__DEV__)
+        console.warn('[Offline DB] Could not add next_attempt_at to the sync queue', error);
     }
 
     clearUnfinishedDownloads(database);
@@ -1412,22 +1425,22 @@ export function addSyncAction(
 export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {
   const database = await initDatabase();
   return database.getAllSync<OfflineSyncAction>(
-    "SELECT * FROM offline_sync_queue WHERE status = 'PENDING' ORDER BY created_at ASC"
+    "SELECT * FROM offline_sync_queue WHERE status != 'REJECTED' ORDER BY created_at ASC, id ASC"
   );
 }
 
 export function updateSyncActionStatus(
   id: number,
   status: SyncActionStatus,
-  retryCount?: number
+  retryCount?: number,
+  nextAttemptAt?: number
 ): Promise<void> {
   return lockedWrite((database) => {
     if (retryCount !== undefined) {
-      database.runSync('UPDATE offline_sync_queue SET status = ?, retry_count = ? WHERE id = ?', [
-        status,
-        retryCount,
-        id,
-      ]);
+      database.runSync(
+        'UPDATE offline_sync_queue SET status = ?, retry_count = ?, next_attempt_at = ? WHERE id = ?',
+        [status, retryCount, nextAttemptAt ?? null, id]
+      );
     } else {
       database.runSync('UPDATE offline_sync_queue SET status = ? WHERE id = ?', [status, id]);
     }

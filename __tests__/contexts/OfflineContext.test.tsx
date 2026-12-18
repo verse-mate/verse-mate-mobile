@@ -55,7 +55,9 @@ jest.mock('@/services/offline', () => ({
   getCommentaryDownloadInfo: jest.fn().mockResolvedValue([]),
   getTopicsDownloadInfo: jest.fn().mockResolvedValue([]),
   buildLanguageBundles: jest.fn().mockReturnValue([]),
-  processSyncQueue: jest.fn().mockResolvedValue({ total: 0, succeeded: 0, failed: 0 }),
+  processSyncQueue: jest
+    .fn()
+    .mockResolvedValue({ total: 0, succeeded: 0, failed: 0, nextRetryAt: null }),
   downloadUserData: jest.fn().mockResolvedValue(true),
   deleteAllOfflineData: jest.fn().mockResolvedValue(undefined),
   getLanguageBundleStatus: jest.fn().mockResolvedValue('not_downloaded'),
@@ -180,6 +182,38 @@ describe('OfflineContext', () => {
     });
 
     expect(queryClient.getQueryState(['local-notes-offline-fallback'])?.isInvalidated).toBe(true);
+  });
+
+  it('runs the sync queue again when a failed change is due for its retry', async () => {
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 0,
+      failed: 1,
+      nextRetryAt: Date.now() + 50,
+    });
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2), {
+      timeout: 2000,
+    });
+  });
+
+  it('does not retry the sync queue after the device goes offline', async () => {
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 0,
+      failed: 1,
+      nextRetryAt: Date.now() + 150,
+    });
+    const { rerender } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+
+    mockUseNetInfo.mockReturnValue({ isConnected: false });
+    rerender({});
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1);
   });
 
   it('resets all data correctly', async () => {

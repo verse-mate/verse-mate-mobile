@@ -104,7 +104,7 @@ describe('OfflineSyncService', () => {
       const result = await syncService.processSyncQueue();
 
       expect(authenticatedFetch).not.toHaveBeenCalled();
-      expect(result).toEqual({ total: 0, succeeded: 0, failed: 0 });
+      expect(result).toEqual({ total: 0, succeeded: 0, failed: 0, nextRetryAt: null });
     });
 
     it('stops replaying the queue once the user data is forgotten by a sign out', async () => {
@@ -222,11 +222,10 @@ describe('OfflineSyncService', () => {
           currentUserDataEpoch()
         );
         expect(sqliteManager.deleteSyncAction).toHaveBeenCalledWith(7);
-        expect(result).toEqual({ total: 1, succeeded: 1, failed: 0 });
+        expect(result).toEqual({ total: 1, succeeded: 1, failed: 0, nextRetryAt: null });
       });
 
       it('counts a refusal (HTTP 200, success: false) as a failure, not a sync', async () => {
-        // Treating every 200 as synced deleted the queued highlight while the server had refused it.
         (sqliteManager.getPendingSyncActions as jest.Mock).mockResolvedValue([queued(8)]);
         (authenticatedFetch as jest.Mock).mockResolvedValueOnce({
           ok: true,
@@ -236,10 +235,10 @@ describe('OfflineSyncService', () => {
 
         const result = await syncService.processSyncQueue();
 
-        expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(8, 'FAILED', 1);
+        expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(8, 'REJECTED', 1);
         expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
         expect(sqliteManager.settleSyncedLocalHighlight).not.toHaveBeenCalled();
-        expect(result).toEqual({ total: 1, succeeded: 0, failed: 1 });
+        expect(result).toEqual({ total: 1, succeeded: 0, failed: 1, nextRetryAt: null });
       });
     });
 
@@ -296,7 +295,12 @@ describe('OfflineSyncService', () => {
 
       await syncService.processSyncQueue();
 
-      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(4, 'FAILED', 2);
+      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(
+        4,
+        'FAILED',
+        2,
+        expect.any(Number)
+      );
       expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
     });
 
@@ -314,9 +318,9 @@ describe('OfflineSyncService', () => {
 
       const result = await syncService.processSyncQueue();
 
-      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(5, 'FAILED', 1);
+      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(5, 'REJECTED', 1);
       expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
-      expect(result).toEqual({ total: 1, succeeded: 0, failed: 1 });
+      expect(result).toEqual({ total: 1, succeeded: 0, failed: 1, nextRetryAt: null });
     });
 
     it('treats a delete of something already gone (404) as synced', async () => {
@@ -358,7 +362,7 @@ describe('OfflineSyncService', () => {
 
       const result = await syncService.processSyncQueue();
 
-      expect(result).toEqual({ total: 2, succeeded: 2, failed: 0 });
+      expect(result).toEqual({ total: 2, succeeded: 2, failed: 0, nextRetryAt: null });
     });
 
     it('[T-004] returns correct counts when some actions fail', async () => {
@@ -387,7 +391,12 @@ describe('OfflineSyncService', () => {
 
       const result = await syncService.processSyncQueue();
 
-      expect(result).toEqual({ total: 2, succeeded: 1, failed: 1 });
+      expect(result).toEqual({
+        total: 2,
+        succeeded: 1,
+        failed: 1,
+        nextRetryAt: expect.any(Number),
+      });
     });
   });
 

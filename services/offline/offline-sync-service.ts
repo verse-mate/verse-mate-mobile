@@ -39,6 +39,7 @@ import type {
   OfflineDownloadOrigin,
   OfflineHighlight,
   OfflineManifest,
+  OfflineSyncAction,
   SyncProgress,
   TopicsDownloadData,
   UserDataDownload,
@@ -883,133 +884,228 @@ export interface SyncQueueResult {
   total: number;
   succeeded: number;
   failed: number;
+  nextRetryAt: number | null;
 }
 
-/**
- * Send one queued change. It only counts as synced when the server accepted it:
- * `authenticatedFetch` returns error responses instead of throwing, so a 404 or
- * 422 used to be treated as success and the change was deleted from the queue.
- * A DELETE that finds nothing (404) is done: the item is already gone.
- */
+const FIRST_RETRY_DELAY_MS = 30_000;
+const LONGEST_RETRY_DELAY_MS = 60 * 60 * 1000;
+const RETRYABLE_CLIENT_STATUSES = new Set([401, 408, 425, 429]);
+
+class SyncRejectedError extends Error {}
+
+function retryDelay(failures: number): number {
+  return Math.min(FIRST_RETRY_DELAY_MS * 2 ** (failures - 1), LONGEST_RETRY_DELAY_MS);
+}
+
+function failureFor(response: Response, request: string): Error {
+  const message = `Sync request failed: HTTP ${response.status} for ${request}`;
+  const refused =
+    response.status >= 400 &&
+    response.status < 500 &&
+    !RETRYABLE_CLIENT_STATUSES.has(response.status);
+  return refused ? new SyncRejectedError(message) : new Error(message);
+}
+
 async function sendSyncRequest(url: string, init: RequestInit): Promise<void> {
   const response = await authenticatedFetch(url, init);
   if (response.ok) return;
   if (init.method === 'DELETE' && response.status === 404) return;
-  throw new Error(`Sync request failed: HTTP ${response.status} for ${init.method} ${url}`);
+  throw failureFor(response, `${init.method} ${url}`);
 }
 
-/**
- * Replay a highlight made offline, and settle the device's copy of it.
- *
- * The backend refuses a highlight with HTTP 200 and `success: false`; that is a failure, not a
- * sync, so it throws and the item stays queued as FAILED rather than vanishing. On success the
- * temporary local row and any highlights the server merged into this one are replaced by the
- * server's row.
- */
-async function syncHighlightCreate(payload: unknown, epoch: number): Promise<void> {
+interface QueuedHighlight {
+  book_id: number;
+  chapter_number: number;
+  start_verse: number;
+  end_verse: number;
+  color?: string;
+  start_char?: number | null;
+  end_char?: number | null;
+}
+
+interface HighlightAddResult {
+  success?: boolean;
+  error?: string;
+  highlight?: OfflineHighlight;
+  merged_highlight_ids?: number[];
+  overlaps?: OfflineHighlight[];
+}
+
+function isSameWholeVerseHighlight(queued: QueuedHighlight, row: OfflineHighlight): boolean {
+  return (
+    queued.start_char == null &&
+    queued.end_char == null &&
+    row.start_char == null &&
+    row.end_char == null &&
+    row.start_verse === queued.start_verse &&
+    row.end_verse === queued.end_verse &&
+    row.color === (queued.color ?? 'yellow')
+  );
+}
+
+async function syncHighlightCreate(payload: QueuedHighlight, epoch: number): Promise<void> {
   const response = await authenticatedFetch(`${API_URL}/bible/highlight/add`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  if (!response.ok) {
-    throw new Error(`Sync request failed: HTTP ${response.status} for POST /bible/highlight/add`);
-  }
-  const result = (await response.json().catch(() => null)) as {
-    success?: boolean;
-    error?: string;
-    highlight?: OfflineHighlight;
-    merged_highlight_ids?: number[];
-  } | null;
+  if (!response.ok) throw failureFor(response, 'POST /bible/highlight/add');
+  const result = (await response.json().catch(() => null)) as HighlightAddResult | null;
   if (result?.success === false) {
-    throw new Error(`Highlight refused by the server: ${result.error ?? 'no reason given'}`);
+    const alreadySaved = result.overlaps?.find((row) => isSameWholeVerseHighlight(payload, row));
+    if (!alreadySaved) {
+      throw new SyncRejectedError(
+        `Highlight refused by the server: ${result.error ?? 'no reason given'}`
+      );
+    }
+    await settleSyncedLocalHighlight(
+      { ...alreadySaved, book_id: payload.book_id, chapter_number: payload.chapter_number },
+      [],
+      epoch
+    );
+    return;
   }
   if (result?.highlight) {
     await settleSyncedLocalHighlight(result.highlight, result.merged_highlight_ids ?? [], epoch);
   }
 }
 
-export async function processSyncQueue(): Promise<SyncQueueResult> {
+interface QueuedNote {
+  user_id?: string;
+  book_id: number;
+  chapter_number: number;
+  verse_number?: number;
+  content: string;
+}
+
+async function isNoteAlreadyOnServer(note: QueuedNote): Promise<boolean> {
+  if (!note.user_id) return false;
+  const response = await authenticatedFetch(`${API_URL}/bible/book/notes/${note.user_id}`);
+  if (!response.ok) throw failureFor(response, 'GET /bible/book/notes');
+  const { notes = [] } = (await response.json()) as {
+    notes?: {
+      book_id: number;
+      chapter_number: number;
+      verse_number?: number | null;
+      content: string;
+    }[];
+  };
+  const content = note.content.trim();
+  return notes.some(
+    (saved) =>
+      saved.book_id === note.book_id &&
+      saved.chapter_number === note.chapter_number &&
+      (note.verse_number === undefined || saved.verse_number === note.verse_number) &&
+      saved.content.trim() === content
+  );
+}
+
+async function sendSyncAction(
+  action: OfflineSyncAction,
+  epoch: number,
+  mayHaveReachedServer: boolean
+): Promise<void> {
+  const payload = JSON.parse(action.payload);
+
+  if (action.type === 'NOTE') {
+    if (action.action === 'CREATE') {
+      if (mayHaveReachedServer && (await isNoteAlreadyOnServer(payload))) return;
+      await sendSyncRequest(`${API_URL}/bible/book/note/add`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    } else if (action.action === 'UPDATE') {
+      await sendSyncRequest(`${API_URL}/bible/book/note/update`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    } else if (action.action === 'DELETE') {
+      await sendSyncRequest(`${API_URL}/bible/book/note/remove?note_id=${payload.note_id}`, {
+        method: 'DELETE',
+      });
+    }
+  } else if (action.type === 'HIGHLIGHT') {
+    if (action.action === 'CREATE') {
+      await syncHighlightCreate(payload, epoch);
+    } else if (action.action === 'UPDATE') {
+      const { highlight_id, ...body } = payload;
+      await sendSyncRequest(`${API_URL}/bible/highlight/${highlight_id}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      });
+    } else if (action.action === 'DELETE') {
+      const { highlight_id } = payload;
+      await sendSyncRequest(`${API_URL}/bible/highlight/${highlight_id}`, {
+        method: 'DELETE',
+      });
+    }
+  } else if (action.type === 'BOOKMARK') {
+    if (action.action === 'CREATE') {
+      await sendSyncRequest(`${API_URL}/bible/book/bookmark/add`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    } else if (action.action === 'DELETE') {
+      const query = new URLSearchParams();
+      if (payload.favorite_id) query.append('favorite_id', String(payload.favorite_id));
+      if (payload.book_id) query.append('book_id', String(payload.book_id));
+      if (payload.chapter_number) query.append('chapter_number', String(payload.chapter_number));
+      if (payload.insight_type) query.append('insight_type', String(payload.insight_type));
+      if (payload.user_id) query.append('user_id', String(payload.user_id));
+
+      await sendSyncRequest(`${API_URL}/bible/book/bookmark/remove?${query.toString()}`, {
+        method: 'DELETE',
+      });
+    }
+  }
+}
+
+async function runSyncQueue(): Promise<SyncQueueResult> {
   const epoch = currentUserDataEpoch();
   const actions = await getPendingSyncActions();
-  if (actions.length === 0) return { total: 0, succeeded: 0, failed: 0 };
-
-  if (__DEV__) console.log(`[Offline Sync] Processing ${actions.length} pending actions`);
-
+  let total = 0;
   let succeeded = 0;
   let failed = 0;
+  let nextRetryAt: number | null = null;
 
-  // Process sequentially to ensure order
   for (const action of actions) {
     if (epoch !== currentUserDataEpoch()) break;
+    if (action.status === 'FAILED' && (action.next_attempt_at ?? 0) > Date.now()) {
+      nextRetryAt = action.next_attempt_at ?? null;
+      break;
+    }
+    total++;
+    const mayHaveReachedServer = action.status === 'SYNCING' || action.retry_count > 0;
     try {
       await updateSyncActionStatus(action.id, 'SYNCING');
-      const payload = JSON.parse(action.payload);
-
-      if (action.type === 'NOTE') {
-        if (action.action === 'CREATE') {
-          await sendSyncRequest(`${API_URL}/bible/book/note/add`, {
-            method: 'POST',
-            body: JSON.stringify(payload),
-          });
-        } else if (action.action === 'UPDATE') {
-          await sendSyncRequest(`${API_URL}/bible/book/note/update`, {
-            method: 'PUT',
-            body: JSON.stringify(payload),
-          });
-        } else if (action.action === 'DELETE') {
-          await sendSyncRequest(`${API_URL}/bible/book/note/remove?note_id=${payload.note_id}`, {
-            method: 'DELETE',
-          });
-        }
-      } else if (action.type === 'HIGHLIGHT') {
-        if (action.action === 'CREATE') {
-          await syncHighlightCreate(payload, epoch);
-        } else if (action.action === 'UPDATE') {
-          // payload includes highlight_id for path param
-          const { highlight_id, ...body } = payload;
-          await sendSyncRequest(`${API_URL}/bible/highlight/${highlight_id}`, {
-            method: 'PUT',
-            body: JSON.stringify(body),
-          });
-        } else if (action.action === 'DELETE') {
-          const { highlight_id } = payload;
-          await sendSyncRequest(`${API_URL}/bible/highlight/${highlight_id}`, {
-            method: 'DELETE',
-          });
-        }
-      } else if (action.type === 'BOOKMARK') {
-        if (action.action === 'CREATE') {
-          await sendSyncRequest(`${API_URL}/bible/book/bookmark/add`, {
-            method: 'POST',
-            body: JSON.stringify(payload),
-          });
-        } else if (action.action === 'DELETE') {
-          const query = new URLSearchParams();
-          // Allow deleting by favorite_id OR by book/chapter
-          if (payload.favorite_id) query.append('favorite_id', String(payload.favorite_id));
-          if (payload.book_id) query.append('book_id', String(payload.book_id));
-          if (payload.chapter_number)
-            query.append('chapter_number', String(payload.chapter_number));
-          if (payload.insight_type) query.append('insight_type', String(payload.insight_type));
-          if (payload.user_id) query.append('user_id', String(payload.user_id));
-
-          await sendSyncRequest(`${API_URL}/bible/book/bookmark/remove?${query.toString()}`, {
-            method: 'DELETE',
-          });
-        }
-      }
-
+      await sendSyncAction(action, epoch, mayHaveReachedServer);
       if (epoch !== currentUserDataEpoch()) break;
       await deleteSyncAction(action.id);
       succeeded++;
     } catch (e) {
       if (epoch !== currentUserDataEpoch()) break;
       console.error(`[Offline Sync] Action ${action.id} failed:`, e);
-      // Mark as failed and increment retry count
-      await updateSyncActionStatus(action.id, 'FAILED', action.retry_count + 1);
       failed++;
+      const failures = action.retry_count + 1;
+      if (e instanceof SyncRejectedError || e instanceof SyntaxError) {
+        await updateSyncActionStatus(action.id, 'REJECTED', failures);
+        continue;
+      }
+      nextRetryAt = Date.now() + retryDelay(failures);
+      await updateSyncActionStatus(action.id, 'FAILED', failures, nextRetryAt);
+      break;
     }
   }
 
-  return { total: actions.length, succeeded, failed };
+  return { total, succeeded, failed, nextRetryAt };
+}
+
+let queueRun: Promise<unknown> = Promise.resolve();
+
+export function processSyncQueue(): Promise<SyncQueueResult> {
+  const run = queueRun.then(
+    () => runSyncQueue(),
+    () => runSyncQueue()
+  );
+  queueRun = run.catch(() => undefined);
+  return run;
 }
