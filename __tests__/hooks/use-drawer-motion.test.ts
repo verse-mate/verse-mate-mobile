@@ -3,6 +3,8 @@ import { Animated, type GestureResponderEvent } from 'react-native';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 
 describe('useDrawerMotion drag', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('springs the drawer back when a scroll view takes the drag over', () => {
     const { result } = renderHook(() => useDrawerMotion(true, jest.fn()));
     const spring = jest.spyOn(Animated, 'spring');
@@ -23,6 +25,5 @@ describe('useDrawerMotion drag', () => {
       result.current.sheetStyle.transform[0].translateY,
       expect.objectContaining({ toValue: 0 })
     );
-    spring.mockRestore();
   });
 });

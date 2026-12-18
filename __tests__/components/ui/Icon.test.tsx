@@ -32,6 +32,12 @@ describe('Icon switching between its solid and line forms', () => {
         <Icon name="document-text" color="#111111" knockout="#ffffff" />
       </ThemeProvider>
     );
+    const [page, ...marks] = shapes(root);
+    expect(page).toEqual({ fill: '#111111', stroke: '#111111' });
+    for (const mark of marks) {
+      expect(mark).toEqual({ fill: 'none', stroke: '#ffffff' });
+    }
+
     root.rerender(
       <ThemeProvider>
         <Icon name="document-text-outline" color="#111111" knockout="#ffffff" />
