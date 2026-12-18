@@ -53,7 +53,7 @@ export function DeleteAccountPasswordModal({
   }, [visible]);
 
   const handleConfirm = () => {
-    if (password.trim()) {
+    if (!isLoading && password.trim()) {
       onConfirm(password);
     }
   };

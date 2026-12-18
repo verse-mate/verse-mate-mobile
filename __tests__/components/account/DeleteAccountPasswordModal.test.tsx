@@ -3,14 +3,14 @@ import { KeyboardAvoidingView } from 'react-native';
 import { DeleteAccountPasswordModal } from '@/components/account/DeleteAccountPasswordModal';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
-const renderModal = (onConfirm = jest.fn()) => {
+const renderModal = (onConfirm = jest.fn(), isLoading = false) => {
   render(
     <ThemeProvider>
       <DeleteAccountPasswordModal
         visible
         onCancel={jest.fn()}
         onConfirm={onConfirm}
-        isLoading={false}
+        isLoading={isLoading}
       />
     </ThemeProvider>
   );
@@ -29,5 +29,12 @@ describe('Delete account password dialog with the keyboard open', () => {
     fireEvent.changeText(screen.getByLabelText('Password input'), 'secret123');
     fireEvent(screen.getByLabelText('Password input'), 'submitEditing');
     expect(onConfirm).toHaveBeenCalledWith('secret123');
+  });
+
+  it('ignores the keyboard with only spaces typed', () => {
+    const onConfirm = renderModal();
+    fireEvent.changeText(screen.getByLabelText('Password input'), '   ');
+    fireEvent(screen.getByLabelText('Password input'), 'submitEditing');
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });
