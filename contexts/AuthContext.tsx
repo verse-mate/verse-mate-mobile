@@ -283,6 +283,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return user;
   };
 
+  const startSession = async (accessToken: string): Promise<User> => {
+    await forgetLocalUserData();
+    await setAccessToken(accessToken);
+    try {
+      return await fetchUserSession();
+    } catch (error) {
+      await clearTokens();
+      clearTokenCache();
+      throw error;
+    }
+  };
+
   /**
    * Login method implementation
    * Sets last_login_at timestamp for time-based analytics tracking
@@ -299,9 +311,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(errorMessage);
     }
 
-    await forgetLocalUserData();
-    await setAccessToken(data.accessToken);
-    const userSession = await fetchUserSession();
+    const userSession = await startSession(data.accessToken);
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -343,9 +353,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(error?.message || 'Signup failed');
     }
 
-    await forgetLocalUserData();
-    await setAccessToken(data.accessToken);
-    const userSession = await fetchUserSession();
+    const userSession = await startSession(data.accessToken);
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -394,9 +402,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error(error?.message || 'SSO login failed');
     }
 
-    await forgetLocalUserData();
-    await setAccessToken(data.accessToken);
-    const userSession = await fetchUserSession();
+    const userSession = await startSession(data.accessToken);
     forgetPlanCaches(queryClient);
     setUser(userSession);
 
@@ -450,9 +456,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     ]);
     clearTimeout(timer);
 
+    await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearTokens();
     clearTokenCache();
-    await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     await forgetSignedOutAccount();
     forgetPlanCaches(queryClient);
@@ -472,9 +478,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
    * Note: Does NOT set last_login_at — session restore is not a new login.
    */
   const forgetSession = async () => {
+    await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearTokens();
     clearTokenCache();
-    await AsyncStorage.removeItem(CACHED_USER_KEY);
     await clearPlanReminders().catch(() => {});
     await forgetSignedOutAccount();
     forgetPlanCaches(queryClient);
