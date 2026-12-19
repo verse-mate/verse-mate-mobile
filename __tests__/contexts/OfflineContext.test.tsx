@@ -583,6 +583,34 @@ describe('OfflineContext', () => {
     }
   });
 
+  it('still owes the failed download when the phone cannot be read as the wait ends', async () => {
+    jest.useFakeTimers();
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockRejectedValueOnce(new Error('500'));
+    const warn = silenceWarnings();
+    try {
+      renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+      (offlineService.getMetadata as jest.Mock).mockRejectedValueOnce(
+        new Error('database is locked')
+      );
+
+      await act(async () => {
+        jest.advanceTimersByTime(5 * 60 * 1000 + 100);
+      });
+      await waitFor(() => expect(offlineService.getMetadata).toHaveBeenCalledTimes(2));
+      expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        jest.advanceTimersByTime(5 * 60 * 1000 + 100);
+      });
+      await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(2));
+    } finally {
+      warn.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it('lets the next account download at once after a failure under the previous one', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
     (offlineService.downloadUserData as jest.Mock).mockRejectedValueOnce(new Error('500'));

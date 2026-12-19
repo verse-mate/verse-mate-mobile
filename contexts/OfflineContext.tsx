@@ -445,6 +445,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch (error) {
+        if (userDataDownloadFailedAt.current > 0) userDataDownloadFailedAt.current = Date.now();
         console.warn('[Offline Context] Reconnect sync failed:', error);
       } finally {
         userDataSyncInProgress.current = false;
