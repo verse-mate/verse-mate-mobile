@@ -35,7 +35,12 @@ describe('Coaching screen', () => {
   });
 
   afterEach(() => {
-    process.env.EXPO_PUBLIC_WEB_URL = originalWebUrl;
+    if (originalWebUrl === undefined) {
+      // biome-ignore lint/performance/noDelete: assigning undefined to process.env stores the string "undefined"
+      delete process.env.EXPO_PUBLIC_WEB_URL;
+    } else {
+      process.env.EXPO_PUBLIC_WEB_URL = originalWebUrl;
+    }
   });
 
   it("opens the portal in the app, signed in with the app's session, kept off disk", async () => {
@@ -80,6 +85,7 @@ describe('Coaching screen', () => {
     const portal = await openPortal();
     const decide = portal.props.onShouldStartLoadWithRequest;
     expect(decide({ url: 'https://player.example/embed/1', isTopFrame: false })).toBe(true);
+    expect(decide({ url: 'tel:+15550100', isTopFrame: false })).toBe(false);
     expect(openURL).not.toHaveBeenCalled();
     openURL.mockRestore();
   });
@@ -94,9 +100,9 @@ describe('Coaching screen', () => {
     token.mockResolvedValue(null);
     const portal = await openPortal();
     await act(async () => fireEvent(portal, 'error'));
-    expect(screen.getByTestId('coach-portal-error').props.children.join('')).toContain(
-      'Visit https://app.versemate.org/coach in your browser.'
-    );
+    expect(
+      screen.getByText(/Visit https:\/\/app\.versemate\.org\/coach in your browser\./)
+    ).toBeTruthy();
     expect(screen.queryByTestId('coach-portal')).toBeNull();
 
     fireEvent.press(screen.getByTestId('coach-portal-retry'));

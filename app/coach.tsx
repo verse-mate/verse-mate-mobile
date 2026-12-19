@@ -61,12 +61,13 @@ export default function CoachScreen() {
   const keepInPortal = (request: WebViewNavigation & { isTopFrame?: boolean }) => {
     if (!portal || request.url === 'about:blank') return true;
     if (isPortalUrl(request.url, portal.origin)) return true;
-    if (request.isTopFrame === false && request.url.startsWith('https:')) return true;
+    if (request.isTopFrame === false) return request.url.startsWith('https:');
     if (opensOutside(request.url)) Linking.openURL(request.url).catch(() => {});
     return false;
   };
 
   const retry = () => {
+    canGoBack.current = false;
     setFailed(false);
     setAttempt((n) => n + 1);
   };
