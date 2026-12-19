@@ -469,10 +469,10 @@ interface SectionHeadingProps {
 }
 
 /**
- * A section label: a small uppercase label over a group of rows, the same label the Jesus pages
- * use. It is a different kind of thing from the row titles under it, so the two never blend. A
- * label written as "Name — detail" ("Observation — 9 Inductive Steps") shows the name in gold and
- * the detail in the quiet colour beside it.
+ * A section heading: the 20 heading over a group of rows, the same heading the Jesus pages use,
+ * one step above the row titles under it. A label written as "Name — detail"
+ * ("Observation — 9 Inductive Steps") shows the name as the heading and the detail as a short
+ * supporting line beside it.
  */
 function SectionHeading({ label, first = false, styles }: SectionHeadingProps) {
   const [name, ...rest] = label.split(' — ');
@@ -484,8 +484,8 @@ function SectionHeading({ label, first = false, styles }: SectionHeadingProps) {
       accessibilityLabel={label}
       accessible
     >
-      <Text style={styles.sectionLabel}>{name}</Text>
-      {detail ? <Text style={styles.eyebrow}>{detail}</Text> : null}
+      <Text style={styles.sectionHeading}>{name}</Text>
+      {detail ? <Text style={styles.secondary}>{detail}</Text> : null}
     </View>
   );
 }
@@ -1144,18 +1144,19 @@ export function buildStudyCopyText(study: InductiveStudy): string {
  * Apart from the loading / empty message (app body text), the panel uses these text styles and
  * no others. The title is the shared `ReadingHeader`, the same on every Insight tab.
  *
+ *   section    20 semibold   the three section names (Observation, Interpretation, Application)
  *   heading    18 semibold   every card, nested-card and box heading
  *   body       18 regular    everything that is read (answers, truths, questions, intros, excerpts)
  *   secondary  14 regular    short supporting lines (step summary, verse lists, a section's detail)
- *   eyebrow    12 semibold   uppercase labels: section names in gold, the rest quiet
+ *   eyebrow    12 semibold   quiet uppercase labels: a table's column names, the theme label
  *   tag label  12 semibold   tags and the step number, quiet grey
  *
- * Gold marks the three section names, what can be tapped (Expand All) and the quote rule.
+ * Gold marks what can be tapped (Expand All) and the quote rule.
  *
  * A heading is the body size in semibold, never smaller than the text under it. Italic is not a
  * style of its own: it appears only where the content emphasises a word, and on a Greek word.
  *
- * The first four are reading text and follow the reader's font-size setting (`readerFontSize`,
+ * The first five are reading text and follow the reader's font-size setting (`readerFontSize`,
  * 18 by default; the sizes above are at that default), with line heights that scale too so lines
  * never collide at larger sizes. The last two are UI and stay fixed.
  */
@@ -1164,6 +1165,7 @@ const createStyles = (colors: Colors, readerFontSize: number) => {
   const headingSize = readerFontSize;
   const secondarySize = fontSizes.bodySmall * scale;
   const headingLine = headingSize * lineHeights.readingHeading;
+  const sectionHeadingSize = fontSizes.heading2 * scale;
 
   // Step number circle: the same size as a tag, so every pill on the screen is one height.
   const stepCircleSize = pillSpecs.tag.height;
@@ -1212,10 +1214,11 @@ const createStyles = (colors: Colors, readerFontSize: number) => {
       lineHeight: secondarySize * lineHeights.reading,
       color: colors.textSecondary,
     },
-    sectionLabel: {
-      ...typography.eyebrow,
-      textTransform: 'uppercase',
-      color: colors.goldText,
+    sectionHeading: {
+      fontSize: sectionHeadingSize,
+      fontWeight: fontWeights.semibold,
+      lineHeight: sectionHeadingSize * lineHeights.readingHeading,
+      color: colors.textHeading,
     },
     eyebrow: {
       ...typography.eyebrow,

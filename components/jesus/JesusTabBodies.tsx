@@ -776,19 +776,19 @@ function createStyles(colors: Colors, scale: number) {
     },
     // Holds a <Markdown> using the reader's styles. The header above it sets the gap.
     prose: {},
+    // A section of the page: the 20 heading, following the reader's font size like the text under it
     sectionLabel: {
-      fontSize: size(fontSizes.caption),
+      fontSize: size(fontSizes.heading2),
       fontWeight: fontWeights.semibold,
-      letterSpacing: letterSpacing.eyebrow,
-      textTransform: 'uppercase',
-      color: colors.goldText,
+      lineHeight: size(fontSizes.heading2 * lineHeights.readingHeading),
+      color: colors.textHeading,
       marginTop: readingSpecs.sectionGap,
       marginBottom: readingSpecs.headingGap,
     },
     // The first thing under the header or the tabs, which already set the gap above it
     sectionLabelFirst: { marginTop: 0 },
     group: { marginBottom: spacing.md },
-    // A group inside a section: the same small capitals as the section label, in grey
+    // A group inside a section: quiet small capitals in grey
     groupLabel: {
       fontSize: size(fontSizes.caption),
       fontWeight: fontWeights.semibold,

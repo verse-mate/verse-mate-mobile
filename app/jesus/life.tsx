@@ -151,8 +151,8 @@ function createStyles(colors: Colors) {
       paddingBottom: spacing.sm,
     },
     periodTitle: {
-      ...typography.eyebrow,
-      color: colors.goldText,
+      ...typography.heading,
+      color: colors.textPrimary,
     },
     periodSubtitle: {
       fontSize: fontSizes.bodySmall,
