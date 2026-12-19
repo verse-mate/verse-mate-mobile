@@ -15,7 +15,6 @@ import {
   deleteTopics,
   discardUnsyncedEntry,
   finishSyncAction,
-  forgetItemsMissingFromAccount,
   getAllMetadata,
   getMetadata,
   getUserDataOwner,
@@ -894,10 +893,7 @@ export async function discardUnsyncedChange(entry: UnsyncedEntry): Promise<void>
   }
   const epoch = currentUserDataEpoch();
   const account = await fetchUserData();
-  if (epoch !== currentUserDataEpoch()) return;
-  await discardUnsyncedEntry(entry);
-  await forgetItemsMissingFromAccount(entry, account);
-  await storeUserData(epoch, account);
+  await discardUnsyncedEntry(entry, account, epoch);
 }
 
 // ============================================================================

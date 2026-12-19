@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { OfflineProvider, useOfflineContext } from '@/contexts/OfflineContext';
 import { syncBadgeActivity } from '@/lib/badges/activity';
 import * as offlineService from '@/services/offline';
+import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
 
 // Unmock the context that is globally mocked in test-setup.ts
 jest.unmock('@/contexts/OfflineContext');
@@ -283,6 +284,24 @@ describe('OfflineContext', () => {
     act(() => result.current.syncNow());
 
     await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2));
+  });
+
+  it('reads the changes set aside again after each sync pass', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(unsyncedKeys.summary('u1'), { entries: [], waiting: 0 });
+    renderHook(() => useOfflineContext(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <OfflineProvider>{children}</OfflineProvider>
+        </QueryClientProvider>
+      ),
+    });
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(unsyncedKeys.summary('u1'))?.isInvalidated).toBe(true)
+    );
   });
 
   it('runs the sync queue once more when asked to during a run', async () => {

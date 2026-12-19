@@ -30,7 +30,8 @@ async function forgetUserData(keepQueueFor: string | null): Promise<void> {
   if (!keepQueueFor) return deleteAllUserData();
   try {
     await deleteUserDataKeepingQueue(keepQueueFor);
-  } catch {
+  } catch (error) {
+    console.warn('[Offline] Could not keep the unsent changes, erasing them:', error);
     await deleteAllUserData();
   }
 }

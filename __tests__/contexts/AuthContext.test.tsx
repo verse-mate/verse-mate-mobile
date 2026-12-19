@@ -614,6 +614,48 @@ describe('AuthContext', () => {
     expect(result.current.user?.id).toBe('2');
   });
 
+  it('erases everything, queue included, when a queue kept for an earlier session cannot be settled at sign in', async () => {
+    mockPostAuthLogin.mockResolvedValue({
+      data: { accessToken: 'access-token', verified: true },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    });
+    mockGetAuthSession.mockResolvedValue({
+      data: { id: '2', email: 'b@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    (forgetOfflineUserData as jest.Mock).mockClear();
+    (adoptKeptSyncQueue as jest.Mock).mockRejectedValueOnce(new Error('database is locked'));
+
+    await act(async () => {
+      await result.current.login('b@example.com', 'password123');
+    });
+
+    expect(forgetOfflineUserData).toHaveBeenLastCalledWith(undefined);
+    expect(result.current.user?.id).toBe('2');
+  });
+
+  it('settles a queue kept for an earlier session when a stored session is restored', async () => {
+    mockTokenStorage.getAccessToken.mockResolvedValue('existing-access-token');
+    mockGetAuthSession.mockResolvedValue({
+      data: { id: '789', email: 'existing@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    } as never);
+
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(adoptKeptSyncQueue).toHaveBeenCalledWith('789');
+    expect(result.current.user?.id).toBe('789');
+  });
+
   it('forgets offline user data left by an earlier account before an SSO sign in stores its token', async () => {
     const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,

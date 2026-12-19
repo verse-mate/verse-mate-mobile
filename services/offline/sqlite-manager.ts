@@ -1399,7 +1399,9 @@ export function deleteAllUserData(): Promise<void> {
       'DELETE FROM offline_notes; DELETE FROM offline_highlights; DELETE FROM offline_bookmarks; DELETE FROM offline_sync_queue'
     );
     database.runSync("DELETE FROM offline_metadata WHERE resource_key = 'user-data'");
-    if (unsyncedTracking) database.execSync('DELETE FROM offline_user_data_owner');
+    if (unsyncedTracking || hasOwnerTable(database)) {
+      database.execSync('DELETE FROM offline_user_data_owner');
+    }
   });
 }
 
@@ -1407,6 +1409,12 @@ export function deleteUserDataKeepingQueue(ownerId: string): Promise<void> {
   return lockedWrite((database) => {
     if (!unsyncedTracking) throw new Error('The sync queue cannot be kept on this database');
     database.withTransactionSync(() => {
+      const current = database.getFirstSync<{ user_id: string }>(
+        'SELECT user_id FROM offline_user_data_owner'
+      );
+      if (current && current.user_id !== ownerId) {
+        database.execSync('DELETE FROM offline_sync_queue');
+      }
       database.execSync(
         'DELETE FROM offline_notes; DELETE FROM offline_highlights; DELETE FROM offline_bookmarks; DELETE FROM offline_user_data_owner'
       );
@@ -1416,18 +1424,31 @@ export function deleteUserDataKeepingQueue(ownerId: string): Promise<void> {
   });
 }
 
-export async function getUserDataOwner(): Promise<string | null> {
-  const database = await initDatabase();
-  if (!unsyncedTracking) return null;
+function hasOwnerTable(database: SQLite.SQLiteDatabase): boolean {
+  return (
+    database.getFirstSync(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'offline_user_data_owner'"
+    ) !== null
+  );
+}
+
+function recordedOwner(database: SQLite.SQLiteDatabase): string | null {
+  if (!hasOwnerTable(database)) return null;
   return (
     database.getFirstSync<{ user_id: string }>('SELECT user_id FROM offline_user_data_owner')
       ?.user_id ?? null
   );
 }
 
+export async function getUserDataOwner(): Promise<string | null> {
+  return recordedOwner(await initDatabase());
+}
+
 export function clearUserDataOwner(): Promise<void> {
   return lockedWrite((database) => {
-    if (unsyncedTracking) database.execSync('DELETE FROM offline_user_data_owner');
+    if (unsyncedTracking || hasOwnerTable(database)) {
+      database.execSync('DELETE FROM offline_user_data_owner');
+    }
   });
 }
 
@@ -1524,10 +1545,26 @@ function addUnsyncedTracking(database: SQLite.SQLiteDatabase): boolean {
   }
 }
 
-function groupMatch(type: SyncActionType, key: string | null, ids: number[]) {
-  return key === null
-    ? { sql: `type = ? AND id IN (${ids.map(() => '?').join(', ')})`, args: [type, ...ids] }
-    : { sql: 'type = ? AND entity_key = ?', args: [type, key] };
+function shownRows(entry: UnsyncedEntry) {
+  return {
+    sql: `type = ? AND id IN (${entry.ids.map(() => '?').join(', ')}) AND status = 'REJECTED'`,
+    args: [entry.type, ...entry.ids],
+  };
+}
+
+function hasQueuedRows(
+  database: SQLite.SQLiteDatabase,
+  type: SyncActionType,
+  key: string | null,
+  where = '1 = 1'
+): boolean {
+  if (key === null) return false;
+  return (
+    database.getFirstSync(
+      `SELECT id FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND ${where} LIMIT 1`,
+      [type, key]
+    ) !== null
+  );
 }
 
 function supersedeParked(database: SQLite.SQLiteDatabase, type: SyncActionType, key: string) {
@@ -1691,9 +1728,22 @@ export function parkSyncAction(id: number, retryCount: number, reason: ParkReaso
           "UPDATE offline_sync_queue SET status = 'REJECTED', retry_count = ?, next_attempt_at = NULL, park_reason = ?, superseded = 0 WHERE id = ?",
           [retryCount, reason, id]
         );
+        const parked = database.getFirstSync<{
+          type: SyncActionType;
+          action: SyncActionOperation;
+          entity_key: string | null;
+        }>('SELECT type, action, entity_key FROM offline_sync_queue WHERE id = ?', [id]);
+        if (!parked || parked.entity_key === null) return;
+        const item = [parked.type, parked.entity_key];
+        if (parked.action === 'CREATE' && parked.type !== 'BOOKMARK') {
+          database.runSync(
+            `UPDATE offline_sync_queue SET status = 'REJECTED', next_attempt_at = NULL, park_reason = ? WHERE type = ? AND entity_key = ? AND ${UNSENT}`,
+            [reason, ...item]
+          );
+        }
         database.runSync(
-          "UPDATE offline_sync_queue SET superseded = 0 WHERE status = 'REJECTED' AND (type, entity_key) = (SELECT type, entity_key FROM offline_sync_queue WHERE id = ?)",
-          [id]
+          `UPDATE offline_sync_queue SET superseded = EXISTS (SELECT 1 FROM offline_sync_queue AS later WHERE later.type = offline_sync_queue.type AND later.entity_key = offline_sync_queue.entity_key AND later.${UNSENT}) WHERE status = 'REJECTED' AND type = ? AND entity_key = ?`,
+          item
         );
       });
     } else {
@@ -1815,7 +1865,9 @@ export async function getUnsyncedSummary(): Promise<UnsyncedSummary> {
   const groups = new Map<string, OfflineSyncAction[]>();
   for (const row of parked) {
     const group = `${row.type}:${row.entity_key ?? `#${row.id}`}`;
-    groups.set(group, [...(groups.get(group) ?? []), row]);
+    const rows = groups.get(group);
+    if (rows) rows.push(row);
+    else groups.set(group, [row]);
   }
   const waiting =
     database.getFirstSync<{ n: number }>(
@@ -1826,73 +1878,143 @@ export async function getUnsyncedSummary(): Promise<UnsyncedSummary> {
 
 export function retryUnsyncedEntry(entry: UnsyncedEntry): Promise<boolean> {
   return lockedWrite((database) => {
-    const group = groupMatch(entry.type, entry.entityKey, entry.ids);
-    const parked = `${group.sql} AND status = 'REJECTED'`;
-    if (
-      unsyncedTracking &&
-      database.getFirstSync(
-        `SELECT id FROM offline_sync_queue WHERE ${parked} AND superseded = 1`,
-        group.args
-      )
-    ) {
-      return false;
-    }
+    const rows = shownRows(entry);
+    const replaced =
+      hasQueuedRows(database, entry.type, entry.entityKey, UNSENT) ||
+      (unsyncedTracking &&
+        database.getFirstSync(
+          `SELECT id FROM offline_sync_queue WHERE ${rows.sql} AND superseded = 1`,
+          rows.args
+        ) !== null);
+    if (replaced) return false;
     const clearReason = unsyncedTracking ? ', park_reason = NULL' : '';
-    database.runSync(
-      `UPDATE offline_sync_queue SET status = 'PENDING', retry_count = 1, next_attempt_at = NULL${clearReason} WHERE ${parked}`,
-      group.args
+    const result = database.runSync(
+      `UPDATE offline_sync_queue SET status = 'PENDING', retry_count = 1, next_attempt_at = NULL${clearReason} WHERE ${rows.sql}`,
+      rows.args
     );
-    return true;
+    return result.changes > 0;
   });
 }
 
-export function discardUnsyncedEntry(entry: UnsyncedEntry): Promise<void> {
-  return lockedWrite((database) => {
-    const group = groupMatch(entry.type, entry.entityKey, entry.ids);
-    database.withTransactionSync(() => {
+function deleteLocalCopy(database: SQLite.SQLiteDatabase, entry: UnsyncedEntry): void {
+  const key = entry.entityKey;
+  if (entry.type === 'NOTE') {
+    if (key !== null) {
+      database.runSync('DELETE FROM offline_notes WHERE note_id = ?', [key]);
+    } else {
       database.runSync(
-        `DELETE FROM offline_sync_queue WHERE ${group.sql} AND status = 'REJECTED'`,
-        group.args
+        "DELETE FROM offline_notes WHERE note_id LIKE 'temp-%' AND book_id = ? AND chapter_number = ? AND verse_number IS ? AND content IS ?",
+        [entry.bookId, entry.chapterNumber, entry.verseStart, entry.text]
       );
-      if (!entry.isNew || entry.entityKey === null) return;
-      if (entry.type === 'NOTE') {
-        database.runSync('DELETE FROM offline_notes WHERE note_id = ?', [entry.entityKey]);
-      } else if (entry.type === 'HIGHLIGHT') {
-        database.runSync('DELETE FROM offline_highlights WHERE highlight_id = ?', [
-          Number(entry.entityKey),
-        ]);
-      } else {
-        database.runSync(
-          "DELETE FROM offline_bookmarks WHERE book_id = ? AND chapter_number = ? AND COALESCE(insight_type, '') = ? AND favorite_id >= ?",
-          [entry.bookId, entry.chapterNumber, entry.insightType ?? '', LOCAL_ID_FLOOR]
-        );
-      }
-    });
-  });
+    }
+  } else if (entry.type === 'HIGHLIGHT') {
+    if (key !== null) {
+      database.runSync('DELETE FROM offline_highlights WHERE highlight_id = ?', [Number(key)]);
+    } else {
+      database.runSync(
+        'DELETE FROM offline_highlights WHERE highlight_id >= ? AND book_id = ? AND chapter_number = ? AND start_verse = ? AND end_verse = ?',
+        [
+          LOCAL_ID_FLOOR,
+          entry.bookId,
+          entry.chapterNumber,
+          entry.verseStart,
+          entry.verseEnd ?? entry.verseStart,
+        ]
+      );
+    }
+  } else {
+    database.runSync(
+      "DELETE FROM offline_bookmarks WHERE book_id = ? AND chapter_number = ? AND COALESCE(insight_type, '') = ? AND favorite_id >= ?",
+      [entry.bookId, entry.chapterNumber, entry.insightType ?? '', LOCAL_ID_FLOOR]
+    );
+  }
 }
 
-export function forgetItemsMissingFromAccount(
+function restoreAccountCopy(
+  database: SQLite.SQLiteDatabase,
   entry: UnsyncedEntry,
-  account: { notes: OfflineNote[]; highlights: OfflineHighlight[] }
+  account: UserDataDownload
+): void {
+  const key = entry.entityKey;
+  if (key === null) return;
+  if (entry.type === 'NOTE') {
+    const note = account.notes.find((n) => n.note_id === key);
+    database.runSync('DELETE FROM offline_notes WHERE note_id = ?', [key]);
+    if (note) {
+      database.runSync(
+        'INSERT INTO offline_notes (note_id, book_id, chapter_number, verse_number, content, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          note.note_id,
+          note.book_id,
+          note.chapter_number,
+          note.verse_number,
+          note.content,
+          note.updated_at,
+        ]
+      );
+    }
+  } else if (entry.type === 'HIGHLIGHT') {
+    const highlight = account.highlights.find((h) => String(h.highlight_id) === key);
+    database.runSync('DELETE FROM offline_highlights WHERE highlight_id = ?', [Number(key)]);
+    if (highlight) {
+      database.runSync(
+        'INSERT INTO offline_highlights (highlight_id, book_id, chapter_number, start_verse, end_verse, color, start_char, end_char, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          highlight.highlight_id,
+          highlight.book_id,
+          highlight.chapter_number,
+          highlight.start_verse,
+          highlight.end_verse,
+          highlight.color,
+          highlight.start_char,
+          highlight.end_char,
+          highlight.updated_at,
+        ]
+      );
+    }
+  } else {
+    const bookmark = account.bookmarks.find(
+      (b) => syncEntityKey('BOOKMARK', 'CREATE', b as unknown as SyncPayload) === key
+    );
+    database.runSync(
+      "DELETE FROM offline_bookmarks WHERE book_id = ? AND chapter_number = ? AND COALESCE(insight_type, '') = ?",
+      [entry.bookId, entry.chapterNumber, entry.insightType ?? '']
+    );
+    if (bookmark) {
+      database.runSync(
+        'INSERT INTO offline_bookmarks (favorite_id, book_id, chapter_number, created_at, insight_type) VALUES (?, ?, ?, ?, ?)',
+        [
+          bookmark.favorite_id,
+          bookmark.book_id,
+          bookmark.chapter_number,
+          bookmark.created_at,
+          bookmark.insight_type ?? null,
+        ]
+      );
+    }
+  }
+}
+
+export function discardUnsyncedEntry(
+  entry: UnsyncedEntry,
+  account: UserDataDownload | null = null,
+  epoch = currentUserDataEpoch()
 ): Promise<void> {
   return lockedWrite((database) => {
-    if (entry.isNew || entry.entityKey === null) return;
-    if (entry.type === 'NOTE' && !account.notes.some((n) => n.note_id === entry.entityKey)) {
-      database.runSync('DELETE FROM offline_notes WHERE note_id = ?', [entry.entityKey]);
-    }
-    if (
-      entry.type === 'HIGHLIGHT' &&
-      !account.highlights.some((h) => String(h.highlight_id) === entry.entityKey)
-    ) {
-      database.runSync('DELETE FROM offline_highlights WHERE highlight_id = ?', [
-        Number(entry.entityKey),
-      ]);
-    }
+    if (epoch !== currentUserDataEpoch()) return;
+    const rows = shownRows(entry);
+    database.withTransactionSync(() => {
+      database.runSync(`DELETE FROM offline_sync_queue WHERE ${rows.sql}`, rows.args);
+      if (hasQueuedRows(database, entry.type, entry.entityKey)) return;
+      if (entry.isNew) deleteLocalCopy(database, entry);
+      else if (account) restoreAccountCopy(database, entry, account);
+    });
   });
 }
 
 export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {
   const database = await initDatabase();
+  if (recordedOwner(database)) return [];
   return database.getAllSync<OfflineSyncAction>(
     `SELECT * FROM offline_sync_queue WHERE ${UNSENT} ORDER BY id ASC`
   );

@@ -297,13 +297,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return user;
   };
 
+  const adoptKeptSyncQueueOrForget = (userId: string) =>
+    adoptKeptSyncQueue(userId).catch(() => forgetLocalUserData());
+
   const startSession = async (accessToken: string): Promise<User> => {
     await forgetLocalUserData({ keepRecordedOwnersQueue: true });
     await AsyncStorage.removeItem(CACHED_USER_KEY);
     await setAccessToken(accessToken);
     try {
       const account = await fetchUserSession();
-      await adoptKeptSyncQueue(account.id).catch(warnForgetFailure);
+      await adoptKeptSyncQueueOrForget(account.id);
       return account;
     } catch (error) {
       clearTokenCache();
@@ -567,9 +570,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           userSession = cached;
       }
 
-      // Normal (non-e2e) path continues here
-      // No proactive refresh per D-005 — Redis cache validates tokens server-side.
-      // Update state
+      await adoptKeptSyncQueueOrForget(userSession.id);
       setUser(userSession);
 
       // Identify user in PostHog after session restore
