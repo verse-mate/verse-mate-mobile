@@ -30,6 +30,7 @@ export function useUnsyncedSummary() {
 export function useLogoutWithUnsavedChanges() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const { t } = useTranslation();
   const reading = useRef(false);
 
@@ -47,7 +48,7 @@ export function useLogoutWithUnsavedChanges() {
           Platform.OS === 'web'
             ? NOTHING_UNSYNCED
             : await queryClient.fetchQuery({
-                queryKey: unsyncedKeys.summary(user?.id ?? null),
+                queryKey: unsyncedKeys.summary(userId),
                 queryFn: getUnsyncedSummary,
                 staleTime: 0,
                 networkMode: 'always',
@@ -74,6 +75,6 @@ export function useLogoutWithUnsavedChanges() {
         ]
       );
     },
-    [queryClient, user?.id, t]
+    [queryClient, userId, t]
   );
 }

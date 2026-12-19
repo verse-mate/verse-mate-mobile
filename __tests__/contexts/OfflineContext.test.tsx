@@ -7,8 +7,8 @@ import { AppState } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { OfflineProvider, useOfflineContext } from '@/contexts/OfflineContext';
 import { syncBadgeActivity } from '@/lib/badges/activity';
-import * as offlineService from '@/services/offline';
 import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
+import * as offlineService from '@/services/offline';
 
 // Unmock the context that is globally mocked in test-setup.ts
 jest.unmock('@/contexts/OfflineContext');

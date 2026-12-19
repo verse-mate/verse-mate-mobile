@@ -54,9 +54,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
+import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { notifyLanguageChanged } from '@/hooks/use-preferred-language';
-import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import {
   disableDailyVerseNotifications,
