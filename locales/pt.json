@@ -448,5 +448,20 @@
     "inBook": "Buscando “{{query}}” em {{book}}",
     "allBooks": "Buscar em todos os livros",
     "noVersesInBook": "Nenhum versículo de {{book}} corresponde a “{{query}}”."
+  },
+  "menu": {
+    "title": "Menu",
+    "close": "Fechar menu",
+    "guest_user": "Usuário convidado",
+    "sign_in_to_sync": "Entre para sincronizar seus dados",
+    "reading_plans": "Planos de leitura",
+    "share": "Compartilhar o VerseMate",
+    "about": "Sobre",
+    "giving": "Doações",
+    "coaching": "Mentoria",
+    "logged_out": "Você saiu da sua conta.",
+    "share_message": "Conheça o VerseMate! Leia a Bíblia com facilidade.",
+    "share_failed": "Não foi possível abrir o compartilhamento.",
+    "coaching_failed": "Não foi possível abrir o portal de mentoria. Acesse {{url}} no seu navegador."
   }
 }

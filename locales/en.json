@@ -705,5 +705,20 @@
       "catchUpFailed": "Couldn't catch up. Your plan's dates haven't changed, so try again.",
       "stopFailed": "Couldn't stop the plan. It's still in My Plans, so try again."
     }
+  },
+  "menu": {
+    "title": "Menu",
+    "close": "Close menu",
+    "guest_user": "Guest User",
+    "sign_in_to_sync": "Sign in to sync your data",
+    "reading_plans": "Reading Plans",
+    "share": "Share VerseMate",
+    "about": "About",
+    "giving": "Giving",
+    "coaching": "Coaching",
+    "logged_out": "You have been logged out successfully.",
+    "share_message": "Check out VerseMate! Read the Bible with ease.",
+    "share_failed": "Could not open share dialog.",
+    "coaching_failed": "Could not open the coaching portal. Visit {{url}} in your browser."
   }
 }
