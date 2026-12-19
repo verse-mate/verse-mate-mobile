@@ -581,7 +581,6 @@
         "listener": "Listen to a Bible chapter to its end.",
         "word_study": "Look up a word in the original Greek or Hebrew."
       },
-      "countedHere": "Counted on this phone.",
       "moreToTier": "{{count}} more to {{tier}}",
       "moreToTierPercent": "{{count}}% more to {{tier}}",
       "toGo": "{{count}} to go",
