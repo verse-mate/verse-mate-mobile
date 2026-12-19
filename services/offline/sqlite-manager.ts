@@ -1556,15 +1556,30 @@ function hasQueuedRows(
   database: SQLite.SQLiteDatabase,
   type: SyncActionType,
   key: string | null,
-  where = '1 = 1'
+  where = '1 = 1',
+  args: number[] = []
 ): boolean {
   if (key === null) return false;
   return (
     database.getFirstSync(
       `SELECT id FROM offline_sync_queue WHERE type = ? AND entity_key = ? AND ${where} LIMIT 1`,
-      [type, key]
+      [type, key, ...args]
     ) !== null
   );
+}
+
+function hasUnshownRows(database: SQLite.SQLiteDatabase, entry: UnsyncedEntry): boolean {
+  return hasQueuedRows(
+    database,
+    entry.type,
+    entry.entityKey,
+    `(${UNSENT} OR id NOT IN (${entry.ids.map(() => '?').join(', ')}))`,
+    entry.ids
+  );
+}
+
+export async function hasNewerUnsyncedChange(entry: UnsyncedEntry): Promise<boolean> {
+  return hasUnshownRows(await initDatabase(), entry);
 }
 
 function supersedeParked(database: SQLite.SQLiteDatabase, type: SyncActionType, key: string) {
@@ -1880,7 +1895,7 @@ export function retryUnsyncedEntry(entry: UnsyncedEntry): Promise<boolean> {
   return lockedWrite((database) => {
     const rows = shownRows(entry);
     const replaced =
-      hasQueuedRows(database, entry.type, entry.entityKey, UNSENT) ||
+      hasUnshownRows(database, entry) ||
       (unsyncedTracking &&
         database.getFirstSync(
           `SELECT id FROM offline_sync_queue WHERE ${rows.sql} AND superseded = 1`,
@@ -1912,13 +1927,14 @@ function deleteLocalCopy(database: SQLite.SQLiteDatabase, entry: UnsyncedEntry):
       database.runSync('DELETE FROM offline_highlights WHERE highlight_id = ?', [Number(key)]);
     } else {
       database.runSync(
-        'DELETE FROM offline_highlights WHERE highlight_id >= ? AND book_id = ? AND chapter_number = ? AND start_verse = ? AND end_verse = ?',
+        'DELETE FROM offline_highlights WHERE highlight_id >= ? AND book_id = ? AND chapter_number = ? AND start_verse = ? AND end_verse = ? AND color IS ?',
         [
           LOCAL_ID_FLOOR,
           entry.bookId,
           entry.chapterNumber,
           entry.verseStart,
           entry.verseEnd ?? entry.verseStart,
+          entry.color,
         ]
       );
     }

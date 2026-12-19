@@ -52,8 +52,13 @@ export async function forgetOfflineUserData(
 export async function adoptKeptSyncQueue(userId: string): Promise<void> {
   const owner = await getUserDataOwner();
   if (owner === null) return;
-  if (owner === userId) await clearUserDataOwner();
-  else await forgetOfflineUserData();
+  try {
+    if (owner === userId) await clearUserDataOwner();
+    else await forgetOfflineUserData();
+  } catch (error) {
+    console.warn('[Offline] Could not settle the kept changes, erasing them:', error);
+    await forgetOfflineUserData();
+  }
 }
 
 export async function forgetReadingHistory(): Promise<void> {

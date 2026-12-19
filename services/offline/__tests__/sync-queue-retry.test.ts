@@ -1576,6 +1576,143 @@ describe('offline sync queue retries', () => {
       expect(await getLocalAllNotes()).toEqual([]);
     });
 
+    it('does not retry a new note while an edit set aside since is not on screen', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'temp-1', content: 'Edited' });
+      await processSyncQueue();
+
+      expect(await retryUnsyncedEntry(seen)).toBe(false);
+      expect((await queueRows()).map((r) => r.status)).toEqual(['REJECTED', 'REJECTED']);
+    });
+
+    it('retries nothing for an entry that was settled since it was shown', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      await discardUnsyncedEntry(seen);
+
+      expect(await retryUnsyncedEntry(seen)).toBe(false);
+    });
+
+    it('restores nothing when the account signs out while its version is read', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Account',
+      });
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Phone',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+      server.onRead = () => advanceUserDataEpoch();
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalAllNotes()).map((n) => n.content)).toEqual(['Phone']);
+      expect(await parkedRows()).toHaveLength(1);
+    });
+
+    it('keeps the newer note when its waiting change is sent while the account is read', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Account',
+      });
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Newer',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+      server.outcomes = ['server-error'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Newer' });
+      await processSyncQueue();
+      const database = await getDatabase();
+      server.onRead = () => {
+        database.runSync("DELETE FROM offline_sync_queue WHERE status != 'REJECTED'");
+      };
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalAllNotes()).map((n) => n.content)).toEqual(['Newer']);
+    });
+
+    it('removes a discarded edit of a highlight the account no longer has', async () => {
+      await addLocalHighlight(savedHighlight);
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect(await getLocalHighlights(1, 1)).toEqual([]);
+    });
+
+    it('removes only the matching local copy of a discarded new highlight set aside without a key', async () => {
+      await closeDatabase();
+      SQLite.deleteDatabaseSync(DB_NAME);
+      const raw = SQLite.openDatabaseSync(DB_NAME);
+      raw.execSync(`CREATE TABLE offline_sync_queue (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, action TEXT NOT NULL,
+        payload TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
+        retry_count INTEGER NOT NULL DEFAULT 0)`);
+      raw.runSync(
+        "INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count) VALUES ('HIGHLIGHT', 'CREATE', ?, '2026-06-01', 'REJECTED', 1)",
+        [JSON.stringify(highlightBody)]
+      );
+      await getDatabase();
+      await localTempHighlight();
+      await addLocalHighlight({
+        highlight_id: LOCAL_TEMP_HIGHLIGHT_ID + 1,
+        book_id: 1,
+        chapter_number: 1,
+        start_verse: 2,
+        end_verse: 4,
+        color: 'green',
+        start_char: null,
+        end_char: null,
+        updated_at: '2026-12-18T10:00:00.000Z',
+      });
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalHighlights(1, 1)).map((h) => h.color)).toEqual(['green']);
+    });
+
+    it('erases everything when the kept changes of the same account cannot be handed back', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest
+        .spyOn(sqliteManager, 'clearUserDataOwner')
+        .mockRejectedValueOnce(new Error('database is locked'));
+
+      await adoptKeptSyncQueue(USER_ID);
+
+      expect(await queueRows()).toEqual([]);
+      expect(await getUserDataOwner()).toBeNull();
+    });
+
     it('erases the kept queue when another account signs in', async () => {
       await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
       await forgetOfflineUserData({ keepQueueFor: USER_ID });
@@ -1618,6 +1755,8 @@ describe('offline sync queue retries', () => {
         await processSyncQueue();
         expect(server.bookmarks).toHaveLength(1);
         expect((await onlyEntry()).reason).toBe('upgrade');
+        await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'y' });
+        expect(await retryUnsyncedEntry(await onlyEntry())).toBe(false);
 
         await forgetOfflineUserData({ keepQueueFor: USER_ID });
         expect(await queueRows()).toEqual([]);
@@ -1627,9 +1766,7 @@ describe('offline sync queue retries', () => {
       }
     });
 
-    it('keeps a kept queue unsent when the tracking upgrade fails on a later launch', async () => {
-      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
-      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+    async function launchWithFailingTrackingUpgrade() {
       await closeDatabase();
       const opener = SQLite.openDatabaseSync as unknown as jest.Mock<
         typeof SQLite.openDatabaseSync
@@ -1647,15 +1784,40 @@ describe('offline sync queue retries', () => {
         };
         return database;
       });
-      try {
-        await getDatabase();
+      await getDatabase();
+      return () => opener.mockImplementation(open);
+    }
 
+    it('keeps a kept queue unsent when the tracking upgrade fails on a later launch', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+      const restore = await launchWithFailingTrackingUpgrade();
+      try {
         await processSyncQueue();
 
         expect(server.bookmarks).toEqual([]);
         expect(await getUnsyncedSummary()).toEqual({ entries: [], waiting: 0 });
+
+        await adoptKeptSyncQueue(USER_ID);
+        await processSyncQueue();
+        expect(server.bookmarks).toHaveLength(1);
       } finally {
-        opener.mockImplementation(open);
+        restore();
+      }
+    });
+
+    it('sends the next account changes after erasing a kept queue when the tracking upgrade fails', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+      const restore = await launchWithFailingTrackingUpgrade();
+      try {
+        await adoptKeptSyncQueue('another-account');
+        await addSyncAction('BOOKMARK', 'CREATE', { ...bookmarkBody, chapter_number: 2 });
+        await processSyncQueue();
+
+        expect(server.bookmarks).toEqual([{ book_id: 1, chapter_number: 2 }]);
+      } finally {
+        restore();
       }
     });
   });

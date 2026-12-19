@@ -156,6 +156,15 @@ describe('Unsynced changes screen', () => {
     expect(syncNow).toHaveBeenCalled();
   });
 
+  it('does not ask for a sync when the change was already settled', async () => {
+    summaryMock.mockResolvedValueOnce(summaryOf([note()])).mockResolvedValue(summaryOf([]));
+    (retryUnsyncedEntry as jest.Mock).mockResolvedValueOnce(false);
+    render(<UnsyncedChanges />, { wrapper });
+    fireEvent.press(await screen.findByTestId('unsynced-retry-7'));
+    expect(await screen.findByText('Everything is saved')).toBeTruthy();
+    expect(syncNow).not.toHaveBeenCalled();
+  });
+
   it('discards only after the confirmation, Cancel keeps the change, and the row count follows', async () => {
     summaryMock
       .mockResolvedValueOnce(summaryOf([note(), note({ ids: [8], entityKey: 'note:n2' })]))
@@ -336,12 +345,21 @@ describe('Log out with unsaved changes', () => {
     );
     expect(nothingUnsaved).not.toHaveBeenCalled();
     expect(logOut).not.toHaveBeenCalled();
+
+    await pressAlertButton('Log Out');
+    expect(logOut).toHaveBeenCalled();
+
+    summaryMock.mockResolvedValue(summaryOf([]));
+    await act(() => run.current(logOut, nothingUnsaved));
+    expect(nothingUnsaved).toHaveBeenCalled();
   });
 
   it('asks once when log out is tapped twice while the queue is read', async () => {
     summaryMock.mockResolvedValue(summaryOf([note()]));
     const run = setup();
-    await act(() => Promise.all([run.current(logOut, nothingUnsaved), run.current(logOut, nothingUnsaved)]));
+    await act(() =>
+      Promise.all([run.current(logOut, nothingUnsaved), run.current(logOut, nothingUnsaved)])
+    );
     expect(alertSpy).toHaveBeenCalledTimes(1);
   });
 

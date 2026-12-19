@@ -18,6 +18,7 @@ import {
   getAllMetadata,
   getMetadata,
   getUserDataOwner,
+  hasNewerUnsyncedChange,
   insertBibleVerses,
   insertBibleVersesForBook,
   insertCommentaries,
@@ -887,7 +888,7 @@ export async function downloadUserData(onProgress?: ProgressCallback): Promise<b
 }
 
 export async function discardUnsyncedChange(entry: UnsyncedEntry): Promise<void> {
-  if (entry.isNew) {
+  if (entry.isNew || (await hasNewerUnsyncedChange(entry))) {
     await discardUnsyncedEntry(entry);
     return;
   }

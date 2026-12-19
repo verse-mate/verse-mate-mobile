@@ -297,8 +297,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return user;
   };
 
-  const adoptKeptSyncQueueOrForget = (userId: string) =>
-    adoptKeptSyncQueue(userId).catch(() => forgetLocalUserData());
+  const settleKeptSyncQueue = (userId: string) =>
+    adoptKeptSyncQueue(userId).catch((error) =>
+      console.warn('[Auth] Could not read whose changes are kept on this phone:', error)
+    );
 
   const startSession = async (accessToken: string): Promise<User> => {
     await forgetLocalUserData({ keepRecordedOwnersQueue: true });
@@ -306,7 +308,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await setAccessToken(accessToken);
     try {
       const account = await fetchUserSession();
-      await adoptKeptSyncQueueOrForget(account.id);
+      await settleKeptSyncQueue(account.id);
       return account;
     } catch (error) {
       clearTokenCache();
@@ -570,7 +572,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           userSession = cached;
       }
 
-      await adoptKeptSyncQueueOrForget(userSession.id);
+      await settleKeptSyncQueue(userSession.id);
       setUser(userSession);
 
       // Identify user in PostHog after session restore
