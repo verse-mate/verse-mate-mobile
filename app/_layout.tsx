@@ -21,6 +21,7 @@ import * as SystemUI from 'expo-system-ui';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useTabletWindow } from '@/hooks/use-page-margin';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -101,6 +102,10 @@ function RootLayoutInner() {
   const router = useRouter();
   const segments = useSegments();
   const hasInitialized = useRef(false);
+  // On a tablet-sized window the sign-in screens are a dialog over the app, not the page sheet
+  // that stretches across most of a landscape screen: they draw their own card and blurred
+  // backdrop (see AuthScreen), so the route itself is see-through.
+  const authAsDialog = useTabletWindow();
 
   // GH-281: push notifications — foreground handler, login registration, and
   // tap routing (incl. cold-start).
@@ -534,7 +539,8 @@ function RootLayoutInner() {
           <Stack.Screen
             name="auth"
             options={{
-              presentation: 'modal',
+              presentation: authAsDialog ? 'transparentModal' : 'modal',
+              animation: authAsDialog ? 'fade' : undefined,
               headerShown: false,
             }}
           />

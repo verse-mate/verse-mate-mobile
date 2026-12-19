@@ -61,7 +61,6 @@ import {
   iconSpecs,
   lineHeights,
   pillSpecs,
-  radii,
   spacing,
   type ThemeMode,
   typography,
@@ -397,11 +396,7 @@ const createStyles = (
       fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
-    definitionBox: {
-      backgroundColor: colors.backgroundTint,
-      padding: spacing.lg,
-      borderRadius: radii.lg,
-    },
+    definitionBox: {},
     definitionText: {
       fontSize: fontSizes.body,
       color: colors.textPrimary,
@@ -409,7 +404,8 @@ const createStyles = (
     },
     // The app's one section label, grey here because the drawer's title is already gold
     sectionLabel: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },

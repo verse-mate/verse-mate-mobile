@@ -42,6 +42,7 @@ import { ReadingAction, ReadingHeader } from '@/components/ui/ReadingHeader';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useFontSize } from '@/hooks/bible/use-font-size';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useStudy, useStudyLabels } from '@/src/api';
@@ -51,6 +52,7 @@ import {
   type getColors,
   iconSpecs,
   lineHeights,
+  pageSpecs,
   pillSpecs,
   radii,
   readingSpecs,
@@ -137,7 +139,13 @@ export function StudyPanel({
 }: StudyPanelProps) {
   const { colors } = useTheme();
   const { fontSize } = useFontSize();
-  const styles = useMemo(() => createStyles(colors, fontSize), [colors, fontSize]);
+  // Embedded, the host page owns the margin (and it is the phone's); on its own, the reading page's
+  const pageMargin = usePageMargin();
+  const sideMargin = embedded ? pageSpecs.sidePadding : pageMargin;
+  const styles = useMemo(
+    () => createStyles(colors, fontSize, sideMargin),
+    [colors, fontSize, sideMargin]
+  );
   // The body text's size and line height, for the quote rule that is sized to it
   const bodySize = fontSize;
   const bodyLine = fontSize * lineHeights.reading;
@@ -472,7 +480,7 @@ interface SectionHeadingProps {
  * A section heading: the 20 heading over a group of rows, the same heading the Jesus pages use,
  * one step above the row titles under it. A label written as "Name — detail"
  * ("Observation — 9 Inductive Steps") shows the name as the heading and the detail as a short
- * supporting line beside it.
+ * supporting line under it.
  */
 function SectionHeading({ label, first = false, styles }: SectionHeadingProps) {
   const [name, ...rest] = label.split(' — ');
@@ -1160,7 +1168,7 @@ export function buildStudyCopyText(study: InductiveStudy): string {
  * 18 by default; the sizes above are at that default), with line heights that scale too so lines
  * never collide at larger sizes. The last two are UI and stay fixed.
  */
-const createStyles = (colors: Colors, readerFontSize: number) => {
+const createStyles = (colors: Colors, readerFontSize: number, sideMargin: number) => {
   const scale = readerFontSize / fontSizes.bodyLarge;
   const headingSize = readerFontSize;
   const secondarySize = fontSizes.bodySmall * scale;
@@ -1176,7 +1184,7 @@ const createStyles = (colors: Colors, readerFontSize: number) => {
 
   return StyleSheet.create({
     container: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: sideMargin,
       // Sits under a tab band: the band keeps part of the gap, this adds the rest
       paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
       paddingBottom: spacing.xxl,
@@ -1269,11 +1277,9 @@ const createStyles = (colors: Colors, readerFontSize: number) => {
     },
 
     // Name and its quiet detail on one line, on the same baseline
+    // The name, then its detail on a quieter line under it: two sizes side by side read badly
     sectionHeadingWrap: {
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      flexWrap: 'wrap',
-      columnGap: spacing.sm,
+      rowGap: spacing.xs,
       marginTop: readingSpecs.sectionGap,
       marginBottom: readingSpecs.headingGap,
     },
@@ -1297,8 +1303,8 @@ const createStyles = (colors: Colors, readerFontSize: number) => {
     // to the screen edges and pads itself by the same amount. Nested blocks do the same, so
     // the text column never moves.
     card: {
-      marginHorizontal: -spacing.lg,
-      paddingHorizontal: spacing.lg,
+      marginHorizontal: -sideMargin,
+      paddingHorizontal: sideMargin,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.borderSecondary,
     },
@@ -1346,8 +1352,8 @@ const createStyles = (colors: Colors, readerFontSize: number) => {
 
     // ── NestedCard ──
     nestedCard: {
-      marginHorizontal: -spacing.lg,
-      paddingHorizontal: spacing.lg,
+      marginHorizontal: -sideMargin,
+      paddingHorizontal: sideMargin,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.borderSecondary,
     },
@@ -1372,8 +1378,8 @@ const createStyles = (colors: Colors, readerFontSize: number) => {
 
     // ── A tag with its text under it, as a divided row (list rows, bullets) ──
     taggedRow: {
-      marginHorizontal: -spacing.lg,
-      paddingHorizontal: spacing.lg,
+      marginHorizontal: -sideMargin,
+      paddingHorizontal: sideMargin,
       paddingVertical: spacing.md,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.borderSecondary,
@@ -1427,8 +1433,8 @@ const createStyles = (colors: Colors, readerFontSize: number) => {
     listHeaderRow: {
       flexDirection: 'row',
       gap: spacing.md,
-      marginHorizontal: -spacing.lg,
-      paddingHorizontal: spacing.lg,
+      marginHorizontal: -sideMargin,
+      paddingHorizontal: sideMargin,
       paddingBottom: spacing.xs,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.borderSecondary,

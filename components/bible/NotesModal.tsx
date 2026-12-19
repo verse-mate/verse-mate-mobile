@@ -528,7 +528,8 @@ const createStyles = (
     },
     // The app's one section label, grey here because the drawer's title is already gold
     sectionTitle: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },

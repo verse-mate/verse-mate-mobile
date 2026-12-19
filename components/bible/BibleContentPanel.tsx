@@ -26,8 +26,17 @@ import { ReadingProgressBar } from '@/components/ui/ReadingProgressBar';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useBookProgress } from '@/hooks/bible';
+import { useBibleVersion } from '@/hooks/use-bible-version';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { useBibleTestaments } from '@/src/api';
-import { type getColors, getSplitViewSpecs, iconSizes, spacing, typography } from '@/theme/tokens';
+import {
+  fontSizes,
+  type getColors,
+  getHeaderSpecs,
+  iconSpecs,
+  spacing,
+  typography,
+} from '@/theme/tokens';
 
 /**
  * Props for BibleContentPanel
@@ -122,8 +131,10 @@ export function BibleContentPanel({
 }: BibleContentPanelProps) {
   const { mode, colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const specs = useMemo(() => getSplitViewSpecs(mode), [mode]);
-  const styles = createStyles(specs, colors, insets);
+  const headerSpecs = useMemo(() => getHeaderSpecs(mode), [mode]);
+  const pageMargin = usePageMargin();
+  const styles = createStyles(headerSpecs, colors, insets, pageMargin);
+  const { bibleVersion } = useBibleVersion();
 
   // Fetch book metadata for SimpleChapterPager
   const { data: booksMetadata } = useBibleTestaments();
@@ -196,10 +207,25 @@ export function BibleContentPanel({
       {/* Header Bar */}
       <Tappable style={styles.header} onPress={onHeaderPress} testID={`${testID}-header`}>
         <View style={styles.headerContent}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {bookName} {chapterNumber}
-          </Text>
-          <Icon name="chevron-down" size={iconSizes.control} color={specs.headerTextColor} />
+          <View style={styles.headerTitleRow}>
+            <Text
+              style={styles.headerTitle}
+              numberOfLines={1}
+              maxFontSizeMultiplier={headerSpecs.maxFontScale}
+            >
+              {bookName} {chapterNumber}
+            </Text>
+            <Icon
+              name="chevron-down"
+              size={iconSpecs.titleChevronSize}
+              color={headerSpecs.iconColor}
+            />
+          </View>
+          {bibleVersion ? (
+            <Text style={styles.versionSubtitle} maxFontSizeMultiplier={headerSpecs.maxFontScale}>
+              {bibleVersion}
+            </Text>
+          ) : null}
         </View>
       </Tappable>
 
@@ -216,7 +242,7 @@ export function BibleContentPanel({
       </View>
 
       {/* Progress Bar */}
-      <ReadingProgressBar progress={progress.percentage} />
+      <ReadingProgressBar progress={progress.percentage} sidePadding={pageMargin} />
 
       {showChapterButtons ? (
         <FloatingActionButtons
@@ -235,34 +261,48 @@ export function BibleContentPanel({
  * Create styles for BibleContentPanel
  */
 function createStyles(
-  specs: ReturnType<typeof getSplitViewSpecs>,
+  headerSpecs: ReturnType<typeof getHeaderSpecs>,
   colors: ReturnType<typeof getColors>,
-  insets: ReturnType<typeof useSafeAreaInsets>
+  insets: ReturnType<typeof useSafeAreaInsets>,
+  pageMargin: number
 ) {
   return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: colors.background,
     },
+    // The reading header of the portrait page: same surface, hairline, title and version line
+    // The two-panel view is short on height, so the row starts right under the status bar: the
+    // inset already leaves air above it
     header: {
-      minHeight: specs.headerHeight + insets.top,
-      paddingTop: insets.top,
+      paddingTop: Math.max(insets.top, spacing.md),
       paddingBottom: spacing.sm,
-      backgroundColor: specs.headerBackground,
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
+      backgroundColor: headerSpecs.backgroundColor,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: headerSpecs.lineColor,
     },
     headerContent: {
+      height: headerSpecs.rowHeight,
+      justifyContent: 'center',
+      alignItems: 'flex-start',
+    },
+    headerTitleRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      height: specs.headerHeight,
+      gap: spacing.xs,
     },
     headerTitle: {
+      flexShrink: 1,
       fontSize: typography.screenTitle.fontSize,
-      fontWeight: typography.screenTitle.fontWeight,
-      color: specs.headerTextColor,
-      marginRight: spacing.xs,
+      fontWeight: headerSpecs.titleFontWeight,
+      color: headerSpecs.titleColor,
+    },
+    versionSubtitle: {
+      fontSize: fontSizes.caption,
+      fontWeight: headerSpecs.subtitleFontWeight,
+      color: headerSpecs.subtitleColor,
+      marginTop: 1,
     },
     pagerContainer: {
       flex: 1,

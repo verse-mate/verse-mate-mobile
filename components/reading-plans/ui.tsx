@@ -27,6 +27,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { ElevatedSurface, useSurfaceTheme } from '@/hooks/use-elevated-theme';
+import { useTabletWindow } from '@/hooks/use-page-margin';
 import type { RunSchedule } from '@/lib/reading-plans/types';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -511,6 +512,8 @@ export function DangerButton({
 export function Page({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
+  // On a tablet-sized window the room kept for the home bar is gap enough under the button
+  const tabletWindow = useTabletWindow();
   return (
     <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
       <ScrollView
@@ -529,7 +532,9 @@ export function Page({ children, footer }: { children: ReactNode; footer?: React
             {
               backgroundColor: colors.backgroundPage,
               borderTopColor: colors.borderSecondary,
-              paddingBottom: insets.bottom + spacing.md,
+              paddingBottom: tabletWindow
+                ? Math.max(insets.bottom, spacing.md)
+                : insets.bottom + spacing.md,
             },
           ]}
         >
@@ -853,7 +858,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   noticeBody: { fontSize: fontSizes.body, lineHeight: lineHeights.body, textAlign: 'center' },
-  noticeAction: { alignSelf: 'stretch', marginTop: spacing.lg },
+  // As wide as the page on a phone; on a wider window it stops growing and stays centred
+  noticeAction: {
+    width: '100%',
+    maxWidth: pageSpecs.emptyActionMaxWidth,
+    marginTop: spacing.lg,
+  },
   backdrop: { ...StyleSheet.absoluteFill },
   sheet: {
     position: 'absolute',

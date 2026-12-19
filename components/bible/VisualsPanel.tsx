@@ -73,6 +73,7 @@ import { ReadingHeader } from '@/components/ui/ReadingHeader';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useTheme } from '@/contexts/ThemeContext';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
 import {
   controlSpecs,
@@ -136,7 +137,11 @@ export function VisualsPanel({
 }: VisualsPanelProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors, insets), [colors, insets]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(
+    () => createStyles(colors, insets, pageMargin),
+    [colors, insets, pageMargin]
+  );
 
   const slug = getBookSlug(bookId);
   const manifest = useMemo(() => (slug ? getVisualsForBook(slug) : null), [slug]);
@@ -412,11 +417,11 @@ export function VisualsPanel({
     Linking.openURL(videoFallbackUrl).catch(() => {});
   }, [videoFallbackUrl]);
 
-  // The youtube-iframe player needs an explicit `height`. The video card
-  // itself is `aspectRatio: 16/9`, but RN measures children by absolute
-  // height — pull it from screen width. A fixed 220 is a safe minimum
-  // (matches a ~390pt iPhone width); the WebView inside will fit-to-
-  // container with `width: '100%'` automatically.
+  // The youtube-iframe player asks for a `height` in points and puts it on its own container. The
+  // video card is 16:9 of the page's width, so a fixed number only fits one width: on a tablet the
+  // player stayed 220 tall in a card twice that and the picture was cut off half-way down.
+  // `styles.videoPlayer` goes on that same container after the number and makes it fill the card,
+  // whatever the card's size; this value is only what the library needs to be given.
   const videoPlayerHeight = 220;
 
   if (!manifest) {
@@ -469,7 +474,7 @@ export function VisualsPanel({
               height={videoPlayerHeight}
               play={false}
               webViewStyle={styles.videoWebView}
-              viewContainerStyle={StyleSheet.absoluteFill}
+              viewContainerStyle={styles.videoPlayer}
               onChangeState={(state: string) => {
                 if (__DEV__) {
                   console.debug('[VisualsPanel] yt state:', state);
@@ -629,11 +634,12 @@ export function VisualsPanel({
 
 const createStyles = (
   colors: ReturnType<typeof getColors>,
-  insets: { bottom: number; top: number; left: number; right: number }
+  insets: { bottom: number; top: number; left: number; right: number },
+  pageMargin: number
 ) =>
   StyleSheet.create({
     container: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       // Sits under a tab band: the band keeps part of the gap, this adds the rest
       paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
       paddingBottom: spacing.xxl,
@@ -667,6 +673,12 @@ const createStyles = (
       backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.borderSecondary,
+    },
+    /** The player's own container: as large as the card, in place of the fixed height it is given */
+    videoPlayer: {
+      ...StyleSheet.absoluteFill,
+      width: '100%',
+      height: '100%',
     },
     videoWebView: {
       flex: 1,
@@ -753,8 +765,8 @@ const createStyles = (
     credits: {
       marginTop: spacing.md,
       // Divider rule: the hairline above the credits runs edge to edge, past the panel's padding
-      marginHorizontal: -spacing.lg,
-      paddingHorizontal: spacing.lg,
+      marginHorizontal: -pageMargin,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.sm,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.borderSecondary,

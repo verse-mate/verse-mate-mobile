@@ -61,6 +61,7 @@ import { useNativeText } from '@/hooks/bible/use-native-text';
 import { useRedLetterEnabled } from '@/hooks/bible/use-red-letter-enabled';
 import { useWordChoices } from '@/hooks/bible/use-word-choices';
 import { isEnglishVersion, useChapterAlignment } from '@/hooks/use-chapter-alignment';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { perfRenderSpan, usePerfMountSpan, useWhyRender } from '@/lib/perf';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
@@ -77,6 +78,7 @@ import {
   type getColors,
   getHeaderSpecs,
   lineHeights,
+  pageSpecs,
   colors as palette,
   readingSpecs,
   spacing,
@@ -299,6 +301,7 @@ export function ChapterReader({
   const { colors, mode } = useTheme();
   const specs = getHeaderSpecs(mode);
   const { fontSize: userFontSize } = useFontSize();
+  const pageMargin = usePageMargin();
 
   /**
    * Memoised: `createStyles` calls `StyleSheet.create`, and it was running on EVERY render.
@@ -313,8 +316,8 @@ export function ChapterReader({
    * but it is a straight fact about waste, and the fix is the same either way.
    */
   const styles = useMemo(
-    () => createStyles(colors, explanationsOnly, userFontSize),
-    [colors, explanationsOnly, userFontSize]
+    () => createStyles(colors, explanationsOnly, userFontSize, pageMargin),
+    [colors, explanationsOnly, userFontSize, pageMargin]
   );
 
   // Dev-only. This is the mount whose cost the whole native-text project exists
@@ -364,7 +367,7 @@ export function ChapterReader({
   );
   const redLetterStyle = useMemo(() => ({ color: colors.redLetter }), [colors.redLetter]);
   const markdownStyles = useMemo(
-    () => createMarkdownStyles(colors, userFontSize),
+    () => createMarkdownStyles(colors, userFontSize, pageMargin),
     [colors, userFontSize]
   );
   // Which By Line verses are folded; a new chapter opens with all of them unfolded.
@@ -1515,7 +1518,8 @@ export function ChapterReader({
 const createStyles = (
   colors: ReturnType<typeof getColors>,
   explanationsOnly?: boolean,
-  userFontSize: number = fontSizes.bodyLarge
+  userFontSize: number = fontSizes.bodyLarge,
+  pageMargin: number = pageSpecs.sidePadding
 ) =>
   StyleSheet.create({
     container: {
@@ -1610,8 +1614,8 @@ const createStyles = (
       marginTop: explanationsOnly ? 0 : spacing.xxxl,
       paddingTop: explanationsOnly ? 0 : spacing.xxl,
       // Divider rule: where the line is drawn it runs edge to edge, past the page margin
-      marginHorizontal: explanationsOnly ? 0 : -spacing.lg,
-      paddingHorizontal: explanationsOnly ? 0 : spacing.lg,
+      marginHorizontal: explanationsOnly ? 0 : -pageMargin,
+      paddingHorizontal: explanationsOnly ? 0 : pageMargin,
       borderTopWidth: explanationsOnly ? 0 : StyleSheet.hairlineWidth,
       borderTopColor: colors.borderSecondary,
     },

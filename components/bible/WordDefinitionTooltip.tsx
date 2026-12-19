@@ -30,7 +30,6 @@ import {
   Share,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -43,6 +42,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useNativeDictionary } from '@/hooks/use-native-dictionary';
 import { lookupWord } from '@/services/dictionary-service';
@@ -120,21 +120,16 @@ export function WordDefinitionTooltip({
   const { colors } = useElevatedTheme();
   const { bibleVersion } = useBibleVersion();
   const insets = useSafeAreaInsets();
-  const { isTablet, useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
-  const { width: windowWidth } = useWindowDimensions();
+  const { splitViewMode } = useDeviceInfo();
   const { showDefinition, hasDefinition, isAvailable: nativeAvailable } = useNativeDictionary();
 
-  // Calculate dynamic width for tooltip positioning
-  const tooltipWidth =
-    useSplitView && splitViewMode !== 'left-full'
-      ? windowWidth * (1 - splitRatio)
-      : isTablet
-        ? windowWidth * 0.5
-        : undefined;
+  // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
+  const frame = useDrawerFrame({ overPanel: true });
+  const tooltipWidth = frame.width;
 
   const styles = useMemo(
-    () => createStyles(colors, insets.bottom, tooltipWidth),
-    [colors, insets.bottom, tooltipWidth]
+    () => createStyles(colors, insets.bottom, frame.width, frame.align),
+    [colors, insets.bottom, frame.width, frame.align]
   );
 
   // Internal visibility state to keep Modal mounted during exit animation
@@ -397,14 +392,23 @@ export function WordDefinitionTooltip({
 
   const content = (
     <View style={styles.overlay} pointerEvents="box-none">
+      {/* Over a panel only that panel is blurred. In its own window the rest of the screen cannot
+          be reached, so a tap there closes the drawer, like a tap on the blur. */}
+      {useModal && frame.panelX !== undefined ? (
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={handleDismiss}
+          testID="word-definition-outside"
+        />
+      ) : null}
       {/* Animated Backdrop */}
       <Animated.View
         style={[
           styles.backdrop,
           { opacity: backdropOpacity },
-          !useModal && useSplitView && splitViewMode !== 'left-full' && tooltipWidth
+          frame.panelX !== undefined && tooltipWidth
             ? {
-                left: windowWidth - tooltipWidth,
+                left: frame.panelX,
                 width: tooltipWidth,
               }
             : undefined,
@@ -420,8 +424,8 @@ export function WordDefinitionTooltip({
         style={[
           styles.container,
           { transform: [{ translateY: slideAnim }] },
-          !useModal && useSplitView && splitViewMode !== 'left-full' && tooltipWidth
-            ? { marginLeft: windowWidth - tooltipWidth }
+          !useModal && frame.panelX !== undefined && tooltipWidth
+            ? { marginLeft: frame.panelX }
             : undefined,
         ]}
         pointerEvents="auto"
@@ -448,7 +452,12 @@ export function WordDefinitionTooltip({
 
         {/* Content */}
         <View style={styles.contentContainer}>
-          <View style={styles.scrollContainer}>
+          {/* One scroll for the whole content, like Verse Insight: no box with its own scroll */}
+          <ScrollView
+            style={styles.scrollContainer}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
             {/* Loading State */}
             {state.loading && (
               <View style={styles.loadingContainer}>
@@ -488,16 +497,11 @@ export function WordDefinitionTooltip({
                   {state.source === 'easton' && state.eastonEntry && (
                     <>
                       {/* Definition (scrollable) */}
-                      <ScrollView
-                        style={styles.definitionScroll}
-                        contentContainerStyle={styles.definitionScrollContent}
-                        showsVerticalScrollIndicator={false}
-                        nestedScrollEnabled
-                      >
+                      <View style={styles.definitionScroll}>
                         <View style={styles.definitionBox}>
                           <Text style={styles.definitionText}>{state.eastonEntry.definition}</Text>
                         </View>
-                      </ScrollView>
+                      </View>
 
                       {/* Scripture References (always visible below scroll) */}
                       {state.eastonEntry.scriptureRefs &&
@@ -542,12 +546,7 @@ export function WordDefinitionTooltip({
                       <Text style={styles.lemmaText}>{state.strongsEntry.lemma}</Text>
 
                       {/* Definition */}
-                      <ScrollView
-                        style={styles.definitionScroll}
-                        contentContainerStyle={styles.definitionScrollContent}
-                        showsVerticalScrollIndicator={false}
-                        nestedScrollEnabled
-                      >
+                      <View style={styles.definitionScroll}>
                         <View style={styles.definitionBox}>
                           <Text style={styles.definitionText}>{state.strongsEntry.definition}</Text>
                         </View>
@@ -569,29 +568,24 @@ export function WordDefinitionTooltip({
                             <Text style={styles.kjvText}>{state.strongsEntry.kjvTranslation}</Text>
                           </View>
                         )}
-                      </ScrollView>
+                      </View>
                     </>
                   )}
 
                   {/* Webster's Dictionary Definition */}
                   {state.source === 'webster' && state.websterEntry && (
-                    <ScrollView
-                      style={styles.definitionScroll}
-                      contentContainerStyle={styles.definitionScrollContent}
-                      showsVerticalScrollIndicator={false}
-                      nestedScrollEnabled
-                    >
+                    <View style={styles.definitionScroll}>
                       <View style={styles.definitionBox}>
                         <Text style={styles.definitionText}>{state.websterEntry.definition}</Text>
                       </View>
-                    </ScrollView>
+                    </View>
                   )}
 
                   {/* Verse Reference */}
                   <Text style={styles.verseReference}>{verseReference}</Text>
                 </View>
               )}
-          </View>
+          </ScrollView>
 
           {/* Actions Footer */}
           <View style={styles.actionsContainer}>
@@ -668,13 +662,14 @@ export function WordDefinitionTooltip({
 const createStyles = (
   colors: ReturnType<typeof getColors>,
   bottomInset: number,
-  tooltipWidth?: number
+  tooltipWidth: DrawerFrame['width'],
+  align: DrawerFrame['align']
 ) => {
   return StyleSheet.create({
     overlay: {
       flex: 1,
       justifyContent: 'flex-end',
-      alignItems: tooltipWidth ? 'center' : 'stretch',
+      alignItems: align,
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
@@ -683,20 +678,22 @@ const createStyles = (
     container: {
       backgroundColor: colors.backgroundElevated,
       borderTopLeftRadius: shapeSpecs.drawerRadius,
-      borderTopRightRadius: tooltipWidth ? 0 : shapeSpecs.drawerRadius,
+      // Square only where the drawer sits against the screen's right edge (split view)
+      borderTopRightRadius: shapeSpecs.drawerRadius,
       ...floatingEdge(colors, 'bottom'),
-      maxHeight: '80%',
+      maxHeight: drawerSpecs.maxHeight,
       width: tooltipWidth ?? '100%',
-      alignSelf: tooltipWidth ? 'center' : 'stretch',
       paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
     contentContainer: {
-      paddingHorizontal: drawerSpecs.sidePadding,
       paddingTop: drawerSpecs.titleToContent,
       flexShrink: 1,
     },
     scrollContainer: {
       flexShrink: 1,
+    },
+    scrollContent: {
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     wordChoices: {
       paddingHorizontal: drawerSpecs.sidePadding,
@@ -706,7 +703,8 @@ const createStyles = (
       fontSize: fontSizes.heading2,
       fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      marginBottom: drawerSpecs.labelToContent,
+      // The definition is plain text under the word, not a box: a little more air than label-to-box
+      marginBottom: spacing.md,
     },
     strongsBadge: {
       alignSelf: 'flex-start',
@@ -740,7 +738,8 @@ const createStyles = (
       marginTop: spacing.sm,
     },
     refsLabel: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },
@@ -753,7 +752,8 @@ const createStyles = (
       marginTop: spacing.md,
     },
     seeAlsoLabel: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },
@@ -780,19 +780,10 @@ const createStyles = (
       color: colors.textPrimary,
       marginBottom: spacing.md,
     },
-    definitionScroll: {
-      maxHeight: 200,
-      marginBottom: spacing.md,
-    },
-    definitionScrollContent: {
-      paddingBottom: spacing.md,
-    },
+    definitionScroll: {},
     definitionBox: {
-      // Same slight dark tint as the Analysis box, no border
-      backgroundColor: colors.backgroundTint,
-      padding: spacing.lg,
-      borderRadius: radii.lg,
-      marginBottom: spacing.md,
+      // The text sits on the drawer itself
+      marginBottom: spacing.lg,
     },
     definitionText: {
       fontSize: fontSizes.body,
@@ -803,7 +794,8 @@ const createStyles = (
       marginBottom: spacing.sm,
     },
     derivationLabel: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },
@@ -816,7 +808,8 @@ const createStyles = (
       marginTop: spacing.sm,
     },
     kjvLabel: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },
@@ -828,8 +821,6 @@ const createStyles = (
       fontSize: fontSizes.bodySmall,
       color: colors.textSecondary,
       fontStyle: 'italic',
-      marginTop: spacing.md,
-      marginBottom: spacing.md,
     },
     loadingContainer: {
       alignItems: 'center',

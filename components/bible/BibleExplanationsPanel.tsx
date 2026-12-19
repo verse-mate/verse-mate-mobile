@@ -41,6 +41,7 @@ import { useFontSize } from '@/hooks/bible/use-font-size';
 import { useNativeText } from '@/hooks/bible/use-native-text';
 import { useOfflineStatus } from '@/hooks/bible/use-offline-status';
 import { useBibleVersion } from '@/hooks/use-bible-version';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useBibleByLine, useBibleSummary } from '@/src/api';
@@ -48,6 +49,7 @@ import {
   fontSizes,
   fontWeights,
   type getColors,
+  getHeaderSpecs,
   getSplitViewSpecs,
   iconSizes,
   labelWeightOf,
@@ -61,6 +63,7 @@ import { computeByLineJumpY } from '@/utils/bible/byLineJump';
 import { parseByLineSections } from '@/utils/bible/parseByLineExplanation';
 import { AudioInlineEntry } from './AudioInlineEntry';
 import { ByLineSection, ByLineToggleAll, useByLineExpansion } from './ByLineSections';
+import { createInsightMarkdownStyles } from './insightMarkdownStyles';
 import { ShareButton } from './ShareButton';
 import { StudyPanel } from './StudyPanel';
 import { VerseJumpButton } from './VerseJumpButton';
@@ -85,6 +88,9 @@ const VISUALS_TAB: TabDef = { id: 'visuals', label: 'Visuals' };
  * tab widths and the indicator's slide distance.
  */
 const TAB_GAP = pillSpecs.switcher.inset;
+
+/** The tabs share the panel's width; below this each, the row scrolls sideways instead */
+const TAB_MIN_WIDTH = 100;
 
 /** A tab is 36 tall inside the 44 track; the slop gives it the full track height to tap. */
 const TAB_HIT_SLOP = { top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset };
@@ -172,9 +178,11 @@ export function BibleExplanationsPanel({
   const insets = useSafeAreaInsets();
   const { fontSize: userFontSize } = useFontSize();
   const specs = useMemo(() => getSplitViewSpecs(mode), [mode]);
+  const headerSpecs = useMemo(() => getHeaderSpecs(mode), [mode]);
+  const pageMargin = usePageMargin();
   const { styles, markdownStyles } = useMemo(
-    () => createStyles(specs, colors, insets, userFontSize),
-    [specs, colors, insets, userFontSize]
+    () => createStyles(specs, headerSpecs, colors, insets, userFontSize, pageMargin),
+    [specs, headerSpecs, colors, insets, userFontSize, pageMargin]
   );
   const language = usePreferredLanguage();
 
@@ -422,7 +430,7 @@ export function BibleExplanationsPanel({
             bookName={bookName}
             insightType={activeTab}
             size={20}
-            color={specs.headerTextColor}
+            color={headerSpecs.iconColor}
             testID={`${testID}-share-button`}
           />
           <View style={{ flex: 1 }} />
@@ -434,7 +442,7 @@ export function BibleExplanationsPanel({
               accessibilityRole="button"
               testID={`${testID}-menu-button`}
             >
-              <Icon name="menu" size={iconSizes.header} color={specs.headerTextColor} />
+              <Icon name="menu" size={iconSizes.header} color={headerSpecs.iconColor} />
             </Tappable>
           )}
         </View>
@@ -454,7 +462,10 @@ export function BibleExplanationsPanel({
           keyboardShouldPersistTaps="handled"
         >
           <View
-            style={styles.tabsRow}
+            style={[
+              styles.tabsRow,
+              { minWidth: tabs.length * TAB_MIN_WIDTH + (tabs.length + 1) * TAB_GAP },
+            ]}
             onLayout={(event) => {
               const { width } = event.nativeEvent.layout;
               // The track has the switcher inset (4) on each side and the
@@ -495,7 +506,9 @@ export function BibleExplanationsPanel({
               return (
                 <Tappable
                   key={tab.id}
-                  style={styles.tab}
+                  // Equal widths taken from the measured track, the same number the gold
+                  // indicator uses, so each label is centred on it whatever its length
+                  style={[styles.tab, tabWidth > 0 && { flex: 0, width: tabWidth }]}
                   onPress={() => handleTabChange(tab.id)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: isActive }}
@@ -618,7 +631,7 @@ export function BibleExplanationsPanel({
         <ScrollView
           ref={studyScrollRef}
           style={[styles.scrollView, activeTab !== 'study' && { display: 'none' }]}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={styles.panelScrollContent}
           showsVerticalScrollIndicator={true}
           onScroll={activeTab === 'study' ? handleInternalScroll : undefined}
           scrollEventThrottle={16}
@@ -635,7 +648,7 @@ export function BibleExplanationsPanel({
           <ScrollView
             ref={visualsScrollRef}
             style={[styles.scrollView, activeTab !== 'visuals' && { display: 'none' }]}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={styles.panelScrollContent}
             showsVerticalScrollIndicator={true}
             onScroll={activeTab === 'visuals' ? handleInternalScroll : undefined}
             scrollEventThrottle={16}
@@ -687,28 +700,33 @@ export function BibleExplanationsPanel({
  */
 function createStyles(
   specs: ReturnType<typeof getSplitViewSpecs>,
+  headerSpecs: ReturnType<typeof getHeaderSpecs>,
   colors: ReturnType<typeof getColors>,
   insets: ReturnType<typeof useSafeAreaInsets>,
-  userFontSize: number
+  userFontSize: number,
+  pageMargin: number
 ) {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: colors.background,
     },
+    // The same header as the left panel's and the portrait page's: one surface, one hairline
+    // The two-panel view is short on height, so the row starts right under the status bar: the
+    // inset already leaves air above it
     header: {
-      minHeight: specs.headerHeight + insets.top,
-      paddingTop: insets.top,
+      paddingTop: Math.max(insets.top, spacing.md),
       paddingBottom: spacing.sm,
-      backgroundColor: specs.headerBackground,
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
+      backgroundColor: headerSpecs.backgroundColor,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: headerSpecs.lineColor,
     },
     headerContent: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      height: specs.headerHeight,
+      height: headerSpecs.rowHeight,
       width: '100%',
     },
     headerTitle: {
@@ -724,18 +742,23 @@ function createStyles(
       marginRight: spacing.sm,
     },
     menuButton: {
-      padding: spacing.xs,
+      minWidth: 44,
+      minHeight: 44,
+      justifyContent: 'center',
+      alignItems: 'center',
+      // The menu icon, not its 44 tap area, sits on the panel's margin
+      marginRight: -(44 - iconSizes.header) / 2,
     },
     tabContainer: {
       backgroundColor: colors.background,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.lg,
+      paddingHorizontal: pageMargin,
+      paddingTop: pillSpecs.switcher.topGap,
+      paddingBottom: pillSpecs.switcher.bandGap,
     },
-    // Centre the pill row while it fits; allow horizontal scroll when the
-    // fixed-width pills overflow a narrow panel (#1).
+    // The track fills the panel's width, as it fills the page in portrait; when the panel is
+    // narrowed below the tabs' minimum, the row scrolls sideways instead of being clipped (#1).
     tabScrollContent: {
       flexGrow: 1,
-      justifyContent: 'center',
     },
     // The switcher track (pillSpecs.switcher): 44 tall, tabs inset by 4 on every side.
     tabsRow: {
@@ -746,7 +769,7 @@ function createStyles(
       flexDirection: 'row',
       gap: TAB_GAP,
       position: 'relative',
-      alignSelf: 'center',
+      flex: 1,
     },
     slidingIndicator: {
       position: 'absolute',
@@ -757,7 +780,7 @@ function createStyles(
       left: pillSpecs.switcher.inset,
     },
     tab: {
-      width: 100,
+      flex: 1,
       borderRadius: pillSpecs.radius,
       paddingHorizontal: spacing.sm,
       justifyContent: 'center',
@@ -793,10 +816,16 @@ function createStyles(
       bottom: 0,
       backgroundColor: colors.background,
     },
+    // The same margins as the portrait page, so the text lines up with the tabs above it
     scrollContent: {
       flexGrow: 1,
-      paddingHorizontal: spacing.xxl,
-      paddingVertical: spacing.xxl,
+      paddingHorizontal: pageMargin,
+      paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
+      paddingBottom: 60,
+    },
+    // For a panel that brings its own side and top padding (Study, Visuals)
+    panelScrollContent: {
+      flexGrow: 1,
       paddingBottom: 60,
     },
     emptyContainer: {
@@ -812,54 +841,9 @@ function createStyles(
     },
   });
 
-  // Scale the AI-explanation (Summary / By Line) reading text with the user's
-  // Bible font-size preference so Insight text grows alongside verse text
-  // (previously these were fixed tokens, so the font-size slider moved the
-  // Bible text but not the Insight — the bug Andy reported). bodyLarge (18) is
-  // the default reader size, so the scale is 1 at the default.
-  const contentScale = userFontSize / fontSizes.bodyLarge;
-  const bodyFont = fontSizes.bodyLarge * contentScale;
-  const heading1Font = fontSizes.heading1 * contentScale;
-  const heading2Font = fontSizes.heading2 * contentScale;
-
-  const markdownStyles = StyleSheet.create({
-    body: {
-      fontSize: bodyFont,
-      lineHeight: bodyFont * lineHeights.reading,
-      color: colors.textPrimary,
-    },
-    heading1: {
-      fontSize: heading1Font,
-      fontWeight: fontWeights.semibold,
-      lineHeight: heading1Font * lineHeights.readingHeading,
-      color: colors.textPrimary,
-      marginTop: spacing.xxl,
-      marginBottom: spacing.md,
-    },
-    heading2: {
-      fontSize: heading2Font,
-      fontWeight: fontWeights.semibold,
-      lineHeight: heading2Font * lineHeights.readingHeading,
-      color: colors.textPrimary,
-      marginTop: spacing.xl,
-      marginBottom: spacing.sm,
-    },
-    paragraph: {
-      fontSize: bodyFont,
-      lineHeight: bodyFont * lineHeights.reading,
-      color: colors.textPrimary,
-      marginBottom: spacing.md,
-    },
-    blockquote: {
-      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
-      marginBottom: spacing.lg,
-    },
-    blockquote_text: {
-      fontSize: bodyFont,
-      lineHeight: bodyFont * lineHeights.reading,
-      color: colors.textPrimary,
-    },
-  });
+  // The reading text of Summary and By Line is the phone page's, not a copy of it: the same
+  // colours, sizes and gaps, scaled by the same font-size setting
+  const markdownStyles = createInsightMarkdownStyles(colors, userFontSize, pageMargin);
 
   return { styles, markdownStyles };
 }

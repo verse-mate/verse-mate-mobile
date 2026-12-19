@@ -88,6 +88,7 @@ import { useRecentBooks } from '@/hooks/bible/use-recent-books';
 import { passageHere, usePlanReading } from '@/hooks/reading-plans/use-plan-reading';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { recordChapterRead } from '@/lib/badges/activity';
@@ -239,6 +240,8 @@ export default function ChapterScreen() {
   // Device info for split view detection
   const { useSplitView, splitRatio, setSplitRatio, splitViewMode, setSplitViewMode } =
     useDeviceInfo();
+  // The wider side margin on a tablet-sized window, shared with the tabs under the header
+  const pageMargin = usePageMargin();
 
   // Bible version for analytics
   const { bibleVersion } = useBibleVersion();
@@ -1072,6 +1075,7 @@ export default function ChapterScreen() {
                 activeTab={activeTab}
                 activeTabProgress={activeTabProgress}
                 onTabChange={handleTabChange}
+                sidePadding={pageMargin}
                 showStudy
                 showVisuals={bookHasVisuals(bookId)}
               />
@@ -1233,7 +1237,11 @@ function ChapterHeader({
   // Get theme directly inside ChapterHeader (no props drilling)
   const { colors, mode } = useTheme();
   const headerSpecs = getHeaderSpecs(mode);
-  const styles = useMemo(() => createHeaderStyles(headerSpecs, colors), [headerSpecs, colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(
+    () => createHeaderStyles(headerSpecs, colors, pageMargin),
+    [headerSpecs, colors, pageMargin]
+  );
   const insets = useSafeAreaInsets();
 
   const [bibleButtonWidth, setBibleButtonWidth] = useState(0);
@@ -1427,7 +1435,8 @@ function ChapterHeader({
  */
 const createHeaderStyles = (
   headerSpecs: ReturnType<typeof getHeaderSpecs>,
-  themeColors: ReturnType<typeof import('@/theme/tokens').getColors>
+  themeColors: ReturnType<typeof import('@/theme/tokens').getColors>,
+  pageMargin: number
 ) =>
   StyleSheet.create({
     header: {
@@ -1438,7 +1447,7 @@ const createHeaderStyles = (
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: headerSpecs.padding,
+      paddingHorizontal: pageMargin,
       paddingBottom: spacing.sm,
     },
     chapterButton: {

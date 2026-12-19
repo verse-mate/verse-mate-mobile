@@ -21,7 +21,9 @@ import {
 
 export const createInsightMarkdownStyles = (
   colors: ReturnType<typeof getColors>,
-  userFontSize: number = fontSizes.bodyLarge
+  userFontSize: number = fontSizes.bodyLarge,
+  /** The page's side margin, so a rule can run past it to the edges */
+  sideMargin: number = spacing.lg
 ) => {
   // Scale Insight (Summary / By Line / Detailed) markdown with the reader's
   // font-size preference, mirroring the verse-text scaling above. Previously
@@ -120,7 +122,7 @@ export const createInsightMarkdownStyles = (
       height: StyleSheet.hairlineWidth,
       marginVertical: spacing.xl,
       // Divider rule: hairlines run edge to edge, past the page margin the text keeps
-      marginHorizontal: -spacing.lg,
+      marginHorizontal: -sideMargin,
     },
   });
 };

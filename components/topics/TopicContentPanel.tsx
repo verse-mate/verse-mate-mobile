@@ -25,15 +25,17 @@ import { Icon } from '@/components/ui/Icon';
 import { ReadingProgressBar } from '@/components/ui/ReadingProgressBar';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useTopicReferences } from '@/src/api';
 import {
   fontSizes,
   fontWeights,
   type getColors,
-  getSplitViewSpecs,
-  iconSizes,
+  getHeaderSpecs,
+  iconSpecs,
   lineHeights,
+  pageSpecs,
   readingSpecs,
   spacing,
   typography,
@@ -153,11 +155,15 @@ export function TopicContentPanel({
   testID = 'topic-content-panel',
 }: TopicContentPanelProps) {
   const { mode, colors } = useTheme();
-  const specs = useMemo(() => getSplitViewSpecs(mode), [mode]);
+  const headerSpecs = useMemo(() => getHeaderSpecs(mode), [mode]);
+  const insets = useSafeAreaInsets();
+  const pageMargin = usePageMargin();
   // useMemo: createStyles builds two StyleSheet objects, and this panel re-renders on every view/tab
   // switch. Rebuilding them per render is pure waste on a measured-hot path.
-  const { styles, markdownStyles } = useMemo(() => createStyles(specs, colors), [specs, colors]);
-  const insets = useSafeAreaInsets();
+  const { styles, markdownStyles } = useMemo(
+    () => createStyles(headerSpecs, colors, insets, pageMargin),
+    [headerSpecs, colors, insets, pageMargin]
+  );
 
   // Reading progress state
   const [progress, setProgress] = useState(0);
@@ -225,14 +231,22 @@ export function TopicContentPanel({
   const hasStructuredContent = hasContent && contentString.includes('## ');
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]} testID={testID}>
+    <View style={styles.container} testID={testID}>
       {/* Header Bar */}
       <Tappable style={styles.header} onPress={onHeaderPress} testID={`${testID}-header`}>
         <View style={styles.headerContent}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
+          <Text
+            style={styles.headerTitle}
+            numberOfLines={1}
+            maxFontSizeMultiplier={headerSpecs.maxFontScale}
+          >
             {topicName}
           </Text>
-          <Icon name="chevron-down" size={iconSizes.control} color={specs.headerTextColor} />
+          <Icon
+            name="chevron-down"
+            size={iconSpecs.titleChevronSize}
+            color={headerSpecs.iconColor}
+          />
         </View>
       </Tappable>
 
@@ -314,7 +328,7 @@ export function TopicContentPanel({
       </ScrollView>
 
       {/* Progress Bar */}
-      <ReadingProgressBar progress={progress} />
+      <ReadingProgressBar progress={progress} sidePadding={pageMargin} />
 
       {/* Floating Navigation Buttons - Replaced custom implementation with standard FAB */}
       <FloatingActionButtons
@@ -334,38 +348,46 @@ export function TopicContentPanel({
  * Create styles for TopicContentPanel
  */
 function createStyles(
-  specs: ReturnType<typeof getSplitViewSpecs>,
-  colors: ReturnType<typeof getColors>
+  headerSpecs: ReturnType<typeof getHeaderSpecs>,
+  colors: ReturnType<typeof getColors>,
+  insets: ReturnType<typeof useSafeAreaInsets>,
+  pageMargin: number
 ) {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: colors.background,
     },
+    // The same header as the Bible page's left panel: one surface, one hairline, the title on
+    // the panel's margin. The row starts right under the status bar, as it does there
     header: {
-      height: specs.headerHeight,
-      backgroundColor: specs.headerBackground,
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
+      paddingTop: Math.max(insets.top, spacing.md),
+      paddingBottom: spacing.sm,
+      paddingHorizontal: pageMargin,
+      backgroundColor: headerSpecs.backgroundColor,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: headerSpecs.lineColor,
     },
     headerContent: {
+      height: headerSpecs.rowHeight,
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      gap: spacing.xs,
     },
     headerTitle: {
+      flexShrink: 1,
       fontSize: typography.screenTitle.fontSize,
-      fontWeight: typography.screenTitle.fontWeight,
-      color: specs.headerTextColor,
-      marginRight: spacing.xs,
+      fontWeight: headerSpecs.titleFontWeight,
+      color: headerSpecs.titleColor,
     },
     scrollView: {
       flex: 1,
     },
+    // The same margins as the Bible page's left panel, so the text lines up with the title
     scrollContent: {
       flexGrow: 1,
-      paddingHorizontal: spacing.xxl,
-      paddingVertical: spacing.xxl,
+      paddingHorizontal: pageMargin,
+      paddingTop: pageSpecs.topGap,
       paddingBottom: 60,
     },
     titleRow: {
@@ -379,7 +401,7 @@ function createStyles(
       fontSize: fontSizes.displayMedium,
       fontWeight: fontWeights.semibold,
       lineHeight: lineHeights.displayMedium,
-      color: colors.textPrimary,
+      color: colors.textHeading,
     },
     topicDescription: {
       fontSize: fontSizes.body,
@@ -410,16 +432,17 @@ function createStyles(
   };
 
   const markdownStyles = StyleSheet.create({
+    // The same values as the phone topic page's (TopicPage), so plain content reads the same
     body: {
       fontSize: fontSizes.bodyLarge,
       lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
-      color: colors.textPrimary,
+      color: colors.textBody,
     },
     heading1: {
       fontSize: fontSizes.heading1,
       fontWeight: fontWeights.semibold,
       lineHeight: lineHeights.heading1,
-      color: colors.textPrimary,
+      color: colors.textHeading,
       marginTop: spacing.xxl,
       marginBottom: spacing.md,
     },
@@ -427,17 +450,44 @@ function createStyles(
       fontSize: fontSizes.heading2,
       fontWeight: fontWeights.semibold,
       lineHeight: lineHeights.heading2,
-      color: colors.textPrimary,
+      color: colors.textHeading,
       marginTop: readingSpecs.sectionGap,
+      marginBottom: readingSpecs.headingGap,
+    },
+    heading3: {
+      fontSize: fontSizes.bodyLarge,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.bodyLarge,
+      color: colors.textHeading,
+      marginTop: readingSpecs.subheadingGap,
       marginBottom: readingSpecs.headingGap,
     },
     paragraph: {
       fontSize: fontSizes.bodyLarge,
       lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
-      color: colors.textPrimary,
+      color: colors.textBody,
+      marginBottom: spacing.md,
+    },
+    list_item: {
+      fontSize: fontSizes.bodyLarge,
+      lineHeight: fontSizes.bodyLarge * lineHeights.scripture,
+      color: colors.textBody,
+      marginBottom: spacing.xs,
+    },
+    bullet_list: {
+      marginBottom: spacing.md,
+    },
+    ordered_list: {
       marginBottom: spacing.md,
     },
     strong: verseNumberStyle,
+    em: {
+      fontStyle: 'italic',
+    },
+    blockquote: {
+      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
+      marginVertical: spacing.md,
+    },
   });
 
   return { styles, markdownStyles };

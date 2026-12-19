@@ -456,7 +456,7 @@ const createStyles = (
       width: rightPanelWidth ?? '100%', // Use dynamic width or full width
       backgroundColor: modalSpecs.backgroundColor,
       borderTopLeftRadius: modalSpecs.borderTopLeftRadius,
-      borderTopRightRadius: rightPanelWidth ? 0 : modalSpecs.borderTopRightRadius, // Remove corner if pinned
+      borderTopRightRadius: modalSpecs.borderTopRightRadius, // Both top corners stay round, over a panel too
       ...floatingEdge(colors, 'bottom'),
       paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
@@ -473,7 +473,8 @@ const createStyles = (
     },
     // The app's one section label, grey here because the drawer's title is already gold
     sectionTitle: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },

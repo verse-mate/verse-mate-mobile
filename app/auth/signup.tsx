@@ -183,6 +183,8 @@ export default function Signup() {
       title={t('auth.signup.title')}
       subtitle={t('auth.signup.subtitle')}
       top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="signup-close" /> : null}
+      standalone={params.fromOnboarding === 'true'}
+      tall
       footer={
         returnTo ? null : (
           <Button

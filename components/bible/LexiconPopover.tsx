@@ -43,6 +43,7 @@ import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { ThemeBridge, useTheme } from '@/contexts/ThemeContext';
 import { useBundledLexEntry } from '@/hooks/use-bundled-lex-entry';
+import { useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useLemma } from '@/hooks/use-lemma';
 import { recordWordLookup } from '@/lib/badges/activity';
@@ -113,7 +114,6 @@ export function LexiconPopover({
   // The sheet and its backdrop draw through a portal above ThemeProvider; see ThemeBridge.
   const theme = useTheme();
   const { bottom: bottomInset } = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors, bottomInset), [colors, bottomInset]);
 
   // Non-English: resolve the real card from the API on tap. The hook is
   // disabled when apiLang isn't set (English path uses the bundled entry
@@ -152,24 +152,20 @@ export function LexiconPopover({
   // have to change.
   const sheetRef = useRef<BottomSheetModal>(null);
 
-  // Single snap point at 85% of the available area. The sheet collapses
-  // to that height regardless of content size, matching the previous
-  // custom modal's `maxHeight: 85%`.
-  const snapPoints = useMemo(() => ['85%'], []);
-
-  // In landscape the full-width 85% sheet swallows nearly the whole screen
-  // (#3). Constrain it to a centred column so the reader stays visible on
-  // either side. Portrait keeps the default full-width bottom sheet.
+  // As tall as its content, up to the height every drawer stops at
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const isLandscape = windowWidth > windowHeight;
+  const maxSheetHeight = (windowHeight * Number.parseFloat(drawerSpecs.maxHeight)) / 100;
+
+  // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
+  const frame = useDrawerFrame({ overPanel: true });
+  const styles = useMemo(() => createStyles(colors, bottomInset), [colors, bottomInset]);
   const landscapeSheetStyle = useMemo(() => {
-    if (!isLandscape) return undefined;
-    const width = Math.min(560, windowWidth * 0.62);
+    if (!frame.width) return undefined;
     // gorhom's sheet container is absolutely positioned (left:0), so alignSelf
-    // can't centre it — offset it manually to sit centred with the reader
-    // visible on both sides.
-    return { width, marginLeft: Math.max(0, (windowWidth - width) / 2) };
-  }, [isLandscape, windowWidth]);
+    // can't place it: offset it by hand.
+    const free = Math.max(0, windowWidth - frame.width);
+    return { width: frame.width, marginLeft: frame.panelX ?? free / 2 };
+  }, [frame.width, frame.panelX, windowWidth]);
 
   // Open + close spring physics that match AutoHighlightTooltip (the
   // verse-insight modal). User explicitly asked for parity on both
@@ -227,7 +223,14 @@ export function LexiconPopover({
         disappearsOnIndex={-1}
         // The library fades the backdrop up to this opacity; BlurredBackdrop paints it
         opacity={1}
-        style={[props.style, { backgroundColor: 'transparent' }]}
+        // Over a panel only that panel is blurred; the other stays clear
+        style={[
+          props.style,
+          { backgroundColor: 'transparent' },
+          frame.panelX !== undefined && frame.width
+            ? { left: frame.panelX, right: undefined, width: frame.width }
+            : undefined,
+        ]}
         pressBehavior="close"
       >
         <ThemeBridge value={theme}>
@@ -235,7 +238,7 @@ export function LexiconPopover({
         </ThemeBridge>
       </BottomSheetBackdrop>
     ),
-    [theme]
+    [theme, frame.panelX, frame.width]
   );
 
   const contextual = token.contextual;
@@ -244,10 +247,10 @@ export function LexiconPopover({
   return (
     <BottomSheetModal
       ref={sheetRef}
-      snapPoints={snapPoints}
       onDismiss={handleDismiss}
       enablePanDownToClose
-      enableDynamicSizing={false}
+      enableDynamicSizing
+      maxDynamicContentSize={maxSheetHeight}
       animationConfigs={animationConfigs}
       backdropComponent={renderBackdrop}
       style={landscapeSheetStyle}
@@ -419,6 +422,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
     background: {
       backgroundColor: colors.backgroundElevated,
       borderTopLeftRadius: shapeSpecs.drawerRadius,
+      // Square only where the drawer sits against the screen's right edge (split view)
       borderTopRightRadius: shapeSpecs.drawerRadius,
       ...floatingEdge(colors, 'bottom'),
     },
@@ -490,14 +494,12 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
     },
     // "In this verse": a box inside the side margins
     sectionBox: {
-      marginHorizontal: drawerSpecs.sidePadding,
-      padding: spacing.lg,
-      borderRadius: radii.lg,
-      backgroundColor: colors.backgroundTint,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     // The app's one section label, grey here because the drawer's title is already gold
     sectionLabel: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },
