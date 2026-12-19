@@ -934,6 +934,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker));
+    if (epoch !== currentUserDataEpoch()) throw new StaleUserDataWriteError();
 
     await queryClient.invalidateQueries({
       predicate: (query) => {
@@ -979,6 +980,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, highlightIds.length) }, worker));
+    if (epoch !== currentUserDataEpoch()) throw new StaleUserDataWriteError();
 
     await queryClient.invalidateQueries({
       predicate: (query) => {

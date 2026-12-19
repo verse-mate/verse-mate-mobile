@@ -423,8 +423,9 @@ describe('notes, highlights and bookmarks written with no connection', () => {
     );
     await waitFor(() => expect(result.current.auth.user?.id).toBe(TEST_USER_ID));
 
-    await act(() =>
-      result.current.hook.addHighlights(
+    let highlighting!: Promise<number>;
+    act(() => {
+      highlighting = result.current.hook.addHighlights(
         Array.from({ length: 10 }, (_, index) => ({
           bookId: 1,
           chapterNumber: index + 1,
@@ -432,8 +433,9 @@ describe('notes, highlights and bookmarks written with no connection', () => {
           endVerse: 1,
           color: 'green' as const,
         }))
-      )
-    );
+      );
+    });
+    await expect(highlighting).rejects.toBeInstanceOf(StaleUserDataWriteError);
 
     expect(posts).toBeLessThan(10);
     expect(mockPhone.highlights.map((highlight) => highlight.highlight_id)).toEqual([99]);
