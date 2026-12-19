@@ -1,14 +1,23 @@
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
+import { PostHogMaskView } from 'posthog-react-native';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  BackHandler,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getAccessToken } from '@/lib/auth/token-storage';
-import { coachPortal, isPortalUrl, sessionCookieScript } from '@/lib/coach/portal';
-import { fontSizes, type getColors, spacing } from '@/theme/tokens';
+import { coachPortal, isPortalUrl, opensOutside, sessionCookieScript } from '@/lib/coach/portal';
+import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
 
 type Session = { token: string | null } | undefined;
 
@@ -16,9 +25,12 @@ export default function CoachScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = createStyles(colors);
-  const portal = coachPortal(process.env.EXPO_PUBLIC_WEB_URL);
+  const portal = coachPortal(process.env.EXPO_PUBLIC_WEB_URL, { allowHttp: __DEV__ });
   const [session, setSession] = useState<Session>(undefined);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const web = useRef<ComponentRef<typeof WebView>>(null);
+  const canGoBack = useRef(false);
 
   useEffect(() => {
     let live = true;
@@ -32,16 +44,31 @@ export default function CoachScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!canGoBack.current || !web.current) return false;
+      web.current.goBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
+
   const handleBackPress = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.back();
   };
 
   const keepInPortal = (request: WebViewNavigation & { isTopFrame?: boolean }) => {
-    if (!portal || request.isTopFrame === false || request.url === 'about:blank') return true;
+    if (!portal || request.url === 'about:blank') return true;
     if (isPortalUrl(request.url, portal.origin)) return true;
-    Linking.openURL(request.url).catch(() => {});
+    if (request.isTopFrame === false && request.url.startsWith('https:')) return true;
+    if (opensOutside(request.url)) Linking.openURL(request.url).catch(() => {});
     return false;
+  };
+
+  const retry = () => {
+    setFailed(false);
+    setAttempt((n) => n + 1);
   };
 
   const loading = (
@@ -66,24 +93,36 @@ export default function CoachScreen() {
               Could not open the coaching portal.
               {portal ? ` Visit ${portal.url.replace(/\?.*$/, '')} in your browser.` : ''}
             </Text>
+            {portal ? (
+              <Pressable onPress={retry} style={styles.retry} testID="coach-portal-retry">
+                <Text style={styles.retryLabel}>Try again</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : session === undefined ? (
           loading
         ) : (
-          <WebView
-            testID="coach-portal"
-            source={{ uri: portal.url }}
-            incognito
-            injectedJavaScriptBeforeContentLoaded={
-              session.token ? sessionCookieScript(session.token, portal.origin) : undefined
-            }
-            onShouldStartLoadWithRequest={keepInPortal}
-            setSupportMultipleWindows={false}
-            startInLoadingState
-            renderLoading={() => loading}
-            onError={() => setFailed(true)}
-            style={styles.web}
-          />
+          <PostHogMaskView style={styles.web}>
+            <WebView
+              key={attempt}
+              ref={web}
+              testID="coach-portal"
+              source={{ uri: portal.url }}
+              incognito
+              injectedJavaScriptBeforeContentLoaded={
+                session.token ? sessionCookieScript(session.token, portal.origin) : undefined
+              }
+              onShouldStartLoadWithRequest={keepInPortal}
+              onNavigationStateChange={(state) => {
+                canGoBack.current = state.canGoBack;
+              }}
+              setSupportMultipleWindows={false}
+              startInLoadingState
+              renderLoading={() => loading}
+              onError={() => setFailed(true)}
+              style={styles.web}
+            />
+          </PostHogMaskView>
         )}
       </View>
     </>
@@ -106,10 +145,20 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       alignItems: 'center',
       justifyContent: 'center',
       padding: spacing.xl,
+      gap: spacing.lg,
     },
     message: {
       fontSize: fontSizes.body,
       color: colors.textSecondary,
       textAlign: 'center',
+    },
+    retry: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.lg,
+    },
+    retryLabel: {
+      fontSize: fontSizes.body,
+      fontWeight: fontWeights.semibold,
+      color: colors.goldText,
     },
   });

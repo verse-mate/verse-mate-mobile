@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import CoachScreen from '@/app/coach';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -12,6 +12,10 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/lib/auth/token-storage', () => ({ getAccessToken: jest.fn() }));
+jest.mock('posthog-react-native', () => {
+  const { View } = require('react-native');
+  return { PostHogMaskView: View };
+});
 
 const token = getAccessToken as jest.Mock;
 const originalWebUrl = process.env.EXPO_PUBLIC_WEB_URL;
@@ -64,6 +68,51 @@ describe('Coaching screen', () => {
 
     expect(decide({ url: 'https://zoom.us/j/5551234567', isTopFrame: true })).toBe(false);
     expect(openURL).toHaveBeenCalledWith('https://zoom.us/j/5551234567');
+
+    expect(decide({ url: 'versemate://e2e-auth?accessToken=x', isTopFrame: true })).toBe(false);
+    expect(openURL).toHaveBeenCalledTimes(1);
     openURL.mockRestore();
+  });
+
+  it('keeps embedded frames in the portal', async () => {
+    token.mockResolvedValue(null);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const portal = await openPortal();
+    const decide = portal.props.onShouldStartLoadWithRequest;
+    expect(decide({ url: 'https://player.example/embed/1', isTopFrame: false })).toBe(true);
+    expect(openURL).not.toHaveBeenCalled();
+    openURL.mockRestore();
+  });
+
+  it('opens the portal signed out when the session cannot be read', async () => {
+    token.mockRejectedValue(new Error('keychain'));
+    const portal = await openPortal();
+    expect(portal.props.injectedJavaScriptBeforeContentLoaded).toBeUndefined();
+  });
+
+  it('says where the portal is when the page cannot load', async () => {
+    token.mockResolvedValue(null);
+    const portal = await openPortal();
+    await act(async () => fireEvent(portal, 'error'));
+    expect(screen.getByTestId('coach-portal-error').props.children.join('')).toContain(
+      'Visit https://app.versemate.org/coach in your browser.'
+    );
+    expect(screen.queryByTestId('coach-portal')).toBeNull();
+
+    fireEvent.press(screen.getByTestId('coach-portal-retry'));
+    expect(await screen.findByTestId('coach-portal')).toBeTruthy();
+  });
+
+  it('says it cannot open the portal when no web address is set', async () => {
+    // biome-ignore lint/performance/noDelete: assigning undefined to process.env stores the string "undefined"
+    delete process.env.EXPO_PUBLIC_WEB_URL;
+    token.mockResolvedValue(null);
+    render(
+      <ThemeProvider>
+        <CoachScreen />
+      </ThemeProvider>
+    );
+    expect(await screen.findByTestId('coach-portal-error')).toBeTruthy();
+    expect(screen.queryByTestId('coach-portal')).toBeNull();
   });
 });
