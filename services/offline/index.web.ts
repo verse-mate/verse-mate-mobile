@@ -30,7 +30,7 @@ import type {
 
 export { forgetOfflineUserData, onOfflineUserDataForgotten } from './forget-user-data';
 export * from './types';
-export { currentUserDataEpoch } from './user-data-epoch';
+export { currentUserDataEpoch, StaleUserDataWriteError } from './user-data-epoch';
 export { parseAndInjectVerses } from './verse-parser.service';
 
 type ProgressCallback = (progress: SyncProgress) => void;

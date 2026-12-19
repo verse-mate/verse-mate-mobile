@@ -6,21 +6,30 @@ import { Alert, Platform } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
 import { getUnsyncedSummary, type UnsyncedSummary } from '@/services/offline';
+import { currentUserDataEpoch } from '@/services/offline/user-data-epoch';
 
 const NOTHING_UNSYNCED: UnsyncedSummary = { entries: [], waiting: 0 };
+
+type ReadSummary = UnsyncedSummary & { epoch: number };
+
+async function readUnsyncedSummary(): Promise<ReadSummary> {
+  const epoch = currentUserDataEpoch();
+  return { ...(await getUnsyncedSummary()), epoch };
+}
 
 export function useUnsyncedSummary() {
   const { user, isAuthenticated } = useAuth();
   const enabled = isAuthenticated && Platform.OS !== 'web';
   const query = useQuery({
     queryKey: unsyncedKeys.summary(user?.id ?? null),
-    queryFn: getUnsyncedSummary,
+    queryFn: readUnsyncedSummary,
     networkMode: 'always',
     staleTime: 0,
     enabled,
   });
   return {
     summary: enabled ? (query.data ?? NOTHING_UNSYNCED) : NOTHING_UNSYNCED,
+    epoch: query.data?.epoch ?? currentUserDataEpoch(),
     isLoading: enabled && query.isLoading,
     isError: enabled && query.isError,
     reload: query.refetch,
@@ -49,7 +58,7 @@ export function useLogoutWithUnsavedChanges() {
             ? NOTHING_UNSYNCED
             : await queryClient.fetchQuery({
                 queryKey: unsyncedKeys.summary(userId),
-                queryFn: getUnsyncedSummary,
+                queryFn: readUnsyncedSummary,
                 staleTime: 0,
                 networkMode: 'always',
               });

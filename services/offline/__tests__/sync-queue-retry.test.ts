@@ -1740,6 +1740,21 @@ describe('offline sync queue retries', () => {
       expect(await getLocalAllNotes()).toHaveLength(1);
     });
 
+    it('does not read the account to discard an edit for a session that has ended', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      const epoch = currentUserDataEpoch();
+      advanceUserDataEpoch();
+      server.requests = [];
+
+      await discardUnsyncedChange(seen, epoch);
+
+      expect(server.requests).toEqual([]);
+      expect(await parkedRows()).toHaveLength(1);
+    });
+
     it('erases the kept queue when another account signs in', async () => {
       await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
       await forgetOfflineUserData({ keepQueueFor: USER_ID });

@@ -15,9 +15,9 @@ import { useToast } from '@/contexts/ToastContext';
 import { useUnsyncedSummary } from '@/hooks/offline';
 import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
 import {
-  currentUserDataEpoch,
   discardUnsyncedChange,
   retryUnsyncedEntry,
+  StaleUserDataWriteError,
   type UnsyncedEntry,
 } from '@/services/offline';
 import {
@@ -51,7 +51,7 @@ export default function UnsyncedChanges() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { isOnline, syncNow } = useOfflineContext();
-  const { summary, isLoading, isError, reload } = useUnsyncedSummary();
+  const { summary, epoch, isLoading, isError, reload } = useUnsyncedSummary();
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: unsyncedKeys.all });
 
@@ -64,18 +64,18 @@ export default function UnsyncedChanges() {
   };
 
   const retry = async (entry: UnsyncedEntry) => {
-    const epoch = currentUserDataEpoch();
     try {
       if (await retryUnsyncedEntry(entry, epoch)) syncNow();
-    } catch {
-      showToast(t('settings.unsynced.retry_failed'), { kind: 'error' });
+    } catch (error) {
+      if (!(error instanceof StaleUserDataWriteError)) {
+        showToast(t('settings.unsynced.retry_failed'), { kind: 'error' });
+      }
     } finally {
       await refresh();
     }
   };
 
   const discard = (entry: UnsyncedEntry) => {
-    const epoch = currentUserDataEpoch();
     Alert.alert(
       t('settings.unsynced.discard_title'),
       t(

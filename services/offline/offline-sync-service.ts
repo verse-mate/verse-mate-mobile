@@ -891,6 +891,7 @@ export async function discardUnsyncedChange(
   entry: UnsyncedEntry,
   epoch = currentUserDataEpoch()
 ): Promise<void> {
+  if (epoch !== currentUserDataEpoch()) return;
   if (entry.isNew || (await hasNewerUnsyncedChange(entry))) {
     await discardUnsyncedEntry(entry, null, epoch);
     return;
