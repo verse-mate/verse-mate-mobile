@@ -221,6 +221,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const reconnectSyncLive = useRef(false);
   const syncRequestedDuringRun = useRef(false);
   const syncRetryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const userDataDownloadFailedAt = useRef(0);
   const [manifest, setManifest] = useState<OfflineManifest | null>(null);
 
   // Downloaded content
@@ -243,6 +244,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onOfflineUserDataForgotten(() => {
+        userDataDownloadFailedAt.current = 0;
         setIsUserDataSynced(false);
         queryClient.invalidateQueries({ queryKey: unsyncedKeys.all });
         queryClient.removeQueries({
@@ -395,8 +397,20 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     if (!isOnline || !isInitialized) return;
 
     const SYNC_THROTTLE = 60 * 60 * 1000;
+    const FAILED_DOWNLOAD_WAIT = 5 * 60 * 1000;
     const RETRY_TIMER_SLACK_MS = 50;
     reconnectSyncLive.current = true;
+
+    const downloadUserDataOnce = async () => {
+      try {
+        const stored = await downloadUserDataService();
+        userDataDownloadFailedAt.current = 0;
+        return stored;
+      } catch (error) {
+        userDataDownloadFailedAt.current = Date.now();
+        throw error;
+      }
+    };
 
     const syncOnReconnect = async () => {
       if (userDataSyncInProgress.current) return;
@@ -412,15 +426,15 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
             for (const queryKey of PHONE_USER_DATA_KEYS) queryClient.invalidateQueries({ queryKey });
           }
           const userData = await getMetadata('user-data');
-          const lastSync = userData ? new Date(userData.last_updated_at) : null;
+          const lastSyncAt = userData ? new Date(userData.last_updated_at).getTime() : Number.NaN;
+          const due = !Number.isFinite(lastSyncAt) || Date.now() - lastSyncAt >= SYNC_THROTTLE;
+          const failureWaitOver =
+            Date.now() - userDataDownloadFailedAt.current >= FAILED_DOWNLOAD_WAIT;
           const needsSync =
-            queueResult.succeeded > 0 ||
-            queueResult.rejected > 0 ||
-            !lastSync ||
-            Date.now() - lastSync.getTime() >= SYNC_THROTTLE;
+            queueResult.succeeded > 0 || queueResult.rejected > 0 || (due && failureWaitOver);
 
           const epoch = currentUserDataEpoch();
-          if (needsSync && (await downloadUserDataService()) && epoch === currentUserDataEpoch()) {
+          if (needsSync && (await downloadUserDataOnce()) && epoch === currentUserDataEpoch()) {
             queryClient.invalidateQueries({ queryKey: ['local-notes-offline-fallback'] });
             setIsUserDataSynced(true);
             setLastSyncTime(new Date());
