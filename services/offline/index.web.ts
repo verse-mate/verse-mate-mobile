@@ -173,7 +173,8 @@ export async function addSyncAction(
   _type: string,
   _action: string,
   _payload: object,
-  _localId?: string | number
+  _localId?: string | number,
+  _epoch?: number
 ): Promise<void> {}
 export async function dropQueuedSyncChanges(
   _type: string,
@@ -185,26 +186,39 @@ export async function getPendingSyncActions(): Promise<OfflineSyncAction[]> {
 }
 export async function updateSyncActionStatus(_id: number, _status: string): Promise<void> {}
 export async function deleteSyncAction(_id: number): Promise<void> {}
-export async function addLocalNote(_note: OfflineNote): Promise<void> {}
-export async function updateLocalNote(_noteId: string, _content: string): Promise<void> {}
-export async function deleteLocalNote(_noteId: string): Promise<void> {}
-export async function addLocalHighlight(_highlight: OfflineHighlight): Promise<void> {}
+export async function addLocalNote(_note: OfflineNote, _epoch?: number): Promise<void> {}
+export async function updateLocalNote(
+  _noteId: string,
+  _content: string,
+  _epoch?: number
+): Promise<void> {}
+export async function deleteLocalNote(_noteId: string, _epoch?: number): Promise<void> {}
+export async function addLocalHighlight(
+  _highlight: OfflineHighlight,
+  _epoch?: number
+): Promise<void> {}
 export async function updateLocalHighlightColor(
   _highlightId: number,
-  _color: string
+  _color: string,
+  _epoch?: number
 ): Promise<void> {}
-export async function deleteLocalHighlight(_highlightId: number): Promise<void> {}
+export async function deleteLocalHighlight(_highlightId: number, _epoch?: number): Promise<void> {}
 export const LOCAL_TEMP_HIGHLIGHT_ID_MIN = 1_000_000_000_000;
 export async function settleSyncedLocalHighlight(
   _server: OfflineHighlight,
   _mergedIds: number[],
   _epoch: number
 ): Promise<void> {}
-export async function addLocalBookmark(_bookmark: OfflineBookmark): Promise<void> {}
+export async function addLocalBookmark(
+  _bookmark: OfflineBookmark,
+  _epoch?: number
+): Promise<void> {}
 export async function deleteLocalBookmark(_bookmarkId: number): Promise<void> {}
 export async function deleteLocalBookmarkByChapter(
   _bookId: number,
-  _chapter: number
+  _chapter: number,
+  _insightType?: string,
+  _epoch?: number
 ): Promise<void> {}
 export async function deleteAllOfflineData(): Promise<void> {}
 export async function getTotalStorageUsed(): Promise<number> {

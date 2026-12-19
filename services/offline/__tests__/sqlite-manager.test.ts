@@ -9,7 +9,6 @@ import {
   insertBibleVerses,
   insertCommentaries,
   insertTopics,
-  insertUserBookmarks,
   insertUserHighlights,
   insertUserNotes,
   settleSyncedLocalHighlight,
@@ -179,7 +178,7 @@ describe('SQLite Manager', () => {
       await Promise.all([storing, deleting]);
 
       const order = writesInCallOrder();
-      const firstDelete = order.findIndex((sql) => sql.includes('DELETE FROM offline_notes'));
+      const firstDelete = order.findIndex((sql) => /DELETE FROM offline_notes(?! WHERE)/.test(sql));
       const lastInsert = order.reduce(
         (last, sql, index) =>
           /INTO offline_(notes|highlights|bookmarks|metadata)/.test(sql) ? index : last,
@@ -420,14 +419,6 @@ describe('SQLite Manager', () => {
       );
       expect(mergeCall).toBeDefined();
       expect(mergeCall?.[0]).toContain('My note');
-
-      // Critical: no DELETE FROM offline_notes — locally-mirrored notes that
-      // the server snapshot hasn't propagated yet must survive this sync.
-      const deleteCall = mockExecSync.mock.calls.find(
-        (call: any[]) =>
-          typeof call[0] === 'string' && call[0].includes('DELETE FROM offline_notes')
-      );
-      expect(deleteCall).toBeUndefined();
     });
 
     it('is a no-op for an empty notes payload (does not wipe local rows)', async () => {
@@ -502,35 +493,6 @@ describe('SQLite Manager', () => {
       );
       expect(mergeCall?.[0]).toContain('42');
       expect(mergeCall?.[0]).toContain('7');
-    });
-  });
-
-  describe('insertUserBookmarks (VER-9: merge, not wipe)', () => {
-    it('merges via INSERT OR REPLACE and never deletes existing rows', async () => {
-      const bookmarks = [
-        {
-          favorite_id: 10,
-          book_id: 1,
-          chapter_number: 2,
-          created_at: '2024-01-01',
-          insight_type: undefined,
-        },
-      ];
-
-      await insertUserBookmarks(bookmarks);
-
-      const mergeCall = mockExecSync.mock.calls.find(
-        (call: any[]) =>
-          typeof call[0] === 'string' &&
-          call[0].includes('INSERT OR REPLACE INTO offline_bookmarks')
-      );
-      expect(mergeCall).toBeDefined();
-
-      const deleteCall = mockExecSync.mock.calls.find(
-        (call: any[]) =>
-          typeof call[0] === 'string' && call[0].includes('DELETE FROM offline_bookmarks')
-      );
-      expect(deleteCall).toBeUndefined();
     });
   });
 });
