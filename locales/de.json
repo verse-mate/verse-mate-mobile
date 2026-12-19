@@ -464,6 +464,7 @@
     "logged_out": "Du wurdest abgemeldet.",
     "share_message": "Entdecke VerseMate! Lies die Bibel ganz einfach.",
     "share_failed": "Teilen konnte nicht geöffnet werden.",
-    "coaching_failed": "Das Coaching-Portal konnte nicht geöffnet werden. Öffne {{url}} in deinem Browser."
+    "coaching_failed": "Das Coaching-Portal konnte nicht geöffnet werden. Öffne {{url}} in deinem Browser.",
+    "coaching_unavailable": "Das Coaching-Portal konnte nicht geöffnet werden."
   }
 }

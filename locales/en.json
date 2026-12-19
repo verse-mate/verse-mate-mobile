@@ -721,6 +721,7 @@
     "logged_out": "You have been logged out successfully.",
     "share_message": "Check out VerseMate! Read the Bible with ease.",
     "share_failed": "Could not open share dialog.",
-    "coaching_failed": "Could not open the coaching portal. Visit {{url}} in your browser."
+    "coaching_failed": "Could not open the coaching portal. Visit {{url}} in your browser.",
+    "coaching_unavailable": "Could not open the coaching portal."
   }
 }

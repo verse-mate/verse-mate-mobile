@@ -28,7 +28,6 @@ import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -286,27 +285,6 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   }));
   const backdropStyle = useAnimatedStyle(() => ({ opacity: openProgress.value }));
 
-  const pendingPortal = useRef<string | null>(null);
-
-  const openPortal = async (portalUrl: string) => {
-    try {
-      await WebBrowser.openBrowserAsync(`${portalUrl}?in_app=1`);
-    } catch (_error) {
-      const failed = () =>
-        showToast(t('menu.coaching_failed', { url: portalUrl }), {
-          kind: 'error',
-        });
-      if (isAndroid) requestAnimationFrame(failed);
-      else failed();
-    }
-  };
-
-  const openPendingPortal = () => {
-    const portalUrl = pendingPortal.current;
-    pendingPortal.current = null;
-    if (portalUrl) void openPortal(portalUrl);
-  };
-
   /**
    * Handle menu item tap
    */
@@ -340,9 +318,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
       router.push('/help');
     } else if (item.action === 'coaching') {
       onClose();
-      const portalUrl = `${webUrl}/coach`;
-      if (isAndroid) await openPortal(portalUrl);
-      else pendingPortal.current = portalUrl;
+      router.push('/coach' as never);
     } else if (item.action === 'share') {
       try {
         const shareUrl = Platform.select({
@@ -412,7 +388,6 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
         transparent
         animationType="none"
         onRequestClose={onClose}
-        onDismiss={openPendingPortal}
         testID="hamburger-menu-modal"
       >
         <GestureHandlerRootView style={{ flex: 1 }}>

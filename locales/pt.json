@@ -464,6 +464,7 @@
     "logged_out": "Você saiu da sua conta.",
     "share_message": "Conheça o VerseMate! Leia a Bíblia com facilidade.",
     "share_failed": "Não foi possível abrir o compartilhamento.",
-    "coaching_failed": "Não foi possível abrir o portal de mentoria. Acesse {{url}} no seu navegador."
+    "coaching_failed": "Não foi possível abrir o portal de mentoria. Acesse {{url}} no seu navegador.",
+    "coaching_unavailable": "Não foi possível abrir o portal de mentoria."
   }
 }

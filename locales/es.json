@@ -505,6 +505,7 @@
     "logged_out": "Has cerrado sesión.",
     "share_message": "¡Descubre VerseMate! Lee la Biblia con facilidad.",
     "share_failed": "No se pudo abrir el menú de compartir.",
-    "coaching_failed": "No se pudo abrir el portal de mentoría. Visita {{url}} en tu navegador."
+    "coaching_failed": "No se pudo abrir el portal de mentoría. Visita {{url}} en tu navegador.",
+    "coaching_unavailable": "No se pudo abrir el portal de mentoría."
   }
 }
