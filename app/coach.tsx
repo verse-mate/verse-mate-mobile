@@ -16,7 +16,7 @@ import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getAccessToken } from '@/lib/auth/token-storage';
-import { coachPortal, isPortalUrl, opensOutside, sessionCookieScript } from '@/lib/coach/portal';
+import { coachPortal, isPortalPage, opensOutside, sessionCookieScript } from '@/lib/coach/portal';
 import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
 
 type Session = { token: string | null } | undefined;
@@ -60,7 +60,7 @@ export default function CoachScreen() {
 
   const keepInPortal = (request: WebViewNavigation & { isTopFrame?: boolean }) => {
     if (!portal || request.url === 'about:blank') return true;
-    if (isPortalUrl(request.url, portal.origin)) return true;
+    if (isPortalPage(request.url, portal.origin)) return true;
     if (request.isTopFrame === false) return request.url.startsWith('https:');
     if (opensOutside(request.url)) Linking.openURL(request.url).catch(() => {});
     return false;

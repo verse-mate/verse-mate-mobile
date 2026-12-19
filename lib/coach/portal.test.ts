@@ -1,4 +1,4 @@
-import { coachPortal, isPortalUrl, opensOutside, sessionCookieScript } from './portal';
+import { coachPortal, isPortalPage, opensOutside, sessionCookieScript } from './portal';
 
 function runScript(script: string, href: string, stored = new Map<string, string>()) {
   const location = new URL(href);
@@ -36,19 +36,27 @@ describe('coachPortal', () => {
   });
 });
 
-describe('isPortalUrl', () => {
+describe('isPortalPage', () => {
   const origin = 'https://app.versemate.org';
 
-  it('keeps the portal itself in the app', () => {
-    expect(isPortalUrl('https://app.versemate.org/coach/sessions?x=1', origin)).toBe(true);
+  it('keeps the coaching pages and their sign-in in the app', () => {
+    for (const path of ['/coach', '/coach/sessions?x=1', '/login', '/create-account', '/auth/callback/google', '/logout']) {
+      expect(isPortalPage(`${origin}${path}`, origin)).toBe(true);
+    }
   });
 
-  it('sends every other address out of the app', () => {
-    expect(isPortalUrl('https://zoom.us/j/123', origin)).toBe(false);
-    expect(isPortalUrl('https://app.versemate.org.evil.test/coach', origin)).toBe(false);
-    expect(isPortalUrl('http://app.versemate.org/coach', origin)).toBe(false);
-    expect(isPortalUrl('mailto:coach@versemate.org', origin)).toBe(false);
-    expect(isPortalUrl('garbage', origin)).toBe(false);
+  it("keeps the rest of the site out, whose reader carries its own sign-out", () => {
+    expect(isPortalPage(`${origin}/bible/john/3`, origin)).toBe(false);
+    expect(isPortalPage(`${origin}/menu/settings`, origin)).toBe(false);
+    expect(isPortalPage(`${origin}/`, origin)).toBe(false);
+    expect(isPortalPage(`${origin}/coaching-elsewhere`, origin)).toBe(false);
+  });
+
+  it('keeps every other site out', () => {
+    expect(isPortalPage('https://zoom.us/coach', origin)).toBe(false);
+    expect(isPortalPage('https://app.versemate.org.evil.test/coach', origin)).toBe(false);
+    expect(isPortalPage('http://app.versemate.org/coach', origin)).toBe(false);
+    expect(isPortalPage('garbage', origin)).toBe(false);
   });
 });
 

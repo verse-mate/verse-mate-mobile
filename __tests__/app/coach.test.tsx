@@ -76,6 +76,9 @@ describe('Coaching screen', () => {
 
     expect(decide({ url: 'versemate://e2e-auth?accessToken=x', isTopFrame: true })).toBe(false);
     expect(openURL).toHaveBeenCalledTimes(1);
+
+    expect(decide({ url: 'https://app.versemate.org/bible/john/3', isTopFrame: true })).toBe(false);
+    expect(openURL).toHaveBeenLastCalledWith('https://app.versemate.org/bible/john/3');
     openURL.mockRestore();
   });
 

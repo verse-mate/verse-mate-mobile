@@ -21,9 +21,12 @@ export function coachPortal(
   }
 }
 
-export function isPortalUrl(url: string, origin: string): boolean {
+const PORTAL_PAGES = /^\/(coach|coach\/.*|login|create-account|auth\/callback\/.*|logout)$/;
+
+export function isPortalPage(url: string, origin: string): boolean {
   try {
-    return new URL(url).origin === origin;
+    const page = new URL(url);
+    return page.origin === origin && PORTAL_PAGES.test(page.pathname);
   } catch {
     return false;
   }
