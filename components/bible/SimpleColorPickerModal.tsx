@@ -29,6 +29,7 @@ import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Tappable } from '@/components/ui/Tappable';
 import { DEFAULT_HIGHLIGHT_COLOR, type HighlightColor } from '@/constants/highlight-colors';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { floatingEdge } from '@/theme/recipes';
@@ -258,6 +259,7 @@ export function SimpleColorPickerModal({
   if (useModal) {
     return (
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={internalVisible}
         transparent
         animationType="none"

@@ -4,6 +4,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -33,7 +34,13 @@ export const MessageModal = ({ visible, onClose, title, message }: MessageModalP
   if (!visible) return null;
 
   return (
-    <Modal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      transparent
+      visible={visible}
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <View style={styles.overlay}>
         <BlurredBackdrop />
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />

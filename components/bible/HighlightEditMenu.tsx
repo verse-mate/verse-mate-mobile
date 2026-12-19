@@ -45,6 +45,7 @@ import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import type { HighlightColor } from '@/constants/highlight-colors';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
@@ -180,7 +181,13 @@ export function HighlightEditMenu({
 
   if (useModal) {
     return (
-      <Modal visible animationType="none" transparent={true} onRequestClose={onClose}>
+      <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
+        visible
+        animationType="none"
+        transparent={true}
+        onRequestClose={onClose}
+      >
         {content}
       </Modal>
     );

@@ -41,6 +41,7 @@ import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { FocusTextInput } from '@/components/ui/FocusTextInput';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { NOTES_CONFIG } from '@/constants/notes';
 import { useToast } from '@/contexts/ToastContext';
 import { useNoteDraft } from '@/hooks/bible/use-note-draft';
@@ -319,6 +320,7 @@ export function NoteEditModal({
 
   return (
     <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
       visible={internalVisible}
       transparent
       animationType="none"

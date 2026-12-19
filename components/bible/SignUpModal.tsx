@@ -4,6 +4,7 @@ import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { FocusTextInput } from '@/components/ui/FocusTextInput';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useSignup } from '@/hooks/useSignup';
@@ -368,7 +369,13 @@ export default function SignUpModal({
   // Conditional rendering based on useModal prop
   if (useModal) {
     return (
-      <Modal transparent animationType="fade" visible={visible} onRequestClose={onClose}>
+      <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
+        transparent
+        animationType="fade"
+        visible={visible}
+        onRequestClose={onClose}
+      >
         {content}
       </Modal>
     );

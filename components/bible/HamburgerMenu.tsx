@@ -55,6 +55,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -399,6 +400,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     <>
       {visible ? <StatusBar style={statusBarStyle} /> : null}
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={isAndroid ? dialogOpen : rendered}
         transparent
         animationType="none"

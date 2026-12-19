@@ -46,6 +46,7 @@ import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { createDrawerMarkdownStyles } from '@/components/ui/drawerMarkdownStyles';
 import { VerseQuote } from '@/components/ui/VerseQuote';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
@@ -519,6 +520,7 @@ export function TopicVerseTooltip({
   if (useModal) {
     return (
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={internalVisible}
         transparent
         animationType="none"

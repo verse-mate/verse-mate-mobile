@@ -41,6 +41,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -179,7 +180,13 @@ export function NoteViewModal({
   if (!internalVisible) return null;
 
   return (
-    <Modal visible={true} animationType="none" transparent={true} onRequestClose={handleDismiss}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible={true}
+      animationType="none"
+      transparent={true}
+      onRequestClose={handleDismiss}
+    >
       <View style={styles.modalContainer}>
         <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
           <BlurredBackdrop />

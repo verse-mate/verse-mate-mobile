@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -153,6 +154,7 @@ export function VerseJumpButton({
         </Pressable>
       </View>
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={open}
         animationType="fade"
         transparent

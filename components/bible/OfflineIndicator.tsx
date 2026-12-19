@@ -11,6 +11,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useOfflineStatus } from '@/hooks/bible/use-offline-status';
@@ -77,6 +78,7 @@ export function OfflineIndicator() {
       </Tappable>
 
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={showInfo}
         transparent
         animationType="fade"

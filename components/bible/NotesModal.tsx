@@ -44,6 +44,7 @@ import { FocusTextInput } from '@/components/ui/FocusTextInput';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { VerseQuote } from '@/components/ui/VerseQuote';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { NOTES_CONFIG } from '@/constants/notes';
 import { useToast } from '@/contexts/ToastContext';
 import { useNotes } from '@/hooks/bible/use-notes';
@@ -337,7 +338,13 @@ export function NotesModal({
     isAddingNote;
 
   return (
-    <Modal visible={true} animationType="none" transparent={true} onRequestClose={handleDismiss}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible={true}
+      animationType="none"
+      transparent={true}
+      onRequestClose={handleDismiss}
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalContainer}

@@ -40,6 +40,7 @@ import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { createDrawerMarkdownStyles } from '@/components/ui/drawerMarkdownStyles';
 import type { HighlightColor } from '@/constants/highlight-colors';
 import { getHighlightColor } from '@/constants/highlight-colors';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
@@ -576,6 +577,7 @@ export function AutoHighlightTooltip({
   if (useModal) {
     return (
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={internalVisible}
         transparent
         animationType="none"

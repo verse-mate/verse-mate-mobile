@@ -25,6 +25,7 @@ import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { trackDisplayLabel, useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
@@ -99,7 +100,13 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
   if (!motion.mounted) return null;
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={close}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible
+      transparent
+      animationType="none"
+      onRequestClose={close}
+    >
       <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
         <Pressable
           accessibilityLabel="Close full audio player"

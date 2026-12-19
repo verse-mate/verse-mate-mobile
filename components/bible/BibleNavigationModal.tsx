@@ -64,6 +64,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
 import { SwitcherLabel, stretchTo } from '@/components/ui/SwitcherSlide';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useRecentBooks } from '@/hooks/bible/use-recent-books';
 import { useVerseSearch } from '@/hooks/bible/use-verse-search';
@@ -1721,7 +1722,13 @@ function BibleNavigationModalComponent({
   }
 
   return (
-    <Modal visible={internalVisible} transparent animationType="none" onRequestClose={handleClose}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible={internalVisible}
+      transparent
+      animationType="none"
+      onRequestClose={handleClose}
+    >
       {ModalContent}
     </Modal>
   );
