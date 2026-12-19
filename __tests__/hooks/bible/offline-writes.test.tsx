@@ -7,7 +7,12 @@ import { newLocalId } from '@/hooks/bible/offline-write';
 import { useBookmarks } from '@/hooks/bible/use-bookmarks';
 import { useHighlights } from '@/hooks/bible/use-highlights';
 import { useNotes } from '@/hooks/bible/use-notes';
-import { addLocalNote, addSyncAction, StaleUserDataWriteError } from '@/services/offline';
+import {
+  addLocalNote,
+  addSyncAction,
+  deleteLocalNote,
+  StaleUserDataWriteError,
+} from '@/services/offline';
 import { advanceUserDataEpoch } from '@/services/offline/user-data-epoch';
 import { server } from '../../mocks/server';
 
@@ -34,13 +39,16 @@ const mockPhone = {
   notes: [] as { note_id: string; content: string }[],
   highlights: [] as { highlight_id: number; chapter_number: number; color: string }[],
   bookmarks: [] as { book_id: number; chapter_number: number; insight_type?: string }[],
-  beforeWrite: null as null | (() => void),
+  queue: [] as string[],
+  signOutBeforeWrite: 0,
 };
 
 function mockStorageWrite(epoch: number | undefined, write: () => void = () => {}) {
-  const runFirst = mockPhone.beforeWrite;
-  mockPhone.beforeWrite = null;
-  runFirst?.();
+  if (mockPhone.signOutBeforeWrite > 0) {
+    mockPhone.signOutBeforeWrite -= 1;
+    if (mockPhone.signOutBeforeWrite === 0)
+      jest.requireActual('@/services/offline/user-data-epoch').advanceUserDataEpoch();
+  }
   const { currentUserDataEpoch: epochNow } = jest.requireActual(
     '@/services/offline/user-data-epoch'
   );
@@ -54,7 +62,13 @@ jest.mock('@/services/offline', () => ({
   ...jest.requireActual('@/services/offline'),
   getLocalAllNotes: jest.fn(async () => [...mockPhone.notes]),
   addLocalNote: jest.fn((note, epoch) => mockStorageWrite(epoch, () => mockPhone.notes.push(note))),
-  updateLocalNote: jest.fn((_id, _content, epoch) => mockStorageWrite(epoch)),
+  updateLocalNote: jest.fn((noteId, content, epoch) =>
+    mockStorageWrite(epoch, () => {
+      mockPhone.notes = mockPhone.notes.map((note) =>
+        note.note_id === noteId ? { ...note, content } : note
+      );
+    })
+  ),
   deleteLocalNote: jest.fn((noteId, epoch) =>
     mockStorageWrite(epoch, () => {
       mockPhone.notes = mockPhone.notes.filter((note) => note.note_id !== noteId);
@@ -67,13 +81,31 @@ jest.mock('@/services/offline', () => ({
   addLocalHighlight: jest.fn((highlight, epoch) =>
     mockStorageWrite(epoch, () => mockPhone.highlights.push(highlight))
   ),
-  updateLocalHighlightColor: jest.fn((_id, _color, epoch) => mockStorageWrite(epoch)),
-  deleteLocalHighlight: jest.fn((_id, epoch) => mockStorageWrite(epoch)),
+  updateLocalHighlightColor: jest.fn((highlightId, color, epoch) =>
+    mockStorageWrite(epoch, () => {
+      mockPhone.highlights = mockPhone.highlights.map((highlight) =>
+        highlight.highlight_id === highlightId ? { ...highlight, color } : highlight
+      );
+    })
+  ),
+  deleteLocalHighlight: jest.fn((highlightId, epoch) =>
+    mockStorageWrite(epoch, () => {
+      mockPhone.highlights = mockPhone.highlights.filter(
+        (highlight) => highlight.highlight_id !== highlightId
+      );
+    })
+  ),
   getLocalBookmarks: jest.fn(async () => [...mockPhone.bookmarks]),
   addLocalBookmark: jest.fn((bookmark, epoch) =>
     mockStorageWrite(epoch, () => mockPhone.bookmarks.push(bookmark))
   ),
-  deleteLocalBookmark: jest.fn().mockResolvedValue(undefined),
+  deleteLocalBookmark: jest.fn((favoriteId, epoch) =>
+    mockStorageWrite(epoch, () => {
+      mockPhone.bookmarks = mockPhone.bookmarks.filter(
+        (bookmark) => (bookmark as { favorite_id?: number }).favorite_id !== favoriteId
+      );
+    })
+  ),
   deleteLocalBookmarkByChapter: jest.fn(
     (book: number, chapter: number, insightType: string | undefined, epoch?: number) =>
       mockStorageWrite(epoch, () => {
@@ -85,7 +117,9 @@ jest.mock('@/services/offline', () => ({
         );
       })
   ),
-  addSyncAction: jest.fn((_type, _action, _payload, _localId, epoch) => mockStorageWrite(epoch)),
+  addSyncAction: jest.fn((type, action, _payload, _localId, epoch) =>
+    mockStorageWrite(epoch, () => mockPhone.queue.push(`${type} ${action}`))
+  ),
 }));
 
 const SETTLE_LIMIT_MS = 1000;
@@ -112,7 +146,8 @@ describe('notes, highlights and bookmarks written with no connection', () => {
     mockPhone.notes = [{ note_id: 'kept-on-phone', content: 'Only on the phone' }];
     mockPhone.highlights = [{ highlight_id: 99, chapter_number: 2, color: 'yellow' }];
     mockPhone.bookmarks = [{ book_id: 50, chapter_number: 1 }];
-    mockPhone.beforeWrite = null;
+    mockPhone.signOutBeforeWrite = 0;
+    mockPhone.queue = [];
     writesSent = [];
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -159,7 +194,7 @@ describe('notes, highlights and bookmarks written with no connection', () => {
   }
 
   function queued() {
-    return jest.mocked(addSyncAction).mock.calls.map(([type, action]) => `${type} ${action}`);
+    return [...mockPhone.queue];
   }
 
   it('keeps note writes on the phone and in the sync queue at once, and sends nothing on reconnect', async () => {
@@ -262,7 +297,7 @@ describe('notes, highlights and bookmarks written with no connection', () => {
 
   it('keeps nothing and queues nothing for a note whose account signed out while it was saving', async () => {
     const { result } = await signedInThenOffline(() => useNotes());
-    mockPhone.beforeWrite = advanceUserDataEpoch;
+    mockPhone.signOutBeforeWrite = 1;
 
     let adding!: Promise<unknown>;
     act(() => {
@@ -272,6 +307,136 @@ describe('notes, highlights and bookmarks written with no connection', () => {
     await expect(adding).rejects.toBeInstanceOf(StaleUserDataWriteError);
     expect(mockPhone.notes.map((note) => note.content)).toEqual(['Only on the phone']);
     expect(queued()).toEqual([]);
+  });
+
+  it('keeps nothing and queues nothing for a highlight or bookmark whose account signed out while it was saving', async () => {
+    const highlights = await signedInThenOffline(() =>
+      useHighlights({ bookId: 1, chapterNumber: 2 })
+    );
+    mockPhone.signOutBeforeWrite = 1;
+    expect(
+      await settlesSoon(
+        highlights.result.current.hook.addHighlight({
+          bookId: 1,
+          chapterNumber: 2,
+          startVerse: 3,
+          endVerse: 3,
+          color: 'green',
+        })
+      )
+    ).toBe('failed');
+    highlights.unmount();
+
+    const bookmarks = await signedInThenOffline(() => useBookmarks());
+    mockPhone.signOutBeforeWrite = 1;
+    expect(await settlesSoon(bookmarks.result.current.hook.addBookmark(1, 3))).toBe('failed');
+
+    expect(mockPhone.highlights.map((highlight) => highlight.color)).toEqual(['yellow']);
+    expect(mockPhone.bookmarks).toEqual([{ book_id: 50, chapter_number: 1 }]);
+    expect(queued()).toEqual([]);
+  });
+
+  it('takes a note back off the phone when its account signs out before it is queued', async () => {
+    const { result } = await signedInThenOffline(() => useNotes());
+    mockPhone.signOutBeforeWrite = 2;
+
+    expect(
+      await settlesSoon(result.current.hook.addNote(1, 2, 'Written by the previous account'))
+    ).toBe('failed');
+
+    expect(mockPhone.notes.map((note) => note.content)).toEqual(['Only on the phone']);
+    expect(queued()).toEqual([]);
+  });
+
+  it('reports why a note could not be queued even when taking it back off the phone fails too', async () => {
+    const { result } = await signedInThenOffline(() => useNotes());
+    jest.mocked(addSyncAction).mockRejectedValueOnce(new Error('disk full'));
+    jest.mocked(deleteLocalNote).mockRejectedValueOnce(new Error('database closed'));
+
+    await expect(result.current.hook.addNote(1, 2, 'Never queued')).rejects.toThrow('disk full');
+  });
+
+  it('queues a highlight when the connection drops before the screen hears of it', async () => {
+    const { result } = renderHook(
+      () => ({ hook: useHighlights({ bookId: 1, chapterNumber: 2 }), auth: useAuth() }),
+      { wrapper }
+    );
+    await waitFor(() => expect(result.current.auth.user?.id).toBe(TEST_USER_ID));
+    act(() => onlineManager.setOnline(false));
+
+    expect(
+      await settlesSoon(
+        result.current.hook.addHighlight({
+          bookId: 1,
+          chapterNumber: 2,
+          startVerse: 4,
+          endVerse: 4,
+          color: 'blue',
+        })
+      )
+    ).toBe('settled');
+
+    expect(queued()).toEqual(['HIGHLIGHT CREATE']);
+    expect(writesSent).toEqual([]);
+  });
+
+  it('leaves the phone alone when the account signs out while an online edit is on its way', async () => {
+    server.use(
+      http.put(`${API_BASE_URL}/bible/book/note/update`, () => {
+        advanceUserDataEpoch();
+        return HttpResponse.json({ success: true });
+      })
+    );
+    const { result } = renderHook(() => ({ hook: useNotes(), auth: useAuth() }), { wrapper });
+    await waitFor(() => expect(result.current.auth.user?.id).toBe(TEST_USER_ID));
+
+    await act(() =>
+      result.current.hook.updateNote('kept-on-phone', 'Edited by the previous account')
+    );
+
+    expect(mockPhone.notes.map((note) => note.content)).toEqual(['Only on the phone']);
+  });
+
+  it('stops highlighting a whole book once its account signs out, and keeps none of it on the phone', async () => {
+    let posts = 0;
+    server.use(
+      http.post(`${API_BASE_URL}/bible/highlight/add`, () => {
+        posts += 1;
+        if (posts === 1) advanceUserDataEpoch();
+        return HttpResponse.json({
+          success: true,
+          highlight: {
+            highlight_id: 500 + posts,
+            book_id: 1,
+            chapter_number: posts,
+            start_verse: 1,
+            end_verse: 1,
+            color: 'green',
+            created_at: '2026-12-18T10:00:00.000Z',
+          },
+        });
+      })
+    );
+    const { result } = renderHook(
+      () => ({ hook: useHighlights({ bookId: 1, chapterNumber: 2 }), auth: useAuth() }),
+      { wrapper }
+    );
+    await waitFor(() => expect(result.current.auth.user?.id).toBe(TEST_USER_ID));
+
+    await act(() =>
+      result.current.hook.addHighlights(
+        Array.from({ length: 10 }, (_, index) => ({
+          bookId: 1,
+          chapterNumber: index + 1,
+          startVerse: 1,
+          endVerse: 1,
+          color: 'green' as const,
+        }))
+      )
+    );
+
+    expect(posts).toBeLessThan(10);
+    expect(mockPhone.highlights.map((highlight) => highlight.highlight_id)).toEqual([99]);
   });
 
   it('takes a note back off the phone when it cannot be queued', async () => {

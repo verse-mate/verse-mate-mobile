@@ -6,6 +6,7 @@
  */
 
 import { type Mutation, onlineManager, type Query } from '@tanstack/react-query';
+import { StaleUserDataWriteError } from '@/services/offline/user-data-epoch';
 import { getPostHogInstance } from './posthog-provider';
 
 /**
@@ -80,6 +81,7 @@ function keyName(key: readonly unknown[] | undefined): string | undefined {
 
 function handleReactQueryError(error: unknown, context: Record<string, unknown> = {}): void {
   if (!(error instanceof Error)) return;
+  if (error instanceof StaleUserDataWriteError) return;
   if (!onlineManager.isOnline() && isNetworkFailure(error)) return;
   const posthogInstance = getPostHogInstance();
   if (!posthogInstance) return;

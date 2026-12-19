@@ -45,7 +45,7 @@ import {
   getLocalBookmarks,
   whenSyncQueueIdle,
 } from '@/services/offline';
-import { currentUserDataEpoch } from '@/services/offline/user-data-epoch';
+import { currentUserDataEpoch, StaleUserDataWriteError } from '@/services/offline/user-data-epoch';
 import {
   deleteBibleBookBookmarkRemoveMutation,
   getBibleBookBookmarksByUserIdOptions,
@@ -61,7 +61,7 @@ import type {
   PostBibleBookBookmarkAddData,
 } from '@/src/api/generated/types.gen';
 import type { ContentTabType } from '@/types/bible';
-import { isWritingOffline, newLocalId } from './offline-write';
+import { isWritingOffline, markSavedOffline, newLocalId, wasSavedOffline } from './offline-write';
 
 /**
  * Bookmark item type from API response
@@ -191,6 +191,7 @@ export function useBookmarks(): UseBookmarksResult {
     mutationFn: async (variables) => {
       const epoch = currentUserDataEpoch();
       if (isWritingOffline(isOnline)) {
+        markSavedOffline(variables);
         if (!variables.body) throw new Error('Missing body');
         const { book_id, chapter_number, insight_type } = variables.body;
         const tempId = newLocalId();
@@ -279,7 +280,8 @@ export function useBookmarks(): UseBookmarksResult {
         queryClient.setQueryData(bookmarksQueryKey, context.previousBookmarks);
       }
       console.error('Failed to add bookmark:', error);
-      showToast('Failed to add bookmark. Please try again.', { kind: 'error' });
+      if (!(error instanceof StaleUserDataWriteError))
+        showToast('Failed to add bookmark. Please try again.', { kind: 'error' });
     },
     onSuccess: async (data, variables, context) => {
       // Track analytics: BOOKMARK_ADDED event
@@ -306,7 +308,7 @@ export function useBookmarks(): UseBookmarksResult {
       // existing row for this chapter first so the mirror is idempotent
       // and re-adds don't leave duplicate/stale rows.
       const serverFav = (data as { favorite?: Bookmark })?.favorite;
-      if (isOnline && variables.body) {
+      if (!wasSavedOffline(variables) && variables.body) {
         const { book_id, chapter_number, insight_type } = variables.body;
         try {
           await deleteLocalBookmarkByChapter(
@@ -343,6 +345,7 @@ export function useBookmarks(): UseBookmarksResult {
     mutationFn: async (variables) => {
       const epoch = currentUserDataEpoch();
       if (isWritingOffline(isOnline)) {
+        markSavedOffline(variables);
         if (!variables.query) throw new Error('Missing query');
         const { book_id, chapter_number, insight_type } = variables.query;
 
@@ -407,7 +410,8 @@ export function useBookmarks(): UseBookmarksResult {
         queryClient.setQueryData(bookmarksQueryKey, context.previousBookmarks);
       }
       console.error('Failed to remove bookmark:', error);
-      showToast('Failed to remove bookmark. Please try again.', { kind: 'error' });
+      if (!(error instanceof StaleUserDataWriteError))
+        showToast('Failed to remove bookmark. Please try again.', { kind: 'error' });
     },
     onSuccess: async (_data, variables, context) => {
       // Track analytics: BOOKMARK_REMOVED event
@@ -421,7 +425,7 @@ export function useBookmarks(): UseBookmarksResult {
       // Mirror the deletion into local SQLite — see addMutation's
       // onSuccess for the rationale (online + synced UI reads from
       // local DB; online path otherwise leaves stale rows).
-      if (isOnline && variables.query) {
+      if (!wasSavedOffline(variables) && variables.query) {
         try {
           await deleteLocalBookmarkByChapter(
             Number(variables.query.book_id),

@@ -323,6 +323,26 @@ describe('OfflineContext', () => {
     ]);
   });
 
+  it('leaves the changes kept on the phone as they are when the queue sent nothing and the download fails', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockResolvedValueOnce(false);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    queryClient.setQueryData(['local-notes-offline-fallback'], []);
+
+    renderHook(() => useOfflineContext(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <OfflineProvider>{children}</OfflineProvider>
+        </QueryClientProvider>
+      ),
+    });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+    expect(queryClient.getQueryState(['local-notes-offline-fallback'])?.isInvalidated).toBe(false);
+  });
+
   it('skips the refresh after a recent sync when nothing in the queue changed', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
     (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());

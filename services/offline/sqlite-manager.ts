@@ -29,8 +29,11 @@ import type {
   TopicReferenceData,
   UserDataDownload,
 } from './types';
-import { currentUserDataEpoch } from './user-data-epoch';
+import { currentUserDataEpoch, StaleUserDataWriteError } from './user-data-epoch';
+
 import { withOfflineWriteLock } from './write-lock';
+
+export { StaleUserDataWriteError };
 
 const DB_NAME = 'versemate_offline.db';
 
@@ -408,13 +411,6 @@ export function initDatabase(): Promise<SQLite.SQLiteDatabase> {
 
 function lockedWrite<T>(work: (database: SQLite.SQLiteDatabase) => T): Promise<T> {
   return withOfflineWriteLock(async () => work(await initDatabase()));
-}
-
-export class StaleUserDataWriteError extends Error {
-  constructor() {
-    super('The account that made this change has signed out');
-    this.name = 'StaleUserDataWriteError';
-  }
 }
 
 function assertUserDataEpoch(epoch: number | undefined): void {
@@ -1204,6 +1200,8 @@ export async function getLocalTopicExplanations(
 // User Data
 // ============================================================================
 
+const NOTE_SPACE = 'char(32, 9, 10, 11, 12, 13, 160)';
+
 export function insertUserNotes(notes: OfflineNote[]): Promise<void> {
   return withOfflineWriteLock(() => writeInsertUserNotes(notes));
 }
@@ -1233,7 +1231,7 @@ async function writeInsertUserNotes(notes: OfflineNote[]): Promise<void> {
       .join(', ');
     const leftoverCopies = batch.map(
       (n) =>
-        `DELETE FROM offline_notes WHERE note_id LIKE 'temp-%' AND book_id = ${escapeSQL(n.book_id)} AND chapter_number = ${escapeSQL(n.chapter_number)} AND verse_number IS ${escapeSQL(n.verse_number)} AND TRIM(content) = TRIM(${escapeSQL(n.content)}) AND note_id NOT IN (SELECT entity_key FROM offline_sync_queue WHERE type = 'NOTE' AND entity_key IS NOT NULL)`
+        `DELETE FROM offline_notes WHERE note_id LIKE 'temp-%' AND book_id = ${escapeSQL(n.book_id)} AND chapter_number = ${escapeSQL(n.chapter_number)} AND verse_number IS ${escapeSQL(n.verse_number)} AND TRIM(content, ${NOTE_SPACE}) = TRIM(${escapeSQL(n.content)}, ${NOTE_SPACE}) AND note_id NOT IN (SELECT entity_key FROM offline_sync_queue WHERE type = 'NOTE' AND entity_key IS NOT NULL)`
     );
     inserts.push(
       ...leftoverCopies,

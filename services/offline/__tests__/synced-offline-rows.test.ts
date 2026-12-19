@@ -2,17 +2,23 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import * as SQLite from 'expo-sqlite';
 import {
   addLocalBookmark,
+  addLocalHighlight,
   addLocalNote,
   addSyncAction,
   closeDatabase,
+  deleteLocalBookmarkByChapter,
+  deleteLocalHighlight,
+  deleteLocalNote,
   finishSyncAction,
   getDatabase,
+  getLocalAllHighlights,
   getLocalAllNotes,
   getLocalBookmarks,
   getPendingSyncActions,
   insertUserBookmarks,
   insertUserNotes,
   StaleUserDataWriteError,
+  updateLocalHighlightColor,
   updateLocalNote,
   updateSyncActionStatus,
 } from '../sqlite-manager';
@@ -191,7 +197,7 @@ describe('a note or bookmark written offline, once the server has it', () => {
   });
 
   it('drops a leftover offline copy that differs from the saved note only in outer spaces', async () => {
-    await addLocalNote(phoneNote('temp-1', '  Saved earlier '));
+    await addLocalNote(phoneNote('temp-1', '  Saved earlier\n\t'));
 
     await insertUserNotes([phoneNote('server-note-1', 'Saved earlier')]);
 
@@ -301,6 +307,56 @@ describe('an offline change saved after its account signed out', () => {
 
     expect(await getLocalAllNotes()).toEqual([]);
     expect(await getPendingSyncActions()).toEqual([]);
+  });
+
+  it('leaves every note, highlight and bookmark on the phone as it was', async () => {
+    const signedInAs = currentUserDataEpoch();
+    await addLocalNote(phoneNote('note-1', 'Kept'), signedInAs);
+    const highlight = {
+      highlight_id: 7,
+      book_id: 1,
+      chapter_number: 2,
+      start_verse: 1,
+      end_verse: 1,
+      color: 'yellow',
+      start_char: null,
+      end_char: null,
+      updated_at: WRITTEN_AT,
+    };
+    await addLocalHighlight(highlight, signedInAs);
+    await addLocalBookmark(
+      { favorite_id: 3, book_id: 1, chapter_number: 2, created_at: WRITTEN_AT },
+      signedInAs
+    );
+    const before = [
+      await getLocalAllNotes(),
+      await getLocalAllHighlights(),
+      await getLocalBookmarks(),
+    ];
+    advanceUserDataEpoch();
+
+    const staleWrites = [
+      () => addLocalHighlight({ ...highlight, highlight_id: 8 }, signedInAs),
+      () =>
+        addLocalBookmark(
+          { favorite_id: 4, book_id: 1, chapter_number: 3, created_at: WRITTEN_AT },
+          signedInAs
+        ),
+      () => updateLocalNote('note-1', 'Changed', signedInAs),
+      () => deleteLocalNote('note-1', signedInAs),
+      () => updateLocalHighlightColor(7, 'green', signedInAs),
+      () => deleteLocalHighlight(7, signedInAs),
+      () => deleteLocalBookmarkByChapter(1, 2, undefined, signedInAs),
+    ];
+    for (const write of staleWrites) {
+      await expect(write()).rejects.toBeInstanceOf(StaleUserDataWriteError);
+    }
+
+    expect([
+      await getLocalAllNotes(),
+      await getLocalAllHighlights(),
+      await getLocalBookmarks(),
+    ]).toEqual(before);
   });
 
   it('is saved while the same account is still signed in', async () => {
