@@ -540,7 +540,7 @@ export function Page({ children, footer }: { children: ReactNode; footer?: React
 }
 
 /**
- * One section of a page: an optional label (the app's gold section label, 8 above the content)
+ * One section of a page: an optional label (the app's group header, 8 above the content)
  * and the section's boxes, rows or lines of text, 12 apart.
  */
 export function Section({ title, children }: { title?: string; children: ReactNode }) {
@@ -704,8 +704,6 @@ export const text = StyleSheet.create({
   body: { fontSize: fontSizes.body, lineHeight: lineHeights.body },
   label: { fontSize: fontSizes.bodySmall, lineHeight: lineHeights.bodySmall },
   caption: { fontSize: fontSizes.caption, lineHeight: lineHeights.caption },
-  // The app's one section label (small capitals)
-  section: { ...typography.eyebrow },
 });
 
 const styles = StyleSheet.create({

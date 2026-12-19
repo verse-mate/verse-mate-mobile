@@ -101,8 +101,8 @@ function createStyles(colors: Colors) {
       paddingBottom: spacing.sm,
     },
     title: {
-      ...typography.eyebrow,
-      color: colors.goldText,
+      ...typography.heading,
+      color: colors.textPrimary,
     },
     blurb: {
       fontSize: fontSizes.bodySmall,

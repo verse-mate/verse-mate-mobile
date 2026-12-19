@@ -172,9 +172,8 @@ function createStyles(colors: Colors) {
       paddingBottom: spacing.sm,
     },
     heading: {
-      ...typography.eyebrow,
-      color: colors.goldText,
-      textTransform: 'uppercase',
+      ...typography.heading,
+      color: colors.textPrimary,
     },
     headingCount: { ...typography.caption, color: colors.textTertiary },
     row: {

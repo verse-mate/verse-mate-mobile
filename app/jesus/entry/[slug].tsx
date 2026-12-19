@@ -131,8 +131,8 @@ function createStyles(colors: Colors) {
     period: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
-      ...typography.eyebrow,
-      color: colors.goldText,
+      ...typography.label,
+      color: colors.textSecondary,
     },
     title: {
       paddingHorizontal: spacing.lg,

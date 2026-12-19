@@ -1,42 +1,36 @@
 /**
  * SectionLabel
  *
- * The one label above a section, everywhere in the app: small capitals (`typography.eyebrow`).
+ * The header above a group in a grouped list or a page made of sections (Settings, Help,
+ * Downloads, Highlights, Reading Plans): grey, sentence case, 14 semibold. It is written as it
+ * should read, never in capitals.
  *
- * - `section` (default): gold. It names a section of a page: Settings, Help, Downloads, the Study
- *   tab, the Jesus pages. One of gold's four jobs.
- * - `quiet`: the same label in grey. Inside a drawer, where the drawer's own title is already
- *   gold, and for details that are not section names (a count, a card's reference).
+ * A field's own label ("Narration voice") is not a group header: it is the same grey 14 in the
+ * regular weight, so a header still reads one step above the fields under it.
  *
- * A field's own label ("First Name") is not a section label: it stays sentence case, grey, 14.
+ * A section of a reading page (the Study tab, the Jesus pages) is not a group header either: it
+ * gets the 20 heading (`typography.heading`).
  */
 
 import { StyleSheet, Text, type TextProps } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
-import { pageSpecs, typography } from '@/theme/tokens';
+import { fontWeights, pageSpecs, typography } from '@/theme/tokens';
 
-interface SectionLabelProps extends TextProps {
-  tone?: 'section' | 'quiet';
-}
-
-export function SectionLabel({ style, tone = 'section', ...props }: SectionLabelProps) {
+export function SectionLabel({ style, ...props }: TextProps) {
   const { colors } = useTheme();
   return (
     <Text
       accessibilityRole="header"
       {...props}
-      style={[
-        styles.label,
-        { color: tone === 'quiet' ? colors.textSecondary : colors.goldText },
-        style,
-      ]}
+      style={[styles.label, { color: colors.textSecondary }, style]}
     />
   );
 }
 
 const styles = StyleSheet.create({
   label: {
-    ...typography.eyebrow,
+    ...typography.label,
+    fontWeight: fontWeights.semibold,
     marginBottom: pageSpecs.labelGap,
   },
 });

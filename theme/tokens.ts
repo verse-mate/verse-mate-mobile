@@ -395,9 +395,9 @@ export const typography = {
     letterSpacing: letterSpacing.none,
   },
   /**
-   * The one label above a section or group, everywhere in the app: small capitals. Gold when it
-   * names a section on a page (`SectionLabel`), grey when it sits under a heading that is already
-   * gold (inside a drawer) or is a detail (a count, a card's reference).
+   * Quiet small capitals, always grey: a label inside a drawer, and details (a count, a card's
+   * reference, a table's column names). Never the header of a section on a page: that is
+   * `SectionLabel` (grey, sentence case) in a grouped list and `heading` on a reading page.
    */
   eyebrow: {
     fontSize: fontSizes.caption,

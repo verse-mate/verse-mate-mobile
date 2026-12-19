@@ -110,9 +110,11 @@ function createStyles(colors: Colors) {
       backgroundColor: colors.contentBox,
       gap: spacing.xs,
     },
+    // A group header over the rows in the box, as `SectionLabel`
     heading: {
-      ...typography.eyebrow,
-      color: colors.goldText,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
+      color: colors.textSecondary,
       marginBottom: spacing.xs,
     },
     row: {
