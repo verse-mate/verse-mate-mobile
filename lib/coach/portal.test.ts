@@ -40,7 +40,7 @@ describe('isPortalPage', () => {
   const origin = 'https://app.versemate.org';
 
   it('keeps the coaching pages and their sign-in in the app', () => {
-    for (const path of ['/coach', '/coach/sessions?x=1', '/login', '/create-account', '/auth/callback/google', '/logout']) {
+    for (const path of ['/coach', '/coach/sessions?x=1', '/login', '/create-account', '/auth/callback/google']) {
       expect(isPortalPage(`${origin}${path}`, origin)).toBe(true);
     }
   });
@@ -49,6 +49,7 @@ describe('isPortalPage', () => {
     expect(isPortalPage(`${origin}/bible/john/3`, origin)).toBe(false);
     expect(isPortalPage(`${origin}/menu/settings`, origin)).toBe(false);
     expect(isPortalPage(`${origin}/`, origin)).toBe(false);
+    expect(isPortalPage(`${origin}/logout`, origin)).toBe(false);
     expect(isPortalPage(`${origin}/coaching-elsewhere`, origin)).toBe(false);
   });
 

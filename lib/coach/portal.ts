@@ -21,12 +21,21 @@ export function coachPortal(
   }
 }
 
-const PORTAL_PAGES = /^\/(coach|coach\/.*|login|create-account|auth\/callback\/.*|logout)$/;
+const PORTAL_PAGES = /^\/(coach|coach\/.*|login|create-account|auth\/callback\/.*)$/;
 
 export function isPortalPage(url: string, origin: string): boolean {
   try {
     const page = new URL(url);
     return page.origin === origin && PORTAL_PAGES.test(page.pathname);
+  } catch {
+    return false;
+  }
+}
+
+export function isSignOut(url: string, origin: string): boolean {
+  try {
+    const page = new URL(url);
+    return page.origin === origin && page.pathname === '/logout';
   } catch {
     return false;
   }

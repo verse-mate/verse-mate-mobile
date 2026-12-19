@@ -79,6 +79,9 @@ describe('Coaching screen', () => {
 
     expect(decide({ url: 'https://app.versemate.org/bible/john/3', isTopFrame: true })).toBe(false);
     expect(openURL).toHaveBeenLastCalledWith('https://app.versemate.org/bible/john/3');
+
+    expect(decide({ url: 'https://app.versemate.org/logout', isTopFrame: true })).toBe(false);
+    expect(openURL).toHaveBeenCalledTimes(2);
     openURL.mockRestore();
   });
 
