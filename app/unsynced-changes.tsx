@@ -224,6 +224,14 @@ export default function UnsyncedChanges() {
             <Text style={styles.action}>{t('common.retry')}</Text>
           </Tappable>
         </View>
+      ) : summary.entries.length === 0 && summary.waiting > 0 ? (
+        <View style={styles.center} testID="unsynced-waiting">
+          <Icon name="time-outline" size={iconSizes.empty} color={colors.textDisabled} />
+          <Text style={styles.emptyTitle}>
+            {t('settings.unsynced.waiting_title', { count: summary.waiting })}
+          </Text>
+          <Text style={styles.emptySubtitle}>{t('settings.unsynced.waiting_subtitle')}</Text>
+        </View>
       ) : summary.entries.length === 0 ? (
         <View style={styles.center}>
           <Icon
@@ -233,7 +241,6 @@ export default function UnsyncedChanges() {
           />
           <Text style={styles.emptyTitle}>{t('settings.unsynced.empty_title')}</Text>
           <Text style={styles.emptySubtitle}>{t('settings.unsynced.empty_subtitle')}</Text>
-          {waiting}
         </View>
       ) : (
         <FlatList

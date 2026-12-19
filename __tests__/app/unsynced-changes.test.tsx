@@ -98,11 +98,24 @@ beforeEach(() => {
 });
 
 describe('Unsynced changes screen', () => {
-  it('shows the empty state with the count still waiting to be sent', async () => {
-    summaryMock.mockResolvedValue(summaryOf([], 2));
+  it('says everything is saved only when nothing is set aside or waiting', async () => {
+    summaryMock.mockResolvedValue(summaryOf([]));
     render(<UnsyncedChanges />, { wrapper });
     expect(await screen.findByText('Everything is saved')).toBeTruthy();
-    expect(screen.getByText('2 more changes are waiting to be sent.')).toBeTruthy();
+  });
+
+  it('says changes are waiting, not that everything is saved, when only waiting changes remain', async () => {
+    summaryMock.mockResolvedValue(summaryOf([], 2));
+    render(<UnsyncedChanges />, { wrapper });
+    expect(await screen.findByText('2 changes are waiting to be sent')).toBeTruthy();
+    expect(screen.queryByText('Everything is saved')).toBeNull();
+    expect(screen.queryByText('Every change on this phone is saved to your account.')).toBeNull();
+  });
+
+  it('counts the waiting changes under the list of set-aside ones', async () => {
+    summaryMock.mockResolvedValue(summaryOf([note()], 2));
+    render(<UnsyncedChanges />, { wrapper });
+    expect(await screen.findByText('2 more changes are waiting to be sent.')).toBeTruthy();
   });
 
   it('describes a note with its reference, text and reason, and copies the text', async () => {
@@ -245,11 +258,11 @@ describe('Unsynced changes screen', () => {
     });
     summaryMock.mockResolvedValue(summaryOf([], 1));
     const first = render(<UnsyncedChanges />, { wrapper });
-    expect(await screen.findByText('1 more change is waiting to be sent.')).toBeTruthy();
+    expect(await screen.findByText('1 change is waiting to be sent')).toBeTruthy();
     first.unmount();
     summaryMock.mockResolvedValue(summaryOf([], 4));
     render(<UnsyncedChanges />, { wrapper });
-    expect(await screen.findByText('4 more changes are waiting to be sent.')).toBeTruthy();
+    expect(await screen.findByText('4 changes are waiting to be sent')).toBeTruthy();
   });
 
   it('tells the user when a discard fails', async () => {
