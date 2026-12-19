@@ -402,12 +402,13 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     reconnectSyncLive.current = true;
 
     const downloadUserDataOnce = async () => {
+      const epoch = currentUserDataEpoch();
       try {
         const stored = await downloadUserDataService();
         userDataDownloadFailedAt.current = 0;
         return stored;
       } catch (error) {
-        userDataDownloadFailedAt.current = Date.now();
+        if (epoch === currentUserDataEpoch()) userDataDownloadFailedAt.current = Date.now();
         throw error;
       }
     };
@@ -447,14 +448,19 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       } finally {
         userDataSyncInProgress.current = false;
         queryClient.invalidateQueries({ queryKey: unsyncedKeys.all });
+        const failedAt = userDataDownloadFailedAt.current;
+        const retryAt =
+          failedAt > 0
+            ? Math.min(nextRetryAt ?? Number.POSITIVE_INFINITY, failedAt + FAILED_DOWNLOAD_WAIT)
+            : nextRetryAt;
         if (syncRequestedDuringRun.current && reconnectSyncLive.current) {
           syncRequestedDuringRun.current = false;
           setSyncRetryDue((due) => due + 1);
-        } else if (nextRetryAt !== null && reconnectSyncLive.current) {
+        } else if (retryAt !== null && reconnectSyncLive.current) {
           clearTimeout(syncRetryTimer.current);
           syncRetryTimer.current = setTimeout(
             () => setSyncRetryDue((due) => due + 1),
-            Math.max(0, nextRetryAt - Date.now()) + RETRY_TIMER_SLACK_MS
+            Math.max(0, retryAt - Date.now()) + RETRY_TIMER_SLACK_MS
           );
         }
       }

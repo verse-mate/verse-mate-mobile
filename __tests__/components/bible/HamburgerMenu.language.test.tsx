@@ -84,15 +84,18 @@ describe('HamburgerMenu in Portuguese', () => {
     const share = jest
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
-    openMenu(false);
+    try {
+      openMenu(false);
 
-    expect(await screen.findByLabelText('Fechar menu')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('menu-item-share'));
+      expect(await screen.findByLabelText('Fechar menu')).toBeTruthy();
+      fireEvent.press(screen.getByTestId('menu-item-share'));
 
-    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
-    const [content] = share.mock.calls[0];
-    expect(content.title).toBe('Compartilhar o VerseMate');
-    expect(content.message).toContain('Conheça o VerseMate!');
-    share.mockRestore();
+      await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+      const [content] = share.mock.calls[0];
+      expect(content.title).toBe('Compartilhar o VerseMate');
+      expect(content.message).toContain('Conheça o VerseMate!');
+    } finally {
+      share.mockRestore();
+    }
   });
 });
