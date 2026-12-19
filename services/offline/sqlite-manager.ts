@@ -1891,8 +1891,9 @@ export async function getUnsyncedSummary(): Promise<UnsyncedSummary> {
   return { entries: [...groups.values()].map((rows) => toEntry(database, rows)), waiting };
 }
 
-export function retryUnsyncedEntry(entry: UnsyncedEntry): Promise<boolean> {
+export function retryUnsyncedEntry(entry: UnsyncedEntry, epoch?: number): Promise<boolean> {
   return lockedWrite((database) => {
+    assertUserDataEpoch(epoch);
     const rows = shownRows(entry);
     const replaced =
       hasUnshownRows(database, entry) ||

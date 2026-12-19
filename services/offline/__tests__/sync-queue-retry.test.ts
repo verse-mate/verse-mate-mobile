@@ -27,7 +27,11 @@ import {
   retryUnsyncedEntry,
   updateSyncActionStatus,
 } from '../sqlite-manager';
-import { advanceUserDataEpoch } from '../user-data-epoch';
+import {
+  advanceUserDataEpoch,
+  currentUserDataEpoch,
+  StaleUserDataWriteError,
+} from '../user-data-epoch';
 
 jest.mock('expo-sqlite', () => {
   const { DatabaseSync } = require('node:sqlite');
@@ -1711,6 +1715,29 @@ describe('offline sync queue retries', () => {
 
       expect(await queueRows()).toEqual([]);
       expect(await getUserDataOwner()).toBeNull();
+    });
+
+    it('retries and discards nothing for a session that has ended', async () => {
+      await addLocalNote({
+        note_id: 'temp-1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'x',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      const epoch = currentUserDataEpoch();
+      advanceUserDataEpoch();
+
+      await expect(retryUnsyncedEntry(seen, epoch)).rejects.toThrow(StaleUserDataWriteError);
+      await discardUnsyncedChange(seen, epoch);
+
+      expect(await parkedRows()).toHaveLength(1);
+      expect(await getLocalAllNotes()).toHaveLength(1);
     });
 
     it('erases the kept queue when another account signs in', async () => {

@@ -22,7 +22,9 @@ jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+let mockEpoch = 1;
 jest.mock('@/services/offline', () => ({
+  currentUserDataEpoch: () => mockEpoch,
   getUnsyncedSummary: jest.fn(),
   retryUnsyncedEntry: jest.fn().mockResolvedValue(true),
   discardUnsyncedChange: jest.fn().mockResolvedValue(undefined),
@@ -88,6 +90,7 @@ afterEach(() => onlineManager.setOnline(true));
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockEpoch = 1;
   alertSpy.mockImplementation(() => {});
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   authMock.mockReturnValue({ isAuthenticated: true, user: { id: 'u1' } });
@@ -152,7 +155,7 @@ describe('Unsynced changes screen', () => {
     render(<UnsyncedChanges />, { wrapper });
     fireEvent.press(await screen.findByTestId('unsynced-retry-7'));
     expect(await screen.findByText('Everything is saved')).toBeTruthy();
-    expect(retryUnsyncedEntry).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }));
+    expect(retryUnsyncedEntry).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }), 1);
     expect(syncNow).toHaveBeenCalled();
   });
 
@@ -186,9 +189,23 @@ describe('Unsynced changes screen', () => {
 
     fireEvent.press(screen.getByTestId('unsynced-discard-7'));
     await pressAlertButton('Discard');
-    expect(discardUnsyncedChange).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }));
+    expect(discardUnsyncedChange).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }), 1);
     expect(await screen.findByText('1 change not saved to your account')).toBeTruthy();
     expect(screen.queryByTestId('unsynced-entry-7')).toBeNull();
+  });
+
+  it('acts for the session that showed the change', async () => {
+    summaryMock.mockResolvedValue(summaryOf([note()]));
+    render(<UnsyncedChanges />, { wrapper });
+    fireEvent.press(await screen.findByTestId('unsynced-retry-7'));
+    await waitFor(() =>
+      expect(retryUnsyncedEntry).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }), 1)
+    );
+
+    fireEvent.press(screen.getByTestId('unsynced-discard-7'));
+    mockEpoch = 2;
+    await pressAlertButton('Discard');
+    expect(discardUnsyncedChange).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }), 1);
   });
 
   it('tells the user when a retry fails, and does not ask for a sync', async () => {

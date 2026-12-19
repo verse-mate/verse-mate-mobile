@@ -887,12 +887,14 @@ export async function downloadUserData(onProgress?: ProgressCallback): Promise<b
   return stored;
 }
 
-export async function discardUnsyncedChange(entry: UnsyncedEntry): Promise<void> {
+export async function discardUnsyncedChange(
+  entry: UnsyncedEntry,
+  epoch = currentUserDataEpoch()
+): Promise<void> {
   if (entry.isNew || (await hasNewerUnsyncedChange(entry))) {
-    await discardUnsyncedEntry(entry);
+    await discardUnsyncedEntry(entry, null, epoch);
     return;
   }
-  const epoch = currentUserDataEpoch();
   const account = await fetchUserData();
   await discardUnsyncedEntry(entry, account, epoch);
 }

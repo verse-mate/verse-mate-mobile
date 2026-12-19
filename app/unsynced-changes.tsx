@@ -14,7 +14,12 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useUnsyncedSummary } from '@/hooks/offline';
 import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
-import { discardUnsyncedChange, retryUnsyncedEntry, type UnsyncedEntry } from '@/services/offline';
+import {
+  currentUserDataEpoch,
+  discardUnsyncedChange,
+  retryUnsyncedEntry,
+  type UnsyncedEntry,
+} from '@/services/offline';
 import {
   fontSizes,
   fontWeights,
@@ -59,8 +64,9 @@ export default function UnsyncedChanges() {
   };
 
   const retry = async (entry: UnsyncedEntry) => {
+    const epoch = currentUserDataEpoch();
     try {
-      if (await retryUnsyncedEntry(entry)) syncNow();
+      if (await retryUnsyncedEntry(entry, epoch)) syncNow();
     } catch {
       showToast(t('settings.unsynced.retry_failed'), { kind: 'error' });
     } finally {
@@ -69,6 +75,7 @@ export default function UnsyncedChanges() {
   };
 
   const discard = (entry: UnsyncedEntry) => {
+    const epoch = currentUserDataEpoch();
     Alert.alert(
       t('settings.unsynced.discard_title'),
       t(
@@ -84,7 +91,7 @@ export default function UnsyncedChanges() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await discardUnsyncedChange(entry);
+              await discardUnsyncedChange(entry, epoch);
             } catch {
               showToast(t('settings.unsynced.discard_failed'), { kind: 'error' });
             }
