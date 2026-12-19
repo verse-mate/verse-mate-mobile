@@ -42,7 +42,7 @@ describe('React Native modals', () => {
   it('every modal keeps the orientation the screen is in on iOS', () => {
     const portraitOnly = files.flatMap((file) =>
       modalOpeningTags(readFileSync(file, 'utf8'))
-        .filter((tag) => !tag.includes('supportedOrientations'))
+        .filter((tag) => !tag.includes('supportedOrientations={MODAL_ORIENTATIONS}'))
         .map(() => relative(root, file))
     );
     expect(portraitOnly).toEqual([]);
