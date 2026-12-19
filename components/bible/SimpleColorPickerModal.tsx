@@ -240,10 +240,7 @@ export function SimpleColorPickerModal({
 
         {/* Content */}
         <View style={styles.contentContainer}>
-          {/* Color Picker */}
-          <View style={styles.colorPickerContainer}>
-            <HighlightColorPicker selectedColor={selectedColor} onColorSelect={setSelectedColor} />
-          </View>
+          <HighlightColorPicker selectedColor={selectedColor} onColorSelect={setSelectedColor} />
 
           {/* Actions */}
           <View style={styles.actionsContainer}>
@@ -307,9 +304,6 @@ const createStyles = (
     contentContainer: {
       paddingHorizontal: drawerSpecs.sidePadding,
       paddingTop: drawerSpecs.titleToContent,
-    },
-    colorPickerContainer: {
-      alignItems: 'center',
     },
     actionsContainer: {
       gap: controlSpecs.gap,
