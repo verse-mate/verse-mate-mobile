@@ -50,6 +50,7 @@ export function quoteBlockRule(style: StyleMap): RenderRules['blockquote'] {
         leadingSpace={leadingSpace}
         trailingSpace={trailingSpace}
         style={spacing}
+        ruleColor={quote.borderLeftColor as string | undefined}
       >
         {children}
       </QuoteBlock>

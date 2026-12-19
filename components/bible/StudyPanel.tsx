@@ -35,7 +35,7 @@ import type {
 } from '@versemate/studies/types';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, type TextProps, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { QuoteBlock } from '@/components/ui/QuoteBlock';
 import { ReadingAction, ReadingHeader } from '@/components/ui/ReadingHeader';
@@ -300,7 +300,7 @@ export function StudyPanel({
     <View style={[styles.container, embedded ? styles.containerEmbedded : null]} testID={testID}>
       {/* The same header as every Insight tab: title, icons, subtitle, text action */}
       <ReadingHeader
-        title={`${labels.inductiveStudyOf} ${study.title}`}
+        title={`${labels.inductiveStudyOf} ${study.title.replace(/ /g, '\u00A0')}`}
         titleTestID={`${testID}-title`}
         scale={fontSize / fontSizes.bodyLarge}
         subtitle={study.subtitle || undefined}
@@ -344,9 +344,9 @@ export function StudyPanel({
       {/* The chapter in one sentence, as a quote: the text stays white, the rule is the accent */}
       {study.themeOneLine ? (
         <QuoteBlock fontSize={bodySize} lineHeight={bodyLine}>
-          <Text style={styles.body} testID={`${testID}-theme`}>
+          <BodyText style={styles.body} testID={`${testID}-theme`}>
             {study.themeOneLine}
-          </Text>
+          </BodyText>
         </QuoteBlock>
       ) : null}
 
@@ -370,7 +370,7 @@ export function StudyPanel({
           styles={styles}
           testID={`${testID}-observation-intro`}
         >
-          <Text style={styles.body}>{labels.aboutObservationBody.replace(/\*/g, '')}</Text>
+          <BodyText style={styles.body}>{labels.aboutObservationBody.replace(/\*/g, '')}</BodyText>
         </Card>
       ) : null}
       {study.steps.map((step, stepIdx) =>
@@ -400,7 +400,7 @@ export function StudyPanel({
           styles={styles}
           testID={`${testID}-interpretation-intro`}
         >
-          <Text style={styles.body}>{study.interpretation.intro}</Text>
+          <BodyText style={styles.body}>{study.interpretation.intro}</BodyText>
         </Card>
       ) : null}
       {study.interpretation.movements.map((movement, mvIdx) =>
@@ -410,7 +410,7 @@ export function StudyPanel({
             open={isOpen(`mv-${movement.number ?? mvIdx}`)}
             onToggle={() => toggle(`mv-${movement.number ?? mvIdx}`)}
             heading={`${labels.movement} ${movement.number} — ${movement.title}`}
-            subPill={movement.range}
+            range={movement.range}
             colors={colors}
             styles={styles}
             testID={`${testID}-movement-${movement.number ?? mvIdx}`}
@@ -432,17 +432,21 @@ export function StudyPanel({
           testID={`${testID}-application`}
         >
           {study.application.intro ? (
-            <Text style={[styles.body, styles.applicationIntro]}>{study.application.intro}</Text>
+            <BodyText style={[styles.body, styles.applicationIntro]}>
+              {inlineEmphasis(study.application.intro, styles)}
+            </BodyText>
           ) : null}
-          {study.application.questions.map((q, i) => (
-            <ApplicationRow
-              key={`${q.range}-${i}`}
-              question={q}
-              colors={colors}
-              styles={styles}
-              testID={`${testID}-question-${i + 1}`}
-            />
-          ))}
+          <View style={styles.boxes}>
+            {study.application.questions.map((q, i) => (
+              <ApplicationRow
+                key={`${q.range}-${i}`}
+                question={q}
+                colors={colors}
+                styles={styles}
+                testID={`${testID}-question-${i + 1}`}
+              />
+            ))}
+          </View>
         </Card>
       ) : null}
     </View>
@@ -643,7 +647,9 @@ function QAStep({
             styles={styles}
             testID={`${testIDPrefix}-qa-${i}`}
           >
-            <Markdown style={markdownStyles}>{item.a}</Markdown>
+            <View style={[styles.box, styles.boxOfProse]}>
+              <Markdown style={markdownStyles}>{item.a}</Markdown>
+            </View>
           </NestedCard>
         );
       })}
@@ -653,13 +659,12 @@ function QAStep({
 
 function KeywordsStep({ step, styles }: { step: StepKeywords; styles: Styles }) {
   const labels = useStudyLabels(usePreferredLanguage());
-  // Each keyword is wrapped in its own card (darker background, padding, rounded).
-  // The count tag sits on its own line above the word (the tag rule), the word and
-  // its Greek share the title line, then the verses listing and the definition.
+  // A glossary, one box per word. The count tag sits on its own line above the word (the tag
+  // rule), the word and its Greek share the title line, then the verses and the definition.
   return (
-    <View style={styles.keywordsContainer}>
+    <View style={styles.boxes}>
       {step.inventory.map((kw, i) => (
-        <View key={`${kw.word}-${i}`} style={styles.keywordCard}>
+        <View key={`${kw.word}-${i}`} style={styles.box}>
           <View style={styles.tagLine}>
             <Tag label={`×${kw.count}`} styles={styles} onBox />
           </View>
@@ -671,7 +676,9 @@ function KeywordsStep({ step, styles }: { step: StepKeywords; styles: Styles }) 
             <Text style={styles.semibold}>{labels.versesLabel} </Text>
             {kw.verses}
           </Text>
-          {kw.definition ? <Text style={styles.body}>{kw.definition}</Text> : null}
+          {kw.definition ? (
+            <BodyText style={styles.body}>{inlineEmphasis(kw.definition, styles)}</BodyText>
+          ) : null}
         </View>
       ))}
     </View>
@@ -693,16 +700,12 @@ function ListsStep({
   styles: Styles;
   testIDPrefix: string;
 }) {
-  // VERSE / TRUTH rows. Each row follows the tag rule: the verse tag on its own
-  // line, the truth under it from the left edge. The tag is as wide as its
-  // reference, so a long one like "1:3, 6, 9, 11, 14, 20, 24, 26" is not cut to
-  // a fixed column, and the truth always starts at the same x.
+  // Each list folds under its title, which stays on the page. Its rows are boxes: a verse tag on
+  // its own line with the truth under it, the same shape as a contrast or a question to apply.
   return (
     <View>
       {step.lists.map((list, listIdx) => {
         const id = `step-${step.number}-list-${listIdx}`;
-        const verseCol = list.columns[0] ?? 'VERSE';
-        const truthCol = list.columns[1] ?? 'TRUTH';
         return (
           <NestedCard
             key={`${list.title}-${listIdx}`}
@@ -713,20 +716,16 @@ function ListsStep({
             styles={styles}
             testID={`${testIDPrefix}-list-${listIdx}`}
           >
-            <View style={styles.listHeaderRow}>
-              <Text style={styles.eyebrow}>{String(verseCol).toUpperCase()}</Text>
-              <Text style={[styles.eyebrow, styles.listHeaderTruth]}>
-                {String(truthCol).toUpperCase()}
-              </Text>
-            </View>
-            {list.rows.map((row, i) => (
-              <View key={`${row.ref}-${i}`} style={styles.taggedRow}>
-                <View style={styles.tagLine}>
-                  <Tag label={row.ref} styles={styles} />
+            <View style={styles.boxes}>
+              {list.rows.map((row, i) => (
+                <View key={`${row.ref}-${i}`} style={styles.box}>
+                  <View style={styles.tagLine}>
+                    <Tag label={row.ref} styles={styles} onBox />
+                  </View>
+                  <BodyText style={styles.body}>{inlineEmphasis(row.truth, styles)}</BodyText>
                 </View>
-                <Text style={styles.body}>{row.truth}</Text>
-              </View>
-            ))}
+              ))}
+            </View>
           </NestedCard>
         );
       })}
@@ -735,17 +734,17 @@ function ListsStep({
 }
 
 function ContrastsStep({ step, styles }: { step: StepContrasts; styles: Styles }) {
-  // The verse tag (gold) and the type tag (quiet; its word says which kind) share
-  // the tag line above the pairing.
+  // One box per pairing. The verse tag and the kind tag ("Contrast", "Comparison") share the tag
+  // line above it.
   return (
-    <View>
+    <View style={styles.boxes}>
       {step.items.map((item, i) => (
-        <View key={`${item.verses}-${i}`} style={styles.contrastRow}>
+        <View key={`${item.verses}-${i}`} style={styles.box}>
           <View style={styles.tagLine}>
             <Tag label={item.verses} styles={styles} onBox />
-            <Tag label={String(item.type).toUpperCase()} styles={styles} onBox />
+            <Tag label={sentenceCase(String(item.type))} styles={styles} onBox />
           </View>
-          <Text style={styles.body}>{item.pairing}</Text>
+          <BodyText style={styles.body}>{inlineEmphasis(item.pairing, styles)}</BodyText>
         </View>
       ))}
     </View>
@@ -761,23 +760,25 @@ function BulletsStep({
   styles: Styles;
   markdownStyles: MarkdownStyles;
 }) {
-  // POSTURE / EYES / WILL pattern: the gold tag on its own line, the text under
-  // it from the left edge (the tag rule).
+  // Posture / Eyes / Will: one box each, the tag on its own line and the text under it. A
+  // closing note is one more box, without a tag.
   return (
     <View>
       {step.intro ? <Markdown style={markdownStyles}>{step.intro}</Markdown> : null}
-      {step.items.map((item, i) => (
-        <View key={`${item.text.slice(0, 30)}-${i}`} style={styles.taggedRow}>
-          {item.tag ? (
-            <View style={styles.tagLine}>
-              <Tag label={item.tag} styles={styles} />
-            </View>
-          ) : null}
-          <Markdown style={markdownStyles}>{item.text}</Markdown>
-        </View>
-      ))}
+      <View style={styles.boxes}>
+        {step.items.map((item, i) => (
+          <View key={`${item.text.slice(0, 30)}-${i}`} style={[styles.box, styles.boxOfProse]}>
+            {item.tag ? (
+              <View style={styles.tagLine}>
+                <Tag label={sentenceCase(item.tag)} styles={styles} onBox />
+              </View>
+            ) : null}
+            <Markdown style={markdownStyles}>{item.text}</Markdown>
+          </View>
+        ))}
+      </View>
       {step.note ? (
-        <View style={styles.noteBlock}>
+        <View style={[styles.box, styles.boxOfProse, styles.noteBlock]}>
           <Markdown style={markdownStyles}>{step.note}</Markdown>
         </View>
       ) : null}
@@ -795,18 +796,24 @@ function SegmentsStep({
   markdownStyles: MarkdownStyles;
 }) {
   const labels = useStudyLabels(usePreferredLanguage());
+  // The chapter theme is the one gold-washed box; each segment under it is an ordinary box with a
+  // small heading and its text.
   return (
     <View>
       <View style={styles.themeBlock}>
-        <Text style={[styles.eyebrow, styles.themeLabel]}>{labels.chapterThemeLabel}</Text>
-        <Text style={styles.heading}>{step.themeHeadline}</Text>
+        <Text style={[styles.secondary, styles.kicker]}>
+          {sentenceCase(labels.chapterThemeLabel)}
+        </Text>
+        <Text style={styles.heading}>{inlineEmphasis(step.themeHeadline, styles)}</Text>
       </View>
-      {step.segments.map((seg, i) => (
-        <View key={`${seg.title}-${i}`} style={styles.segmentBlock}>
-          <Text style={[styles.heading, styles.segmentTitle]}>{seg.title}</Text>
-          <Markdown style={markdownStyles}>{seg.body}</Markdown>
-        </View>
-      ))}
+      <View style={styles.boxes}>
+        {step.segments.map((seg, i) => (
+          <View key={`${seg.title}-${i}`} style={[styles.box, styles.boxOfProse]}>
+            <Text style={[styles.heading, styles.segmentTitle]}>{seg.title}</Text>
+            <Markdown style={markdownStyles}>{seg.body}</Markdown>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -832,7 +839,7 @@ function MovementBody({
           lineHeight={Number(bodyText?.lineHeight ?? lineHeights.bodyLarge)}
           style={styles.excerptBlock}
         >
-          <Text style={styles.body}>{quoteScripture(movement.excerpt)}</Text>
+          <BodyText style={styles.body}>{quoteScripture(movement.excerpt)}</BodyText>
         </QuoteBlock>
       ) : null}
       <Markdown style={markdownStyles}>{movement.body}</Markdown>
@@ -852,14 +859,13 @@ function ApplicationRow({
   styles: Styles;
   testID: string;
 }) {
-  // The verse-range tag on its own line, the question under it from the left
-  // edge (the tag rule).
+  // One box per question: the verse-range tag on its own line, the question under it.
   return (
-    <View style={styles.appRow} testID={testID}>
+    <View style={styles.box} testID={testID}>
       <View style={styles.tagLine}>
-        <Tag label={question.range} styles={styles} />
+        <Tag label={question.range} styles={styles} onBox />
       </View>
-      <Text style={styles.body}>{question.question}</Text>
+      <BodyText style={styles.body}>{inlineEmphasis(question.question, styles)}</BodyText>
     </View>
   );
 }
@@ -871,10 +877,10 @@ interface CardProps {
   onToggle: () => void;
   heading: string;
   subheading?: string;
-  /** Number for the gold circle on Observation step cards. */
+  /** Step number, a plain grey figure before the heading (Observation steps). */
   stepNumber?: number;
   /** Verse-range tag on its own line above the heading (interpretation movements). */
-  subPill?: string;
+  range?: string;
   badge?: string;
   colors: Colors;
   styles: Styles;
@@ -888,7 +894,7 @@ function Card({
   heading,
   subheading,
   stepNumber,
-  subPill,
+  range,
   badge,
   colors,
   styles,
@@ -905,28 +911,22 @@ function Card({
         accessibilityLabel={heading}
         testID={`${testID}-toggle`}
       >
-        {/* Tags (a movement's verse range, the "Chapter context" badge) always sit
-            on their own line above the heading, so the heading starts at the left
-            edge whether or not it wraps. */}
-        {subPill || badge ? (
+        {/* Tags (a movement's verse range, the "Chapter context" badge) sit on their own line
+            above the heading, so the heading starts at the left edge whether or not it wraps. */}
+        {range || badge ? (
           <View style={styles.tagLine}>
-            {subPill ? <Tag label={subPill} styles={styles} /> : null}
+            {range ? <Tag label={range} styles={styles} /> : null}
             {badge ? <Tag label={badge} styles={styles} testID={`${testID}-badge`} /> : null}
           </View>
         ) : null}
-        {/* The step-number circle, the heading's first line and the chevron share
-            one first-line box (see createStyles), so they stay centred on each
-            other at every reader font size. */}
+        {/* The step number, the heading's first line and the chevron share one line height, so
+            they stay level at every reader font size. */}
         <View style={styles.cardHeader}>
           {typeof stepNumber === 'number' ? (
-            <View style={styles.stepNumberCircle}>
-              <Text style={styles.stepNumberText} maxFontSizeMultiplier={TAG_MAX_FONT_SCALE}>
-                {stepNumber}
-              </Text>
-            </View>
+            <Text style={styles.stepNumber}>{stepNumber}</Text>
           ) : null}
           <View style={styles.cardHeaderContent}>
-            <Text style={[styles.heading, styles.cardHeading]} accessibilityRole="header">
+            <Text style={styles.heading} accessibilityRole="header">
               {heading}
             </Text>
             {subheading ? <Text style={styles.secondary}>{subheading}</Text> : null}
@@ -976,11 +976,10 @@ function NestedCard({
         accessibilityLabel={heading}
         testID={`${testID}-toggle`}
       >
-        {/* WHO / TO WHOM / etc tag on its own line above the heading (the tag
-            rule); the heading starts at the left edge with or without one. */}
+        {/* Who / To whom / etc: a tag on its own line above the question */}
         {tag ? (
           <View style={styles.tagLine}>
-            <Tag label={tag} styles={styles} />
+            <Tag label={sentenceCase(tag)} styles={styles} />
           </View>
         ) : null}
         <View style={styles.nestedHeader}>
@@ -997,6 +996,20 @@ function NestedCard({
       {open ? <View style={styles.nestedBody}>{children}</View> : null}
     </View>
   );
+}
+
+// ─── Body text ───────────────────────────────────────────────────────────
+
+/**
+ * Reading text that is not markdown (a definition, a list row, a question).
+ *
+ * The prose beside it is drawn by the native text view, which sets it at the reader's own
+ * font-size setting and does not also grow with the phone's Text Size. A plain `Text` does both,
+ * so on a phone with a non-default Text Size the same paragraph style came out in two sizes from
+ * one step to the next. This keeps every paragraph on the one size the reader chose in the app.
+ */
+function BodyText(props: TextProps) {
+  return <Text {...props} allowFontScaling={false} />;
 }
 
 // ─── Tag ─────────────────────────────────────────────────────────────────
@@ -1031,6 +1044,50 @@ function Tag({
       </Text>
     </View>
   );
+}
+
+// ─── Labels ──────────────────────────────────────────────────────────────
+
+/**
+ * A label that arrives in capitals ("TO WHOM", "CONTRAST") is shown in sentence case ("To whom"),
+ * like every other small label in the app. Anything else is left as written.
+ */
+function sentenceCase(label: string): string {
+  if (label !== label.toUpperCase()) return label;
+  const lower = label.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+/**
+ * Emphasis inside a one-paragraph field (a truth, a pairing, a question): the content marks it
+ * with asterisks, so *word* is drawn italic and **word** semibold instead of showing the marks.
+ */
+function inlineEmphasis(text: string, styles: Styles): React.ReactNode {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  if (parts.length === 1) return text;
+  const nodes: React.ReactNode[] = [];
+  // Each piece is keyed by where it starts in the text
+  let start = 0;
+  for (const part of parts) {
+    const key = start;
+    start += part.length;
+    if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) {
+      nodes.push(
+        <Text key={key} style={styles.strong}>
+          {part.slice(2, -2)}
+        </Text>
+      );
+    } else if (part.length > 2 && part.startsWith('*') && part.endsWith('*')) {
+      nodes.push(
+        <Text key={key} style={styles.italic}>
+          {part.slice(1, -1)}
+        </Text>
+      );
+    } else if (part) {
+      nodes.push(part);
+    }
+  }
+  return nodes;
 }
 
 // ─── Copy-text helpers (parity with web buildStudyCopyText) ──────────────
@@ -1155,11 +1212,21 @@ export function buildStudyCopyText(study: InductiveStudy): string {
  *   section    20 semibold   the three section names (Observation, Interpretation, Application)
  *   heading    18 semibold   every card, nested-card and box heading
  *   body       18 regular    everything that is read (answers, truths, questions, intros, excerpts)
- *   secondary  14 regular    short supporting lines (step summary, verse lists, a section's detail)
- *   eyebrow    12 semibold   quiet uppercase labels: a table's column names, the theme label
- *   tag label  12 semibold   tags and the step number, quiet grey
+ *   secondary  14 regular    short supporting lines (step summary, verse references, labels)
  *
- * Gold marks what can be tapped (Expand All) and the quote rule.
+ *   tag label  12 semibold   tags, quiet grey: a verse reference, a count, a label such as "Who"
+ *
+ * A tag always sits on its own line above the text it labels, in sentence case. The step number
+ * is not a tag: it is a plain grey figure, so order and labels do not look alike.
+ *
+ * Two containers, each with one job. Lines divide the rows of the page (steps, movements) and run
+ * edge to edge. Inside an opened row there are no lines, and a box means one thing: one item of a
+ * set (a key word, a contrast, a segment, a list row, an answer, a question to apply). Running
+ * text (an intro, a movement's commentary) sits on the page. A title that folds (step 2's
+ * questions, step 4's lists) also sits on the page and is never boxed: only what it opens is.
+ *
+ * Gold marks what can be tapped (Expand All), the rule beside quoted Scripture and the wash of the
+ * chapter-theme box. A quote that is an aside (a Greek note) takes a grey rule.
  *
  * A heading is the body size in semibold, never smaller than the text under it. Italic is not a
  * style of its own: it appears only where the content emphasises a word, and on a Greek word.
@@ -1174,13 +1241,6 @@ const createStyles = (colors: Colors, readerFontSize: number, sideMargin: number
   const secondarySize = fontSizes.bodySmall * scale;
   const headingLine = headingSize * lineHeights.readingHeading;
   const sectionHeadingSize = fontSizes.heading2 * scale;
-
-  // Step number circle: the same size as a tag, so every pill on the screen is one height.
-  const stepCircleSize = pillSpecs.tag.height;
-  // The circle, the heading's first line and the chevron are each centred in this box. Whichever
-  // of the circle and the line of text is shorter is pushed down by half the difference, so the
-  // number stays level with the first line of a wrapped heading at any reader font size.
-  const firstLine = Math.max(stepCircleSize, headingLine);
 
   return StyleSheet.create({
     container: {
@@ -1228,16 +1288,19 @@ const createStyles = (colors: Colors, readerFontSize: number, sideMargin: number
       lineHeight: sectionHeadingSize * lineHeights.readingHeading,
       color: colors.textHeading,
     },
-    eyebrow: {
-      ...typography.eyebrow,
-      textTransform: 'uppercase',
-      color: colors.textSecondary,
-    },
     italic: {
       fontStyle: 'italic',
     },
+    strong: {
+      fontWeight: fontWeights.semibold,
+      color: colors.textHeading,
+    },
     semibold: {
       fontWeight: fontWeights.semibold,
+    },
+    // The quiet line that names the chapter-theme box
+    kicker: {
+      marginBottom: spacing.xs,
     },
 
     // ── Tags ──
@@ -1323,39 +1386,27 @@ const createStyles = (colors: Colors, readerFontSize: number, sideMargin: number
       minWidth: 0,
       gap: spacing.xs,
     },
-    cardHeading: {
-      marginTop: (firstLine - headingLine) / 2,
-    },
     cardChevron: {
-      height: firstLine,
+      height: headingLine,
       justifyContent: 'center',
     },
     cardBody: {
       paddingBottom: spacing.md,
     },
-    stepNumberCircle: {
-      width: stepCircleSize,
-      height: stepCircleSize,
-      borderRadius: pillSpecs.radius,
-      marginTop: (firstLine - stepCircleSize) / 2,
-      // On the page itself, so the same grey as the tab track
-      backgroundColor: colors.tabTrack,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    stepNumberText: {
-      fontSize: pillSpecs.tag.labelFontSize,
-      fontWeight: pillSpecs.tag.labelFontWeight,
-      lineHeight: lineHeights.caption,
+    // A plain grey figure in its own narrow column, so every step title starts on the same line
+    stepNumber: {
+      width: headingLine,
+      fontSize: headingSize,
+      fontWeight: fontWeights.regular,
+      lineHeight: headingLine,
       color: colors.textSecondary,
+      fontVariant: ['tabular-nums'],
     },
 
-    // ── NestedCard ──
+    // ── NestedCard: a row that folds inside a step (a question, a list) ──
+    // Its title sits on the page with no line and no box; what it opens is boxed by the caller.
     nestedCard: {
-      marginHorizontal: -sideMargin,
-      paddingHorizontal: sideMargin,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.borderSecondary,
+      alignSelf: 'stretch',
     },
     nestedHeaderPressable: {
       paddingVertical: spacing.md,
@@ -1373,29 +1424,23 @@ const createStyles = (colors: Colors, readerFontSize: number, sideMargin: number
       justifyContent: 'center',
     },
     nestedBody: {
-      paddingBottom: spacing.sm,
+      paddingBottom: spacing.md,
     },
 
-    // ── A tag with its text under it, as a divided row (list rows, bullets) ──
-    taggedRow: {
-      marginHorizontal: -sideMargin,
-      paddingHorizontal: sideMargin,
-      paddingVertical: spacing.md,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.borderSecondary,
-    },
-
-    // ── Boxes (keywords, contrasts, segments): one look ──
-    keywordsContainer: {
+    // ── What sits inside an opened row: boxes, never lines ──
+    // Lines divide the rows of the page (steps, movements). Inside an opened row each pack of
+    // text (a key word, a contrast, a question) is one box: a faint fill, no outline.
+    boxes: {
       gap: spacing.sm,
-      paddingTop: spacing.xs,
     },
-    // Content boxes inside an opened row: a faint fill and no outline, so they sit back and the
-    // gold-washed chapter theme is the one box that stands out.
-    keywordCard: {
+    box: {
       padding: spacing.md,
       borderRadius: radii.lg,
       backgroundColor: colors.contentBox,
+    },
+    // A box that ends in a paragraph, which already carries its own space below
+    boxOfProse: {
+      paddingBottom: spacing.md - spacing.sm,
     },
     keywordHeader: {
       flexDirection: 'row',
@@ -1407,61 +1452,24 @@ const createStyles = (colors: Colors, readerFontSize: number, sideMargin: number
     keywordVerses: {
       marginBottom: spacing.xs,
     },
-    contrastRow: {
-      padding: spacing.md,
-      borderRadius: radii.lg,
-      backgroundColor: colors.contentBox,
-      marginBottom: spacing.sm,
-    },
-    segmentBlock: {
-      padding: spacing.md,
-      borderRadius: radii.lg,
-      backgroundColor: colors.contentBox,
-      marginBottom: spacing.sm,
-    },
     segmentTitle: {
       marginBottom: spacing.xs,
     },
+    // A closing note: one more box, set a little apart from the tagged ones
     noteBlock: {
       marginTop: spacing.sm,
-      padding: spacing.md,
-      borderRadius: radii.lg,
-      backgroundColor: colors.contentBox,
     },
-
-    // ── Lists: the two column names, as a legend above the rows ──
-    listHeaderRow: {
-      flexDirection: 'row',
-      gap: spacing.md,
-      marginHorizontal: -sideMargin,
-      paddingHorizontal: sideMargin,
-      paddingBottom: spacing.xs,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.borderSecondary,
-    },
-    listHeaderTruth: {
-      flex: 1,
-    },
-
-    // ── Segments: chapter theme ──
+    // The chapter theme: the one gold-washed box
     themeBlock: {
       marginBottom: spacing.md,
       padding: spacing.md,
       borderRadius: radii.lg,
       backgroundColor: colors.goldTint,
     },
-    themeLabel: {
-      marginBottom: spacing.xs,
-    },
 
     // ── Movement excerpt ──
     excerptBlock: {
       marginBottom: spacing.sm,
-    },
-
-    // ── Application ──
-    appRow: {
-      paddingVertical: spacing.sm,
     },
   });
 };
@@ -1485,8 +1493,10 @@ const createMarkdownStyles = (colors: Colors, readerFontSize: number) => {
       fontStyle: 'italic' as const,
     },
     blockquote: {
-      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
+      // Drawn by QuoteBlock (rule sized to the text). A quote inside the study's own text is an
+      // aside (a Greek note), so its rule is grey; Scripture excerpts are drawn separately in gold.
       marginVertical: spacing.sm,
+      borderLeftColor: colors.textTertiary,
     },
     link: {
       color: colors.goldText,
