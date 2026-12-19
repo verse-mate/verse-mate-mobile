@@ -53,6 +53,7 @@ jest.mock('@/services/offline', () => ({
   getDownloadedCommentaryLanguages: jest.fn().mockResolvedValue([]),
   getDownloadedTopicLanguages: jest.fn().mockResolvedValue([]),
   getLastSyncTime: jest.fn().mockResolvedValue(null),
+  getMetadata: jest.fn().mockResolvedValue(null),
   getTotalStorageUsed: jest.fn().mockResolvedValue(0),
   isUserDataDownloaded: jest.fn().mockResolvedValue(false),
   runAutoSyncIfNeeded: jest.fn().mockResolvedValue(undefined),
@@ -80,7 +81,20 @@ describe('OfflineContext', () => {
     mockUseNetInfo.mockReturnValue({ isConnected: true });
     (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
     (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(null);
+    (offlineService.getMetadata as jest.Mock).mockResolvedValue(null);
   });
+
+  const userDataDownloadedAt = (at: Date) =>
+    (offlineService.getMetadata as jest.Mock).mockImplementation(async (key: string) =>
+      key === 'user-data'
+        ? {
+            resource_key: 'user-data',
+            last_updated_at: at.toISOString(),
+            downloaded_at: at.toISOString(),
+            size_bytes: 1,
+          }
+        : null
+    );
 
   const wrapper = ({ children }: { children: React.ReactNode }) => {
     const queryClient = new QueryClient({
@@ -341,7 +355,7 @@ describe('OfflineContext', () => {
 
   it('refreshes the user data when the server refused a queued change', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
-    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+    userDataDownloadedAt(new Date());
     (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
       total: 1,
       succeeded: 0,
@@ -413,9 +427,28 @@ describe('OfflineContext', () => {
     expect(queryClient.getQueryState(['local-notes-offline-fallback'])?.isInvalidated).toBe(false);
   });
 
-  it('skips the refresh after a recent sync when nothing in the queue changed', async () => {
+  it('downloads the account data after a sign in even when the Bible content was checked recently', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
     (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+  });
+
+  it('downloads the account data again once its last download is an hour old', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+    userDataDownloadedAt(new Date(Date.now() - 61 * 60 * 1000));
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+  });
+
+  it('skips the refresh after a recent sync when nothing in the queue changed', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    userDataDownloadedAt(new Date());
 
     renderHook(() => useOfflineContext(), { wrapper });
     await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));

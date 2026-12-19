@@ -28,6 +28,7 @@ import {
   getDownloadedTopicLanguages,
   getLanguageBundleStatus,
   getLastSyncTime,
+  getMetadata,
   getTopicsDownloadInfo,
   getTotalStorageUsed,
   initDatabase,
@@ -410,7 +411,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
           if (queueResult.succeeded > 0) {
             for (const queryKey of PHONE_USER_DATA_KEYS) queryClient.invalidateQueries({ queryKey });
           }
-          const lastSync = await getLastSyncTime();
+          const userData = await getMetadata('user-data');
+          const lastSync = userData ? new Date(userData.last_updated_at) : null;
           const needsSync =
             queueResult.succeeded > 0 ||
             queueResult.rejected > 0 ||
