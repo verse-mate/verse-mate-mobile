@@ -10,6 +10,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 import { authenticatedFetch } from '@/lib/api/authenticated-fetch';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import { bookIdForUsfm } from '@/lib/bible-brain/usfm-books';
@@ -362,6 +363,23 @@ export async function syncBadgeActivity(): Promise<void> {
   return syncing;
 }
 
+let stopWatchingPage: (() => void) | null = null;
+
+function watchPageReturns() {
+  if (stopWatchingPage || Platform.OS !== 'web') return;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const sendNow = () => void syncBadgeActivity();
+  const sendWhenShown = () => {
+    if (document.visibilityState === 'visible') sendNow();
+  };
+  window.addEventListener('online', sendNow);
+  document.addEventListener('visibilitychange', sendWhenShown);
+  stopWatchingPage = () => {
+    window.removeEventListener('online', sendNow);
+    document.removeEventListener('visibilitychange', sendWhenShown);
+  };
+}
+
 /** Show and count for this account from now on, or for the signed-out bucket */
 export function setBadgeActivityOwner(userId: string | null) {
   if (userId === owner) return;
@@ -373,7 +391,10 @@ export function setBadgeActivityOwner(userId: string | null) {
   notify();
   if (previous) void inTurn(() => AsyncStorage.removeItem(serverKeyOf(previous))).catch(() => {});
   if (userId || listeners.size > 0) void load();
-  if (userId) void syncBadgeActivity();
+  if (userId) {
+    watchPageReturns();
+    void syncBadgeActivity();
+  }
 }
 
 /** Delete an account's counts from the phone, when the account itself is deleted */
@@ -407,6 +428,8 @@ export const useBadgeActivity = (): BadgeActivity =>
 
 /** Tests only: forget what was loaded, so the next read comes from storage again */
 export function resetBadgeActivity() {
+  stopWatchingPage?.();
+  stopWatchingPage = null;
   owner = null;
   deleted.clear();
   storage = Promise.resolve();
