@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
 import { PostHogMaskView } from 'posthog-react-native';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   BackHandler,
@@ -28,6 +29,7 @@ import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens'
 type Session = { token: string | null } | undefined;
 
 export default function CoachScreen() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -90,20 +92,21 @@ export default function CoachScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={[styles.container, { paddingBottom: insets.bottom }]}>
         <PageHeader
-          title="Coaching"
+          title={t('menu.coaching')}
           onBack={handleBackPress}
-          backAccessibilityLabel="Go back"
+          backAccessibilityLabel={t('common.go_back')}
           backTestID="coach-back-button"
         />
         {!portal || failed ? (
           <View style={styles.centered}>
             <Text style={styles.message} testID="coach-portal-error">
-              Could not open the coaching portal.
-              {portal ? ` Visit ${portal.url.replace(/\?.*$/, '')} in your browser.` : ''}
+              {portal
+                ? t('menu.coaching_failed', { url: portal.url.replace(/\?.*$/, '') })
+                : t('menu.coaching_unavailable')}
             </Text>
             {portal ? (
               <Pressable onPress={retry} style={styles.retry} testID="coach-portal-retry">
-                <Text style={styles.retryLabel}>Try again</Text>
+                <Text style={styles.retryLabel}>{t('common.retry')}</Text>
               </Pressable>
             ) : null}
           </View>

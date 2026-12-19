@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { coachPortal } from '@/lib/coach/portal';
 
 export default function CoachScreen() {
+  const { t } = useTranslation();
   const portal = coachPortal(process.env.EXPO_PUBLIC_WEB_URL, { allowHttp: __DEV__ });
   const target = portal?.url.replace(/\?.*$/, '');
 
@@ -13,7 +15,7 @@ export default function CoachScreen() {
   if (target) return null;
   return (
     <View style={styles.centered}>
-      <Text>Could not open the coaching portal.</Text>
+      <Text>{t('menu.coaching_unavailable')}</Text>
     </View>
   );
 }

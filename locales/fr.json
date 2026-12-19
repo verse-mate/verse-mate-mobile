@@ -464,6 +464,7 @@
     "logged_out": "Vous êtes déconnecté.",
     "share_message": "Découvrez VerseMate ! Lisez la Bible en toute simplicité.",
     "share_failed": "Impossible d'ouvrir le partage.",
-    "coaching_failed": "Impossible d'ouvrir le portail d'accompagnement. Rendez-vous sur {{url}} dans votre navigateur."
+    "coaching_failed": "Impossible d'ouvrir le portail d'accompagnement. Rendez-vous sur {{url}} dans votre navigateur.",
+    "coaching_unavailable": "Impossible d'ouvrir le portail d'accompagnement."
   }
 }
