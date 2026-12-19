@@ -39,6 +39,7 @@ import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
@@ -640,6 +641,7 @@ export function WordDefinitionTooltip({
   if (useModal) {
     return (
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={internalVisible}
         transparent
         animationType="none"

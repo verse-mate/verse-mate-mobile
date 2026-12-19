@@ -42,6 +42,7 @@ import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useNativeDictionary } from '@/hooks/use-native-dictionary';
@@ -202,7 +203,13 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
   if (!motion.mounted) return null;
 
   return (
-    <Modal visible animationType="none" transparent={true} onRequestClose={onClose}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible
+      animationType="none"
+      transparent={true}
+      onRequestClose={onClose}
+    >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalContainer}

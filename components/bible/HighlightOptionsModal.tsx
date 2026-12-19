@@ -19,6 +19,7 @@ import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import type { Highlight } from '@/hooks/bible/use-highlights';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { floatingEdge } from '@/theme/recipes';
@@ -355,6 +356,7 @@ export function HighlightOptionsModal({
 
   return (
     <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
       visible={true}
       transparent
       animationType="none"

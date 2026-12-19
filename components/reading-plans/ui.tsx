@@ -23,6 +23,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
 import { Tappable } from '@/components/ui/Tappable';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { ElevatedSurface, useSurfaceTheme } from '@/hooks/use-elevated-theme';
@@ -647,7 +648,13 @@ export function Sheet({
   const close = () => motion.dismiss();
   if (!motion.mounted) return null;
   return (
-    <Modal visible transparent animationType="none" onRequestClose={close}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible
+      transparent
+      animationType="none"
+      onRequestClose={close}
+    >
       <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
         <Pressable
           accessibilityLabel={t('reading_plans.common.closeSheet')}

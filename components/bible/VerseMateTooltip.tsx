@@ -55,6 +55,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { VerseQuote } from '@/components/ui/VerseQuote';
 import { getHighlightColor } from '@/constants/highlight-colors';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
@@ -802,6 +803,7 @@ export function VerseMateTooltip({
   if (useModal) {
     return (
       <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
         visible={internalVisible}
         transparent
         animationType="none"

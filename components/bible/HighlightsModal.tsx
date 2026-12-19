@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { Highlight } from '@/hooks/bible/use-highlights';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
@@ -113,7 +114,13 @@ export function HighlightsModal({
   if (!motion.mounted) return null;
 
   return (
-    <Modal visible animationType="none" transparent={true} onRequestClose={onClose}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible
+      animationType="none"
+      transparent={true}
+      onRequestClose={onClose}
+    >
       <View style={styles.modalContainer}>
         <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
           <Pressable style={styles.backdrop} onPress={onClose}>

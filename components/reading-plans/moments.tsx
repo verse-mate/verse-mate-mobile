@@ -6,6 +6,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
 import { SectionLabel } from '@/components/ui/SectionLabel';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { usePlanStreak } from '@/hooks/reading-plans/use-plan-progress';
 import { ElevatedSurface } from '@/hooks/use-elevated-theme';
 import type { BadgeEarned, BadgeKind, Run, Streak } from '@/lib/reading-plans/types';
@@ -93,7 +94,13 @@ function MomentCard({
 }) {
   const { colors } = usePalette();
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onRequestClose}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible
+      transparent
+      animationType="fade"
+      onRequestClose={onRequestClose}
+    >
       <View style={styles.backdrop}>
         <BlurredBackdrop />
         <View
