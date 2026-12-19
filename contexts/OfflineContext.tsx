@@ -429,10 +429,11 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
           const userData = await getMetadata('user-data');
           const lastSyncAt = userData ? new Date(userData.last_updated_at).getTime() : Number.NaN;
           const due = !Number.isFinite(lastSyncAt) || Date.now() - lastSyncAt >= SYNC_THROTTLE;
+          const owed = due || userDataDownloadFailedAt.current > 0;
           const failureWaitOver =
             Date.now() - userDataDownloadFailedAt.current >= FAILED_DOWNLOAD_WAIT;
           const needsSync =
-            queueResult.succeeded > 0 || queueResult.rejected > 0 || (due && failureWaitOver);
+            queueResult.succeeded > 0 || queueResult.rejected > 0 || (owed && failureWaitOver);
 
           const epoch = currentUserDataEpoch();
           if (needsSync && (await downloadUserDataOnce()) && epoch === currentUserDataEpoch()) {
@@ -448,10 +449,10 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       } finally {
         userDataSyncInProgress.current = false;
         queryClient.invalidateQueries({ queryKey: unsyncedKeys.all });
-        const failedAt = userDataDownloadFailedAt.current;
+        const failureWaitEndsAt = userDataDownloadFailedAt.current + FAILED_DOWNLOAD_WAIT;
         const retryAt =
-          failedAt > 0
-            ? Math.min(nextRetryAt ?? Number.POSITIVE_INFINITY, failedAt + FAILED_DOWNLOAD_WAIT)
+          userDataDownloadFailedAt.current > 0 && failureWaitEndsAt > Date.now()
+            ? Math.min(nextRetryAt ?? Number.POSITIVE_INFINITY, failureWaitEndsAt)
             : nextRetryAt;
         if (syncRequestedDuringRun.current && reconnectSyncLive.current) {
           syncRequestedDuringRun.current = false;
