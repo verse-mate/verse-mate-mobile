@@ -167,10 +167,13 @@ export async function deleteAllUserData(): Promise<void> {}
 export async function getUnsyncedSummary(): Promise<UnsyncedSummary> {
   return { entries: [], waiting: 0 };
 }
-export async function retryUnsyncedEntry(_entry: UnsyncedEntry): Promise<boolean> {
+export async function retryUnsyncedEntry(_entry: UnsyncedEntry, _epoch?: number): Promise<boolean> {
   return false;
 }
-export async function discardUnsyncedChange(_entry: UnsyncedEntry): Promise<void> {}
+export async function discardUnsyncedChange(
+  _entry: UnsyncedEntry,
+  _epoch?: number
+): Promise<void> {}
 export async function saveMetadata(_metadata: OfflineMetadata): Promise<void> {}
 export async function getMetadata(_resourceKey: string): Promise<OfflineMetadata | null> {
   return null;
