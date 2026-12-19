@@ -206,7 +206,9 @@
     "auto_highlights": "Surlignages automatiques",
     "my_highlights": "Mes surlignages",
     "remove_confirm": "Supprimer ce surlignage ?",
-    "sign_in_to_save": "Connectez-vous pour enregistrer vos surlignages"
+    "sign_in_to_save": "Connectez-vous pour enregistrer vos surlignages",
+    "select_color": "Choisir la couleur du surlignage",
+    "save_highlight": "Enregistrer le surlignage"
   },
   "notes": {
     "title": "Notes",

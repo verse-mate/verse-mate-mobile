@@ -177,7 +177,9 @@
     "auto_highlights": "Auto-Highlights",
     "my_highlights": "My Highlights",
     "remove_confirm": "Remove this highlight?",
-    "sign_in_to_save": "Sign in to save highlights"
+    "sign_in_to_save": "Sign in to save highlights",
+    "select_color": "Select Highlight Color",
+    "save_highlight": "Save Highlight"
   },
   "notes": {
     "title": "Notes",

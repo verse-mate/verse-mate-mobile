@@ -1,8 +1,8 @@
 /**
  * Locales: `menu.*` keys
  *
- * The side menu reads every label from this section, so a key missing in one language shows the
- * reader the raw key.
+ * The side menu reads its labels from this section and from the screens' own titles. A key missing in
+ * one language falls back to English, which is the bug these keys fixed.
  */
 
 import de from '@/locales/de.json';
@@ -12,6 +12,17 @@ import fr from '@/locales/fr.json';
 import pt from '@/locales/pt.json';
 
 type Menu = Record<string, string>;
+const REUSED_KEYS = [
+  'bookmarks.title',
+  'notes.title',
+  'highlights.title',
+  'settings.title',
+  'settings.help',
+  'settings.logout',
+  'auth.login.submit',
+];
+const lookup = (locale: unknown, key: string) =>
+  key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], locale);
 const menuOf = (locale: unknown) => (locale as { menu: Menu }).menu;
 
 describe.each([
@@ -24,6 +35,14 @@ describe.each([
     const menu = menuOf(locale);
     expect(Object.keys(menu).sort()).toEqual(Object.keys(menuOf(en)).sort());
     for (const value of Object.values(menu)) expect(value.trim()).not.toBe('');
+  });
+
+  it('has its own text for every screen title the menu reuses', () => {
+    for (const key of REUSED_KEYS) {
+      const value = lookup(locale, key);
+      expect(typeof value).toBe('string');
+      expect((value as string).trim()).not.toBe('');
+    }
   });
 
   it('keeps the portal address in the coaching error', () => {

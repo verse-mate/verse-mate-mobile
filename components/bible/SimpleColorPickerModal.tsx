@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Animated,
   Dimensions,
@@ -65,6 +66,7 @@ export function SimpleColorPickerModal({
   onSave,
   useModal = true,
 }: SimpleColorPickerModalProps) {
+  const { t } = useTranslation();
   const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
   const { isTablet, useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
@@ -233,7 +235,7 @@ export function SimpleColorPickerModal({
       >
         {/* Header with pan responder for swipe */}
         <DrawerHeader
-          title="Select Highlight Color"
+          title={t('highlights.select_color')}
           onClose={handleDismiss}
           panHandlers={panResponder.panHandlers}
         />
@@ -245,7 +247,7 @@ export function SimpleColorPickerModal({
           {/* Actions */}
           <View style={styles.actionsContainer}>
             <Tappable style={styles.primaryButton} onPress={handleSave}>
-              <Text style={styles.primaryButtonText}>Save Highlight</Text>
+              <Text style={styles.primaryButtonText}>{t('highlights.save_highlight')}</Text>
             </Tappable>
           </View>
         </View>

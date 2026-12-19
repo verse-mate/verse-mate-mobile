@@ -3,9 +3,10 @@
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import i18next from 'i18next';
 import type { ReactNode } from 'react';
+import { Share } from 'react-native';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -46,6 +47,7 @@ describe('HamburgerMenu in Portuguese', () => {
 
   afterAll(async () => {
     await i18next.changeLanguage('en');
+    i18next.removeResourceBundle('pt', 'translation');
   });
 
   it('shows the entries, the guest card and the sign-in row in Portuguese', async () => {
@@ -76,5 +78,21 @@ describe('HamburgerMenu in Portuguese', () => {
 
     expect(await screen.findByText('Sair')).toBeTruthy();
     expect(screen.queryByText('Log Out')).toBeNull();
+  });
+
+  it('shares the app with Portuguese text and names the close button in Portuguese', async () => {
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    openMenu(false);
+
+    expect(await screen.findByLabelText('Fechar menu')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('menu-item-share'));
+
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    const [content] = share.mock.calls[0];
+    expect(content.title).toBe('Compartilhar o VerseMate');
+    expect(content.message).toContain('Conheça o VerseMate!');
+    share.mockRestore();
   });
 });

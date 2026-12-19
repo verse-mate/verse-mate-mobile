@@ -206,7 +206,9 @@
     "auto_highlights": "Resaltados automáticos",
     "my_highlights": "Mis resaltados",
     "remove_confirm": "¿Eliminar este resaltado?",
-    "sign_in_to_save": "Inicia sesión para guardar resaltados"
+    "sign_in_to_save": "Inicia sesión para guardar resaltados",
+    "select_color": "Seleccionar color del resaltado",
+    "save_highlight": "Guardar resaltado"
   },
   "notes": {
     "title": "Notas",
