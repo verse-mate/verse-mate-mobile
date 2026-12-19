@@ -139,7 +139,7 @@
       "waiting_other": "{{count}} autres modifications attendent d'être envoyées.",
       "waiting_title_one": "{{count}} modification attend d'être envoyée",
       "waiting_title_other": "{{count}} modifications attendent d'être envoyées",
-      "waiting_subtitle": "Les modifications sont envoyées sur votre compte quand le téléphone est en ligne. Se déconnecter avant les efface de ce téléphone.",
+      "waiting_subtitle": "Les modifications sont envoyées à votre compte quand le téléphone est en ligne. Si vous vous déconnectez avant, elles sont effacées de ce téléphone.",
       "kind_note_CREATE": "Nouvelle note",
       "kind_note_UPDATE": "Note modifiée",
       "kind_note_DELETE": "Note supprimée",
