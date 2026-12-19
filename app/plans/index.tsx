@@ -273,7 +273,7 @@ function ShelfRow({ title, plans }: { title: string; plans: PlanCard[] }) {
   const { colors } = usePalette();
   return (
     <View>
-      {/* The app's section label: gold capitals, 8 above the shelf */}
+      {/* The app's group header, 8 above the shelf */}
       <SectionLabel style={styles.pad}>{title}</SectionLabel>
       <ScrollView
         horizontal

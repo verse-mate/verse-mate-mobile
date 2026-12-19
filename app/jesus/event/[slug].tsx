@@ -278,11 +278,11 @@ export default function JesusEventScreen() {
 function createStyles(colors: Colors) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
+    // Opens that period in "Follow His Life", so it is gold: text that can be tapped
     period: {
-      ...typography.eyebrow,
+      ...typography.label,
       paddingHorizontal: spacing.lg,
       paddingTop: pageSpecs.topGap,
-      textTransform: 'uppercase',
       color: colors.goldText,
     },
     title: {
