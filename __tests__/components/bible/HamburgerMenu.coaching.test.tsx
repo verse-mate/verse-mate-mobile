@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import * as WebBrowser from 'expo-web-browser';
+import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import { Platform } from 'react-native';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
@@ -16,20 +16,15 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useIsFocused: () => true,
 }));
-jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
-// The menu reports a failure with the app's toast
-const mockShowToast = jest.fn();
 jest.mock('@/contexts/ToastContext', () => ({
-  useToast: () => ({ showToast: mockShowToast, hideToast: jest.fn() }),
+  useToast: () => ({ showToast: jest.fn(), hideToast: jest.fn() }),
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-const PORTAL = 'https://app.versemate.org/coach';
-const OPENED = `${PORTAL}?in_app=1`;
 const COACH_ME = 'http://localhost:4000/coach/me';
-const openBrowser = WebBrowser.openBrowserAsync as jest.Mock;
+const push = router.push as jest.Mock;
 
 const forbidden = () =>
   http.get(COACH_ME, () => HttpResponse.json({ error: 'Forbidden' }, { status: 403 }));
@@ -100,7 +95,7 @@ describe('HamburgerMenu coaching row', () => {
 
   beforeEach(() => {
     process.env.EXPO_PUBLIC_WEB_URL = 'https://app.versemate.org';
-    openBrowser.mockReset().mockResolvedValue({ type: 'cancel' });
+    push.mockReset();
     signIn('user-1');
     server.use(featuresHandler({ 'reading-plans': true }));
   });
@@ -137,39 +132,12 @@ describe('HamburgerMenu coaching row', () => {
     expect(await screen.findByTestId('menu-item-coaching')).toBeTruthy();
   });
 
-  it('opens the portal in the in-app browser only once the menu has finished closing', async () => {
+  it('closes the menu and opens the coaching screen inside the app', async () => {
     server.use(answering(coachMeLeader));
     const { onClose } = renderMenu();
     fireEvent.press(await screen.findByTestId('menu-item-coaching'));
-    await settle();
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/coach'));
     expect(onClose).toHaveBeenCalled();
-    expect(openBrowser).not.toHaveBeenCalled();
-    fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
-    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(OPENED));
-    fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
-    await settle();
-    expect(openBrowser).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not open the portal when the menu closes without the row being tapped', async () => {
-    server.use(answering(coachMeLeader));
-    renderMenu();
-    await screen.findByTestId('menu-item-coaching');
-    fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
-    await settle();
-    expect(openBrowser).not.toHaveBeenCalled();
-  });
-
-  it('tells the reader where the portal is when the browser cannot open', async () => {
-    server.use(answering(coachMeLeader));
-    openBrowser.mockRejectedValue(new Error('no browser'));
-    const { onClose } = renderMenu();
-    fireEvent.press(await screen.findByTestId('menu-item-coaching'));
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
-    await waitFor(() =>
-      expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining(PORTAL), { kind: 'error' })
-    );
   });
 
   it('shows no row for a reader the coaching service refuses, and does not report it as an error', async () => {
@@ -288,24 +256,5 @@ describe('HamburgerMenu coaching row', () => {
     await settle();
     expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
     expect(asked).not.toHaveBeenCalled();
-  });
-
-  it('opens the portal without a doubled slash when the address ends in one', async () => {
-    process.env.EXPO_PUBLIC_WEB_URL = 'https://app.versemate.org/';
-    server.use(answering(coachMeLeader));
-    const { onClose } = renderMenu();
-    fireEvent.press(await screen.findByTestId('menu-item-coaching'));
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    fireEvent(screen.getByTestId('hamburger-menu-modal'), 'dismiss');
-    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(OPENED));
-  });
-
-  it('opens the portal straight away on Android, which has no dismissal to wait for', async () => {
-    const os = jest.replaceProperty(Platform, 'OS', 'android');
-    restore.push(() => os.restore());
-    server.use(answering(coachMeLeader));
-    renderMenu();
-    fireEvent.press(await screen.findByTestId('menu-item-coaching'));
-    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(OPENED));
   });
 });
