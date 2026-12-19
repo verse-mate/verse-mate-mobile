@@ -53,6 +53,7 @@ jest.mock('@/services/offline', () => ({
   getDownloadedCommentaryLanguages: jest.fn().mockResolvedValue([]),
   getDownloadedTopicLanguages: jest.fn().mockResolvedValue([]),
   getLastSyncTime: jest.fn().mockResolvedValue(null),
+  getMetadata: jest.fn().mockResolvedValue(null),
   getTotalStorageUsed: jest.fn().mockResolvedValue(0),
   isUserDataDownloaded: jest.fn().mockResolvedValue(false),
   runAutoSyncIfNeeded: jest.fn().mockResolvedValue(undefined),
@@ -80,7 +81,21 @@ describe('OfflineContext', () => {
     mockUseNetInfo.mockReturnValue({ isConnected: true });
     (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
     (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(null);
+    (offlineService.getMetadata as jest.Mock).mockResolvedValue(null);
+    (offlineService.downloadUserData as jest.Mock).mockResolvedValue(true);
   });
+
+  const userDataDownloadedAt = (at: Date) =>
+    (offlineService.getMetadata as jest.Mock).mockImplementation(async (key: string) =>
+      key === 'user-data'
+        ? {
+            resource_key: 'user-data',
+            last_updated_at: at.toISOString(),
+            downloaded_at: at.toISOString(),
+            size_bytes: 1,
+          }
+        : null
+    );
 
   const wrapper = ({ children }: { children: React.ReactNode }) => {
     const queryClient = new QueryClient({
@@ -341,7 +356,7 @@ describe('OfflineContext', () => {
 
   it('refreshes the user data when the server refused a queued change', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
-    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+    userDataDownloadedAt(new Date());
     (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
       total: 1,
       succeeded: 0,
@@ -413,9 +428,256 @@ describe('OfflineContext', () => {
     expect(queryClient.getQueryState(['local-notes-offline-fallback'])?.isInvalidated).toBe(false);
   });
 
-  it('skips the refresh after a recent sync when nothing in the queue changed', async () => {
+  it('downloads the account data after a sign in even when the Bible content was checked recently', async () => {
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
     (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+  });
+
+  it('downloads the account data again once its last download is an hour old', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+    userDataDownloadedAt(new Date(Date.now() - 61 * 60 * 1000));
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+  });
+
+  it('downloads the account data when a reader signs in with the app already open', async () => {
+    (offlineService.getLastSyncTime as jest.Mock).mockResolvedValue(new Date());
+    const { result, rerender } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+    expect(offlineService.downloadUserData).not.toHaveBeenCalled();
+
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    rerender({});
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+  });
+
+  it('downloads the account data when the time of its last download cannot be read', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.getMetadata as jest.Mock).mockResolvedValue({
+      resource_key: 'user-data',
+      last_updated_at: '',
+      downloaded_at: '',
+      size_bytes: 1,
+    });
+
+    renderHook(() => useOfflineContext(), { wrapper });
+
+    await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+  });
+
+  const reconnect = async (rerender: (props: object) => void) => {
+    mockUseNetInfo.mockReturnValue({ isConnected: false });
+    rerender({});
+    mockUseNetInfo.mockReturnValue({ isConnected: true });
+    rerender({});
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+
+  const silenceWarnings = () => jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+  it('waits before downloading again after a failed download, however often the network returns', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockRejectedValueOnce(new Error('500'));
+    const warn = silenceWarnings();
+    try {
+      const { rerender } = renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+      await reconnect(rerender);
+      await reconnect(rerender);
+      await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(3));
+
+      expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('tries the failed download again on its own once the wait is over', async () => {
+    jest.useFakeTimers();
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockRejectedValueOnce(new Error('500'));
+    const warn = silenceWarnings();
+    try {
+      renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+      expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        jest.advanceTimersByTime(4 * 60 * 1000);
+      });
+      expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        jest.advanceTimersByTime(60 * 1000 + 100);
+      });
+      await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(2));
+    } finally {
+      warn.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('owes the failed download until it succeeds, and does not spin once the wait is over', async () => {
+    jest.useFakeTimers();
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    userDataDownloadedAt(new Date());
+    (offlineService.processSyncQueue as jest.Mock).mockResolvedValueOnce({
+      total: 1,
+      succeeded: 1,
+      failed: 0,
+      rejected: 0,
+      nextRetryAt: null,
+    });
+    (offlineService.downloadUserData as jest.Mock).mockRejectedValueOnce(new Error('500'));
+    const warn = silenceWarnings();
+    try {
+      renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+
+      await act(async () => {
+        jest.advanceTimersByTime(5 * 60 * 1000 + 100);
+      });
+      await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(2));
+      const queueRuns = (offlineService.processSyncQueue as jest.Mock).mock.calls.length;
+
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(queueRuns);
+    } finally {
+      warn.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('does not spin on the retry timer when the phone cannot be read after a failure', async () => {
+    jest.useFakeTimers();
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockRejectedValueOnce(new Error('500'));
+    const warn = silenceWarnings();
+    try {
+      renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+      (offlineService.getMetadata as jest.Mock).mockRejectedValue(new Error('database is locked'));
+
+      await act(async () => {
+        jest.advanceTimersByTime(5 * 60 * 1000 + 100);
+      });
+      const queueRuns = (offlineService.processSyncQueue as jest.Mock).mock.calls.length;
+      await act(async () => {
+        jest.advanceTimersByTime(2000);
+      });
+
+      expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(queueRuns);
+    } finally {
+      warn.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('still owes the failed download when the phone cannot be read as the wait ends', async () => {
+    jest.useFakeTimers();
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockRejectedValueOnce(new Error('500'));
+    const warn = silenceWarnings();
+    try {
+      renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+      (offlineService.getMetadata as jest.Mock).mockRejectedValueOnce(
+        new Error('database is locked')
+      );
+
+      await act(async () => {
+        jest.advanceTimersByTime(5 * 60 * 1000 + 100);
+      });
+      await waitFor(() => expect(offlineService.getMetadata).toHaveBeenCalledTimes(2));
+      expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        jest.advanceTimersByTime(5 * 60 * 1000 + 100);
+      });
+      await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(2));
+    } finally {
+      warn.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('lets the next account download at once after a failure under the previous one', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.downloadUserData as jest.Mock).mockRejectedValueOnce(new Error('500'));
+    const warn = silenceWarnings();
+    try {
+      const { rerender } = renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+
+      forgetUserDataNow();
+      await reconnect(rerender);
+
+      await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(2));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('does not hold the next account back when a download from before the account changed fails', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    let failOldDownload: (error: Error) => void = () => {};
+    (offlineService.downloadUserData as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          failOldDownload = reject;
+        })
+    );
+    const warn = silenceWarnings();
+    try {
+      const { rerender } = renderHook(() => useOfflineContext(), { wrapper });
+      await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(1));
+
+      forgetUserDataNow();
+      await act(async () => {
+        failOldDownload(new Error('401'));
+      });
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+      await reconnect(rerender);
+
+      await waitFor(() => expect(offlineService.downloadUserData).toHaveBeenCalledTimes(2));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('neither downloads nor crashes when the last download time cannot be read from the phone', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    (offlineService.getMetadata as jest.Mock).mockRejectedValue(new Error('database is locked'));
+    const warn = silenceWarnings();
+    try {
+      const { result } = renderHook(() => useOfflineContext(), { wrapper });
+
+      await waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(
+          '[Offline Context] Reconnect sync failed:',
+          expect.any(Error)
+        )
+      );
+      expect(offlineService.downloadUserData).not.toHaveBeenCalled();
+      expect(result.current.isUserDataSynced).toBe(false);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('skips the refresh after a recent sync when nothing in the queue changed', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    userDataDownloadedAt(new Date(Date.now() - 59 * 60 * 1000));
 
     renderHook(() => useOfflineContext(), { wrapper });
     await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));

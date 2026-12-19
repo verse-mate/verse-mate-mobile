@@ -30,6 +30,7 @@ import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Modal,
   Platform,
@@ -87,7 +88,7 @@ interface HamburgerMenuProps {
 
 interface MenuItem {
   id: string;
-  label: string;
+  labelKey: string;
   icon: IconName;
   action?:
     | 'auth'
@@ -107,18 +108,23 @@ interface MenuItem {
 const regularMenuItems: MenuItem[] = [
   {
     id: 'reading-plans',
-    label: 'Reading Plans',
+    labelKey: 'menu.reading_plans',
     icon: 'calendar-check-outline',
     action: 'reading-plans',
   },
-  { id: 'bookmarks', label: 'Bookmarks', icon: 'bookmark-outline', action: 'bookmarks' },
-  { id: 'notes', label: 'Notes', icon: 'document-text-outline', action: 'notes' },
-  { id: 'highlights', label: 'Highlights', icon: 'highlighter-outline', action: 'highlights' },
-  { id: 'settings', label: 'Settings', icon: 'settings-outline', action: 'settings' },
-  { id: 'share', label: 'Share VerseMate', icon: 'share-outline', action: 'share' },
-  { id: 'about', label: 'About', icon: 'information-circle-outline', action: 'about' },
-  { id: 'giving', label: 'Giving', icon: 'heart-outline', action: 'giving' },
-  { id: 'help', label: 'Help', icon: 'help-circle-outline', action: 'help' },
+  { id: 'bookmarks', labelKey: 'bookmarks.title', icon: 'bookmark-outline', action: 'bookmarks' },
+  { id: 'notes', labelKey: 'notes.title', icon: 'document-text-outline', action: 'notes' },
+  {
+    id: 'highlights',
+    labelKey: 'highlights.title',
+    icon: 'highlighter-outline',
+    action: 'highlights',
+  },
+  { id: 'settings', labelKey: 'settings.title', icon: 'settings-outline', action: 'settings' },
+  { id: 'share', labelKey: 'menu.share', icon: 'share-outline', action: 'share' },
+  { id: 'about', labelKey: 'menu.about', icon: 'information-circle-outline', action: 'about' },
+  { id: 'giving', labelKey: 'menu.giving', icon: 'heart-outline', action: 'giving' },
+  { id: 'help', labelKey: 'settings.help', icon: 'help-circle-outline', action: 'help' },
 ];
 
 const MENU_OPEN_MS = 300;
@@ -126,12 +132,13 @@ const MENU_CLOSE_MS = 240;
 
 const coachingMenuItem: MenuItem = {
   id: 'coaching',
-  label: 'Coaching',
+  labelKey: 'menu.coaching',
   icon: 'person-outline',
   action: 'coaching',
 };
 
 export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const { colors, mode } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
@@ -286,7 +293,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
       await WebBrowser.openBrowserAsync(`${portalUrl}?in_app=1`);
     } catch (_error) {
       const failed = () =>
-        showToast(`Could not open the coaching portal. Visit ${portalUrl} in your browser.`, {
+        showToast(t('menu.coaching_failed', { url: portalUrl }), {
           kind: 'error',
         });
       if (isAndroid) requestAnimationFrame(failed);
@@ -346,12 +353,12 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
 
         const message =
           Platform.OS === 'ios'
-            ? 'Check out VerseMate! Read the Bible with ease.'
-            : `Check out VerseMate! Read the Bible with ease. ${shareUrl}`;
+            ? t('menu.share_message')
+            : `${t('menu.share_message')} ${shareUrl}`;
 
         const result = await Share.share({
           message,
-          title: 'Share VerseMate',
+          title: t('menu.share'),
           url: shareUrl,
         });
 
@@ -361,10 +368,8 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
           // Dismissed
         }
       } catch (_error) {
-        showToast('Could not open share dialog.', { kind: 'error' });
+        showToast(t('menu.share_failed'), { kind: 'error' });
       }
-    } else {
-      showToast(`${item.label} feature is coming soon!`, { kind: 'info' });
     }
   };
 
@@ -426,10 +431,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
               <Animated.View style={[styles.menuContainer, animatedStyle]} testID="hamburger-menu">
                 <View style={styles.headerInset}>
                   <DrawerHeader
-                    title="Menu"
+                    title={t('menu.title')}
                     showHandle={false}
                     onClose={onClose}
-                    closeAccessibilityLabel="Close menu"
+                    closeAccessibilityLabel={t('menu.close')}
                     closeTestID="menu-close-button"
                   />
                 </View>
@@ -452,10 +457,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                       <Text style={styles.userName}>
                         {isAuthenticated && user
                           ? `${user.firstName} ${user.lastName}`
-                          : 'Guest User'}
+                          : t('menu.guest_user')}
                       </Text>
                       <Text style={styles.userEmail}>
-                        {isAuthenticated && user ? user.email : 'Sign in to sync your data'}
+                        {isAuthenticated && user ? user.email : t('menu.sign_in_to_sync')}
                       </Text>
                     </View>
                   </Pressable>
@@ -470,7 +475,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                           pressed && styles.menuItemPressed,
                         ]}
                         onPress={() => handleItemPress(item)}
-                        accessibilityLabel={item.label}
+                        accessibilityLabel={t(item.labelKey)}
                         accessibilityRole="button"
                         testID={`menu-item-${item.id}`}
                       >
@@ -484,7 +489,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                             <View style={styles.unreadBadge} />
                           )}
                         </View>
-                        <Text style={styles.menuItemText}>{item.label}</Text>
+                        <Text style={styles.menuItemText}>{t(item.labelKey)}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -499,7 +504,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                           const logOut = async () => {
                             await logout();
                             const loggedOut = () =>
-                              showToast('You have been logged out successfully.', {
+                              showToast(t('menu.logged_out'), {
                                 kind: 'success',
                               });
                             closeThen(() => {
@@ -531,7 +536,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                           { color: isAuthenticated ? colors.error : colors.goldText },
                         ]}
                       >
-                        {isAuthenticated ? 'Log Out' : 'Log In'}
+                        {isAuthenticated ? t('settings.logout') : t('auth.login.submit')}
                       </Text>
                     </Pressable>
                   </View>

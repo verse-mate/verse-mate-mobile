@@ -206,7 +206,9 @@
     "auto_highlights": "Automatische Markierungen",
     "my_highlights": "Meine Markierungen",
     "remove_confirm": "Diese Markierung entfernen?",
-    "sign_in_to_save": "Melde dich an, um Markierungen zu speichern"
+    "sign_in_to_save": "Melde dich an, um Markierungen zu speichern",
+    "select_color": "Markierungsfarbe auswählen",
+    "save_highlight": "Markierung speichern"
   },
   "notes": {
     "title": "Notizen",
@@ -448,5 +450,20 @@
     "inBook": "Suche nach „{{query}}“ in {{book}}",
     "allBooks": "In allen Büchern suchen",
     "noVersesInBook": "Keine Verse in {{book}} passen zu „{{query}}“."
+  },
+  "menu": {
+    "title": "Menü",
+    "close": "Menü schließen",
+    "guest_user": "Gast",
+    "sign_in_to_sync": "Melde dich an, um deine Daten zu synchronisieren",
+    "reading_plans": "Lesepläne",
+    "share": "VerseMate teilen",
+    "about": "Über",
+    "giving": "Spenden",
+    "coaching": "Coaching",
+    "logged_out": "Du wurdest abgemeldet.",
+    "share_message": "Entdecke VerseMate! Lies die Bibel ganz einfach.",
+    "share_failed": "Teilen konnte nicht geöffnet werden.",
+    "coaching_failed": "Das Coaching-Portal konnte nicht geöffnet werden. Öffne {{url}} in deinem Browser."
   }
 }

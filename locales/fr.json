@@ -206,7 +206,9 @@
     "auto_highlights": "Surlignages automatiques",
     "my_highlights": "Mes surlignages",
     "remove_confirm": "Supprimer ce surlignage ?",
-    "sign_in_to_save": "Connectez-vous pour enregistrer vos surlignages"
+    "sign_in_to_save": "Connectez-vous pour enregistrer vos surlignages",
+    "select_color": "Choisir la couleur du surlignage",
+    "save_highlight": "Enregistrer le surlignage"
   },
   "notes": {
     "title": "Notes",
@@ -448,5 +450,20 @@
     "inBook": "Recherche de « {{query}} » dans {{book}}",
     "allBooks": "Chercher dans tous les livres",
     "noVersesInBook": "Aucun verset de {{book}} ne correspond à « {{query}} »."
+  },
+  "menu": {
+    "title": "Menu",
+    "close": "Fermer le menu",
+    "guest_user": "Invité",
+    "sign_in_to_sync": "Connectez-vous pour synchroniser vos données",
+    "reading_plans": "Plans de lecture",
+    "share": "Partager VerseMate",
+    "about": "À propos",
+    "giving": "Dons",
+    "coaching": "Accompagnement",
+    "logged_out": "Vous êtes déconnecté.",
+    "share_message": "Découvrez VerseMate ! Lisez la Bible en toute simplicité.",
+    "share_failed": "Impossible d'ouvrir le partage.",
+    "coaching_failed": "Impossible d'ouvrir le portail d'accompagnement. Rendez-vous sur {{url}} dans votre navigateur."
   }
 }

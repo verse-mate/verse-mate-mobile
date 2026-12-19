@@ -206,7 +206,9 @@
     "auto_highlights": "Resaltados automáticos",
     "my_highlights": "Mis resaltados",
     "remove_confirm": "¿Eliminar este resaltado?",
-    "sign_in_to_save": "Inicia sesión para guardar resaltados"
+    "sign_in_to_save": "Inicia sesión para guardar resaltados",
+    "select_color": "Seleccionar color del resaltado",
+    "save_highlight": "Guardar resaltado"
   },
   "notes": {
     "title": "Notas",
@@ -489,5 +491,20 @@
     "errors": {
       "notAvailableYet": "Los planes de lectura aún no están disponibles en esta cuenta."
     }
+  },
+  "menu": {
+    "title": "Menú",
+    "close": "Cerrar menú",
+    "guest_user": "Invitado",
+    "sign_in_to_sync": "Inicia sesión para sincronizar tus datos",
+    "reading_plans": "Planes de lectura",
+    "share": "Compartir VerseMate",
+    "about": "Acerca de",
+    "giving": "Donaciones",
+    "coaching": "Mentoría",
+    "logged_out": "Has cerrado sesión.",
+    "share_message": "¡Descubre VerseMate! Lee la Biblia con facilidad.",
+    "share_failed": "No se pudo abrir el menú de compartir.",
+    "coaching_failed": "No se pudo abrir el portal de mentoría. Visita {{url}} en tu navegador."
   }
 }
