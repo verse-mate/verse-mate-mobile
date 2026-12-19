@@ -61,7 +61,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { FEATURES, useFeature } from '@/hooks/features/use-feature';
 import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
-import { useLogoutWithUnsavedChanges } from '@/hooks/use-unsynced-changes';
+import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
 import { getSupportConversations } from '@/lib/api/support';
 import { coachMeKey } from '@/lib/coach/query-keys';
 import { getCoachMe } from '@/src/api/generated/sdk.gen';

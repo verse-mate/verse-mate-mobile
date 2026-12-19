@@ -88,4 +88,37 @@ describe('HamburgerMenu log out with unsaved changes', () => {
     await waitFor(() => expect(mockLogout).toHaveBeenCalled());
     expect(alertSpy).not.toHaveBeenCalled();
   });
+
+  const pressInWarning = async (summary: () => Promise<unknown>, label: string) => {
+    (getUnsyncedSummary as jest.Mock).mockImplementation(summary);
+    render(menu(true, jest.fn()));
+    await act(async () => {
+      fireEvent.press(await screen.findByTestId('menu-item-logout'));
+    });
+    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+    const buttons = alertSpy.mock.calls[0][2] as Button[];
+    await act(async () => {
+      await buttons.find((b) => b.text === label)?.onPress?.();
+    });
+  };
+
+  it('logs out from the warning only when Log Out is chosen', async () => {
+    await pressInWarning(async () => ({ entries: [], waiting: 1 }), 'Log Out');
+    await waitFor(() => expect(mockLogout).toHaveBeenCalledTimes(1));
+  });
+
+  it('stays signed in when the warning is cancelled', async () => {
+    await pressInWarning(async () => ({ entries: [], waiting: 1 }), 'Cancel');
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  it('still warns when the changes cannot be read', async () => {
+    await pressInWarning(async () => {
+      throw new Error('database is locked');
+    }, 'Cancel');
+    expect(alertSpy.mock.calls[0][1]).toBe(
+      'Some changes may not be saved to your account. Logging out erases them from this phone.'
+    );
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
 });

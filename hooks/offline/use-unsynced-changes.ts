@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
@@ -16,11 +16,14 @@ export function useUnsyncedSummary() {
     queryKey: unsyncedKeys.summary(user?.id ?? null),
     queryFn: getUnsyncedSummary,
     networkMode: 'always',
+    staleTime: 0,
     enabled,
   });
   return {
     summary: enabled ? (query.data ?? NOTHING_UNSYNCED) : NOTHING_UNSYNCED,
     isLoading: enabled && query.isLoading,
+    isError: enabled && query.isError,
+    reload: query.refetch,
   };
 }
 
@@ -28,6 +31,7 @@ export function useLogoutWithUnsavedChanges() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { t } = useTranslation();
+  const reading = useRef(false);
 
   return useCallback(
     async (
@@ -35,25 +39,34 @@ export function useLogoutWithUnsavedChanges() {
       nothingUnsaved: () => void,
       review: () => void = () => router.push('/unsynced-changes')
     ) => {
-      const summary =
-        Platform.OS === 'web'
-          ? NOTHING_UNSYNCED
-          : await queryClient
-              .fetchQuery({
+      if (reading.current) return;
+      reading.current = true;
+      let count: number | null;
+      try {
+        const summary =
+          Platform.OS === 'web'
+            ? NOTHING_UNSYNCED
+            : await queryClient.fetchQuery({
                 queryKey: unsyncedKeys.summary(user?.id ?? null),
                 queryFn: getUnsyncedSummary,
                 staleTime: 0,
                 networkMode: 'always',
-              })
-              .catch(() => NOTHING_UNSYNCED);
-      const count = summary.entries.length + summary.waiting;
+              });
+        count = summary.entries.length + summary.waiting;
+      } catch {
+        count = null;
+      } finally {
+        reading.current = false;
+      }
       if (count === 0) {
         nothingUnsaved();
         return;
       }
       Alert.alert(
         t('settings.unsynced.logout_title'),
-        t('settings.unsynced.logout_message', { count }),
+        count === null
+          ? t('settings.unsynced.logout_message_unknown')
+          : t('settings.unsynced.logout_message', { count }),
         [
           { text: t('common.cancel'), style: 'cancel' },
           { text: t('settings.unsynced.review'), onPress: review },

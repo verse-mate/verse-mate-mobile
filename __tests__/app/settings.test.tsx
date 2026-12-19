@@ -167,6 +167,7 @@ describe('SettingsScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (getUnsyncedSummary as jest.Mock).mockResolvedValue({ entries: [], waiting: 0 });
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -480,7 +481,6 @@ describe('SettingsScreen', () => {
 
       expect(router.push).toHaveBeenCalledWith('/unsynced-changes');
       expect(mockLogout).not.toHaveBeenCalled();
-      (getUnsyncedSummary as jest.Mock).mockResolvedValue({ entries: [], waiting: 0 });
     });
   });
 

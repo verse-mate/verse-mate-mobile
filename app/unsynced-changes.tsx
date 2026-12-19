@@ -12,7 +12,7 @@ import { getHighlightColor, type HighlightColor } from '@/constants/highlight-co
 import { LOCAL_USER_DATA_QUERY_ROOTS, useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
-import { useUnsyncedSummary } from '@/hooks/use-unsynced-changes';
+import { useUnsyncedSummary } from '@/hooks/offline';
 import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
 import { discardUnsyncedChange, retryUnsyncedEntry, type UnsyncedEntry } from '@/services/offline';
 import {
@@ -46,7 +46,7 @@ export default function UnsyncedChanges() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { isOnline, syncNow } = useOfflineContext();
-  const { summary, isLoading } = useUnsyncedSummary();
+  const { summary, isLoading, isError, reload } = useUnsyncedSummary();
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: unsyncedKeys.all });
 
@@ -59,9 +59,13 @@ export default function UnsyncedChanges() {
   };
 
   const retry = async (entry: UnsyncedEntry) => {
-    await retryUnsyncedEntry(entry);
-    await refresh();
-    syncNow();
+    try {
+      if (await retryUnsyncedEntry(entry)) syncNow();
+    } catch {
+      showToast(t('settings.unsynced.retry_failed'), { kind: 'error' });
+    } finally {
+      await refresh();
+    }
   };
 
   const discard = (entry: UnsyncedEntry) => {
@@ -102,6 +106,8 @@ export default function UnsyncedChanges() {
   const renderEntry = ({ item: entry }: { item: UnsyncedEntry }) => {
     const where = reference(entry);
     const canDiscard = entry.isNew || isOnline;
+    const id = entry.ids[0];
+    const showText = Boolean(entry.text) && entry.kind !== 'DELETE';
     return (
       <View style={styles.card} testID={`unsynced-entry-${entry.ids[0]}`}>
         <View style={styles.titleRow}>
@@ -111,7 +117,8 @@ export default function UnsyncedChanges() {
                 styles.swatch,
                 { backgroundColor: getHighlightColor(entry.color as HighlightColor, mode) },
               ]}
-              accessibilityLabel={entry.color}
+              accessible={false}
+              importantForAccessibility="no"
             />
           )}
           <Text style={styles.title}>
@@ -121,7 +128,7 @@ export default function UnsyncedChanges() {
           </Text>
         </View>
         {!where && <Text style={styles.secondary}>{kindLabel(entry)}</Text>}
-        {entry.text !== null && entry.kind !== 'DELETE' && (
+        {showText && (
           <Text style={styles.body} numberOfLines={3}>
             {entry.text}
           </Text>
@@ -143,8 +150,9 @@ export default function UnsyncedChanges() {
             <Tappable
               onPress={() => retry(entry)}
               accessibilityRole="button"
+              accessibilityLabel={`${t('settings.unsynced.retry')}, ${itemName(entry)}`}
               hitSlop={8}
-              testID="unsynced-retry"
+              testID={`unsynced-retry-${id}`}
             >
               <Text style={styles.action}>{t('settings.unsynced.retry')}</Text>
             </Tappable>
@@ -153,20 +161,22 @@ export default function UnsyncedChanges() {
             <Tappable
               onPress={() => discard(entry)}
               accessibilityRole="button"
+              accessibilityLabel={`${t('settings.unsynced.discard')}, ${itemName(entry)}`}
               hitSlop={8}
-              testID="unsynced-discard"
+              testID={`unsynced-discard-${id}`}
             >
               <Text style={[styles.action, styles.destructive]}>
                 {t('settings.unsynced.discard')}
               </Text>
             </Tappable>
           )}
-          {entry.text && entry.kind !== 'DELETE' && (
+          {showText && (
             <Tappable
               onPress={() => copy(entry.text ?? '')}
               accessibilityRole="button"
+              accessibilityLabel={`${t('settings.unsynced.copy')}, ${itemName(entry)}`}
               hitSlop={8}
-              testID="unsynced-copy"
+              testID={`unsynced-copy-${id}`}
             >
               <Text style={styles.action}>{t('settings.unsynced.copy')}</Text>
             </Tappable>
@@ -193,6 +203,19 @@ export default function UnsyncedChanges() {
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.goldText} />
+        </View>
+      ) : isError ? (
+        <View style={styles.center} testID="unsynced-load-failed">
+          <Icon name="alert-circle-outline" size={iconSizes.empty} color={colors.textDisabled} />
+          <Text style={styles.emptySubtitle}>{t('settings.unsynced.load_failed')}</Text>
+          <Tappable
+            onPress={() => reload()}
+            accessibilityRole="button"
+            hitSlop={8}
+            testID="unsynced-reload"
+          >
+            <Text style={styles.action}>{t('common.retry')}</Text>
+          </Tappable>
         </View>
       ) : summary.entries.length === 0 ? (
         <View style={styles.center}>

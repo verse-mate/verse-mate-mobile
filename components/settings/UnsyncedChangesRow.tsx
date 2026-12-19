@@ -4,7 +4,7 @@ import { type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useUnsyncedSummary } from '@/hooks/use-unsynced-changes';
+import { useUnsyncedSummary } from '@/hooks/offline';
 import {
   controlSpecs,
   fieldSurfaceOf,
@@ -29,7 +29,8 @@ export function UnsyncedChangesRow({ style }: { style?: StyleProp<ViewStyle> }) 
       style={[styles.row, style]}
       onPress={() => router.push('/unsynced-changes')}
       accessibilityRole="button"
-      accessibilityLabel={t('settings.unsynced.row_a11y')}
+      accessibilityLabel={t('settings.unsynced.row', { count })}
+      accessibilityHint={t('settings.unsynced.row_a11y')}
       testID="unsynced-changes-row"
     >
       <Icon

@@ -8,7 +8,7 @@ import UnsyncedChanges from '@/app/unsynced-changes';
 import { UnsyncedChangesRow } from '@/components/settings/UnsyncedChangesRow';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
-import { useLogoutWithUnsavedChanges } from '@/hooks/use-unsynced-changes';
+import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
 import {
   discardUnsyncedChange,
   getUnsyncedSummary,
@@ -108,22 +108,49 @@ describe('Unsynced changes screen', () => {
     expect(await screen.findByText('Edited note · 1 Corinthians 13:4')).toBeTruthy();
     expect(screen.getByText('Love is patient')).toBeTruthy();
     expect(screen.getByText("Your account didn't accept this change")).toBeTruthy();
-    fireEvent.press(screen.getByTestId('unsynced-copy'));
+    fireEvent.press(screen.getByTestId('unsynced-copy-7'));
     await waitFor(() => expect(Clipboard.setStringAsync).toHaveBeenCalledWith('Love is patient'));
     expect(mockShowToast).toHaveBeenCalledWith('Copied');
+  });
+
+  it('shows a generic label when the location is unknown, a bookmark by chapter, and each reason', async () => {
+    summaryMock.mockResolvedValue(
+      summaryOf([
+        note({ ids: [1], bookId: null, chapterNumber: null, verseStart: null, reason: 'gave_up' }),
+        note({
+          ids: [2],
+          type: 'BOOKMARK',
+          entityKey: '43:3:',
+          kind: 'CREATE',
+          isNew: true,
+          text: null,
+          bookId: 43,
+          chapterNumber: 3,
+          verseStart: null,
+          reason: 'upgrade',
+        }),
+      ])
+    );
+    render(<UnsyncedChanges />, { wrapper });
+    expect(await screen.findByText('A note')).toBeTruthy();
+    expect(screen.getByText("Couldn't reach VerseMate after many tries")).toBeTruthy();
+    expect(screen.getByText('New bookmark · John 3')).toBeTruthy();
+    expect(screen.getByText('Left over from an earlier version of the app')).toBeTruthy();
+    expect(screen.queryByTestId('unsynced-copy-2')).toBeNull();
   });
 
   it('offers no Retry on a change a newer one replaced', async () => {
     summaryMock.mockResolvedValue(summaryOf([note({ superseded: true })]));
     render(<UnsyncedChanges />, { wrapper });
     expect(await screen.findByText('A newer change replaced this one.')).toBeTruthy();
-    expect(screen.queryByTestId('unsynced-retry')).toBeNull();
+    expect(screen.queryByTestId('unsynced-retry-7')).toBeNull();
+    expect(screen.getByTestId('unsynced-discard-7')).toBeTruthy();
   });
 
   it('retries a change, refreshes the list and asks for a sync', async () => {
     summaryMock.mockResolvedValueOnce(summaryOf([note()])).mockResolvedValue(summaryOf([]));
     render(<UnsyncedChanges />, { wrapper });
-    fireEvent.press(await screen.findByTestId('unsynced-retry'));
+    fireEvent.press(await screen.findByTestId('unsynced-retry-7'));
     expect(await screen.findByText('Everything is saved')).toBeTruthy();
     expect(retryUnsyncedEntry).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }));
     expect(syncNow).toHaveBeenCalled();
@@ -141,25 +168,69 @@ describe('Unsynced changes screen', () => {
       { wrapper }
     );
     expect(await screen.findByText('2 changes not saved to your account')).toBeTruthy();
-    fireEvent.press(screen.getAllByTestId('unsynced-discard')[0]);
+    fireEvent.press(screen.getByTestId('unsynced-discard-7'));
     expect(alertSpy.mock.calls.at(-1)?.[1]).toBe(
       'Edited note, 1 Corinthians 13:4 goes back to what your account has.'
     );
     await pressAlertButton('Cancel');
     expect(discardUnsyncedChange).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getAllByTestId('unsynced-discard')[0]);
+    fireEvent.press(screen.getByTestId('unsynced-discard-7'));
     await pressAlertButton('Discard');
     expect(discardUnsyncedChange).toHaveBeenCalledWith(expect.objectContaining({ ids: [7] }));
     expect(await screen.findByText('1 change not saved to your account')).toBeTruthy();
     expect(screen.queryByTestId('unsynced-entry-7')).toBeNull();
   });
 
+  it('tells the user when a retry fails, and does not ask for a sync', async () => {
+    summaryMock.mockResolvedValue(summaryOf([note()]));
+    (retryUnsyncedEntry as jest.Mock).mockRejectedValueOnce(new Error('database is locked'));
+    render(<UnsyncedChanges />, { wrapper });
+    fireEvent.press(await screen.findByTestId('unsynced-retry-7'));
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith("Couldn't retry this change. Try again.", {
+        kind: 'error',
+      })
+    );
+    expect(syncNow).not.toHaveBeenCalled();
+  });
+
+  it('names the item on each action for screen readers', async () => {
+    summaryMock.mockResolvedValue(summaryOf([note()]));
+    render(<UnsyncedChanges />, { wrapper });
+    expect(await screen.findByLabelText('Retry, Edited note, 1 Corinthians 13:4')).toBeTruthy();
+    expect(screen.getByLabelText('Discard, Edited note, 1 Corinthians 13:4')).toBeTruthy();
+    expect(screen.getByLabelText('Copy text, Edited note, 1 Corinthians 13:4')).toBeTruthy();
+  });
+
+  it('says the changes could not be read instead of saying everything is saved, and reads again', async () => {
+    summaryMock.mockRejectedValueOnce(new Error('database is locked'));
+    summaryMock.mockResolvedValue(summaryOf([note()]));
+    render(<UnsyncedChanges />, { wrapper });
+    expect(await screen.findByText("Couldn't read the changes kept on this phone.")).toBeTruthy();
+    expect(screen.queryByText('Everything is saved')).toBeNull();
+    fireEvent.press(screen.getByTestId('unsynced-reload'));
+    expect(await screen.findByTestId('unsynced-entry-7')).toBeTruthy();
+  });
+
+  it('reads the queue again each time the screen opens, whatever the app cache keeps', async () => {
+    client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity, staleTime: 5 * 60 * 1000 } },
+    });
+    summaryMock.mockResolvedValue(summaryOf([], 1));
+    const first = render(<UnsyncedChanges />, { wrapper });
+    expect(await screen.findByText('1 more change is waiting to be sent.')).toBeTruthy();
+    first.unmount();
+    summaryMock.mockResolvedValue(summaryOf([], 4));
+    render(<UnsyncedChanges />, { wrapper });
+    expect(await screen.findByText('4 more changes are waiting to be sent.')).toBeTruthy();
+  });
+
   it('tells the user when a discard fails', async () => {
     summaryMock.mockResolvedValue(summaryOf([note()]));
     (discardUnsyncedChange as jest.Mock).mockRejectedValueOnce(new Error('offline'));
     render(<UnsyncedChanges />, { wrapper });
-    fireEvent.press(await screen.findByTestId('unsynced-discard'));
+    fireEvent.press(await screen.findByTestId('unsynced-discard-7'));
     await pressAlertButton('Discard');
     expect(mockShowToast).toHaveBeenCalledWith(
       "Couldn't discard. Check your connection and try again.",
@@ -174,7 +245,8 @@ describe('Unsynced changes screen', () => {
     );
     render(<UnsyncedChanges />, { wrapper });
     await screen.findByTestId('unsynced-entry-7');
-    expect(screen.getAllByTestId('unsynced-discard')).toHaveLength(1);
+    expect(screen.queryByTestId('unsynced-discard-7')).toBeNull();
+    expect(screen.getByTestId('unsynced-discard-9')).toBeTruthy();
     expect(screen.getByText('Connect to the internet to discard this change.')).toBeTruthy();
   });
 });
@@ -183,7 +255,7 @@ describe('Unsynced changes row', () => {
   it('shows the count and opens the screen', async () => {
     summaryMock.mockResolvedValue(summaryOf([note(), note({ ids: [8] })], 3));
     render(<UnsyncedChangesRow />, { wrapper });
-    fireEvent.press(await screen.findByText('2 changes not saved to your account'));
+    fireEvent.press(await screen.findByLabelText('2 changes not saved to your account'));
     expect(router.push).toHaveBeenCalledWith('/unsynced-changes');
   });
 
@@ -253,6 +325,24 @@ describe('Log out with unsaved changes', () => {
     expect(alertSpy.mock.calls[0][1]).toBe(
       "3 changes haven't been saved to your account. Logging out erases them from this phone."
     );
+  });
+
+  it('warns without a count when the queue cannot be read, and never logs out on its own', async () => {
+    summaryMock.mockRejectedValue(new Error('database is locked'));
+    const run = setup();
+    await act(() => run.current(logOut, nothingUnsaved));
+    expect(alertSpy.mock.calls[0][1]).toBe(
+      'Some changes may not be saved to your account. Logging out erases them from this phone.'
+    );
+    expect(nothingUnsaved).not.toHaveBeenCalled();
+    expect(logOut).not.toHaveBeenCalled();
+  });
+
+  it('asks once when log out is tapped twice while the queue is read', async () => {
+    summaryMock.mockResolvedValue(summaryOf([note()]));
+    const run = setup();
+    await act(() => Promise.all([run.current(logOut, nothingUnsaved), run.current(logOut, nothingUnsaved)]));
+    expect(alertSpy).toHaveBeenCalledTimes(1);
   });
 
   it('reads the queue again rather than trusting a cached count', async () => {
