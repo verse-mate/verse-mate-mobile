@@ -169,6 +169,13 @@ const webOnlyValue: OfflineContextType = {
   syncUserData: async () => {},
 };
 
+const PHONE_USER_DATA_KEYS = [
+  ['local-notes-offline-fallback'],
+  ['local-all-highlights-offline-fallback'],
+  ['local-chapter-highlights-offline-fallback'],
+  ['local-bookmarks-offline-fallback'],
+];
+
 export function OfflineProvider({ children }: { children: ReactNode }) {
   // Web: skip SQLite initialization, all data fetched from API
   if (Platform.OS === 'web') {
@@ -393,6 +400,9 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         if (isAuthenticated && dbReady.current) {
           const queueResult = await processSyncQueue();
           nextRetryAt = typeof queueResult.nextRetryAt === 'number' ? queueResult.nextRetryAt : null;
+          if (queueResult.succeeded > 0) {
+            for (const queryKey of PHONE_USER_DATA_KEYS) queryClient.invalidateQueries({ queryKey });
+          }
           const lastSync = await getLastSyncTime();
           const needsSync =
             queueResult.succeeded > 0 ||

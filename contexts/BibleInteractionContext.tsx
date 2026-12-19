@@ -42,6 +42,7 @@ import { type HighlightGroup } from '@/utils/bible/groupConsecutiveHighlights';
 import { useTranslation } from 'react-i18next';
 import React, { createContext, useContext, useMemo, useRef, useState } from 'react';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
+import { StaleUserDataWriteError } from '@/services/offline/user-data-epoch';
 
 interface BibleInteractionContextType {
   // Data
@@ -224,6 +225,7 @@ export function BibleInteractionProvider({
           : `Removed ${removed} of ${ids.length} \u201C${phrase}\u201D in ${bookName}`
       );
     } catch (error) {
+      if (error instanceof StaleUserDataWriteError) return;
       console.error('Failed to remove highlights:', error);
       showToast('Failed to remove highlights', { kind: 'error' });
     }
@@ -372,7 +374,11 @@ export function BibleInteractionProvider({
           color,
           selectedText: o.text,
         }))
-      );
+      ).catch((error: unknown) => {
+        if (error instanceof StaleUserDataWriteError) return null;
+        throw error;
+      });
+      if (saved === null) return;
       const partial = missingChapters.length > 0 ? ' (some chapters could not be read)' : '';
       showToast(`Highlighted ${saved} of ${occurrences.length} in ${bookName}${partial}`);
     };

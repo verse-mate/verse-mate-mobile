@@ -39,11 +39,13 @@ import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import {
   addLocalBookmark,
   addSyncAction,
+  deleteLocalBookmark,
   deleteLocalBookmarkByChapter,
   dropQueuedSyncChanges,
   getLocalBookmarks,
   whenSyncQueueIdle,
 } from '@/services/offline';
+import { currentUserDataEpoch, StaleUserDataWriteError } from '@/services/offline/user-data-epoch';
 import {
   deleteBibleBookBookmarkRemoveMutation,
   getBibleBookBookmarksByUserIdOptions,
@@ -59,6 +61,7 @@ import type {
   PostBibleBookBookmarkAddData,
 } from '@/src/api/generated/types.gen';
 import type { ContentTabType } from '@/types/bible';
+import { isWritingOffline, markSavedOffline, newLocalId, wasSavedOffline } from './offline-write';
 
 /**
  * Bookmark item type from API response
@@ -155,6 +158,7 @@ export function useBookmarks(): UseBookmarksResult {
   // Fetch bookmarks from local storage when offline or fallback
   const { data: localBookmarksData, isFetching: isLocalFetching } = useQuery({
     queryKey: ['local-bookmarks-offline-fallback'],
+    networkMode: 'always',
     queryFn: async () => {
       const localBookmarks = await getLocalBookmarks();
       return localBookmarks.map((b) => ({
@@ -183,11 +187,14 @@ export function useBookmarks(): UseBookmarksResult {
   // Add bookmark mutation
   const addMutation = useMutation({
     ...postBibleBookBookmarkAddMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
-      if (!isOnline) {
+      const epoch = currentUserDataEpoch();
+      if (isWritingOffline(isOnline)) {
+        markSavedOffline(variables);
         if (!variables.body) throw new Error('Missing body');
         const { book_id, chapter_number, insight_type } = variables.body;
-        const tempId = Date.now();
+        const tempId = newLocalId();
         const bookmark = {
           favorite_id: tempId,
           book_id,
@@ -196,8 +203,13 @@ export function useBookmarks(): UseBookmarksResult {
           insight_type: insight_type || undefined,
         };
 
-        await addLocalBookmark(bookmark);
-        await addSyncAction('BOOKMARK', 'CREATE', variables.body);
+        await addLocalBookmark(bookmark, epoch);
+        try {
+          await addSyncAction('BOOKMARK', 'CREATE', variables.body, undefined, epoch);
+        } catch (error) {
+          await deleteLocalBookmark(tempId).catch(console.warn);
+          throw error;
+        }
 
         return {
           success: true,
@@ -260,7 +272,7 @@ export function useBookmarks(): UseBookmarksResult {
       }
 
       // Return context for rollback
-      return { previousBookmarks };
+      return { previousBookmarks, epoch: currentUserDataEpoch() };
     },
     onError: (error, _variables, context) => {
       // Rollback to previous state on error
@@ -268,9 +280,10 @@ export function useBookmarks(): UseBookmarksResult {
         queryClient.setQueryData(bookmarksQueryKey, context.previousBookmarks);
       }
       console.error('Failed to add bookmark:', error);
-      showToast('Failed to add bookmark. Please try again.', { kind: 'error' });
+      if (!(error instanceof StaleUserDataWriteError))
+        showToast('Failed to add bookmark. Please try again.', { kind: 'error' });
     },
-    onSuccess: async (data, variables) => {
+    onSuccess: async (data, variables, context) => {
       // Track analytics: BOOKMARK_ADDED event
       if (variables.body) {
         analytics.track(AnalyticsEvent.BOOKMARK_ADDED, {
@@ -295,17 +308,25 @@ export function useBookmarks(): UseBookmarksResult {
       // existing row for this chapter first so the mirror is idempotent
       // and re-adds don't leave duplicate/stale rows.
       const serverFav = (data as { favorite?: Bookmark })?.favorite;
-      if (isOnline && variables.body) {
+      if (!wasSavedOffline(variables) && variables.body) {
         const { book_id, chapter_number, insight_type } = variables.body;
         try {
-          await deleteLocalBookmarkByChapter(book_id, chapter_number, insight_type || undefined);
-          await addLocalBookmark({
-            favorite_id: serverFav?.favorite_id ?? Date.now(),
+          await deleteLocalBookmarkByChapter(
             book_id,
             chapter_number,
-            created_at: new Date().toISOString(),
-            insight_type: insight_type || undefined,
-          });
+            insight_type || undefined,
+            context?.epoch
+          );
+          await addLocalBookmark(
+            {
+              favorite_id: serverFav?.favorite_id ?? newLocalId(),
+              book_id,
+              chapter_number,
+              created_at: new Date().toISOString(),
+              insight_type: insight_type || undefined,
+            },
+            context?.epoch
+          );
         } catch (e) {
           console.warn('[bookmarks] local mirror after add failed:', e);
         }
@@ -320,17 +341,21 @@ export function useBookmarks(): UseBookmarksResult {
   // Remove bookmark mutation
   const removeMutation = useMutation({
     ...deleteBibleBookBookmarkRemoveMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
-      if (!isOnline) {
+      const epoch = currentUserDataEpoch();
+      if (isWritingOffline(isOnline)) {
+        markSavedOffline(variables);
         if (!variables.query) throw new Error('Missing query');
         const { book_id, chapter_number, insight_type } = variables.query;
 
         await deleteLocalBookmarkByChapter(
           Number(book_id),
           Number(chapter_number),
-          insight_type || undefined
+          insight_type || undefined,
+          epoch
         );
-        await addSyncAction('BOOKMARK', 'DELETE', variables.query);
+        await addSyncAction('BOOKMARK', 'DELETE', variables.query, undefined, epoch);
 
         return { success: true };
       }
@@ -377,7 +402,7 @@ export function useBookmarks(): UseBookmarksResult {
       }
 
       // Return context for rollback
-      return { previousBookmarks };
+      return { previousBookmarks, epoch: currentUserDataEpoch() };
     },
     onError: (error, _variables, context) => {
       // Rollback to previous state on error
@@ -385,9 +410,10 @@ export function useBookmarks(): UseBookmarksResult {
         queryClient.setQueryData(bookmarksQueryKey, context.previousBookmarks);
       }
       console.error('Failed to remove bookmark:', error);
-      showToast('Failed to remove bookmark. Please try again.', { kind: 'error' });
+      if (!(error instanceof StaleUserDataWriteError))
+        showToast('Failed to remove bookmark. Please try again.', { kind: 'error' });
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (_data, variables, context) => {
       // Track analytics: BOOKMARK_REMOVED event
       if (variables.query) {
         analytics.track(AnalyticsEvent.BOOKMARK_REMOVED, {
@@ -399,12 +425,13 @@ export function useBookmarks(): UseBookmarksResult {
       // Mirror the deletion into local SQLite — see addMutation's
       // onSuccess for the rationale (online + synced UI reads from
       // local DB; online path otherwise leaves stale rows).
-      if (isOnline && variables.query) {
+      if (!wasSavedOffline(variables) && variables.query) {
         try {
           await deleteLocalBookmarkByChapter(
             Number(variables.query.book_id),
             Number(variables.query.chapter_number),
-            variables.query.insight_type || undefined
+            variables.query.insight_type || undefined,
+            context?.epoch
           );
         } catch (e) {
           console.warn('[bookmarks] local mirror after delete failed:', e);

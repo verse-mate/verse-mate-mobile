@@ -62,6 +62,7 @@ import {
   whenSyncQueueIdle,
 } from '@/services/offline';
 import type { OfflineHighlight } from '@/services/offline/types';
+import { currentUserDataEpoch, StaleUserDataWriteError } from '@/services/offline/user-data-epoch';
 import {
   deleteBibleHighlightByHighlightIdMutation,
   getBibleHighlightsByUserIdByBookIdByChapterNumberOptions,
@@ -77,6 +78,7 @@ import type {
   GetBibleHighlightsByUserIdResponse,
   PutBibleHighlightByHighlightIdData,
 } from '@/src/api/generated/types.gen';
+import { isWritingOffline, markSavedOffline, newLocalId, wasSavedOffline } from './offline-write';
 
 /**
  * Highlight item type from API response
@@ -265,6 +267,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // Fetch highlights from local storage when offline or fallback
   const { data: localAllHighlights, isFetching: isLocalAllFetching } = useQuery({
     queryKey: ['local-all-highlights-offline-fallback'],
+    networkMode: 'always',
     queryFn: () => getLocalAllHighlights(),
     enabled: (isDeviceOffline || isUserDataSynced) && fetchAllHighlights,
     staleTime: Number.POSITIVE_INFINITY,
@@ -272,6 +275,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
 
   const { data: localChapterHighlights, isFetching: isLocalChapterFetching } = useQuery({
     queryKey: ['local-chapter-highlights-offline-fallback', bookId, chapterNumber],
+    networkMode: 'always',
     queryFn: () => getLocalHighlights(bookId, chapterNumber),
     enabled:
       (isDeviceOffline || isUserDataSynced) && !fetchAllHighlights && !!bookId && !!chapterNumber,
@@ -298,13 +302,16 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // Add highlight mutation
   const addMutation = useMutation({
     ...postBibleHighlightAddMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
-      if (!isOnline) {
+      const epoch = currentUserDataEpoch();
+      if (isWritingOffline(isOnline)) {
+        markSavedOffline(variables);
         if (!variables.body) throw new Error('Missing body');
         const { book_id, chapter_number, start_verse, end_verse, color, start_char, end_char } =
           variables.body;
 
-        const tempId = Date.now();
+        const tempId = newLocalId();
         const highlight = {
           highlight_id: tempId,
           book_id,
@@ -317,8 +324,13 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
           updated_at: new Date().toISOString(),
         };
 
-        await addLocalHighlight(highlight);
-        await addSyncAction('HIGHLIGHT', 'CREATE', variables.body, tempId);
+        await addLocalHighlight(highlight, epoch);
+        try {
+          await addSyncAction('HIGHLIGHT', 'CREATE', variables.body, tempId, epoch);
+        } catch (error) {
+          await deleteLocalHighlight(tempId).catch(console.warn);
+          throw error;
+        }
 
         return {
           success: true,
@@ -415,7 +427,12 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       }
 
       // Return context for rollback
-      return { previousAllHighlights, previousChapterHighlights, optimisticId };
+      return {
+        previousAllHighlights,
+        previousChapterHighlights,
+        optimisticId,
+        epoch: currentUserDataEpoch(),
+      };
     },
     onError: (error, _variables, context) => {
       // Rollback to previous state on error (especially overlap errors)
@@ -426,7 +443,8 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         queryClient.setQueryData(chapterHighlightsQueryKey, context.previousChapterHighlights);
       }
       console.error('Failed to add highlight:', error);
-      showToast('Failed to save highlight. Please try again.', { kind: 'error' });
+      if (!(error instanceof StaleUserDataWriteError))
+        showToast('Failed to save highlight. Please try again.', { kind: 'error' });
 
       // Re-throw error for component to handle (especially overlap errors)
       throw error;
@@ -502,25 +520,28 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         // call succeeds, and the user observes nothing — regression
         // introduced by PR #268 (read local data when synced).
         const serverHighlightForLocal = (data as { highlight?: Highlight })?.highlight;
-        if (isOnline && serverHighlightForLocal) {
+        if (!wasSavedOffline(variables) && serverHighlightForLocal) {
           try {
-            await addLocalHighlight({
-              highlight_id: serverHighlightForLocal.highlight_id,
-              book_id: serverHighlightForLocal.book_id,
-              chapter_number: serverHighlightForLocal.chapter_number,
-              start_verse: serverHighlightForLocal.start_verse,
-              end_verse: serverHighlightForLocal.end_verse,
-              color: serverHighlightForLocal.color,
-              start_char: (serverHighlightForLocal.start_char as number | null) ?? null,
-              end_char: (serverHighlightForLocal.end_char as number | null) ?? null,
-              updated_at: serverHighlightForLocal.created_at ?? new Date().toISOString(),
-            });
+            await addLocalHighlight(
+              {
+                highlight_id: serverHighlightForLocal.highlight_id,
+                book_id: serverHighlightForLocal.book_id,
+                chapter_number: serverHighlightForLocal.chapter_number,
+                start_verse: serverHighlightForLocal.start_verse,
+                end_verse: serverHighlightForLocal.end_verse,
+                color: serverHighlightForLocal.color,
+                start_char: (serverHighlightForLocal.start_char as number | null) ?? null,
+                end_char: (serverHighlightForLocal.end_char as number | null) ?? null,
+                updated_at: serverHighlightForLocal.created_at ?? new Date().toISOString(),
+              },
+              context?.epoch
+            );
           } catch (e) {
             console.warn('[highlights] local mirror after add failed:', e);
           }
           for (const id of mergedIds) {
             try {
-              await deleteLocalHighlight(id);
+              await deleteLocalHighlight(id, context?.epoch);
             } catch (e) {
               console.warn('[highlights] local delete of merged highlight failed:', e);
             }
@@ -537,15 +558,23 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // Update highlight color mutation
   const updateMutation = useMutation({
     ...putBibleHighlightByHighlightIdMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
-      if (!isOnline) {
+      const epoch = currentUserDataEpoch();
+      if (isWritingOffline(isOnline)) {
+        markSavedOffline(variables);
         if (!variables.body || !variables.path) throw new Error('Missing body/path');
         const { highlight_id } = variables.path;
         const { color } = variables.body;
 
-        await updateLocalHighlightColor(highlight_id, color || 'yellow');
-        // We need highlight_id in the payload for OfflineSyncService
-        await addSyncAction('HIGHLIGHT', 'UPDATE', { ...variables.body, highlight_id });
+        await updateLocalHighlightColor(highlight_id, color || 'yellow', epoch);
+        await addSyncAction(
+          'HIGHLIGHT',
+          'UPDATE',
+          { ...variables.body, highlight_id },
+          undefined,
+          epoch
+        );
 
         return {
           success: true,
@@ -622,7 +651,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       }
 
       // Return context for rollback
-      return { previousAllHighlights, previousChapterHighlights };
+      return { previousAllHighlights, previousChapterHighlights, epoch: currentUserDataEpoch() };
     },
     onError: (error, _variables, context) => {
       // Rollback to previous state on error
@@ -633,9 +662,10 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         queryClient.setQueryData(chapterHighlightsQueryKey, context.previousChapterHighlights);
       }
       console.error('Failed to update highlight color:', error);
-      showToast('Failed to update highlight. Please try again.', { kind: 'error' });
+      if (!(error instanceof StaleUserDataWriteError))
+        showToast('Failed to update highlight. Please try again.', { kind: 'error' });
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (_data, variables, context) => {
       try {
         // Track analytics: HIGHLIGHT_EDITED event
         if (variables.body && variables.path) {
@@ -648,11 +678,12 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         // See addMutation's onSuccess — online + locally-synced UI
         // reads from local SQLite, so mirror the color change there
         // and invalidate the local-fallback query.
-        if (isOnline && variables.path && variables.body) {
+        if (!wasSavedOffline(variables) && variables.path && variables.body) {
           try {
             await updateLocalHighlightColor(
               variables.path.highlight_id,
-              variables.body.color || 'yellow'
+              variables.body.color || 'yellow',
+              context?.epoch
             );
           } catch (e) {
             console.warn('[highlights] local mirror after color update failed:', e);
@@ -669,13 +700,16 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // Delete highlight mutation
   const deleteMutation = useMutation({
     ...deleteBibleHighlightByHighlightIdMutation(),
+    networkMode: 'always',
     mutationFn: async (variables) => {
-      if (!isOnline) {
+      const epoch = currentUserDataEpoch();
+      if (isWritingOffline(isOnline)) {
+        markSavedOffline(variables);
         if (!variables.path) throw new Error('Missing path');
         const { highlight_id } = variables.path;
 
-        await deleteLocalHighlight(highlight_id);
-        await addSyncAction('HIGHLIGHT', 'DELETE', variables.path); // payload is { highlight_id: ... }
+        await deleteLocalHighlight(highlight_id, epoch);
+        await addSyncAction('HIGHLIGHT', 'DELETE', variables.path, undefined, epoch);
 
         return { success: true };
       }
@@ -729,7 +763,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       }
 
       // Return context for rollback
-      return { previousAllHighlights, previousChapterHighlights };
+      return { previousAllHighlights, previousChapterHighlights, epoch: currentUserDataEpoch() };
     },
     onError: (error, _variables, context) => {
       // Rollback to previous state on error
@@ -740,9 +774,10 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         queryClient.setQueryData(chapterHighlightsQueryKey, context.previousChapterHighlights);
       }
       console.error('Failed to delete highlight:', error);
-      showToast('Failed to remove highlight. Please try again.', { kind: 'error' });
+      if (!(error instanceof StaleUserDataWriteError))
+        showToast('Failed to remove highlight. Please try again.', { kind: 'error' });
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (_data, variables, context) => {
       try {
         // Track analytics: HIGHLIGHT_DELETED event
         if (variables.path) {
@@ -754,9 +789,9 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         // See addMutation's onSuccess for the rationale — the online
         // path must also remove from local SQLite + invalidate the
         // local-fallback query when isUserDataSynced reads from local.
-        if (isOnline && variables.path) {
+        if (!wasSavedOffline(variables) && variables.path) {
           try {
-            await deleteLocalHighlight(variables.path.highlight_id);
+            await deleteLocalHighlight(variables.path.highlight_id, context?.epoch);
           } catch (e) {
             console.warn('[highlights] local mirror after delete failed:', e);
           }
@@ -840,11 +875,12 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
     const post = postBibleHighlightAddMutation().mutationFn;
     if (!post) throw new Error('Mutation function missing');
     const userId = user.id;
+    const epoch = currentUserDataEpoch();
 
     let saved = 0;
     let next = 0;
     const worker = async () => {
-      while (next < list.length) {
+      while (next < list.length && epoch === currentUserDataEpoch()) {
         const params = list[next++];
         try {
           const result = (await post(
@@ -872,19 +908,22 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
           saved++;
           const h = result.highlight;
           try {
-            await addLocalHighlight({
-              highlight_id: h.highlight_id,
-              book_id: h.book_id,
-              chapter_number: h.chapter_number,
-              start_verse: h.start_verse,
-              end_verse: h.end_verse,
-              color: h.color,
-              start_char: (h.start_char as number | null) ?? null,
-              end_char: (h.end_char as number | null) ?? null,
-              updated_at: h.created_at ?? new Date().toISOString(),
-            });
+            await addLocalHighlight(
+              {
+                highlight_id: h.highlight_id,
+                book_id: h.book_id,
+                chapter_number: h.chapter_number,
+                start_verse: h.start_verse,
+                end_verse: h.end_verse,
+                color: h.color,
+                start_char: (h.start_char as number | null) ?? null,
+                end_char: (h.end_char as number | null) ?? null,
+                updated_at: h.created_at ?? new Date().toISOString(),
+              },
+              epoch
+            );
             for (const id of result.merged_highlight_ids ?? []) {
-              if (id !== h.highlight_id) await deleteLocalHighlight(id);
+              if (id !== h.highlight_id) await deleteLocalHighlight(id, epoch);
             }
           } catch (e) {
             console.warn('[highlights] local mirror after bulk add failed:', e);
@@ -895,6 +934,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker));
+    if (epoch !== currentUserDataEpoch()) throw new StaleUserDataWriteError();
 
     await queryClient.invalidateQueries({
       predicate: (query) => {
@@ -918,18 +958,19 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
     if (!isOnline) throw new Error('Removing highlights across a book needs a connection');
     const remove = deleteBibleHighlightByHighlightIdMutation().mutationFn;
     if (!remove) throw new Error('Mutation function missing');
+    const epoch = currentUserDataEpoch();
 
     let removed = 0;
     let next = 0;
     const worker = async () => {
-      while (next < highlightIds.length) {
+      while (next < highlightIds.length && epoch === currentUserDataEpoch()) {
         const highlightId = highlightIds[next++];
         try {
           // biome-ignore lint/suspicious/noExplicitAny: context required by type
           await remove({ path: { highlight_id: highlightId } }, undefined as any);
           removed++;
           try {
-            await deleteLocalHighlight(highlightId);
+            await deleteLocalHighlight(highlightId, epoch);
           } catch (e) {
             console.warn('[highlights] local mirror after bulk delete failed:', e);
           }
@@ -939,6 +980,7 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, highlightIds.length) }, worker));
+    if (epoch !== currentUserDataEpoch()) throw new StaleUserDataWriteError();
 
     await queryClient.invalidateQueries({
       predicate: (query) => {
