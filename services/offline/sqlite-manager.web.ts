@@ -132,6 +132,11 @@ export async function isUserDataDownloaded(): Promise<boolean> {
   return false;
 }
 export async function deleteAllUserData(): Promise<void> {}
+export async function deleteUserDataKeepingQueue(_ownerId: string): Promise<void> {}
+export async function getUserDataOwner(): Promise<string | null> {
+  return null;
+}
+export async function clearUserDataOwner(): Promise<void> {}
 export async function saveMetadata(_metadata: OfflineMetadata): Promise<void> {}
 export async function getMetadata(_resourceKey: string): Promise<OfflineMetadata | null> {
   return null;

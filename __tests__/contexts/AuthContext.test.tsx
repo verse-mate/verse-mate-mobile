@@ -23,7 +23,11 @@ import {
 } from '@/lib/badges/activity';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { planKeys } from '@/lib/reading-plans/query-keys';
-import { forgetOfflineUserData, forgetReadingHistory } from '@/services/offline/forget-user-data';
+import {
+  adoptKeptSyncQueue,
+  forgetOfflineUserData,
+  forgetReadingHistory,
+} from '@/services/offline/forget-user-data';
 import {
   getAuthSession,
   postAuthLogin,
@@ -45,6 +49,7 @@ jest.mock('@/lib/notifications/plan-reminders', () => ({
 jest.mock('@/services/offline/forget-user-data', () => ({
   forgetOfflineUserData: jest.fn().mockResolvedValue(undefined),
   forgetReadingHistory: jest.fn().mockResolvedValue(undefined),
+  adoptKeptSyncQueue: jest.fn().mockResolvedValue(undefined),
 }));
 
 const mockTokenStorage = tokenStorage as jest.Mocked<typeof tokenStorage>;
@@ -282,6 +287,7 @@ describe('AuthContext', () => {
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepQueueFor: undefined });
     expect(forgetReadingHistory).toHaveBeenCalledTimes(1);
 
     // Verify state was reset
@@ -503,6 +509,20 @@ describe('AuthContext', () => {
     expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
     expect(clearPlanReminders).toHaveBeenCalledTimes(1);
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepQueueFor: '1' });
+  });
+
+  it('forgets everything, queue included, when a refused session left no cached user', async () => {
+    mockTokenStorage.getAccessToken.mockResolvedValue('revoked-access-token');
+    mockGetAuthSession.mockResolvedValueOnce({
+      data: undefined,
+      error: { message: 'Unauthorized' },
+      request: {} as Request,
+      response: { status: 401 } as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepQueueFor: undefined });
   });
 
   it('signs out a signed-in user whose session is refused at a later load', async () => {
@@ -586,10 +606,77 @@ describe('AuthContext', () => {
     });
 
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepRecordedOwnersQueue: true });
     expect((forgetOfflineUserData as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
       mockTokenStorage.setAccessToken.mock.invocationCallOrder[0]
     );
+    expect(adoptKeptSyncQueue).toHaveBeenCalledWith('2');
     expect(result.current.user?.id).toBe('2');
+  });
+
+  it('keeps the phone data and signs in when it cannot read whose changes are kept', async () => {
+    mockPostAuthLogin.mockResolvedValue({
+      data: { accessToken: 'access-token', verified: true },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    });
+    mockGetAuthSession.mockResolvedValue({
+      data: { id: '2', email: 'b@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    } as never);
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    (forgetOfflineUserData as jest.Mock).mockClear();
+    (adoptKeptSyncQueue as jest.Mock).mockRejectedValueOnce(new Error('database is locked'));
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await act(async () => {
+      await result.current.login('b@example.com', 'password123');
+    });
+
+    expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepRecordedOwnersQueue: true });
+    expect(result.current.user?.id).toBe('2');
+  });
+
+  it('settles a queue kept for an earlier session when a stored session is restored', async () => {
+    mockTokenStorage.getAccessToken.mockResolvedValue('existing-access-token');
+    mockGetAuthSession.mockResolvedValue({
+      data: { id: '789', email: 'existing@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    } as never);
+
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(adoptKeptSyncQueue).toHaveBeenCalledWith('789');
+    expect(result.current.user?.id).toBe('789');
+  });
+
+  it('settles a queue kept for an earlier session when a stored session is restored offline', async () => {
+    mockTokenStorage.getAccessToken.mockResolvedValue('existing-access-token');
+    mockGetAuthSession.mockResolvedValueOnce({
+      data: { id: '789', email: 'existing@example.com', pendingEmail: null },
+      error: undefined,
+      request: {} as Request,
+      response: {} as Response,
+    } as never);
+    const online = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(online.result.current.user?.id).toBe('789'));
+    online.unmount();
+    (adoptKeptSyncQueue as jest.Mock).mockClear();
+
+    mockGetAuthSession.mockRejectedValueOnce(new TypeError('Network request failed'));
+    const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(adoptKeptSyncQueue).toHaveBeenCalledWith('789');
+    expect(result.current.user?.id).toBe('789');
   });
 
   it('forgets offline user data left by an earlier account before an SSO sign in stores its token', async () => {
@@ -852,6 +939,7 @@ describe('AuthContext', () => {
     expect(result.current.user).toBeNull();
     expect(mockGetAuthSession).not.toHaveBeenCalled();
     expect(forgetOfflineUserData).toHaveBeenCalledTimes(1);
+    expect(forgetOfflineUserData).toHaveBeenCalledWith({ keepRecordedOwnersQueue: true });
     expect(forgetReadingHistory).not.toHaveBeenCalled();
   });
 

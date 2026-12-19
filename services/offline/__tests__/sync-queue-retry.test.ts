@@ -1,18 +1,37 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as SQLite from 'expo-sqlite';
 import { authenticatedFetch } from '@/lib/api/authenticated-fetch';
-import { processSyncQueue, whenSyncQueueIdle } from '../offline-sync-service';
+import { adoptKeptSyncQueue, forgetOfflineUserData } from '../forget-user-data';
+import {
+  discardUnsyncedChange,
+  processSyncQueue,
+  whenSyncQueueIdle,
+} from '../offline-sync-service';
 import * as sqliteManager from '../sqlite-manager';
 import {
+  addLocalBookmark,
   addLocalHighlight,
+  addLocalNote,
   addSyncAction,
   closeDatabase,
+  discardUnsyncedEntry,
   dropQueuedSyncChanges,
   getDatabase,
+  getLocalAllNotes,
+  getLocalBookmarks,
+  getLocalHighlights,
   getPendingSyncActions,
+  getUnsyncedSummary,
+  getUserDataOwner,
+  parkSyncAction,
+  retryUnsyncedEntry,
   updateSyncActionStatus,
 } from '../sqlite-manager';
-import { advanceUserDataEpoch } from '../user-data-epoch';
+import {
+  advanceUserDataEpoch,
+  currentUserDataEpoch,
+  StaleUserDataWriteError,
+} from '../user-data-epoch';
 
 jest.mock('expo-sqlite', () => {
   const { DatabaseSync } = require('node:sqlite');
@@ -107,9 +126,25 @@ const server = {
 };
 
 const answer = (body: unknown, status = 200) =>
-  ({ ok: status >= 200 && status < 300, status, json: async () => body }) as unknown as Response;
+  ({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+    text: async () => JSON.stringify(body),
+  }) as unknown as Response;
 
 function handle(method: string, path: string, body: Record<string, unknown>): Response {
+  if (method === 'GET' && path === '/offline/user-data') {
+    return answer({
+      notes: server.notes.map((n) => ({ ...n, updated_at: '2026-12-18T09:00:00.000Z' })),
+      highlights: server.highlights,
+      bookmarks: server.bookmarks.map((b, index) => ({
+        ...b,
+        favorite_id: 900 + index,
+        created_at: '2026-12-01T00:00:00.000Z',
+      })),
+    });
+  }
   if (method === 'GET' && path.startsWith('/bible/book/notes/')) {
     return answer({ notes: server.notes });
   }
@@ -914,6 +949,12 @@ describe('offline sync queue retries', () => {
 
       expect(server.requests).toEqual([]);
       expect((await queueRows())[0].status).toBe('REJECTED');
+      const database2 = await getDatabase();
+      expect(
+        database2.getFirstSync<{ park_reason: string }>(
+          'SELECT park_reason FROM offline_sync_queue'
+        )?.park_reason
+      ).toBe('gave_up');
     });
   });
 
@@ -966,6 +1007,10 @@ describe('offline sync queue retries', () => {
         ['NOTE', 'UPDATE', 'REJECTED'],
         ['BOOKMARK', 'DELETE', 'REJECTED'],
       ]);
+      expect((await getUnsyncedSummary()).entries.map((e) => e.reason)).toEqual([
+        'upgrade',
+        'upgrade',
+      ]);
       expect(writes()).toEqual([
         'POST /bible/book/bookmark/add',
         'DELETE /bible/highlight/7',
@@ -993,6 +1038,829 @@ describe('offline sync queue retries', () => {
       const [row] = await queueRows();
       expect(row.status).toBe('FAILED');
       expect(row.next_attempt_at).toBe(result.nextRetryAt);
+    });
+  });
+
+  describe('changes set aside', () => {
+    async function parkedRows() {
+      const database = await getDatabase();
+      return database.getAllSync<{ action: string; park_reason: string; superseded: number }>(
+        "SELECT action, park_reason, superseded FROM offline_sync_queue WHERE status = 'REJECTED' ORDER BY id"
+      );
+    }
+
+    async function onlyEntry() {
+      const { entries } = await getUnsyncedSummary();
+      expect(entries).toHaveLength(1);
+      return entries[0];
+    }
+
+    const savedHighlight = {
+      highlight_id: 7,
+      book_id: 1,
+      chapter_number: 1,
+      start_verse: 9,
+      end_verse: 9,
+      color: 'yellow',
+      start_char: null,
+      end_char: null,
+      updated_at: '2026-12-18T09:00:00.000Z',
+    };
+
+    it('records a change the server refuses as refused', async () => {
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'x' });
+      await processSyncQueue();
+      expect(await parkedRows()).toEqual([
+        { action: 'UPDATE', park_reason: 'refused', superseded: 0 },
+      ]);
+    });
+
+    it('records a change whose unclear refusals repeat as refused', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        server.outcomes = ['refused'];
+        await processSyncQueue();
+        now += LATER;
+      }
+      expect((await parkedRows()).map((r) => r.park_reason)).toEqual(['refused']);
+    });
+
+    it('records a change that kept failing as given up', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      for (let attempt = 0; attempt < 24; attempt++) {
+        server.outcomes = ['server-error'];
+        await processSyncQueue();
+        now += LATER;
+      }
+      expect((await parkedRows()).map((r) => r.park_reason)).toEqual(['gave_up']);
+    });
+
+    it('gives changes set aside by an earlier version the upgrade reason', async () => {
+      await closeDatabase();
+      SQLite.deleteDatabaseSync(DB_NAME);
+      const raw = SQLite.openDatabaseSync(DB_NAME);
+      raw.execSync(`CREATE TABLE offline_sync_queue (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, action TEXT NOT NULL,
+        payload TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
+        retry_count INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER, entity_key TEXT)`);
+      raw.runSync(
+        "INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count, entity_key) VALUES ('NOTE', 'CREATE', ?, '2026-12-01', 'REJECTED', 1, 'temp-1')",
+        [JSON.stringify(noteBody)]
+      );
+      await getDatabase();
+
+      expect((await onlyEntry()).reason).toBe('upgrade');
+    });
+
+    it('marks a set-aside change replaced by a newer queued change or a newer online save', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'blue' });
+      expect((await onlyEntry()).superseded).toBe(true);
+
+      await discardUnsyncedEntry(await onlyEntry());
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'old' });
+      await processSyncQueue();
+      await dropQueuedSyncChanges('NOTE', 'UPDATE', { note_id: 'n1', content: 'new' });
+      expect((await getUnsyncedSummary()).entries.find((e) => e.type === 'NOTE')?.superseded).toBe(
+        true
+      );
+    });
+
+    it('sets an edit of a set-aside new note aside with it, without sending it', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await processSyncQueue();
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'temp-1', content: 'Edited' });
+      server.requests = [];
+
+      await processSyncQueue();
+
+      expect(writes()).toEqual([]);
+      const entry = await onlyEntry();
+      expect(entry).toMatchObject({
+        kind: 'CREATE',
+        isNew: true,
+        text: 'Edited',
+        superseded: false,
+      });
+      expect(entry.ids).toHaveLength(2);
+    });
+
+    it('keeps two set-aside recolours of one highlight as one entry that can be retried', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'blue' });
+      await processSyncQueue();
+
+      const entry = await onlyEntry();
+      expect(entry).toMatchObject({ color: 'blue', superseded: false });
+
+      server.highlights.push({ ...savedHighlight });
+      expect(await retryUnsyncedEntry(entry)).toBe(true);
+      await processSyncQueue();
+      expect(server.highlights[0].color).toBe('blue');
+    });
+
+    it('keeps the reference after the account download has dropped the local copy', async () => {
+      await addLocalHighlight(savedHighlight);
+      await addLocalNote({
+        note_id: 'gone',
+        book_id: 1,
+        chapter_number: 2,
+        verse_number: 4,
+        content: 'before',
+        updated_at: '2026-12-18T09:00:00.000Z',
+      });
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'after' });
+      const database = await getDatabase();
+      database.execSync('DELETE FROM offline_highlights; DELETE FROM offline_notes');
+      server.outcomes = ['invalid', 'invalid'];
+      await processSyncQueue();
+
+      const { entries } = await getUnsyncedSummary();
+      expect(
+        entries.map((e) => [e.type, e.bookId, e.chapterNumber, e.verseStart, e.verseEnd])
+      ).toEqual([
+        ['HIGHLIGHT', 1, 1, 9, 9],
+        ['NOTE', 1, 2, 4, 4],
+      ]);
+    });
+
+    it('lists one entry per item with its reference, and counts the items still waiting', async () => {
+      await addLocalHighlight(savedHighlight);
+      server.outcomes = ['invalid', 'invalid'];
+      await addSyncAction('HIGHLIGHT', 'DELETE', { highlight_id: 7 });
+      await addSyncAction('NOTE', 'DELETE', { note_id: 'unknown' });
+      await processSyncQueue();
+      server.outcomes = ['server-error'];
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-2');
+      await processSyncQueue();
+
+      const { entries, waiting } = await getUnsyncedSummary();
+      expect(waiting).toBe(2);
+      expect(entries.map((e) => [e.type, e.kind, e.bookId, e.chapterNumber, e.verseStart])).toEqual(
+        [
+          ['HIGHLIGHT', 'DELETE', 1, 1, 9],
+          ['NOTE', 'DELETE', null, null, null],
+        ]
+      );
+    });
+
+    it('sends a retried new note once when an earlier attempt reached the server', async () => {
+      server.outcomes = ['drop-after'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await processSyncQueue();
+      const database = await getDatabase();
+      database.runSync(
+        "UPDATE offline_sync_queue SET status = 'REJECTED', park_reason = 'gave_up'"
+      );
+
+      await retryUnsyncedEntry(await onlyEntry());
+      await processSyncQueue();
+
+      expect(server.notes).toHaveLength(1);
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('does not retry an entry a newer change replaced', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'blue' });
+      const [parked] = (await getUnsyncedSummary()).entries;
+
+      expect(await retryUnsyncedEntry(parked)).toBe(false);
+      expect((await parkedRows()).map((r) => r.action)).toEqual(['UPDATE']);
+    });
+
+    it('saves a retried new note with the edit made while it was set aside', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await processSyncQueue();
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'temp-1', content: 'Edited' });
+
+      await retryUnsyncedEntry(await onlyEntry());
+      await processSyncQueue();
+
+      expect(server.notes.map((n) => n.content)).toEqual(['Edited']);
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('replaces a newer account version of a note with the retried edit', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Web',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+
+      await retryUnsyncedEntry(await onlyEntry());
+      await processSyncQueue();
+
+      expect(server.notes[0].content).toBe('Phone');
+    });
+
+    it('sets a retried change aside again when the server refuses it again', async () => {
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'x' });
+      await processSyncQueue();
+
+      await retryUnsyncedEntry(await onlyEntry());
+      await processSyncQueue();
+
+      expect((await onlyEntry()).reason).toBe('refused');
+    });
+
+    it('removes a discarded new note and a discarded new bookmark from the phone, and only them', async () => {
+      await addLocalNote({
+        note_id: 'temp-1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'x',
+        updated_at: '2026-12-18',
+      });
+      await addLocalBookmark({
+        favorite_id: 1_766_000_000_000,
+        book_id: 1,
+        chapter_number: 1,
+        created_at: '2026-12-18',
+      });
+      await addLocalBookmark({
+        favorite_id: 12,
+        book_id: 2,
+        chapter_number: 1,
+        created_at: '2026-12-01',
+      });
+      server.outcomes = ['invalid', 'invalid'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await processSyncQueue();
+
+      for (const entry of (await getUnsyncedSummary()).entries) await discardUnsyncedChange(entry);
+
+      expect(await getLocalAllNotes()).toEqual([]);
+      expect((await getLocalBookmarks()).map((b) => b.favorite_id)).toEqual([12]);
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('brings back the account version of a discarded edit and a discarded removal', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Account',
+      });
+      server.highlights.push({ ...savedHighlight });
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Phone',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid', 'invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await addSyncAction('HIGHLIGHT', 'DELETE', { highlight_id: 7 });
+      await processSyncQueue();
+
+      for (const entry of (await getUnsyncedSummary()).entries) await discardUnsyncedChange(entry);
+
+      expect((await getLocalAllNotes()).map((n) => n.content)).toEqual(['Account']);
+      expect((await getLocalHighlights(1, 1)).map((h) => h.highlight_id)).toEqual([7]);
+    });
+
+    it('removes a discarded edit of an item the account no longer has', async () => {
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Phone',
+        updated_at: '2026-12-18',
+      });
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect(await getLocalAllNotes()).toEqual([]);
+    });
+
+    it('discards nothing when the account cannot be read', async () => {
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'x' });
+      await processSyncQueue();
+      server.readOutcomes = ['drop-before'];
+
+      await expect(discardUnsyncedChange(await onlyEntry())).rejects.toThrow();
+      expect(await parkedRows()).toHaveLength(1);
+    });
+
+    it('keeps the queue of a session that expired, unsent and unlisted, until that account signs in again', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'x',
+        updated_at: '2026-12-18',
+      });
+
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+      await processSyncQueue();
+
+      expect(await getLocalAllNotes()).toEqual([]);
+      expect(server.bookmarks).toEqual([]);
+      expect(await getUnsyncedSummary()).toEqual({ entries: [], waiting: 0 });
+
+      await forgetOfflineUserData({ keepRecordedOwnersQueue: true });
+      expect(await getPendingSyncActions()).toEqual([]);
+      await adoptKeptSyncQueue(USER_ID);
+      await processSyncQueue();
+
+      expect(await getUserDataOwner()).toBeNull();
+      expect(server.bookmarks).toHaveLength(1);
+    });
+
+    it('lists a change set aside before the session expired once the same account signs in again', async () => {
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'x' });
+      await processSyncQueue();
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+
+      await adoptKeptSyncQueue(USER_ID);
+
+      expect((await onlyEntry()).entityKey).toBe('gone');
+    });
+
+    it('never hands a kept queue to the next account whose session expires before it signs in again', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+
+      await forgetOfflineUserData({ keepQueueFor: 'another-account' });
+      await adoptKeptSyncQueue('another-account');
+      await processSyncQueue();
+
+      expect(server.bookmarks).toEqual([]);
+      expect(await queueRows()).toEqual([]);
+    });
+
+    it('sets the waiting edits of a new note aside with it when it is refused after a failed attempt', async () => {
+      server.outcomes = ['server-error'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await processSyncQueue();
+      await addSyncAction('NOTE', 'DELETE', { note_id: 'temp-1' });
+      now += LATER;
+      server.outcomes = ['invalid'];
+      server.requests = [];
+
+      await processSyncQueue();
+
+      expect(writes()).toEqual(['POST /bible/book/note/add']);
+      expect((await queueRows()).map((r) => [r.action, r.status])).toEqual([
+        ['CREATE', 'REJECTED'],
+        ['DELETE', 'REJECTED'],
+      ]);
+      expect((await onlyEntry()).kind).toBe('DELETE');
+    });
+
+    it('keeps Retry hidden when a change is refused while a newer one is still waiting', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'blue' });
+      const database = await getDatabase();
+      database.runSync("UPDATE offline_sync_queue SET status = 'SYNCING' WHERE status = 'PENDING'");
+      const sending = (await queueRows()).find((r) => r.status === 'SYNCING');
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'red' });
+
+      await parkSyncAction(sending?.id ?? 0, 1, 'refused');
+
+      const entry = await onlyEntry();
+      expect(entry.superseded).toBe(true);
+      expect(await retryUnsyncedEntry(entry)).toBe(false);
+    });
+
+    it('discards only the changes the reader saw, leaving one set aside since', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'blue' });
+      await processSyncQueue();
+
+      await discardUnsyncedEntry(seen);
+
+      expect((await onlyEntry()).color).toBe('blue');
+    });
+
+    it('leaves the waiting changes of other items alone when discarding an entry', async () => {
+      server.notes.push(
+        { note_id: 'n1', book_id: 1, chapter_number: 1, verse_number: 3, content: 'Account' },
+        { note_id: 'n2', book_id: 1, chapter_number: 2, verse_number: 1, content: 'Removed' }
+      );
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Phone',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+      server.outcomes = ['server-error'];
+      await addSyncAction('NOTE', 'DELETE', { note_id: 'n2' });
+      await processSyncQueue();
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalAllNotes()).map((n) => [n.note_id, n.content])).toEqual([
+        ['n1', 'Account'],
+      ]);
+    });
+
+    it('leaves the note with the newer text when discarding a replaced entry', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Account',
+      });
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Newer',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+      server.outcomes = ['server-error'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Newer' });
+      await processSyncQueue();
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalAllNotes()).map((n) => n.content)).toEqual(['Newer']);
+    });
+
+    it('brings back the account bookmark when discarding its removal', async () => {
+      server.bookmarks.push({ book_id: 1, chapter_number: 1 });
+      server.outcomes = ['invalid'];
+      await addSyncAction('BOOKMARK', 'DELETE', bookmarkBody);
+      await processSyncQueue();
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalBookmarks()).map((b) => [b.book_id, b.chapter_number])).toEqual([
+        [1, 1],
+      ]);
+    });
+
+    it('keeps a bookmark added again when discarding its replaced earlier addition', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await processSyncQueue();
+      await addSyncAction('BOOKMARK', 'DELETE', bookmarkBody);
+      await addLocalBookmark({
+        favorite_id: 1_766_000_000_001,
+        book_id: 1,
+        chapter_number: 1,
+        created_at: '2026-12-18',
+      });
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalBookmarks()).map((b) => b.favorite_id)).toEqual([1_766_000_000_001]);
+    });
+
+    it('removes the local copy of a discarded new note an earlier version set aside without a key', async () => {
+      await closeDatabase();
+      SQLite.deleteDatabaseSync(DB_NAME);
+      const raw = SQLite.openDatabaseSync(DB_NAME);
+      raw.execSync(`CREATE TABLE offline_sync_queue (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, action TEXT NOT NULL,
+        payload TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
+        retry_count INTEGER NOT NULL DEFAULT 0)`);
+      raw.runSync(
+        "INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count) VALUES ('NOTE', 'CREATE', ?, '2026-06-01', 'REJECTED', 1)",
+        [JSON.stringify(noteBody)]
+      );
+      await getDatabase();
+      await addLocalNote({
+        note_id: 'temp-9',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Let there be light',
+        updated_at: '2026-06-01',
+      });
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect(await getLocalAllNotes()).toEqual([]);
+    });
+
+    it('does not retry a new note while an edit set aside since is not on screen', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'temp-1', content: 'Edited' });
+      await processSyncQueue();
+
+      expect(await retryUnsyncedEntry(seen)).toBe(false);
+      expect((await queueRows()).map((r) => r.status)).toEqual(['REJECTED', 'REJECTED']);
+    });
+
+    it('retries nothing for an entry that was settled since it was shown', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      await discardUnsyncedEntry(seen);
+
+      expect(await retryUnsyncedEntry(seen)).toBe(false);
+    });
+
+    it('restores nothing when the account signs out while its version is read', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Account',
+      });
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Phone',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+      server.onRead = () => advanceUserDataEpoch();
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalAllNotes()).map((n) => n.content)).toEqual(['Phone']);
+      expect(await parkedRows()).toHaveLength(1);
+    });
+
+    it('keeps the newer note when its waiting change is sent while the account is read', async () => {
+      server.notes.push({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Account',
+      });
+      await addLocalNote({
+        note_id: 'n1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'Newer',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+      server.outcomes = ['server-error'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Newer' });
+      await processSyncQueue();
+      const database = await getDatabase();
+      server.onRead = () => {
+        database.runSync("DELETE FROM offline_sync_queue WHERE status != 'REJECTED'");
+      };
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalAllNotes()).map((n) => n.content)).toEqual(['Newer']);
+    });
+
+    it('removes a discarded edit of a highlight the account no longer has', async () => {
+      await addLocalHighlight(savedHighlight);
+      server.outcomes = ['invalid'];
+      await addSyncAction('HIGHLIGHT', 'UPDATE', { highlight_id: 7, color: 'green' });
+      await processSyncQueue();
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect(await getLocalHighlights(1, 1)).toEqual([]);
+    });
+
+    it('removes only the matching local copy of a discarded new highlight set aside without a key', async () => {
+      await closeDatabase();
+      SQLite.deleteDatabaseSync(DB_NAME);
+      const raw = SQLite.openDatabaseSync(DB_NAME);
+      raw.execSync(`CREATE TABLE offline_sync_queue (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, action TEXT NOT NULL,
+        payload TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
+        retry_count INTEGER NOT NULL DEFAULT 0)`);
+      raw.runSync(
+        "INSERT INTO offline_sync_queue (type, action, payload, created_at, status, retry_count) VALUES ('HIGHLIGHT', 'CREATE', ?, '2026-06-01', 'REJECTED', 1)",
+        [JSON.stringify(highlightBody)]
+      );
+      await getDatabase();
+      await localTempHighlight();
+      await addLocalHighlight({
+        highlight_id: LOCAL_TEMP_HIGHLIGHT_ID + 1,
+        book_id: 1,
+        chapter_number: 1,
+        start_verse: 2,
+        end_verse: 4,
+        color: 'green',
+        start_char: null,
+        end_char: null,
+        updated_at: '2026-12-18T10:00:00.000Z',
+      });
+
+      await discardUnsyncedChange(await onlyEntry());
+
+      expect((await getLocalHighlights(1, 1)).map((h) => h.color)).toEqual(['green']);
+    });
+
+    it('erases everything when the kept changes of the same account cannot be handed back', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest
+        .spyOn(sqliteManager, 'clearUserDataOwner')
+        .mockRejectedValueOnce(new Error('database is locked'));
+
+      await adoptKeptSyncQueue(USER_ID);
+
+      expect(await queueRows()).toEqual([]);
+      expect(await getUserDataOwner()).toBeNull();
+    });
+
+    it('retries and discards nothing for a session that has ended', async () => {
+      await addLocalNote({
+        note_id: 'temp-1',
+        book_id: 1,
+        chapter_number: 1,
+        verse_number: 3,
+        content: 'x',
+        updated_at: '2026-12-18',
+      });
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'CREATE', noteBody, 'temp-1');
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      const epoch = currentUserDataEpoch();
+      advanceUserDataEpoch();
+
+      await expect(retryUnsyncedEntry(seen, epoch)).rejects.toThrow(StaleUserDataWriteError);
+      await discardUnsyncedChange(seen, epoch);
+
+      expect(await parkedRows()).toHaveLength(1);
+      expect(await getLocalAllNotes()).toHaveLength(1);
+    });
+
+    it('does not read the account to discard an edit for a session that has ended', async () => {
+      server.outcomes = ['invalid'];
+      await addSyncAction('NOTE', 'UPDATE', { note_id: 'n1', content: 'Phone' });
+      await processSyncQueue();
+      const seen = await onlyEntry();
+      const epoch = currentUserDataEpoch();
+      advanceUserDataEpoch();
+      server.requests = [];
+
+      await discardUnsyncedChange(seen, epoch);
+
+      expect(server.requests).toEqual([]);
+      expect(await parkedRows()).toHaveLength(1);
+    });
+
+    it('erases the kept queue when another account signs in', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+
+      await adoptKeptSyncQueue('another-account');
+      await processSyncQueue();
+
+      expect(await queueRows()).toEqual([]);
+      expect(server.bookmarks).toEqual([]);
+    });
+
+    it('keeps queueing, sending and forgetting when the tracking upgrade fails', async () => {
+      await closeDatabase();
+      SQLite.deleteDatabaseSync(DB_NAME);
+      const raw = SQLite.openDatabaseSync(DB_NAME);
+      raw.execSync(`CREATE TABLE offline_sync_queue (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, action TEXT NOT NULL,
+        payload TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
+        retry_count INTEGER NOT NULL DEFAULT 0, next_attempt_at INTEGER, entity_key TEXT)`);
+      raw.closeSync();
+      const opener = SQLite.openDatabaseSync as unknown as jest.Mock<
+        typeof SQLite.openDatabaseSync
+      >;
+      const open = opener.getMockImplementation();
+      if (!open) throw new Error('expo-sqlite mock has no implementation');
+      opener.mockImplementation((name, ...rest) => {
+        const database = open(name, ...rest);
+        const execSync = database.execSync;
+        database.execSync = (sql: string) => {
+          if (sql.includes('ADD COLUMN park_reason')) throw new Error('disk I/O error');
+          return execSync(sql);
+        };
+        return database;
+      });
+      try {
+        await getDatabase();
+
+        await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+        await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'x' });
+        await processSyncQueue();
+        expect(server.bookmarks).toHaveLength(1);
+        expect((await onlyEntry()).reason).toBe('upgrade');
+        await addSyncAction('NOTE', 'UPDATE', { note_id: 'gone', content: 'y' });
+        expect(await retryUnsyncedEntry(await onlyEntry())).toBe(false);
+
+        await forgetOfflineUserData({ keepQueueFor: USER_ID });
+        expect(await queueRows()).toEqual([]);
+        await adoptKeptSyncQueue(USER_ID);
+      } finally {
+        opener.mockImplementation(open);
+      }
+    });
+
+    async function launchWithFailingTrackingUpgrade() {
+      await closeDatabase();
+      const opener = SQLite.openDatabaseSync as unknown as jest.Mock<
+        typeof SQLite.openDatabaseSync
+      >;
+      const open = opener.getMockImplementation();
+      if (!open) throw new Error('expo-sqlite mock has no implementation');
+      opener.mockImplementation((name, ...rest) => {
+        const database = open(name, ...rest);
+        const execSync = database.execSync;
+        database.execSync = (sql: string) => {
+          if (sql.startsWith('CREATE TABLE IF NOT EXISTS offline_user_data_owner')) {
+            throw new Error('disk I/O error');
+          }
+          return execSync(sql);
+        };
+        return database;
+      });
+      await getDatabase();
+      return () => opener.mockImplementation(open);
+    }
+
+    it('keeps a kept queue unsent when the tracking upgrade fails on a later launch', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+      const restore = await launchWithFailingTrackingUpgrade();
+      try {
+        await processSyncQueue();
+
+        expect(server.bookmarks).toEqual([]);
+        expect(await getUnsyncedSummary()).toEqual({ entries: [], waiting: 0 });
+
+        await adoptKeptSyncQueue(USER_ID);
+        await processSyncQueue();
+        expect(server.bookmarks).toHaveLength(1);
+      } finally {
+        restore();
+      }
+    });
+
+    it('sends the next account changes after erasing a kept queue when the tracking upgrade fails', async () => {
+      await addSyncAction('BOOKMARK', 'CREATE', bookmarkBody);
+      await forgetOfflineUserData({ keepQueueFor: USER_ID });
+      const restore = await launchWithFailingTrackingUpgrade();
+      try {
+        await adoptKeptSyncQueue('another-account');
+        await addSyncAction('BOOKMARK', 'CREATE', { ...bookmarkBody, chapter_number: 2 });
+        await processSyncQueue();
+
+        expect(server.bookmarks).toEqual([{ book_id: 1, chapter_number: 2 }]);
+      } finally {
+        restore();
+      }
     });
   });
 });

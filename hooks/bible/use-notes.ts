@@ -468,8 +468,8 @@ export function useNotes(): UseNotesResult {
         markSavedOffline(variables);
         if (!variables.query) throw new Error('Missing query');
         const { note_id } = variables.query;
-        await deleteLocalNote(note_id, epoch);
         await addSyncAction('NOTE', 'DELETE', variables.query, undefined, epoch);
+        await deleteLocalNote(note_id, epoch);
         return { success: true };
       }
       const fn = deleteBibleBookNoteRemoveMutation().mutationFn;

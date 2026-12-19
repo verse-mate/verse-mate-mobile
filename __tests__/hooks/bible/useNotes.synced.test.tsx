@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { useNotes } from '@/hooks/bible/use-notes';
 import { isNoteSaving, newSavingId } from '@/lib/notes/saving';
-import { addLocalNote, getLocalAllNotes } from '@/services/offline';
+import { addLocalNote, addSyncAction, deleteLocalNote, getLocalAllNotes } from '@/services/offline';
 import { resetNotesStore } from '../../mocks/handlers/notes.handlers';
 import { server } from '../../mocks/server';
 
@@ -28,6 +28,7 @@ jest.mock('@/services/offline', () => ({
   getLocalAllNotes: jest.fn().mockResolvedValue([]),
   addLocalNote: jest.fn().mockResolvedValue(undefined),
   addSyncAction: jest.fn().mockResolvedValue(undefined),
+  deleteLocalNote: jest.fn().mockResolvedValue(undefined),
 }));
 
 describe('useNotes with the account data kept on the phone', () => {
@@ -287,6 +288,19 @@ describe('useNotes with the account data kept on the phone', () => {
           .filter((note) => note.content === 'Written offline')
           .map((note) => note.note_id)
       ).toEqual([keptAs])
+    );
+  });
+
+  it('queues an offline removal while the phone still has the note, so the change keeps its verse', async () => {
+    mockOffline.isOnline = false;
+    const result = await ready();
+
+    await act(async () => {
+      await result.current.deleteNote('n1');
+    });
+
+    expect(jest.mocked(addSyncAction).mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(deleteLocalNote).mock.invocationCallOrder[0]
     );
   });
 });

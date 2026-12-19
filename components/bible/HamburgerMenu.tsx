@@ -60,6 +60,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { FEATURES, useFeature } from '@/hooks/features/use-feature';
+import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
 import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
 import { getSupportConversations } from '@/lib/api/support';
 import { coachMeKey } from '@/lib/coach/query-keys';
@@ -143,6 +144,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     [colors, menuWidth, insets]
   );
   const { user, isAuthenticated, logout } = useAuth();
+  const logoutWithUnsavedChanges = useLogoutWithUnsavedChanges();
   const readingPlansOn = useFeature(FEATURES.readingPlans);
   const plans = usePlanList({ enabled: isAuthenticated });
   const followsAPlan = isAuthenticated && (plans.data?.active.length ?? 0) > 0;
@@ -494,15 +496,20 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
                       onPress={async () => {
                         // Both of these open over the menu, so they wait for it to slide away
                         if (isAuthenticated) {
-                          await logout();
-                          const loggedOut = () =>
-                            showToast('You have been logged out successfully.', {
-                              kind: 'success',
+                          const logOut = async () => {
+                            await logout();
+                            const loggedOut = () =>
+                              showToast('You have been logged out successfully.', {
+                                kind: 'success',
+                              });
+                            closeThen(() => {
+                              if (isAndroid) requestAnimationFrame(loggedOut);
+                              else loggedOut();
                             });
-                          closeThen(() => {
-                            if (isAndroid) requestAnimationFrame(loggedOut);
-                            else loggedOut();
-                          });
+                          };
+                          await logoutWithUnsavedChanges(logOut, logOut, () =>
+                            closeThen(() => router.push('/unsynced-changes'))
+                          );
                         } else {
                           closeThen(() => router.push('/auth/login'));
                         }

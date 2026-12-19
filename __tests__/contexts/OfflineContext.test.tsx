@@ -7,6 +7,7 @@ import { AppState } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { OfflineProvider, useOfflineContext } from '@/contexts/OfflineContext';
 import { syncBadgeActivity } from '@/lib/badges/activity';
+import { unsyncedKeys } from '@/lib/unsynced-changes/query-keys';
 import * as offlineService from '@/services/offline';
 
 // Unmock the context that is globally mocked in test-setup.ts
@@ -273,6 +274,69 @@ describe('OfflineContext', () => {
     await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2), {
       timeout: 2000,
     });
+  });
+
+  it('runs the sync queue at once when asked to, while online', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.syncNow());
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2));
+  });
+
+  it('reads the changes set aside again after each sync pass', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(unsyncedKeys.summary('u1'), { entries: [], waiting: 0 });
+    renderHook(() => useOfflineContext(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <OfflineProvider>{children}</OfflineProvider>
+        </QueryClientProvider>
+      ),
+    });
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(unsyncedKeys.summary('u1'))?.isInvalidated).toBe(true)
+    );
+  });
+
+  it('runs the sync queue once more when asked to during a run', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    let finishFirstRun: (value: unknown) => void = () => {};
+    (offlineService.processSyncQueue as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishFirstRun = resolve;
+        })
+    );
+    const { result } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.syncNow());
+    await act(async () => {
+      finishFirstRun({ total: 0, succeeded: 0, failed: 0, rejected: 0, nextRetryAt: null });
+    });
+
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(2));
+  });
+
+  it('waits for the connection when asked to run the sync queue offline', async () => {
+    mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    mockUseNetInfo.mockReturnValue({ isConnected: false });
+    const { result, rerender } = renderHook(() => useOfflineContext(), { wrapper });
+    await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+    act(() => result.current.syncNow());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(offlineService.processSyncQueue).not.toHaveBeenCalled();
+
+    mockUseNetInfo.mockReturnValue({ isConnected: true });
+    rerender({});
+    await waitFor(() => expect(offlineService.processSyncQueue).toHaveBeenCalledTimes(1));
   });
 
   it('refreshes the user data when the server refused a queued change', async () => {

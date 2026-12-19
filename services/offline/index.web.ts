@@ -24,11 +24,13 @@ import type {
   TopicData,
   TopicExplanationData,
   TopicReferenceData,
+  UnsyncedEntry,
+  UnsyncedSummary,
 } from './types';
 
 export { forgetOfflineUserData, onOfflineUserDataForgotten } from './forget-user-data';
 export * from './types';
-export { currentUserDataEpoch } from './user-data-epoch';
+export { currentUserDataEpoch, StaleUserDataWriteError } from './user-data-epoch';
 export { parseAndInjectVerses } from './verse-parser.service';
 
 type ProgressCallback = (progress: SyncProgress) => void;
@@ -162,6 +164,16 @@ export async function isUserDataDownloaded(): Promise<boolean> {
   return false;
 }
 export async function deleteAllUserData(): Promise<void> {}
+export async function getUnsyncedSummary(): Promise<UnsyncedSummary> {
+  return { entries: [], waiting: 0 };
+}
+export async function retryUnsyncedEntry(_entry: UnsyncedEntry, _epoch?: number): Promise<boolean> {
+  return false;
+}
+export async function discardUnsyncedChange(
+  _entry: UnsyncedEntry,
+  _epoch?: number
+): Promise<void> {}
 export async function saveMetadata(_metadata: OfflineMetadata): Promise<void> {}
 export async function getMetadata(_resourceKey: string): Promise<OfflineMetadata | null> {
   return null;

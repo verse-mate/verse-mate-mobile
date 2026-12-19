@@ -28,6 +28,8 @@ jest.mock('@/services/offline/sqlite-manager', () => {
     ),
     finishSyncAction: jest.fn(async (action: { id: number }) => deleteSyncAction(action.id)),
     updateSyncActionStatus: jest.fn(),
+    parkSyncAction: jest.fn(),
+    getUserDataOwner: jest.fn().mockResolvedValue(null),
     deleteSyncAction,
     addSyncAction: jest.fn(),
     insertBibleVerses: jest.fn(),
@@ -253,7 +255,7 @@ describe('OfflineSyncService', () => {
 
         const result = await syncService.processSyncQueue();
 
-        expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(8, 'REJECTED', 1);
+        expect(sqliteManager.parkSyncAction).toHaveBeenCalledWith(8, 1, 'refused');
         expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
         expect(sqliteManager.settleSyncedLocalHighlight).not.toHaveBeenCalled();
         expect(result).toEqual({
@@ -342,7 +344,7 @@ describe('OfflineSyncService', () => {
 
       const result = await syncService.processSyncQueue();
 
-      expect(sqliteManager.updateSyncActionStatus).toHaveBeenCalledWith(5, 'REJECTED', 1);
+      expect(sqliteManager.parkSyncAction).toHaveBeenCalledWith(5, 1, 'refused');
       expect(sqliteManager.deleteSyncAction).not.toHaveBeenCalled();
       expect(result).toEqual({
         total: 1,

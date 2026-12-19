@@ -708,8 +708,8 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
         if (!variables.path) throw new Error('Missing path');
         const { highlight_id } = variables.path;
 
-        await deleteLocalHighlight(highlight_id, epoch);
         await addSyncAction('HIGHLIGHT', 'DELETE', variables.path, undefined, epoch);
+        await deleteLocalHighlight(highlight_id, epoch);
 
         return { success: true };
       }

@@ -107,6 +107,20 @@ describe('useHighlights cache behavior', () => {
     queryClient.clear();
   });
 
+  it('queues an offline removal while the phone still has the highlight, so the change keeps its verse', async () => {
+    mockIsOnline = false;
+    const { addSyncAction, deleteLocalHighlight } = jest.requireMock('@/services/offline');
+    const { result } = renderHook(() => useHighlights(), { wrapper: createWrapper(queryClient) });
+
+    await act(async () => {
+      await result.current.deleteHighlight(7);
+    });
+
+    expect(addSyncAction.mock.invocationCallOrder[0]).toBeLessThan(
+      deleteLocalHighlight.mock.invocationCallOrder[0]
+    );
+  });
+
   describe('addMutation cache update (T-001)', () => {
     it('appends server highlight to all-highlights cache on success', async () => {
       const serverHighlight = {

@@ -27,6 +27,7 @@ import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import es from '@/locales/es.json';
+import { getUnsyncedSummary } from '@/services/offline';
 import * as sdk from '@/src/api/generated/sdk.gen';
 
 // Mock dependencies
@@ -53,6 +54,9 @@ jest.mock('@/contexts/OfflineContext', () => ({
   }),
 }));
 jest.mock('@/hooks/use-bible-version');
+jest.mock('@/services/offline', () => ({
+  getUnsyncedSummary: jest.fn().mockResolvedValue({ entries: [], waiting: 0 }),
+}));
 jest.mock('@/hooks/bible/use-offline-status', () => ({
   useOfflineStatus: jest.fn().mockReturnValue({
     isOffline: false,
@@ -163,6 +167,7 @@ describe('SettingsScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (getUnsyncedSummary as jest.Mock).mockResolvedValue({ entries: [], waiting: 0 });
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -411,12 +416,13 @@ describe('SettingsScreen', () => {
       expect(screen.queryByTestId('settings-logout-button')).toBeNull();
     });
 
-    it('shows confirmation alert when logout is pressed', () => {
+    it('shows confirmation alert when logout is pressed', async () => {
       renderWithProviders(<SettingsScreen />);
 
       const logoutButton = screen.getByTestId('settings-logout-button');
       fireEvent.press(logoutButton);
 
+      await waitFor(() => expect(alertSpy).toHaveBeenCalled());
       expect(alertSpy).toHaveBeenCalledWith(
         'Log Out',
         'Are you sure you want to log out?',
@@ -445,7 +451,7 @@ describe('SettingsScreen', () => {
       const logoutButton = screen.getByTestId('settings-logout-button');
       fireEvent.press(logoutButton);
 
-      // Get the alert confirmation callback and execute it
+      await waitFor(() => expect(alertSpy).toHaveBeenCalled());
       const alertCall = alertSpy.mock.calls[0];
       const buttons = alertCall[2] as { text: string; onPress?: () => void }[];
       const logoutConfirmButton = buttons.find((btn) => btn.text === 'Log Out');
@@ -454,6 +460,27 @@ describe('SettingsScreen', () => {
 
       expect(mockLogout).toHaveBeenCalled();
       expect(router.back).toHaveBeenCalled();
+    });
+
+    it('warns about unsaved changes instead, and Review opens them without logging out', async () => {
+      const mockLogout = jest.fn();
+      mockUseAuth.mockReturnValue({ ...mockUseAuth(), logout: mockLogout });
+      (getUnsyncedSummary as jest.Mock).mockResolvedValue({ entries: [], waiting: 1 });
+
+      renderWithProviders(<SettingsScreen />);
+      fireEvent.press(screen.getByTestId('settings-logout-button'));
+
+      await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+      const [title, , buttons] = alertSpy.mock.calls[0] as [
+        string,
+        string,
+        { text: string; onPress?: () => void }[],
+      ];
+      expect(title).toBe('Changes not saved');
+      buttons.find((btn) => btn.text === 'Review changes')?.onPress?.();
+
+      expect(router.push).toHaveBeenCalledWith('/unsynced-changes');
+      expect(mockLogout).not.toHaveBeenCalled();
     });
   });
 

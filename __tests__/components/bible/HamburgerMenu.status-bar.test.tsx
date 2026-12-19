@@ -16,6 +16,12 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 
+jest.mock('@/hooks/offline', () => ({
+  ...jest.requireActual('@/hooks/offline'),
+  useLogoutWithUnsavedChanges: () => (_logOut: () => void, nothingUnsaved: () => void) =>
+    nothingUnsaved(),
+}));
+
 const mockShowToast = jest.fn();
 jest.mock('@/contexts/ToastContext', () => ({
   useToast: () => ({ showToast: mockShowToast, hideToast: jest.fn() }),

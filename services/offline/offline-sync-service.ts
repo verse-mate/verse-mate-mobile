@@ -13,9 +13,12 @@ import {
   deleteBibleVersion,
   deleteCommentaries,
   deleteTopics,
+  discardUnsyncedEntry,
   finishSyncAction,
   getAllMetadata,
   getMetadata,
+  getUserDataOwner,
+  hasNewerUnsyncedChange,
   insertBibleVerses,
   insertBibleVersesForBook,
   insertCommentaries,
@@ -24,6 +27,7 @@ import {
   isCommentaryDownloaded,
   isTopicsDownloaded,
   nextSyncAction,
+  parkSyncAction,
   saveMetadata,
   settleSyncedLocalHighlight,
   startSyncAction,
@@ -41,8 +45,10 @@ import type {
   OfflineHighlight,
   OfflineManifest,
   OfflineSyncAction,
+  ParkReason,
   SyncProgress,
   TopicsDownloadData,
+  UnsyncedEntry,
   UserDataDownload,
 } from './types';
 import { currentUserDataEpoch } from './user-data-epoch';
@@ -844,10 +850,7 @@ export async function deleteLanguageBundle(
 /**
  * Download and store user data (notes, highlights, bookmarks)
  */
-export async function downloadUserData(onProgress?: ProgressCallback): Promise<boolean> {
-  const epoch = currentUserDataEpoch();
-  onProgress?.({ current: 0, total: 100, message: 'Syncing user data...' });
-
+async function fetchUserData(): Promise<UserDataDownload> {
   const response = await authenticatedFetch(`${API_URL}/offline/user-data`, {
     headers: { 'Accept-Encoding': 'identity' },
   });
@@ -857,24 +860,44 @@ export async function downloadUserData(onProgress?: ProgressCallback): Promise<b
   if (!response.ok) {
     throw new Error(`Failed to download user data: ${response.status}`);
   }
+  return JSON.parse(await response.text());
+}
 
-  onProgress?.({ current: 30, total: 100, message: 'Processing user data...' });
-
-  const text = await response.text();
-  const data: UserDataDownload = JSON.parse(text);
-
-  onProgress?.({ current: 50, total: 100, message: 'Storing user data...' });
-
+function storeUserData(epoch: number, data: UserDataDownload): Promise<boolean> {
   const now = new Date().toISOString();
-  const stored = await storeDownloadedUserData(epoch, data, {
+  return storeDownloadedUserData(epoch, data, {
     resource_key: 'user-data',
     last_updated_at: now,
     downloaded_at: now,
     size_bytes: JSON.stringify(data).length,
   });
+}
+
+export async function downloadUserData(onProgress?: ProgressCallback): Promise<boolean> {
+  const epoch = currentUserDataEpoch();
+  onProgress?.({ current: 0, total: 100, message: 'Syncing user data...' });
+
+  const data = await fetchUserData();
+
+  onProgress?.({ current: 50, total: 100, message: 'Storing user data...' });
+
+  const stored = await storeUserData(epoch, data);
 
   onProgress?.({ current: 100, total: 100, message: 'User data synced!' });
   return stored;
+}
+
+export async function discardUnsyncedChange(
+  entry: UnsyncedEntry,
+  epoch = currentUserDataEpoch()
+): Promise<void> {
+  if (epoch !== currentUserDataEpoch()) return;
+  if (entry.isNew || (await hasNewerUnsyncedChange(entry))) {
+    await discardUnsyncedEntry(entry, null, epoch);
+    return;
+  }
+  const account = await fetchUserData();
+  await discardUnsyncedEntry(entry, account, epoch);
 }
 
 // ============================================================================
@@ -1169,6 +1192,12 @@ async function sendSyncAction(
   return undefined;
 }
 
+function parkReasonFor(error: unknown): ParkReason {
+  return error instanceof SyncRejectedError || error instanceof SyncUnclearRefusalError
+    ? 'refused'
+    : 'gave_up';
+}
+
 function giveUpAfter(error: unknown, failures: number): RefusalOutcome | null {
   if (error instanceof SyncRejectedError) return 'reject';
   if (error instanceof SyncUnclearRefusalError) {
@@ -1187,6 +1216,8 @@ async function runSyncQueue(): Promise<SyncQueueResult> {
   let nextRetryAt: number | null = null;
   let cursor = 0;
 
+  if (await getUserDataOwner()) return { total, succeeded, failed, rejected, nextRetryAt };
+
   while (run.epoch === currentUserDataEpoch()) {
     const queued = await nextSyncAction(cursor);
     if (!queued) break;
@@ -1201,7 +1232,7 @@ async function runSyncQueue(): Promise<SyncQueueResult> {
     total++;
     if (queued.status === 'SYNCING' && action.retry_count >= MAX_SEND_ATTEMPTS) {
       rejected++;
-      await updateSyncActionStatus(action.id, 'REJECTED', action.retry_count);
+      await parkSyncAction(action.id, action.retry_count, 'gave_up');
       continue;
     }
     try {
@@ -1222,7 +1253,7 @@ async function runSyncQueue(): Promise<SyncQueueResult> {
       }
       if (outcome === 'reject') {
         rejected++;
-        await updateSyncActionStatus(action.id, 'REJECTED', failures);
+        await parkSyncAction(action.id, failures, parkReasonFor(e));
         continue;
       }
       failed++;
