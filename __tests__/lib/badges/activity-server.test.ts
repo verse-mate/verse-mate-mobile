@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import {
   BADGE_ACTIVITY_KEY,
   BADGE_SERVER_KEY,
@@ -458,5 +459,87 @@ describe('badge activity kept with the account', () => {
       { book_id: 8, chapter_number: 1 },
     ]);
     expect(badgeActivityOnServer('token-b').chapters_read).toEqual([]);
+  });
+});
+
+describe('badge activity on the web build', () => {
+  const page = new EventTarget();
+  const tab = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  const realWindow = { add: window.addEventListener, remove: window.removeEventListener };
+  let platform: jest.ReplaceProperty<typeof Platform.OS>;
+
+  beforeEach(() => {
+    platform = jest.replaceProperty(Platform, 'OS', 'web');
+    window.addEventListener = page.addEventListener.bind(page) as typeof window.addEventListener;
+    window.removeEventListener = page.removeEventListener.bind(
+      page
+    ) as typeof window.removeEventListener;
+    Object.defineProperty(global, 'document', { value: tab, configurable: true });
+  });
+
+  afterEach(() => {
+    resetBadgeActivity();
+    platform.restore();
+    for (const [name, real] of [
+      ['addEventListener', realWindow.add],
+      ['removeEventListener', realWindow.remove],
+    ] as const) {
+      if (real) window[name] = real;
+      else Reflect.deleteProperty(window, name);
+    }
+    Reflect.deleteProperty(global, 'document');
+  });
+
+  const pendingWhileDown = async () => {
+    signIn('a');
+    failBadgeActivityServer(503);
+    await act(() => recordChapterRead(1, 1));
+    await act(() => syncBadgeActivity());
+    failBadgeActivityServer(null);
+    expect(badgeActivityOnServer('token-a').chapters_read).toEqual([]);
+  };
+
+  it('sends what was kept while offline as soon as the page is back online', async () => {
+    await pendingWhileDown();
+    act(() => {
+      page.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() =>
+      expect(badgeActivityOnServer('token-a').chapters_read).toEqual([
+        { book_id: 1, chapter_number: 1 },
+      ])
+    );
+  });
+
+  it('sends what an earlier visit kept once the page is back online, with nothing recorded on this visit', async () => {
+    await AsyncStorage.setItem(
+      `${BADGE_ACTIVITY_KEY}:a`,
+      JSON.stringify({ chaptersRead: ['1:1'], chaptersHeard: [], wordsLookedUp: [] })
+    );
+    failBadgeActivityServer(503);
+    signIn('a');
+    await act(() => syncBadgeActivity());
+    failBadgeActivityServer(null);
+    expect(badgeActivityOnServer('token-a').chapters_read).toEqual([]);
+    act(() => {
+      page.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() =>
+      expect(badgeActivityOnServer('token-a').chapters_read).toEqual([
+        { book_id: 1, chapter_number: 1 },
+      ])
+    );
+  });
+
+  it('sends what is pending when the tab comes back to the front', async () => {
+    await pendingWhileDown();
+    act(() => {
+      tab.dispatchEvent(new Event('visibilitychange'));
+    });
+    await waitFor(() =>
+      expect(badgeActivityOnServer('token-a').chapters_read).toEqual([
+        { book_id: 1, chapter_number: 1 },
+      ])
+    );
   });
 });
