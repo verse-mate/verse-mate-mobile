@@ -83,9 +83,9 @@ export default function PlanDevotional() {
   const markdownStyles = {
     // Reading text: the reader's size and line height
     body: { ...typography.reading, color: colors.textPrimary },
-    heading1: { ...text.title, color: colors.textPrimary, marginBottom: spacing.lg },
+    heading1: { ...text.title, color: colors.textPrimary, marginBottom: 0 },
     heading2: { ...typography.heading, color: colors.textPrimary, marginBottom: spacing.md },
-    paragraph: { marginTop: 0, marginBottom: spacing.lg },
+    paragraph: { marginTop: spacing.lg, marginBottom: 0 },
     blockquote: {
       // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
     },
