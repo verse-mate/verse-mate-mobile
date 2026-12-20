@@ -582,7 +582,9 @@
     "devotional": {
       "title": "Devotional",
       "header": "Day {{day}} · {{plan}}",
-      "prayer": "Prayer"
+      "prayer": "Prayer",
+      "missingTitle": "No devotional for this day",
+      "missingBody": "Go back to the plan to see this day's readings."
     },
     "streak": {
       "title": "Your streak",
