@@ -59,8 +59,14 @@ const openRun = (subscriptionId: string, replace: boolean, earned?: string) => {
   else router.push(href);
 };
 
-function openSegment(segment: PlanSegment) {
-  if (segment.kind !== 'passage') return;
+function openSegment(slug: string, dayNumber: number, segment: PlanSegment) {
+  if (segment.kind === 'devotional') {
+    router.push({
+      pathname: '/plans/devotional',
+      params: { sample: slug, day: String(dayNumber) },
+    });
+    return;
+  }
   const range =
     segment.verseStart !== null
       ? {
@@ -329,7 +335,7 @@ export default function PlanPage() {
           }}
           onOpen={(segment) => {
             setSampleDay(null);
-            openSegment(segment);
+            openSegment(plan.slug, sampleDay, segment);
           }}
         />
       ) : null}
@@ -372,7 +378,7 @@ function SampleSheet({
           key={s.position}
           bare
           label={s.label}
-          onPress={s.kind === 'passage' ? () => onOpen(s) : undefined}
+          onPress={() => onOpen(s)}
           testID={`plan-sample-segment-${s.position}`}
         >
           <Icon

@@ -319,6 +319,20 @@ describe('plan page', () => {
     expect(starts.count).toBe(0);
   });
 
+  it('opens the devotional of a sampled day without starting anything', async () => {
+    signedIn(false);
+    const starts = countStarts();
+    renderPage();
+    fireEvent.press(await screen.findByTestId('plan-day-1'));
+    fireEvent.press(screen.getByTestId('plan-sample-segment-0'));
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/plans/devotional',
+      params: { sample: SLUG, day: '1' },
+    });
+    expect(starts.count).toBe(0);
+  });
+
   it('says a failed start changed nothing and keeps Start Plan', async () => {
     signedIn(true);
     server.use(
