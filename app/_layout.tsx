@@ -21,10 +21,10 @@ import * as SystemUI from 'expo-system-ui';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useTabletWindow } from '@/hooks/use-page-margin';
-import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import { ReservedRegionsProvider } from 'react-native-reserved-regions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTabletWindow } from '@/hooks/use-page-margin';
+import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -675,77 +675,77 @@ export default function RootLayout() {
   // DeviceInfoContext splits the reader on it.
   return (
     <ReservedRegionsProvider style={{ flex: 1 }}>
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <BottomSheetModalProvider>
-        <I18nProvider>
-          <AppPostHogProvider>
-            <QueryClientProvider client={queryClient}>
-              <AuthProvider>
-                <PlansOfSignedInAccount>
-                  <CustomThemeProvider>
-                    <DeviceInfoProvider>
-                      <OfflineProvider>
-                        <ToastProvider>
-                          <AudioPlayerProvider
-                            engine={audioEngine}
-                            // These analytics events are keyed on an
-                            // explanation id, which scripture narration (Bible
-                            // Brain) does not have. Emitting them only for
-                            // explanation tracks keeps the existing funnels
-                            // clean; scripture playback needs its own events
-                            // before it can be reported.
-                            onPlaybackStarted={(track, args) => {
-                              if (track.kind !== 'explanation') return;
-                              trackAudioPlaybackStarted({
-                                explanationId: track.explanation_id,
-                                explanationType: track.explanation_type,
-                                bookId: track.book_id,
-                                chapterNumber: track.chapter_number,
-                                voice: track.voice,
-                                languageCode: track.language_code,
-                                isResume: args.isResume,
-                                resumePositionSeconds: args.resumePositionSeconds,
-                                ttsProvider: track.tts_provider,
-                              });
-                            }}
-                            onPlaybackPaused={(track, positionSeconds, reason) => {
-                              if (track.kind !== 'explanation') return;
-                              trackAudioPlaybackPaused({
-                                explanationId: track.explanation_id,
-                                positionSeconds,
-                                durationSeconds: track.duration_seconds,
-                                reason,
-                              });
-                            }}
-                            onPlaybackCompleted={(track) => {
-                              // A Bible chapter heard to its end counts toward the Listener badge
-                              if (track.kind === 'scripture') {
-                                void recordChapterHeard(track.book_usfm, track.chapter_number);
-                              }
-                              if (track.kind !== 'explanation') return;
-                              trackAudioPlaybackCompleted({
-                                explanationId: track.explanation_id,
-                                durationSeconds: track.duration_seconds,
-                                completedBy: 'natural',
-                              });
-                            }}
-                          >
-                            <BottomBarInsetProvider>
-                              <RootLayoutInner />
-                              <MobileAudioPlayerRoot />
-                            </BottomBarInsetProvider>
-                          </AudioPlayerProvider>
-                        </ToastProvider>
-                      </OfflineProvider>
-                    </DeviceInfoProvider>
-                  </CustomThemeProvider>
-                </PlansOfSignedInAccount>
-              </AuthProvider>
-            </QueryClientProvider>
-          </AppPostHogProvider>
-        </I18nProvider>
-      </BottomSheetModalProvider>
-    </GestureHandlerRootView>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <BottomSheetModalProvider>
+          <I18nProvider>
+            <AppPostHogProvider>
+              <QueryClientProvider client={queryClient}>
+                <AuthProvider>
+                  <PlansOfSignedInAccount>
+                    <CustomThemeProvider>
+                      <DeviceInfoProvider>
+                        <OfflineProvider>
+                          <ToastProvider>
+                            <AudioPlayerProvider
+                              engine={audioEngine}
+                              // These analytics events are keyed on an
+                              // explanation id, which scripture narration (Bible
+                              // Brain) does not have. Emitting them only for
+                              // explanation tracks keeps the existing funnels
+                              // clean; scripture playback needs its own events
+                              // before it can be reported.
+                              onPlaybackStarted={(track, args) => {
+                                if (track.kind !== 'explanation') return;
+                                trackAudioPlaybackStarted({
+                                  explanationId: track.explanation_id,
+                                  explanationType: track.explanation_type,
+                                  bookId: track.book_id,
+                                  chapterNumber: track.chapter_number,
+                                  voice: track.voice,
+                                  languageCode: track.language_code,
+                                  isResume: args.isResume,
+                                  resumePositionSeconds: args.resumePositionSeconds,
+                                  ttsProvider: track.tts_provider,
+                                });
+                              }}
+                              onPlaybackPaused={(track, positionSeconds, reason) => {
+                                if (track.kind !== 'explanation') return;
+                                trackAudioPlaybackPaused({
+                                  explanationId: track.explanation_id,
+                                  positionSeconds,
+                                  durationSeconds: track.duration_seconds,
+                                  reason,
+                                });
+                              }}
+                              onPlaybackCompleted={(track) => {
+                                // A Bible chapter heard to its end counts toward the Listener badge
+                                if (track.kind === 'scripture') {
+                                  void recordChapterHeard(track.book_usfm, track.chapter_number);
+                                }
+                                if (track.kind !== 'explanation') return;
+                                trackAudioPlaybackCompleted({
+                                  explanationId: track.explanation_id,
+                                  durationSeconds: track.duration_seconds,
+                                  completedBy: 'natural',
+                                });
+                              }}
+                            >
+                              <BottomBarInsetProvider>
+                                <RootLayoutInner />
+                                <MobileAudioPlayerRoot />
+                              </BottomBarInsetProvider>
+                            </AudioPlayerProvider>
+                          </ToastProvider>
+                        </OfflineProvider>
+                      </DeviceInfoProvider>
+                    </CustomThemeProvider>
+                  </PlansOfSignedInAccount>
+                </AuthProvider>
+              </QueryClientProvider>
+            </AppPostHogProvider>
+          </I18nProvider>
+        </BottomSheetModalProvider>
+      </GestureHandlerRootView>
     </ReservedRegionsProvider>
   );
 }
