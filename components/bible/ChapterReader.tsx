@@ -368,7 +368,7 @@ export function ChapterReader({
   const redLetterStyle = useMemo(() => ({ color: colors.redLetter }), [colors.redLetter]);
   const markdownStyles = useMemo(
     () => createMarkdownStyles(colors, userFontSize, pageMargin),
-    [colors, userFontSize]
+    [colors, userFontSize, pageMargin]
   );
   // Which By Line verses are folded; a new chapter opens with all of them unfolded.
   const byLineExpansion = useByLineExpansion(`${chapter.bookId}:${chapter.chapterNumber}`);

@@ -18,6 +18,7 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Animated,
@@ -116,6 +117,7 @@ export function WordDefinitionTooltip({
   activeWordChoice = 0,
   onChooseWord,
 }: WordDefinitionTooltipProps) {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const { colors } = useElevatedTheme();
   const { bibleVersion } = useBibleVersion();
@@ -398,6 +400,8 @@ export function WordDefinitionTooltip({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={handleDismiss}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
           testID="word-definition-outside"
         />
       ) : null}

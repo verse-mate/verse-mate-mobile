@@ -184,6 +184,7 @@ export default function Signup() {
       subtitle={t('auth.signup.subtitle')}
       top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="signup-close" /> : null}
       standalone={params.fromOnboarding === 'true'}
+      dismissible={!(isPending || isGoogleLoading || isAppleLoading)}
       tall
       footer={
         returnTo ? null : (

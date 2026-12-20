@@ -11,12 +11,14 @@
  * On a tablet-sized window the sheet would stretch the form across most of the screen, so over the
  * app it is a dialog instead: a card as wide as a form, hugging its content, with the page blurred
  * behind it like every other dialog. Tapping outside the card closes it, as swiping the sheet down
- * does on a phone.
+ * does on a phone, with two exceptions: while a field is being typed in the tap only puts the
+ * keyboard away, and while the form is being sent it does nothing.
  */
 
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -66,6 +68,11 @@ export interface AuthScreenProps {
    * little so the whole card fits. Everywhere else it is spaced like any other
    */
   tall?: boolean;
+  /**
+   * As a dialog: whether a tap outside the card closes it. False while the form is being sent, so
+   * the screen is still there to finish signing in
+   */
+  dismissible?: boolean;
 }
 
 export function AuthScreen({
@@ -77,8 +84,10 @@ export function AuthScreen({
   keepEndAboveKeyboard,
   standalone,
   tall,
+  dismissible = true,
 }: AuthScreenProps) {
   const { colors, mode } = useTheme();
+  const { t } = useTranslation();
   const styles = createStyles(colors);
   const asDialog = useTabletWindow() && !standalone;
   const { height: windowHeight } = useWindowDimensions();
@@ -160,8 +169,16 @@ export function AuthScreen({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => {
+            if (!dismissible) return;
+            // Mid-typing, the first tap outside only puts the keyboard away
+            if (Keyboard.isVisible() || TextInput.State.currentlyFocusedInput()) {
+              Keyboard.dismiss();
+              return;
+            }
             if (router.canGoBack()) router.dismiss();
           }}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
           testID="auth-backdrop"
         />
         <SafeAreaView
