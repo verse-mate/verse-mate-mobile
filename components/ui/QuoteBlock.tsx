@@ -22,6 +22,8 @@ interface QuoteBlockProps {
   trailingSpace?: number;
   /** Spacing around the quote */
   style?: StyleProp<ViewStyle>;
+  /** Colour of the rule; gold (Scripture) unless given */
+  ruleColor?: string;
   testID?: string;
 }
 
@@ -32,6 +34,7 @@ export function QuoteBlock({
   leadingSpace = 0,
   trailingSpace = 0,
   style,
+  ruleColor,
   testID,
 }: QuoteBlockProps) {
   const { colors } = useTheme();
@@ -42,7 +45,7 @@ export function QuoteBlock({
         style={[
           styles.rule,
           {
-            backgroundColor: colors.gold,
+            backgroundColor: ruleColor ?? colors.gold,
             top: insets.top + leadingSpace,
             bottom: insets.bottom + trailingSpace,
           },

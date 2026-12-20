@@ -385,7 +385,10 @@ export function NativeMarkdown({
           fontSize={fontSize}
           height={measured[index]}
           lineHeight={lineHeight}
-          quoteRuleColor={colors.gold}
+          quoteRuleColor={
+            ((style as Record<string, { borderLeftColor?: string }> | undefined)?.blockquote
+              ?.borderLeftColor as string | undefined) ?? colors.gold
+          }
           onBlockPress={onWordPress ? handleBlockPress : undefined}
           onRangeTap={handleRangeTap}
           styleConfig={styleConfig}

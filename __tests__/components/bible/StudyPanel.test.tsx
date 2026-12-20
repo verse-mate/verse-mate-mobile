@@ -17,8 +17,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import type React from 'react';
-import { StyleSheet } from 'react-native';
-import { StudyPanel } from '@/components/bible/StudyPanel';
+import { PixelRatio, StyleSheet } from 'react-native';
+import { keepChapterTogether, StudyPanel } from '@/components/bible/StudyPanel';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
 jest.mock('expo-clipboard', () => ({
@@ -129,6 +129,17 @@ describe('StudyPanel', () => {
     await waitFor(() => expect(screen.getByTestId('study-panel-empty')).toBeTruthy());
   });
 
+  it('keeps a book with its chapter on one line and lets a longer title wrap', () => {
+    const nbsp = '\u00A0';
+    expect(keepChapterTogether('Matthew 8')).toBe(`Matthew${nbsp}8`);
+    expect(keepChapterTogether('1 Corinthians 13')).toBe(`1${nbsp}Corinthians${nbsp}13`);
+    expect(keepChapterTogether('Song of Solomon 2')).toBe(`Song of Solomon${nbsp}2`);
+    expect(keepChapterTogether('Colossians 3:18–4:1 and Philemon')).toBe(
+      `Colossians 3:18–4:1 and${nbsp}Philemon`
+    );
+    expect(keepChapterTogether('Jude')).toBe('Jude');
+  });
+
   it('renders title + theme line and starts collapsed', async () => {
     mockUseStudy.mockReturnValue({ data: minimalStudy, isLoading: false });
 
@@ -223,6 +234,35 @@ describe('StudyPanel', () => {
     expect(payload).toContain('OBSERVATION — 9 INDUCTIVE STEPS');
     expect(payload).toContain('INTERPRETATION');
     expect(payload).toContain('APPLICATION');
+  });
+
+  describe("with the phone's Text Size", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    const stepHeading = async () => {
+      mockUseStudy.mockReturnValue({ data: minimalStudy, isLoading: false });
+      renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
+      return await screen.findByText('Begin with prayer');
+    };
+
+    it('lets a heading grow with a larger setting', async () => {
+      jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.35);
+      expect((await stepHeading()).props.allowFontScaling).toBe(true);
+    });
+
+    it('keeps a heading at its own size with a smaller setting, so it is never below the text under it', async () => {
+      jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(0.82);
+      expect((await stepHeading()).props.allowFontScaling).toBe(false);
+    });
+
+    it('keeps the reading text at the reader size whatever the setting', async () => {
+      jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.35);
+      mockUseStudy.mockReturnValue({ data: minimalStudy, isLoading: false });
+      renderWithTheme(<StudyPanel bookId={59} chapter={1} />);
+      expect((await screen.findByTestId('study-panel-theme')).props.allowFontScaling).toBe(false);
+    });
   });
 
   it('grows with the reader font-size setting', async () => {
