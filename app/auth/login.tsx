@@ -148,6 +148,8 @@ export default function Login() {
       title={t('auth.login.welcome_back')}
       subtitle={t('auth.login.subtitle')}
       top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
+      standalone={params.fromOnboarding === 'true'}
+      dismissible={!(isPending || isGoogleLoading || isAppleLoading)}
       keepEndAboveKeyboard
       footer={
         returnTo ? null : (

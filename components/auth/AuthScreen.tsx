@@ -7,26 +7,39 @@
  *
  * The screen has no header of its own. It opens either as a sheet over the app or, straight after
  * onboarding, as a full screen, so it keeps clear of the status bar and the home indicator itself.
+ *
+ * On a tablet-sized window the sheet would stretch the form across most of the screen, so over the
+ * app it is a dialog instead: a card as wide as a form, hugging its content, with the page blurred
+ * behind it like every other dialog. Tapping outside the card closes it, as swiping the sheet down
+ * does on a phone, with two exceptions: while a field is being typed in the tap only puts the
+ * keyboard away, and while the form is being sent it does nothing.
  */
 
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { type ReactNode, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useTabletWindow } from '@/hooks/use-page-margin';
+import { floatingEdge } from '@/theme/recipes';
 import type { getColors } from '@/theme/tokens';
-import { pageSpecs, radii, spacing, typography } from '@/theme/tokens';
+import { dialogSpecs, pageSpecs, radii, shadowsOf, spacing, typography } from '@/theme/tokens';
 
 const darkLogo = require('@/assets/images/logo/white-large-logo.png');
 const lightLogo = require('@/assets/images/logo/large-logo.png');
@@ -48,6 +61,18 @@ export interface AuthScreenProps {
   footer?: ReactNode;
   /** While the keyboard is up, scroll toward the end of the form (its button), never past the field being typed in */
   keepEndAboveKeyboard?: boolean;
+  /** Opened straight after onboarding, with no app behind it: stays a full page on every device */
+  standalone?: boolean;
+  /**
+   * A form too tall for a tablet held sideways: as a dialog on a short window its gaps close up a
+   * little so the whole card fits. Everywhere else it is spaced like any other
+   */
+  tall?: boolean;
+  /**
+   * As a dialog: whether a tap outside the card closes it. False while the form is being sent, so
+   * the screen is still there to finish signing in
+   */
+  dismissible?: boolean;
 }
 
 export function AuthScreen({
@@ -57,9 +82,16 @@ export function AuthScreen({
   children,
   footer,
   keepEndAboveKeyboard,
+  standalone,
+  tall,
+  dismissible = true,
 }: AuthScreenProps) {
   const { colors, mode } = useTheme();
+  const { t } = useTranslation();
   const styles = createStyles(colors);
+  const asDialog = useTabletWindow() && !standalone;
+  const { height: windowHeight } = useWindowDimensions();
+  const compact = asDialog && tall === true && windowHeight < dialogSpecs.pageCompactBelowHeight;
   const scrollRef = useRef<ScrollViewInstance>(null);
   const keyboardUp = useRef(false);
   const contentHeight = useRef(0);
@@ -80,54 +112,93 @@ export function AuthScreen({
     };
   }, [keepEndAboveKeyboard]);
 
+  const scroll = (
+    <ScrollView
+      ref={scrollRef}
+      testID="auth-scroll"
+      style={asDialog ? styles.dialogScroll : undefined}
+      onContentSizeChange={(_width, height) => {
+        contentHeight.current = height;
+      }}
+      onLayout={(event) => {
+        const scroll = scrollRef.current;
+        if (!keyboardUp.current || !scroll) return;
+        const end = Math.max(0, contentHeight.current - event.nativeEvent.layout.height);
+        const focused = TextInput.State.currentlyFocusedInput();
+        const content = scroll.getInnerViewRef();
+        if (!focused || !content) {
+          scroll.scrollTo({ y: end });
+          return;
+        }
+        focused.measureLayout(
+          content,
+          (_x, top) => scroll.scrollTo({ y: Math.min(end, Math.max(0, top - FIELD_LABEL_ROOM)) }),
+          () => scroll.scrollTo({ y: end })
+        );
+      }}
+      contentContainerStyle={asDialog ? styles.dialogScrollContent : styles.scrollContent}
+      keyboardShouldPersistTaps="always"
+      showsVerticalScrollIndicator={false}
+    >
+      {top}
+      <Image
+        source={mode === 'dark' ? darkLogo : lightLogo}
+        style={[styles.logo, compact && styles.logoCompact]}
+        contentFit="contain"
+        accessibilityLabel="VerseMate"
+        testID="auth-logo"
+      />
+      <View style={[styles.header, compact && styles.headerCompact]}>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
+      </View>
+      {children}
+      {footer ? (
+        <View style={[styles.footer, compact && styles.footerCompact]}>{footer}</View>
+      ) : null}
+    </ScrollView>
+  );
+
+  if (asDialog) {
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.dialogContainer}
+      >
+        <BlurredBackdrop />
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => {
+            if (!dismissible) return;
+            // Mid-typing, the first tap outside only puts the keyboard away
+            if (Keyboard.isVisible() || TextInput.State.currentlyFocusedInput()) {
+              Keyboard.dismiss();
+              return;
+            }
+            if (router.canGoBack()) router.dismiss();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          testID="auth-backdrop"
+        />
+        <SafeAreaView
+          edges={['top', 'bottom']}
+          style={[styles.dialogSafeArea, compact && styles.dialogSafeAreaCompact]}
+          pointerEvents="box-none"
+        >
+          <View style={styles.dialogCard}>{scroll}</View>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
       <SafeAreaView edges={['top', 'bottom']} style={styles.safeArea}>
-        <ScrollView
-          ref={scrollRef}
-          testID="auth-scroll"
-          onContentSizeChange={(_width, height) => {
-            contentHeight.current = height;
-          }}
-          onLayout={(event) => {
-            const scroll = scrollRef.current;
-            if (!keyboardUp.current || !scroll) return;
-            const end = Math.max(0, contentHeight.current - event.nativeEvent.layout.height);
-            const focused = TextInput.State.currentlyFocusedInput();
-            const content = scroll.getInnerViewRef();
-            if (!focused || !content) {
-              scroll.scrollTo({ y: end });
-              return;
-            }
-            focused.measureLayout(
-              content,
-              (_x, top) =>
-                scroll.scrollTo({ y: Math.min(end, Math.max(0, top - FIELD_LABEL_ROOM)) }),
-              () => scroll.scrollTo({ y: end })
-            );
-          }}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="always"
-          showsVerticalScrollIndicator={false}
-        >
-          {top}
-          <Image
-            source={mode === 'dark' ? darkLogo : lightLogo}
-            style={styles.logo}
-            contentFit="contain"
-            accessibilityLabel="VerseMate"
-            testID="auth-logo"
-          />
-          <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.subtitle}>{subtitle}</Text>
-          </View>
-          {children}
-          {footer ? <View style={styles.footer}>{footer}</View> : null}
-        </ScrollView>
+        {scroll}
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
@@ -193,6 +264,46 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       paddingHorizontal: pageSpecs.sidePadding,
       paddingTop: pageSpecs.sectionGap,
       paddingBottom: pageSpecs.topGap,
+    },
+    // As a dialog (tablet-sized window, over the app)
+    dialogContainer: {
+      flex: 1,
+    },
+    dialogSafeArea: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.xl,
+    },
+    // The page's own colour, so the fields and buttons look as they do on a phone
+    dialogCard: {
+      width: '100%',
+      maxWidth: dialogSpecs.pageMaxWidth,
+      flexShrink: 1,
+      backgroundColor: colors.background,
+      borderRadius: dialogSpecs.radius,
+      ...floatingEdge(colors, 'none'),
+      ...shadowsOf(colors).dialog,
+    },
+    dialogScroll: {
+      flexGrow: 0,
+      borderRadius: dialogSpecs.radius,
+    },
+    dialogScrollContent: {
+      padding: dialogSpecs.padding,
+    },
+    // A tall form on a short window: each gap one step smaller, so the card fits without scrolling
+    dialogSafeAreaCompact: {
+      padding: spacing.md,
+    },
+    logoCompact: {
+      marginBottom: spacing.xl,
+    },
+    headerCompact: {
+      marginBottom: spacing.xxl,
+    },
+    footerCompact: {
+      paddingTop: spacing.xxl,
     },
     logo: {
       width: LOGO.width,

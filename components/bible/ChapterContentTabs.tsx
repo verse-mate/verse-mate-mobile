@@ -35,6 +35,7 @@ import {
   interaction,
   labelWeightOf,
   lineHeights,
+  pageSpecs,
   pillSpecs,
   spacing,
 } from '@/theme/tokens';
@@ -74,6 +75,8 @@ interface ChapterContentTabsProps {
    * `bookHasVisuals` in VisualsPanel).
    */
   showVisuals?: boolean;
+  /** The page's side margin, so the track lines up with the content under it. Default: the phone's */
+  sidePadding?: number;
 }
 
 type Tab = { id: ContentTabType; label: string };
@@ -123,9 +126,10 @@ export function ChapterContentTabs({
   showDetailed = false,
   showStudy = false,
   showVisuals = false,
+  sidePadding = pageSpecs.sidePadding,
 }: ChapterContentTabsProps) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const styles = useMemo(() => createStyles(colors, sidePadding), [colors, sidePadding]);
 
   // Memoise the tab list so getTabIndex's deps are stable. When any
   // of the show* flags flip, tab count and tab width both recompute
@@ -411,13 +415,13 @@ function TabButton({
   );
 }
 
-const createStyles = (colors: ReturnType<typeof getColors>) =>
+const createStyles = (colors: ReturnType<typeof getColors>, sidePadding: number) =>
   StyleSheet.create({
     container: {
       backgroundColor: colors.background,
       paddingTop: pillSpecs.switcher.topGap,
       paddingBottom: pillSpecs.switcher.bandGap,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: sidePadding,
     },
     // Visible track wrapping the horizontal ScrollView. onLayout here measures
     // the available width (used for even-split vs. clamp + active-tab centring).

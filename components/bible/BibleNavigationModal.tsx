@@ -115,6 +115,9 @@ const SWITCHER_HIT_SLOP = { top: pillSpecs.switcher.inset, bottom: pillSpecs.swi
 /** The back arrow beside the search field in search mode: a square as tall as the field. */
 const SEARCH_BACK_SIZE = pillSpecs.search.height;
 
+/** A chapter number tile on a tablet is never narrower than this; the grid widens it to fill the row */
+const CHAPTER_TILE_MIN_WIDTH = 75;
+
 interface BibleNavigationModalProps {
   /** Whether modal is visible */
   visible: boolean;
@@ -1567,6 +1570,19 @@ function BibleNavigationModalComponent({
 
     const chapters = Array.from({ length: chapterCount }, (_, i) => i + 1);
 
+    // On a tablet the tiles share the row: as many as fit at their smallest width, then each
+    // one widened a little so the last tile ends on the drawer's margin, like the rows above
+    let tileWidth: number | undefined;
+    if (isTablet && gridContainerWidth > 0) {
+      const gap = spacing.md;
+      const columns = Math.max(
+        1,
+        Math.floor((gridContainerWidth + gap) / (CHAPTER_TILE_MIN_WIDTH + gap))
+      );
+      // Rounded down, so a fraction of a point never pushes the last tile onto the next row
+      tileWidth = Math.floor(((gridContainerWidth - (columns - 1) * gap) / columns) * 100) / 100;
+    }
+
     // Calculate exact height needed for the grid based on actual measured dimensions
     let calculatedGridHeight = 0;
     if (gridContainerWidth > 0 && buttonWidth > 0 && buttonHeight > 0) {
@@ -1597,7 +1613,11 @@ function BibleNavigationModalComponent({
               <Tappable
                 key={chapter}
                 onPress={() => handleChapterSelect(chapter)}
-                style={[styles.chapterButton, isCurrent && styles.chapterButtonCurrent]}
+                style={[
+                  styles.chapterButton,
+                  tileWidth !== undefined && { width: tileWidth },
+                  isCurrent && styles.chapterButtonCurrent,
+                ]}
                 onLayout={(event) => {
                   // Measure the first button to get actual dimensions
                   if (index === 0) {
@@ -1748,22 +1768,21 @@ const createStyles = (
   useSplitView: boolean,
   isTablet: boolean
 ) => {
-  // Tablet portrait mode check (Tablet but not in Split View landscape)
-  const isTabletPortrait = isTablet && !useSplitView;
-
   return StyleSheet.create({
     backdrop: {
       flex: 1,
       // BlurredBackdrop draws the blur and dim inside it
       justifyContent: 'flex-start',
-      alignItems: useSplitView || isTabletPortrait ? 'center' : 'stretch',
+      alignItems: useSplitView ? 'center' : 'stretch',
     },
     backdropTouchable: {
       ...StyleSheet.absoluteFill,
     },
     container: {
       height: modalSpecs.height,
-      width: useSplitView ? '60%' : isTabletPortrait ? '70%' : '100%',
+      // Edge to edge on a phone and on an upright tablet, like every drawer; a centred column only
+      // in the two-panel view
+      width: useSplitView ? '60%' : '100%',
       backgroundColor: modalSpecs.backgroundColor,
       borderBottomLeftRadius: shapeSpecs.drawerRadius,
       borderBottomRightRadius: shapeSpecs.drawerRadius,
@@ -2079,7 +2098,8 @@ const createStyles = (
       gap: spacing.md,
     },
     chapterButton: {
-      width: isTablet ? 75 : '17.4%', // Smaller fixed width on tablets (both portrait & landscape), 5 columns on phones
+      // The smallest tile on tablets (the grid widens each one to fill its row), 5 columns on phones
+      width: isTablet ? CHAPTER_TILE_MIN_WIDTH : '17.4%',
       aspectRatio: 1,
       // A number tile is a button: the button's corners and grey fill, gold when it is the
       // chapter you are in

@@ -50,6 +50,27 @@ jest.mock('@/src/api', () => ({
   useBibleTestaments: jest.fn(),
 }));
 
+// The layout the screen picks: portrait by default, the landscape split view when a test asks.
+// (test-setup.ts pins this hook to portrait, so the landscape layout needs its own switch.)
+let mockUseSplitView = false;
+jest.mock('@/hooks/use-device-info', () => ({
+  useDeviceInfo: () => ({
+    isTablet: mockUseSplitView,
+    isLandscape: mockUseSplitView,
+    screenWidth: mockUseSplitView ? 1194 : 390,
+    screenHeight: mockUseSplitView ? 834 : 844,
+    smallerDimension: mockUseSplitView ? 834 : 390,
+    largerDimension: mockUseSplitView ? 1194 : 844,
+    useSplitView: mockUseSplitView,
+    splitRatio: 0.5,
+    setSplitRatio: jest.fn(),
+    splitViewMode: 'split',
+    setSplitViewMode: jest.fn(),
+    isLoaded: true,
+  }),
+  useOrientation: () => ({ isLandscape: mockUseSplitView, isPortrait: !mockUseSplitView }),
+}));
+
 jest.mock('@/hooks/topics/use-all-cached-topics', () => ({
   useAllCachedTopics: jest.fn(),
 }));
@@ -100,6 +121,20 @@ jest.mock('@/components/topics/SimpleTopicPager', () => {
     },
   };
 });
+
+// The split view's drag handle needs gesture handlers the test renderer doesn't have; what the
+// landscape test cares about is that both panels are drawn
+jest.mock('@/components/ui/SplitView', () => ({
+  SplitView: (props: any) => {
+    const { View } = require('react-native');
+    return (
+      <View testID="split-view">
+        {props.leftContent}
+        {props.rightContent}
+      </View>
+    );
+  },
+}));
 
 // Mock TopicPage since it may be imported by the screen
 jest.mock('@/components/topics/TopicPage', () => ({
@@ -191,6 +226,7 @@ function renderWithProviders(component: React.ReactElement) {
 describe('TopicDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUseSplitView = false;
 
     // Default mock implementations
     (useLocalSearchParams as jest.Mock).mockReturnValue({
@@ -377,21 +413,35 @@ describe('TopicDetailScreen', () => {
       expect(nextButton).not.toBeDisabled();
     });
 
-    it('should have navigation menu accessible', async () => {
+    it('opens the menu from the Menu button', async () => {
       renderWithProviders(<TopicDetailScreen />);
 
       await waitFor(() => {
         expect(screen.getByText('The Creation')).toBeTruthy();
       });
+      expect(screen.queryByTestId('menu-item-settings')).toBeNull();
 
-      // Find and press hamburger menu button
-      const menuButton = screen.getByLabelText('Open menu');
-      expect(menuButton).toBeTruthy();
+      fireEvent.press(screen.getByLabelText('Open menu'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('menu-item-settings')).toBeTruthy();
+      });
+    });
+
+    it('opens the menu from the Menu button in the landscape split view', async () => {
+      mockUseSplitView = true;
+      renderWithProviders(<TopicDetailScreen />);
+
+      // The split view draws the insights panel, whose header holds the Menu button
+      const menuButton = await screen.findByTestId('topic-explanations-panel-menu-button');
+      expect(screen.queryByTestId('menu-item-settings')).toBeNull();
 
       fireEvent.press(menuButton);
 
-      // Menu should open navigation modal
-      expect(menuButton).toBeTruthy();
+      // The menu is mounted outside the portrait layout, so it opens here too
+      await waitFor(() => {
+        expect(screen.getByTestId('menu-item-settings')).toBeTruthy();
+      });
     });
   });
 

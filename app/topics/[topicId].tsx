@@ -670,11 +670,11 @@ export default function TopicDetailScreen() {
             showNext={true}
             visible={fabVisible}
           />
-
-          {/* Hamburger Menu */}
-          <HamburgerMenu visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
         </>
       )}
+
+      {/* Hamburger Menu — outside the two layouts, so the Menu button opens it in both */}
+      <HamburgerMenu visible={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
       {/* Navigation Modal - Consolidated outside conditional blocks */}
       {isNavigationModalOpen && (

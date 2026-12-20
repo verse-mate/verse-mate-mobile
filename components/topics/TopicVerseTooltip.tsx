@@ -29,7 +29,6 @@ import {
   Share,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import Reanimated, {
@@ -50,6 +49,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { Markdown } from '@/lib/markdown/Markdown';
@@ -61,7 +61,6 @@ import {
   fontSizes,
   fontWeights,
   type getColors,
-  radii,
   shapeSpecs,
   spacing,
 } from '@/theme/tokens';
@@ -119,22 +118,15 @@ export function TopicVerseTooltip({
   const { showToast } = useToast();
   const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
-  const { isTablet, isLandscape, useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
-  const { width: windowWidth } = useWindowDimensions();
+  const { splitViewMode } = useDeviceInfo();
 
-  // Calculate dynamic width for tooltip positioning (same as VerseMateTooltip)
-  const tooltipWidth =
-    useSplitView && splitViewMode !== 'left-full'
-      ? windowWidth * (1 - splitRatio)
-      : isTablet
-        ? isLandscape
-          ? windowWidth * 0.5
-          : windowWidth * 0.75
-        : undefined;
+  // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
+  const frame = useDrawerFrame({ overPanel: true });
+  const tooltipWidth = frame.width;
 
   const { styles, markdownStyles } = useMemo(
-    () => createStyles(colors, insets.bottom, isTablet, isLandscape, useSplitView, tooltipWidth),
-    [colors, insets.bottom, isTablet, isLandscape, useSplitView, tooltipWidth]
+    () => createStyles(colors, insets.bottom, frame.width, frame.align),
+    [colors, insets.bottom, frame.width, frame.align]
   );
 
   // Internal visibility state to keep Modal mounted during exit animation
@@ -435,10 +427,10 @@ export function TopicVerseTooltip({
         style={[
           styles.backdrop,
           { opacity: backdropOpacity },
-          // Constrain backdrop to right panel only in split view mode (left panel should stay visible)
-          !useModal && useSplitView && splitViewMode !== 'left-full' && tooltipWidth
+          // In split view the backdrop covers only the panel the drawer opens over; the other stays visible
+          !useModal && frame.panelX !== undefined && tooltipWidth
             ? {
-                left: windowWidth - tooltipWidth,
+                left: frame.panelX,
                 width: tooltipWidth,
               }
             : undefined,
@@ -609,17 +601,14 @@ export function TopicVerseTooltip({
 const createStyles = (
   colors: ReturnType<typeof getColors>,
   bottomInset: number,
-  _isTablet: boolean,
-  _isLandscape: boolean,
-  useSplitView: boolean,
-  tooltipWidth?: number
+  tooltipWidth: DrawerFrame['width'],
+  align: DrawerFrame['align']
 ) => {
   const styles = StyleSheet.create({
     overlay: {
       flex: 1,
       justifyContent: 'flex-end',
-      // Center align for tablet portrait, right align for split view, stretch for mobile
-      alignItems: tooltipWidth ? (useSplitView ? 'flex-end' : 'center') : 'stretch',
+      alignItems: align,
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
@@ -628,9 +617,10 @@ const createStyles = (
     container: {
       backgroundColor: colors.backgroundElevated,
       borderTopLeftRadius: shapeSpecs.drawerRadius,
-      borderTopRightRadius: tooltipWidth ? 0 : shapeSpecs.drawerRadius,
+      // Square only where the drawer sits against the screen's right edge (split view)
+      borderTopRightRadius: shapeSpecs.drawerRadius,
       ...floatingEdge(colors, 'bottom'),
-      maxHeight: '95%',
+      maxHeight: drawerSpecs.maxHeight,
       width: tooltipWidth ?? '100%',
       paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },
@@ -680,26 +670,16 @@ const createStyles = (
       overflow: 'hidden',
       flexShrink: 1,
     },
-    insightScroll: {
-      // Slight dark tint over the drawer, no border
-      backgroundColor: colors.backgroundTint,
-      borderRadius: radii.lg,
-    },
-    insightScrollContent: {
-      paddingTop: spacing.lg,
-      // Each paragraph ends with an 8 margin, so 12 here looks the same as the 16 on top
-      paddingBottom: spacing.md,
-      paddingHorizontal: spacing.lg,
-    },
+    // The text sits on the drawer itself, like every other text in a drawer
+    insightScroll: {},
+    insightScrollContent: {},
     loadingContainer: {
       padding: spacing.lg,
       alignItems: 'center',
     },
     emptyInsightContainer: {
-      padding: spacing.lg,
+      paddingVertical: spacing.lg,
       alignItems: 'center',
-      backgroundColor: colors.backgroundTint,
-      borderRadius: radii.lg,
     },
     insightEmptyText: {
       fontSize: fontSizes.body,

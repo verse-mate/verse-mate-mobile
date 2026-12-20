@@ -65,6 +65,7 @@ import { useNativeText } from '@/hooks/bible/use-native-text';
 import { useNotes } from '@/hooks/bible/use-notes';
 import { useOfflineStatus } from '@/hooks/bible/use-offline-status';
 import { useBibleVersion } from '@/hooks/use-bible-version';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { perfAdd, usePerfMountSpan, useWhyRender, watchFrames } from '@/lib/perf';
 import { useStableList } from '@/lib/perf/use-stable-list';
@@ -92,7 +93,11 @@ import { SkeletonLoader } from './SkeletonLoader';
 import { VerseJumpButton } from './VerseJumpButton';
 
 // Styles for the overall ChapterPage component
-const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number) =>
+const createStyles = (
+  colors: ReturnType<typeof getColors>,
+  bottomInset: number,
+  pageMargin: number
+) =>
   StyleSheet.create({
     container: {
       flex: 1,
@@ -107,7 +112,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
     },
     contentContainer: {
       flexGrow: 1,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: pageSpecs.topGap,
       // FAB height + bottom offset + progress bar + extra spacing, plus the
       // device's bottom safe-area inset so the last verse clears the home
@@ -117,7 +122,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
     // Under the Insight tabs: the tab band already keeps part of the gap, the content adds the rest
     tabContentContainer: {
       flexGrow: 1,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
       paddingBottom: 60 + bottomInset,
     },
@@ -195,7 +200,11 @@ function TabContent({
   const insets = useSafeAreaInsets();
   // Memoised for the same reason as ChapterReader's: a fresh StyleSheet each render defeats
   // memoisation in every child that receives one of its entries.
-  const styles = useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(
+    () => createStyles(colors, insets.bottom, pageMargin),
+    [colors, insets.bottom, pageMargin]
+  );
   const { isOffline } = useOfflineStatus();
 
   /**
@@ -637,7 +646,11 @@ export function ChapterPage({
 }: ChapterPageProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(
+    () => createStyles(colors, insets.bottom, pageMargin),
+    [colors, insets.bottom, pageMargin]
+  );
 
   // Use Reanimated ref for the animated ScrollView
   const animatedScrollRef = useAnimatedRef<Animated.ScrollView>();

@@ -22,18 +22,20 @@ import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { RenderRules } from 'react-native-markdown-display';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HighlightedText, type WordSelection } from '@/components/bible/HighlightedText';
+import { createInsightMarkdownStyles } from '@/components/bible/insightMarkdownStyles';
 import { SkeletonLoader } from '@/components/bible/SkeletonLoader';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useTopicById } from '@/src/api';
 import {
   fontSizes,
   fontWeights,
   type getColors,
-  getSplitViewSpecs,
+  getHeaderSpecs,
   iconSizes,
   labelWeightOf,
   lineHeights,
@@ -155,10 +157,14 @@ export function TopicExplanationsPanel({
   testID = 'topic-explanations-panel',
 }: TopicExplanationsPanelProps) {
   const { mode, colors } = useTheme();
-  const specs = useMemo(() => getSplitViewSpecs(mode), [mode]);
-  // useMemo: see TopicContentPanel — same rebuild-per-render on the Topics hot path.
-  const { styles, markdownStyles } = useMemo(() => createStyles(specs, colors), [specs, colors]);
+  const headerSpecs = useMemo(() => getHeaderSpecs(mode), [mode]);
   const insets = useSafeAreaInsets();
+  const pageMargin = usePageMargin();
+  // useMemo: see TopicContentPanel — same rebuild-per-render on the Topics hot path.
+  const { styles, markdownStyles } = useMemo(
+    () => createStyles(headerSpecs, colors, insets, pageMargin),
+    [headerSpecs, colors, insets, pageMargin]
+  );
 
   const scrollViewRef = useRef<ScrollViewInstance>(null);
 
@@ -367,17 +373,23 @@ export function TopicExplanationsPanel({
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]} testID={testID}>
+    <View style={styles.container} testID={testID}>
       {/* Header Bar */}
       <View style={styles.header} testID={`${testID}-header`}>
-        <Text style={styles.headerTitle}>{topicName} Insights</Text>
+        <Text
+          style={styles.headerTitle}
+          numberOfLines={1}
+          maxFontSizeMultiplier={headerSpecs.maxFontScale}
+        >
+          {topicName} Insights
+        </Text>
 
         {/* Action buttons */}
         <View style={styles.headerActions}>
           <ShareButton
             onShare={handleShare}
             size={20}
-            color={specs.headerTextColor}
+            color={headerSpecs.iconColor}
             testID={`${testID}-share-button`}
           />
           {/* TODO: Topic bookmark button - requires topic bookmark support in hook */}
@@ -398,7 +410,7 @@ export function TopicExplanationsPanel({
           accessibilityRole="button"
           testID={`${testID}-menu-button`}
         >
-          <Icon name="menu" size={iconSizes.header} color={specs.headerTextColor} />
+          <Icon name="menu" size={iconSizes.header} color={headerSpecs.iconColor} />
         </Tappable>
       </View>
 
@@ -437,7 +449,9 @@ export function TopicExplanationsPanel({
             return (
               <Tappable
                 key={tab.id}
-                style={styles.tab}
+                // Equal widths taken from the measured track, the same number the gold
+                // indicator uses, so each label is centred on it whatever its length
+                style={[styles.tab, tabWidth > 0 && { flex: 0, width: tabWidth }]}
                 onPress={() => handleTabPress(tab.id)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isActive }}
@@ -516,37 +530,46 @@ export function TopicExplanationsPanel({
  * Create styles for TopicExplanationsPanel
  */
 function createStyles(
-  specs: ReturnType<typeof getSplitViewSpecs>,
-  colors: ReturnType<typeof getColors>
+  headerSpecs: ReturnType<typeof getHeaderSpecs>,
+  colors: ReturnType<typeof getColors>,
+  insets: ReturnType<typeof useSafeAreaInsets>,
+  pageMargin: number
 ) {
   const styles = StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: colors.background,
     },
+    // The same header as the Bible page's right panel: one surface, one hairline, the row
+    // right under the status bar, everything on the panel's margin
     header: {
-      height: specs.headerHeight,
-      backgroundColor: specs.headerBackground,
+      paddingTop: Math.max(insets.top, spacing.md),
+      paddingBottom: spacing.sm,
+      paddingHorizontal: pageMargin,
+      backgroundColor: headerSpecs.backgroundColor,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: headerSpecs.lineColor,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
     },
     headerTitle: {
-      ...typography.screenTitle,
-      color: specs.headerTextColor,
+      fontSize: typography.screenTitle.fontSize,
+      fontWeight: headerSpecs.titleFontWeight,
+      color: headerSpecs.titleColor,
       flex: 1,
     },
     headerActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
-      marginRight: spacing.sm,
+      gap: spacing.xs,
     },
+    // The track fills the panel's width, as it does on the Bible page
     tabContainer: {
       backgroundColor: colors.background,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.lg,
+      paddingHorizontal: pageMargin,
+      paddingTop: pillSpecs.switcher.topGap,
+      paddingBottom: pillSpecs.switcher.bandGap,
     },
     tabsRow: {
       backgroundColor: colors.tabTrack,
@@ -556,7 +579,6 @@ function createStyles(
       gap: SWITCHER_INSET,
       position: 'relative',
       height: pillSpecs.switcher.height,
-      alignSelf: 'center',
     },
     slidingIndicator: {
       position: 'absolute',
@@ -567,7 +589,7 @@ function createStyles(
       left: SWITCHER_INSET,
     },
     tab: {
-      width: 100,
+      flex: 1,
       borderRadius: pillSpecs.radius,
       paddingHorizontal: spacing.sm,
       justifyContent: 'center',
@@ -579,6 +601,7 @@ function createStyles(
     tabText: {
       fontSize: pillSpecs.switcher.labelFontSize,
       fontWeight: labelWeightOf(colors),
+      lineHeight: lineHeights.bodySmall,
     },
     tabTextActive: {
       color: colors.onGold,
@@ -588,7 +611,12 @@ function createStyles(
       color: colors.textPrimary,
     },
     menuButton: {
-      padding: spacing.xs,
+      minWidth: 44,
+      minHeight: headerSpecs.rowHeight,
+      justifyContent: 'center',
+      alignItems: 'center',
+      // The menu icon, not its 44 tap area, sits on the panel's margin
+      marginRight: -(44 - iconSizes.header) / 2,
     },
     scrollView: {
       flex: 1,
@@ -605,10 +633,11 @@ function createStyles(
       bottom: 0,
       backgroundColor: colors.background,
     },
+    // The same margins as the Bible page's right panel, so the text lines up with the tabs
     scrollContent: {
       flexGrow: 1,
-      paddingHorizontal: spacing.xxl,
-      paddingVertical: spacing.xxl,
+      paddingHorizontal: pageMargin,
+      paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
       paddingBottom: 60,
     },
     explanationContainer: {
@@ -627,76 +656,8 @@ function createStyles(
     },
   });
 
-  const markdownStyles = StyleSheet.create({
-    body: {
-      fontSize: typography.reading.fontSize,
-      lineHeight: typography.reading.lineHeight,
-      color: colors.textPrimary,
-    },
-    heading1: {
-      fontSize: fontSizes.heading1,
-      fontWeight: fontWeights.semibold,
-      lineHeight: lineHeights.heading1,
-      color: colors.textPrimary,
-      marginTop: spacing.xxl,
-      marginBottom: spacing.md,
-    },
-    heading2: {
-      fontSize: fontSizes.heading2,
-      fontWeight: fontWeights.semibold,
-      lineHeight: lineHeights.heading2,
-      color: colors.textPrimary,
-      marginTop: spacing.xl,
-      marginBottom: spacing.sm,
-    },
-    heading3: {
-      fontSize: fontSizes.bodyLarge,
-      fontWeight: fontWeights.semibold,
-      lineHeight: lineHeights.bodyLarge,
-      color: colors.textPrimary,
-      marginTop: spacing.lg,
-      marginBottom: spacing.sm,
-    },
-    paragraph: {
-      fontSize: typography.reading.fontSize,
-      lineHeight: typography.reading.lineHeight,
-      color: colors.textPrimary,
-      marginBottom: spacing.md,
-    },
-    list_item: {
-      fontSize: typography.reading.fontSize,
-      lineHeight: typography.reading.lineHeight,
-      color: colors.textSecondary,
-      marginBottom: spacing.xs,
-    },
-    bullet_list: {
-      marginBottom: spacing.md,
-    },
-    ordered_list: {
-      marginBottom: spacing.md,
-    },
-    strong: {
-      fontWeight: fontWeights.semibold,
-      color: colors.textPrimary,
-    },
-    em: {
-      fontStyle: 'italic',
-    },
-    hr: {
-      backgroundColor: colors.borderSecondary,
-      height: StyleSheet.hairlineWidth,
-      marginVertical: spacing.xxl,
-    },
-    blockquote: {
-      // Drawn by QuoteBlock (gold rule sized to the text); only the spacing is set here
-      marginBottom: spacing.lg,
-    },
-    blockquote_text: {
-      fontSize: typography.reading.fontSize,
-      lineHeight: typography.reading.lineHeight,
-      color: colors.textPrimary,
-    },
-  });
+  // The reading text is the phone topic page's, not a copy of it: the same colours, sizes and gaps
+  const markdownStyles = createInsightMarkdownStyles(colors, undefined, pageMargin);
 
   return { styles, markdownStyles };
 }

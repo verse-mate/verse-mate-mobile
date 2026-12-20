@@ -219,7 +219,8 @@ const createStyles = (mode: ThemeMode, bottomInset: number, rightPanelWidth?: nu
       width: rightPanelWidth ?? '100%',
       backgroundColor: modalSpecs.backgroundColor,
       borderTopLeftRadius: modalSpecs.borderTopLeftRadius,
-      borderTopRightRadius: rightPanelWidth ? 0 : modalSpecs.borderTopRightRadius,
+      // Both top corners stay round, over a panel too
+      borderTopRightRadius: modalSpecs.borderTopRightRadius,
       ...floatingEdge({ edge: modalSpecs.handleColor }, 'bottom'),
       paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },

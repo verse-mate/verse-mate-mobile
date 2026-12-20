@@ -95,43 +95,58 @@ const phoneBackground = require('../assets/images/onboarding/background.jpg');
  * 8 (the widget in the phone's own widget gallery) is still the design's original.
  *
  * `words` names the slide's headline and sentence under `onboarding.slides` in the locale files.
+ * `tabletPicture` is the same screen on a tablet, in the design's tablet frame (see TABLET).
  */
-const phoneSlides: { words: string; headlineOnly?: boolean; picture: Layer }[] = [
+const slides: {
+  words: string;
+  headlineOnly?: boolean;
+  picture: Layer;
+  tabletPicture?: number;
+}[] = [
   {
     words: 'explore',
     picture: phonePicture(require('../assets/images/onboarding/phone1.webp'), 724, 1782),
+    tabletPicture: require('../assets/images/onboarding/tablet1.webp'),
   },
   {
     words: 'words',
     picture: phonePicture(require('../assets/images/onboarding/phone2.webp'), 724, 1782),
+    tabletPicture: require('../assets/images/onboarding/tablet2.webp'),
   },
   {
     words: 'study',
     picture: phonePicture(require('../assets/images/onboarding/phone3.webp'), 724, 1782),
+    tabletPicture: require('../assets/images/onboarding/tablet3.webp'),
   },
   {
     words: 'visuals',
     picture: phonePicture(require('../assets/images/onboarding/phone4.webp'), 724, 1782),
+    tabletPicture: require('../assets/images/onboarding/tablet4.webp'),
   },
   {
     words: 'topics',
     picture: phonePicture(require('../assets/images/onboarding/phone5.webp'), 724, 1782),
+    tabletPicture: require('../assets/images/onboarding/tablet5.webp'),
   },
   {
     words: 'jesus',
     picture: phonePicture(require('../assets/images/onboarding/phone6.webp'), 724, 1782),
+    tabletPicture: require('../assets/images/onboarding/tablet6.webp'),
   },
   {
     words: 'listen',
     picture: phonePicture(require('../assets/images/onboarding/phone7.webp'), 724, 1782),
+    tabletPicture: require('../assets/images/onboarding/tablet7.webp'),
   },
   {
     words: 'widget',
     picture: phonePicture(require('../assets/images/onboarding/phone8.webp'), 724, 1781),
+    tabletPicture: require('../assets/images/onboarding/tablet8.webp'),
   },
   {
     words: 'version',
     picture: phonePicture(require('../assets/images/onboarding/phone9.webp'), 724, 1782),
+    tabletPicture: require('../assets/images/onboarding/tablet9.webp'),
   },
   {
     // The last slide has a world map instead of a phone, and a headline with no sentence under it
@@ -153,23 +168,50 @@ const phoneSlides: { words: string; headlineOnly?: boolean; picture: Layer }[] =
  */
 const ARTWORK_WASH = { y: 1778, height: 1000, color: '#CCB795', opacity: 0.1 };
 
-const tabletSlides = [
-  require('../assets/images/onboarding/slide1-tablet.jpg'),
-  require('../assets/images/onboarding/slide2-tablet.jpg'),
-  require('../assets/images/onboarding/slide3-tablet.jpg'),
-  require('../assets/images/onboarding/slide4-tablet.jpg'),
-  require('../assets/images/onboarding/slide5-tablet.jpg'),
-  require('../assets/images/onboarding/slide6-tablet.jpg'),
-];
+/**
+ * Tablets show the same ten slides, built from the same layers: a still sand background, and on
+ * it each slide's words (real text, in every language) and a picture of the app on a tablet.
+ * (They used to be six flat pictures of an older design, with English words painted in.)
+ *
+ * The numbers are the design's pixels: a 2064 x 2752 frame held upright, 2752 x 2064 on its side.
+ * Unlike the phone's, the frame is not stretched to cover the screen. Tablets and their windows
+ * come in too many shapes for that, so the words keep the design's size and the picture takes
+ * whatever room is left between them and the buttons.
+ */
+const TABLET = {
+  /** Every tablet picture is this size, tablet frame included */
+  picture: { width: 1454, height: 2024 },
+  /** Headline and sentence at the phone's sizes: two lines of each and the gap between them */
+  wordsHeight: 2 * WORDS.titleLineHeight + WORDS.gap + 2 * WORDS.bodyLineHeight,
+  headlineHeight: 2 * WORDS.titleLineHeight,
+  /** From the words down to the picture, and from the picture down to the buttons */
+  wordsToPicture: 80,
+  pictureToControls: 60,
+  /** Upright: the words across the top, the picture under them */
+  portrait: {
+    frame: { width: 2064, height: 2752 },
+    background: require('../assets/images/onboarding/background-tablet.jpg'),
+    wordsTop: 116,
+    wordsWidth: 1600,
+    mapWidth: 1960,
+  },
+  /** On its side: the words on the left at mid-height, the picture on the right */
+  landscape: {
+    frame: { width: 2752, height: 2064 },
+    background: require('../assets/images/onboarding/background-tablet-landscape.jpg'),
+    wordsLeft: 86,
+    wordsWidth: 1100,
+    pictureLeft: 1272,
+    pictureRight: 2580,
+    pictureTop: 120,
+    // The last slide has no tablet on it: its headline goes across the top, the map under it
+    lastWordsTop: 116,
+    lastWordsWidth: 2592,
+    mapWidth: 1692,
+  },
+};
 
-const tabletLandscapeSlides = [
-  require('../assets/images/onboarding/slide1-tablet-landscape.jpg'),
-  require('../assets/images/onboarding/slide2-tablet-landscape.jpg'),
-  require('../assets/images/onboarding/slide3-tablet-landscape.jpg'),
-  require('../assets/images/onboarding/slide4-tablet-landscape.jpg'),
-  require('../assets/images/onboarding/slide5-tablet-landscape.jpg'),
-  require('../assets/images/onboarding/slide6-tablet-landscape.jpg'),
-];
+type Box = { left: number; top: number; width: number; height: number };
 
 export const ONBOARDING_KEY = 'HAS_SEEN_ONBOARDING';
 
@@ -234,28 +276,26 @@ const PaginationDot = ({
   return <Animated.View style={[styles.dot, animatedStyle]} />;
 };
 
-/** The headline and sentence of one phone slide, placed and sized in the design's pixels */
+/**
+ * The headline and sentence of one slide. `scale` turns the design's pixels into points; where
+ * the words sit and how wide they may run is the caller's, since it differs by device.
+ */
 const SlideWords = ({
   title,
   body,
   scale,
   left,
-  topInset,
+  top,
+  width,
 }: {
   title: string;
   body: string | null;
   scale: number;
   left: number;
-  topInset: number;
+  top: number;
+  width: number;
 }) => (
-  <View
-    style={{
-      position: 'absolute',
-      left: left + WORDS.x * scale,
-      top: WORDS.y * scale - topInset,
-      width: WORDS.width * scale,
-    }}
-  >
+  <View style={{ position: 'absolute', left, top, width }}>
     {/* Sized with the artwork, not with the phone's text size: bigger words would run into the phone picture */}
     <Text
       accessibilityRole="header"
@@ -308,9 +348,7 @@ export default function OnboardingScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const { isTablet, isLandscape } = useDeviceInfo();
-  // Tablets still use one flat picture per slide
-  const tabletPictures = isTablet ? (isLandscape ? tabletLandscapeSlides : tabletSlides) : null;
-  const slideCount = tabletPictures ? tabletPictures.length : phoneSlides.length;
+  const slideCount = slides.length;
 
   // The design frame, scaled to cover the screen and anchored to its top
   const artworkScale = Math.max(windowWidth / ARTWORK.width, windowHeight / ARTWORK.height);
@@ -322,6 +360,71 @@ export default function OnboardingScreen() {
     top: layer.y * artworkScale - insets.top,
     width: layer.width * artworkScale,
     height: layer.height * artworkScale,
+  });
+
+  // Tablets: the words at the design's size, the picture in the room that is left. Everything is
+  // measured from the top of the screen here; a slide starts under the status bar, so what is
+  // drawn inside one is moved up by that much (see `inSlide`).
+  const tablet = isLandscape ? TABLET.landscape : TABLET.portrait;
+  const tabletScale = Math.min(
+    windowWidth / tablet.frame.width,
+    windowHeight / tablet.frame.height
+  );
+  const controlsTop = windowHeight - (insets.bottom + spacing.sm + controlSpecs.height);
+  const tabletTop = (designTop: number) =>
+    Math.max(insets.top + pageSpecs.sidePadding, designTop * tabletScale);
+  const centred = (width: number) => {
+    const fitted = Math.min(width, windowWidth - pageSpecs.sidePaddingTablet * 2);
+    return { left: (windowWidth - fitted) / 2, width: fitted };
+  };
+  const tabletBottom = controlsTop - TABLET.pictureToControls * tabletScale;
+  const tabletLayout = (last: boolean): { words: Box; picture: Box } => {
+    if (isLandscape && !last) {
+      const across = windowWidth / TABLET.landscape.frame.width;
+      const top = tabletTop(TABLET.landscape.pictureTop);
+      const wordsHeight = TABLET.wordsHeight * tabletScale;
+      return {
+        words: {
+          left: TABLET.landscape.wordsLeft * across,
+          width: TABLET.landscape.wordsWidth * across,
+          top: (top + tabletBottom - wordsHeight) / 2,
+          height: wordsHeight,
+        },
+        picture: {
+          left: TABLET.landscape.pictureLeft * across,
+          width: (TABLET.landscape.pictureRight - TABLET.landscape.pictureLeft) * across,
+          top,
+          height: tabletBottom - top,
+        },
+      };
+    }
+    // Upright, and the last slide either way: words across the top, the picture under them
+    const wordsTop = tabletTop(
+      isLandscape ? TABLET.landscape.lastWordsTop : TABLET.portrait.wordsTop
+    );
+    const wordsHeight = (last ? TABLET.headlineHeight : TABLET.wordsHeight) * tabletScale;
+    const wordsWidth = isLandscape ? TABLET.landscape.lastWordsWidth : TABLET.portrait.wordsWidth;
+    const pictureTop = wordsTop + wordsHeight + TABLET.wordsToPicture * tabletScale;
+    return {
+      words: { ...centred(wordsWidth * tabletScale), top: wordsTop, height: wordsHeight },
+      picture: {
+        // The tablet picture may be as wide as the page; the map keeps the design's width
+        ...centred(last ? tablet.mapWidth * tabletScale : windowWidth),
+        top: pictureTop,
+        height: tabletBottom - pictureTop,
+      },
+    };
+  };
+  const tabletSlide = tabletLayout(false);
+  const tabletLastSlide = tabletLayout(true);
+  const washHeight = ARTWORK_WASH.height * (isTablet ? tabletScale : artworkScale);
+  const washTop = isTablet ? windowHeight - washHeight : ARTWORK_WASH.y * artworkScale;
+  const inSlide = (box: Box) => ({
+    position: 'absolute' as const,
+    left: box.left,
+    top: box.top - insets.top,
+    width: box.width,
+    height: box.height,
   });
 
   // Shared value to track scroll position (0 to slides.length - 1)
@@ -456,26 +559,13 @@ export default function OnboardingScreen() {
         top of anything that scrolls beneath the status bar, which put a dark band across the
         picture. What is behind the status bar is therefore always drawn still.
       */}
-      {tabletPictures ? (
-        // One flat picture per slide: the strip behind the status bar is the top of the first
-        // picture (they all share the same plain top), and each slide is shifted up to meet it
-        <View pointerEvents="none" style={[styles.topStrip, { height: insets.top }]}>
-          <Image
-            source={tabletPictures[0]}
-            style={[styles.picture, { height: windowHeight }]}
-            contentFit="cover"
-            contentPosition="top"
-          />
-        </View>
-      ) : (
-        // The sand background fills the whole screen and never moves
-        <Image
-          source={phoneBackground}
-          style={[styles.picture, { height: windowHeight }]}
-          contentFit="cover"
-          contentPosition="top"
-        />
-      )}
+      {/* The sand background fills the whole screen and never moves */}
+      <Image
+        source={isTablet ? tablet.background : phoneBackground}
+        style={[styles.picture, { height: windowHeight }]}
+        contentFit="cover"
+        contentPosition="top"
+      />
       <PagerView
         style={[styles.pagerView, { marginTop: insets.top }]}
         initialPage={0}
@@ -483,61 +573,65 @@ export default function OnboardingScreen() {
         onPageSelected={(e) => setCurrentPage(e.nativeEvent.position)}
         onPageScroll={onPageScroll}
       >
-        {tabletPictures
-          ? tabletPictures.map((picture, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: slides array is static and never reordered
-              <View key={index} style={styles.slide}>
-                <Image
-                  source={picture}
-                  style={[styles.picture, { top: -insets.top, height: windowHeight }]}
-                  contentFit="cover"
-                  // On a shorter screen the picture loses its bottom, never its headline
-                  contentPosition="top"
-                  transition={200}
-                />
-              </View>
-            ))
-          : phoneSlides.map((slide, index) => (
-              // Only the words and the phone picture travel with the swipe
+        {slides.map((slide, index) => {
+          const title = t(`onboarding.slides.${slide.words}.title`);
+          const body = slide.headlineOnly ? null : t(`onboarding.slides.${slide.words}.body`);
+          if (isTablet) {
+            const layout = slide.tabletPicture ? tabletSlide : tabletLastSlide;
+            return (
               // biome-ignore lint/suspicious/noArrayIndexKey: slides array is static and never reordered
               <View key={index} style={styles.slide}>
                 <SlideWords
-                  title={t(`onboarding.slides.${slide.words}.title`)}
-                  body={slide.headlineOnly ? null : t(`onboarding.slides.${slide.words}.body`)}
-                  scale={artworkScale}
-                  left={artworkLeft}
-                  topInset={insets.top}
+                  title={title}
+                  body={body}
+                  scale={tabletScale}
+                  left={layout.words.left}
+                  top={layout.words.top - insets.top}
+                  width={layout.words.width}
                 />
-                <Image source={slide.picture.source} style={place(slide.picture)} />
+                {/* As large as its room allows, whole and centred in it */}
+                <Image
+                  source={slide.tabletPicture ?? slide.picture.source}
+                  style={inSlide(layout.picture)}
+                  contentFit="contain"
+                />
               </View>
-            ))}
+            );
+          }
+          return (
+            // Only the words and the phone picture travel with the swipe
+            // biome-ignore lint/suspicious/noArrayIndexKey: slides array is static and never reordered
+            <View key={index} style={styles.slide}>
+              <SlideWords
+                title={title}
+                body={body}
+                scale={artworkScale}
+                left={artworkLeft + WORDS.x * artworkScale}
+                top={WORDS.y * artworkScale - insets.top}
+                width={WORDS.width * artworkScale}
+              />
+              <Image source={slide.picture.source} style={place(slide.picture)} />
+            </View>
+          );
+        })}
       </PagerView>
-      {tabletPictures ? null : (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.wash,
-            {
-              top: ARTWORK_WASH.y * artworkScale,
-              height: ARTWORK_WASH.height * artworkScale,
-            },
-          ]}
-        >
-          <Svg width="100%" height="100%">
-            <Defs>
-              <LinearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={ARTWORK_WASH.color} stopOpacity={0} />
-                <Stop
-                  offset="1"
-                  stopColor={ARTWORK_WASH.color}
-                  stopOpacity={ARTWORK_WASH.opacity}
-                />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${washId})`} />
-          </Svg>
-        </View>
-      )}
+      {/* On a tablet the wash is the same strip, measured up from the bottom of the screen */}
+      <View
+        pointerEvents="none"
+        style={[styles.wash, { top: washTop, width: windowWidth, height: washHeight }]}
+      >
+        {/* Sized in points, not "100%": a tablet can be turned, and a percentage kept the width the
+            strip had before the turn, which left a visible edge down the screen */}
+        <Svg width={windowWidth} height={washHeight}>
+          <Defs>
+            <LinearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={ARTWORK_WASH.color} stopOpacity={0} />
+              <Stop offset="1" stopColor={ARTWORK_WASH.color} stopOpacity={ARTWORK_WASH.opacity} />
+            </LinearGradient>
+          </Defs>
+          <Rect width={windowWidth} height={washHeight} fill={`url(#${washId})`} />
+        </Svg>
+      </View>
 
       {/*
         Controls. Skip is plain text, so the round Next button is the one main action. From the
@@ -629,13 +723,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
     pagerView: {
       flex: 1,
     },
-    topStrip: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      overflow: 'hidden',
-    },
     slide: {
       flex: 1,
       overflow: 'hidden',
@@ -650,7 +737,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) => {
     wash: {
       position: 'absolute',
       left: 0,
-      right: 0,
     },
     controlsContainer: {
       position: 'absolute',

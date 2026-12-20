@@ -22,7 +22,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,7 +30,7 @@ import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Tappable } from '@/components/ui/Tappable';
 import { DEFAULT_HIGHLIGHT_COLOR, type HighlightColor } from '@/constants/highlight-colors';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
-import { useDeviceInfo } from '@/hooks/use-device-info';
+import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -69,20 +68,12 @@ export function SimpleColorPickerModal({
   const { t } = useTranslation();
   const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
-  const { isTablet, useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
-  const { width: windowWidth } = useWindowDimensions();
 
-  // Calculate dynamic width for tooltip positioning
-  // In split view: align over the insights panel (right panel)
-  // In tablet landscape full screen: position on right side with fixed 50% width
-  const tooltipWidth =
-    useSplitView && splitViewMode !== 'left-full'
-      ? windowWidth * (1 - splitRatio)
-      : isTablet
-        ? windowWidth * 0.5
-        : undefined;
+  // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
+  const frame = useDrawerFrame({ overPanel: true });
+  const tooltipWidth = frame.width;
 
-  const styles = createStyles(colors, insets.bottom, tooltipWidth);
+  const styles = createStyles(colors, insets.bottom, frame.width, frame.align);
 
   // Internal visibility state to keep Modal mounted during exit animation
   const [internalVisible, setInternalVisible] = useState(visible);
@@ -213,11 +204,11 @@ export function SimpleColorPickerModal({
         style={[
           styles.backdrop,
           { opacity: backdropOpacity },
-          // Constrain backdrop to right panel only in split view mode (left panel should stay visible)
+          // In split view the backdrop covers only the panel the drawer opens over; the other stays visible
           // In full screen tablet mode, backdrop covers whole screen
-          !useModal && useSplitView && splitViewMode !== 'left-full' && tooltipWidth
+          !useModal && frame.panelX !== undefined && tooltipWidth
             ? {
-                left: windowWidth - tooltipWidth,
+                left: frame.panelX,
                 width: tooltipWidth,
               }
             : undefined,
@@ -282,13 +273,14 @@ export function SimpleColorPickerModal({
 const createStyles = (
   colors: ReturnType<typeof getColors>,
   bottomInset: number,
-  tooltipWidth?: number
+  tooltipWidth: DrawerFrame['width'],
+  align: DrawerFrame['align']
 ) => {
   return StyleSheet.create({
     overlay: {
       flex: 1,
       justifyContent: 'flex-end',
-      alignItems: tooltipWidth ? 'flex-end' : 'stretch',
+      alignItems: align,
     },
     backdrop: {
       ...StyleSheet.absoluteFill,
@@ -297,9 +289,10 @@ const createStyles = (
     container: {
       backgroundColor: colors.backgroundElevated,
       borderTopLeftRadius: shapeSpecs.drawerRadius,
-      borderTopRightRadius: tooltipWidth ? 0 : shapeSpecs.drawerRadius,
+      // Square only where the drawer sits against the screen's right edge (split view)
+      borderTopRightRadius: shapeSpecs.drawerRadius,
       ...floatingEdge(colors, 'bottom'),
-      maxHeight: '80%',
+      maxHeight: drawerSpecs.maxHeight,
       width: tooltipWidth ?? '100%',
       paddingBottom: Math.max(bottomInset, drawerSpecs.bottomGap),
     },

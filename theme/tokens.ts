@@ -635,6 +635,13 @@ export const dialogSpecs = {
   maxWidth: 340,
   /** A dialog with a form in it (sign in, create account) */
   formMaxWidth: 400,
+  /** A whole page shown as a dialog on a tablet-sized window (Log In, Create Account) */
+  pageMaxWidth: 560,
+  /**
+   * A tall form shown as a dialog (Create Account) closes up its gaps a little when the window is
+   * shorter than this, so the whole card fits a tablet held sideways without scrolling
+   */
+  pageCompactBelowHeight: 900,
   padding: 24,
   /** The same corner as a drawer (`shapeSpecs.drawerRadius`): both are surfaces that float over a page */
   radius: 32,
@@ -642,6 +649,13 @@ export const dialogSpecs = {
 
 export const pageSpecs = {
   sidePadding: spacing.lg,
+  /** The same margin on a tablet-sized window, where the phone's looks tight. See `usePageMargin` */
+  sidePaddingTablet: spacing.xxl,
+  /**
+   * The button under an empty page's message is as wide as the page on a phone and stops growing
+   * here, so it does not stretch across a tablet
+   */
+  emptyActionMaxWidth: 400,
   /**
    * How far below the header's hairline the first thing on a page starts, whatever it is: the tab
    * track, a title, a search field, the first card. (Under a tab track, content starts
@@ -882,6 +896,14 @@ export const drawerSpecs = {
   handleToTitle: DRAWER_SIDE_PADDING - DRAWER_HANDLE_TOP - DRAWER_HANDLE_HEIGHT,
   /** Left and right margin of everything inside the drawer */
   sidePadding: DRAWER_SIDE_PADDING,
+  /** In landscape a drawer is a centred column this wide; in portrait it fills the width. See `useDrawerFrame` */
+  maxWidth: 640,
+  /** In the two-panel view, the panel a drawer opens over. On trial: 'left' */
+  splitViewSide: 'right' as 'left' | 'right',
+  /** The least page that must show on each side of that column; with less, the drawer fills the width */
+  minGutter: 48,
+  /** A drawer is as tall as its content, up to this share of the screen */
+  maxHeight: '85%',
   /** Side menu: how much of the page stays visible beside it (the strip you tap to close it) */
   menuPageStrip: 56,
   /** Side menu: never wider than this, however wide the screen */
@@ -1328,8 +1350,8 @@ export const splitViewSpecs = {
 
 
     // Progress bar (bottom of left panel)
-    /** Progress bar container height */
-    progressBarHeight: 32,
+    /** Progress bar container height: just enough for the thin bar and its small percentage */
+    progressBarHeight: spacing.xl,
     /** Progress bar track color */
     progressBarTrackColor: colors.light.control,
     /** Progress bar fill color */
@@ -1363,7 +1385,7 @@ export const splitViewSpecs = {
 
 
     // Progress bar
-    progressBarHeight: 32,
+    progressBarHeight: spacing.xl,
     progressBarTrackColor: colors.dark.backgroundElevated,
     progressBarFillColor: colors.dark.gold,
 

@@ -463,7 +463,8 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
     },
     // The app's one section label, grey here because the drawer's title is already gold
     editNoteTitle: {
-      ...typography.eyebrow,
+      ...typography.label,
+      fontWeight: fontWeights.semibold,
       color: colors.textSecondary,
       marginBottom: drawerSpecs.labelToContent,
     },
