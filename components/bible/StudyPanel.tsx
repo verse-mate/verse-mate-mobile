@@ -300,7 +300,7 @@ export function StudyPanel({
     <View style={[styles.container, embedded ? styles.containerEmbedded : null]} testID={testID}>
       {/* The same header as every Insight tab: title, icons, subtitle, text action */}
       <ReadingHeader
-        title={`${labels.inductiveStudyOf} ${study.title.replace(/ /g, '\u00A0')}`}
+        title={`${labels.inductiveStudyOf} ${keepChapterTogether(study.title)}`}
         titleTestID={`${testID}-title`}
         scale={fontSize / fontSizes.bodyLarge}
         subtitle={study.subtitle || undefined}
@@ -1047,6 +1047,15 @@ function Tag({
 }
 
 // ─── Labels ──────────────────────────────────────────────────────────────
+
+/**
+ * Keeps a book with its chapter on one line ("Matthew 8", "1 Corinthians 13"), so the number never
+ * drops to a line of its own. Only the first and last gaps are joined: a longer title still wraps
+ * between its other words.
+ */
+export function keepChapterTogether(title: string): string {
+  return title.replace(/^(\d+) /, '$1\u00A0').replace(/ (?=\S+$)/, '\u00A0');
+}
 
 /**
  * A label that arrives in capitals ("TO WHOM", "CONTRAST") is shown in sentence case ("To whom"),

@@ -18,7 +18,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import * as Clipboard from 'expo-clipboard';
 import type React from 'react';
 import { StyleSheet } from 'react-native';
-import { StudyPanel } from '@/components/bible/StudyPanel';
+import { keepChapterTogether, StudyPanel } from '@/components/bible/StudyPanel';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
 jest.mock('expo-clipboard', () => ({
@@ -127,6 +127,17 @@ describe('StudyPanel', () => {
     renderWithTheme(<StudyPanel bookId={59} chapter={99} />);
 
     await waitFor(() => expect(screen.getByTestId('study-panel-empty')).toBeTruthy());
+  });
+
+  it('keeps a book with its chapter on one line and lets a longer title wrap', () => {
+    const nbsp = '\u00A0';
+    expect(keepChapterTogether('Matthew 8')).toBe(`Matthew${nbsp}8`);
+    expect(keepChapterTogether('1 Corinthians 13')).toBe(`1${nbsp}Corinthians${nbsp}13`);
+    expect(keepChapterTogether('Song of Solomon 2')).toBe(`Song of Solomon${nbsp}2`);
+    expect(keepChapterTogether('Colossians 3:18–4:1 and Philemon')).toBe(
+      `Colossians 3:18–4:1 and${nbsp}Philemon`
+    );
+    expect(keepChapterTogether('Jude')).toBe('Jude');
   });
 
   it('renders title + theme line and starts collapsed', async () => {
