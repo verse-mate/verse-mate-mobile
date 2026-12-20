@@ -5,7 +5,12 @@ import type { ReactElement, ReactNode } from 'react';
 import PlanDevotional from '@/app/plans/devotional';
 import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
-import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import {
+  mockGospelsPlan,
+  mockRunId,
+  resetMockReadingPlans,
+} from '../../mocks/handlers/reading-plans.handlers';
+import { server } from '../../mocks/server';
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
@@ -76,6 +81,7 @@ describe('a devotional day', () => {
 
     expect(await screen.findByText('In the beginning was the Word.')).toBeTruthy();
     expect(screen.getByText('VerseMate')).toBeTruthy();
+    expect(screen.queryByText('Prayer')).toBeNull();
     expect(screen.getByText('1 of 3 in today’s reading')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('plan-bar-next'));
@@ -93,6 +99,51 @@ describe('a devotional day', () => {
         },
       })
     );
+  });
+});
+
+describe('a devotional that ends with a prayer', () => {
+  const firstDay = mockGospelsPlan.days[0];
+  const original = firstDay.devotional;
+
+  beforeEach(() => {
+    firstDay.devotional = {
+      text: '# The Word\n\nIn the beginning was the Word.\n\n> Lord, let your Word dwell in us.',
+      credit: 'VerseMate',
+    };
+  });
+
+  afterEach(() => {
+    firstDay.devotional = original;
+  });
+
+  it('shows the closing quote as the prayer, under its label', async () => {
+    mockParams = { plan: RUN, day: '1', seg: '0' };
+    renderWithPlans(<PlanDevotional />);
+
+    const prayer = await screen.findByTestId('plan-devotional-prayer');
+    expect(prayer).toHaveTextContent(/^Prayer/);
+    expect(prayer).toHaveTextContent(/Lord, let your Word dwell in us\.$/);
+    expect(screen.getByText('In the beginning was the Word.')).toBeTruthy();
+  });
+});
+
+describe('the devotional of a sampled day', () => {
+  it('shows the day’s devotional with no plan bar and records nothing', async () => {
+    const writes: string[] = [];
+    const listen = ({ request }: { request: Request }) => {
+      if (request.method !== 'GET') writes.push(`${request.method} ${request.url}`);
+    };
+    server.events.on('request:start', listen);
+    mockParams = { sample: 'gospels-in-30-days', day: '1' };
+    renderWithPlans(<PlanDevotional />);
+
+    expect(await screen.findByText('In the beginning was the Word.')).toBeTruthy();
+    expect(screen.getByText('VerseMate')).toBeTruthy();
+    expect(screen.getByText('Day 1 · The Gospels in 30 Days')).toBeTruthy();
+    expect(screen.queryByTestId('plan-bar-next')).toBeNull();
+    server.events.removeListener('request:start', listen);
+    expect(writes).toEqual([]);
   });
 });
 
