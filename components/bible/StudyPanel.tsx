@@ -35,7 +35,7 @@ import type {
 } from '@versemate/studies/types';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Share, StyleSheet, Text, type TextProps, View } from 'react-native';
+import { PixelRatio, Share, StyleSheet, Text, type TextProps, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { QuoteBlock } from '@/components/ui/QuoteBlock';
 import { ReadingAction, ReadingHeader } from '@/components/ui/ReadingHeader';
@@ -496,8 +496,8 @@ function SectionHeading({ label, first = false, styles }: SectionHeadingProps) {
       accessibilityLabel={label}
       accessible
     >
-      <Text style={styles.sectionHeading}>{name}</Text>
-      {detail ? <Text style={styles.secondary}>{detail}</Text> : null}
+      <LabelText style={styles.sectionHeading}>{name}</LabelText>
+      {detail ? <LabelText style={styles.secondary}>{detail}</LabelText> : null}
     </View>
   );
 }
@@ -669,13 +669,15 @@ function KeywordsStep({ step, styles }: { step: StepKeywords; styles: Styles }) 
             <Tag label={`×${kw.count}`} styles={styles} onBox />
           </View>
           <View style={styles.keywordHeader}>
-            <Text style={styles.heading}>{kw.word}</Text>
-            {kw.greek ? <Text style={[styles.secondary, styles.italic]}>{kw.greek}</Text> : null}
+            <LabelText style={styles.heading}>{kw.word}</LabelText>
+            {kw.greek ? (
+              <LabelText style={[styles.secondary, styles.italic]}>{kw.greek}</LabelText>
+            ) : null}
           </View>
-          <Text style={[styles.secondary, styles.keywordVerses]}>
+          <LabelText style={[styles.secondary, styles.keywordVerses]}>
             <Text style={styles.semibold}>{labels.versesLabel} </Text>
             {kw.verses}
-          </Text>
+          </LabelText>
           {kw.definition ? (
             <BodyText style={styles.body}>{inlineEmphasis(kw.definition, styles)}</BodyText>
           ) : null}
@@ -801,15 +803,15 @@ function SegmentsStep({
   return (
     <View>
       <View style={styles.themeBlock}>
-        <Text style={[styles.secondary, styles.kicker]}>
+        <LabelText style={[styles.secondary, styles.kicker]}>
           {sentenceCase(labels.chapterThemeLabel)}
-        </Text>
-        <Text style={styles.heading}>{inlineEmphasis(step.themeHeadline, styles)}</Text>
+        </LabelText>
+        <LabelText style={styles.heading}>{inlineEmphasis(step.themeHeadline, styles)}</LabelText>
       </View>
       <View style={styles.boxes}>
         {step.segments.map((seg, i) => (
           <View key={`${seg.title}-${i}`} style={[styles.box, styles.boxOfProse]}>
-            <Text style={[styles.heading, styles.segmentTitle]}>{seg.title}</Text>
+            <LabelText style={[styles.heading, styles.segmentTitle]}>{seg.title}</LabelText>
             <Markdown style={markdownStyles}>{seg.body}</Markdown>
           </View>
         ))}
@@ -923,13 +925,13 @@ function Card({
             they stay level at every reader font size. */}
         <View style={styles.cardHeader}>
           {typeof stepNumber === 'number' ? (
-            <Text style={styles.stepNumber}>{stepNumber}</Text>
+            <LabelText style={styles.stepNumber}>{stepNumber}</LabelText>
           ) : null}
           <View style={styles.cardHeaderContent}>
-            <Text style={styles.heading} accessibilityRole="header">
+            <LabelText style={styles.heading} accessibilityRole="header">
               {heading}
-            </Text>
-            {subheading ? <Text style={styles.secondary}>{subheading}</Text> : null}
+            </LabelText>
+            {subheading ? <LabelText style={styles.secondary}>{subheading}</LabelText> : null}
           </View>
           <View style={styles.cardChevron}>
             <Icon
@@ -983,7 +985,7 @@ function NestedCard({
           </View>
         ) : null}
         <View style={styles.nestedHeader}>
-          <Text style={[styles.heading, styles.nestedHeading]}>{heading}</Text>
+          <LabelText style={[styles.heading, styles.nestedHeading]}>{heading}</LabelText>
           <View style={styles.nestedChevron}>
             <Icon
               name={open ? 'chevron-up' : 'chevron-down'}
@@ -1010,6 +1012,15 @@ function NestedCard({
  */
 function BodyText(props: TextProps) {
   return <Text {...props} allowFontScaling={false} />;
+}
+
+/**
+ * A heading, a step number or a small grey line. It grows with the phone's Text Size like the rest
+ * of the app's headings, but it never goes below the size it was drawn at: the reading text under
+ * it stays at the reader's size, and a heading smaller than its own text reads as a caption.
+ */
+function LabelText(props: TextProps) {
+  return <Text {...props} allowFontScaling={PixelRatio.getFontScale() >= 1} />;
 }
 
 // ─── Tag ─────────────────────────────────────────────────────────────────
@@ -1039,9 +1050,13 @@ function Tag({
 }) {
   return (
     <View style={[styles.tag, onBox ? styles.tagOnBox : null]} testID={testID}>
-      <Text style={styles.tagText} numberOfLines={1} maxFontSizeMultiplier={TAG_MAX_FONT_SCALE}>
+      <LabelText
+        style={styles.tagText}
+        numberOfLines={1}
+        maxFontSizeMultiplier={TAG_MAX_FONT_SCALE}
+      >
         {label}
-      </Text>
+      </LabelText>
     </View>
   );
 }
