@@ -14,6 +14,7 @@ import { DeviceInfoProvider } from '@/contexts/DeviceInfoContext';
 import { FoldProvider, useFold } from '@/contexts/FoldContext';
 import { useDeviceInfo, useOrientation } from '@/hooks/use-device-info';
 import { DEFAULT_SPLIT_RATIO, SPLIT_RATIO_STORAGE_KEY } from '@/utils/device-detection';
+import * as Foldable from '@/utils/foldable';
 
 jest.unmock('@/hooks/use-device-info');
 
@@ -177,9 +178,9 @@ describe('useDeviceInfo on an open foldable', () => {
     jest.restoreAllMocks();
   });
 
-  // An iPhone Duo: it has a hinge, so FoldProvider reports its regions (#458)
+  // An iPhone Duo: it folds, so FoldProvider reports its regions (#458)
   const onFoldable = ({ children }: { children: React.ReactNode }) => {
-    jest.spyOn(Hinge, 'isAvailable').mockReturnValue(true);
+    jest.spyOn(Foldable, 'isFoldable').mockReturnValue(true);
     return React.createElement(
       FoldProvider,
       null,
@@ -240,26 +241,26 @@ describe('FoldProvider', () => {
     jest.restoreAllMocks();
   });
 
-  it('mounts the reserved-regions view only on a device with a hinge', () => {
+  it('mounts the reserved-regions view only on a foldable', () => {
     const provider = jest.spyOn(ReservedRegions, 'ReservedRegionsProvider');
     const regions = jest.spyOn(ReservedRegions, 'useReservedRegions');
     const wrapper = ({ children }: { children: React.ReactNode }) =>
       React.createElement(FoldProvider, null, children);
 
-    jest.spyOn(Hinge, 'isAvailable').mockReturnValue(false);
+    jest.spyOn(Foldable, 'isFoldable').mockReturnValue(false);
     const { result } = renderHook(() => useFold(), { wrapper });
     expect(provider).not.toHaveBeenCalled();
     expect(regions).not.toHaveBeenCalled();
     expect(result.current).toEqual({ regions: [], hinge: null });
   });
 
-  it('passes the regions and hinge of a device with a hinge through', () => {
+  it('passes a foldable’s regions and hinge through', () => {
     const division = {
       kind: 'division' as const,
       frame: { x: 470, y: 0, width: 10, height: 669 },
       occludesContent: false,
     };
-    jest.spyOn(Hinge, 'isAvailable').mockReturnValue(true);
+    jest.spyOn(Foldable, 'isFoldable').mockReturnValue(true);
     jest.spyOn(ReservedRegions, 'useReservedRegions').mockReturnValue([division]);
     jest.spyOn(Hinge, 'useHinge').mockReturnValue({ angle: 120, status: 'partiallyOpen' });
     const wrapper = ({ children }: { children: React.ReactNode }) =>
