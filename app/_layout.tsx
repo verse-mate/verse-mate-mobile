@@ -21,7 +21,6 @@ import * as SystemUI from 'expo-system-ui';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { ReservedRegionsProvider } from 'react-native-reserved-regions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabletWindow } from '@/hooks/use-page-margin';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
@@ -35,6 +34,7 @@ import { AudioPlayerProvider } from '@/contexts/AudioPlayerContext';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { BottomBarInsetProvider } from '@/contexts/BottomBarInsetContext';
 import { DeviceInfoProvider } from '@/contexts/DeviceInfoContext';
+import { FoldProvider } from '@/contexts/FoldContext';
 import { OfflineProvider } from '@/contexts/OfflineContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { ToastProvider } from '@/contexts/ToastContext';
@@ -671,10 +671,10 @@ function PlansOfSignedInAccount({ children }: { children: ReactNode }) {
  * - Splash screen management
  */
 export default function RootLayout() {
-  // ReservedRegionsProvider reports the fold of an open foldable (iPhone Duo) in window points;
-  // DeviceInfoContext splits the reader on it.
+  // FoldProvider reports the fold of an open foldable (iPhone Duo) in window points, on a device with a
+  // hinge only; DeviceInfoContext splits the reader on it.
   return (
-    <ReservedRegionsProvider style={{ flex: 1 }}>
+    <FoldProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <BottomSheetModalProvider>
           <I18nProvider>
@@ -746,6 +746,6 @@ export default function RootLayout() {
           </I18nProvider>
         </BottomSheetModalProvider>
       </GestureHandlerRootView>
-    </ReservedRegionsProvider>
+    </FoldProvider>
   );
 }
