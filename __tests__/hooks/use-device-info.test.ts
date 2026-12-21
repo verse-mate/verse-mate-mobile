@@ -13,8 +13,8 @@ import * as ReservedRegions from 'react-native-reserved-regions';
 import { DeviceInfoProvider } from '@/contexts/DeviceInfoContext';
 import { FoldProvider, useFold } from '@/contexts/FoldContext';
 import { useDeviceInfo, useOrientation } from '@/hooks/use-device-info';
-import * as Foldable from '@/utils/foldable';
 import { DEFAULT_SPLIT_RATIO, SPLIT_RATIO_STORAGE_KEY } from '@/utils/device-detection';
+import * as Foldable from '@/utils/foldable';
 
 jest.unmock('@/hooks/use-device-info');
 
