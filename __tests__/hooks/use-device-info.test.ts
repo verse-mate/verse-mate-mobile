@@ -180,7 +180,11 @@ describe('useDeviceInfo on an open foldable', () => {
   // An iPhone Duo: it has a hinge, so FoldProvider reports its regions (#458)
   const onFoldable = ({ children }: { children: React.ReactNode }) => {
     jest.spyOn(Hinge, 'isAvailable').mockReturnValue(true);
-    return React.createElement(FoldProvider, null, React.createElement(DeviceInfoProvider, null, children));
+    return React.createElement(
+      FoldProvider,
+      null,
+      React.createElement(DeviceInfoProvider, null, children)
+    );
   };
 
   it('splits on a vertical fold below the split-view width, with the divider on the fold', async () => {
