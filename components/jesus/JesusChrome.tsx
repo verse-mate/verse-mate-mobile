@@ -152,24 +152,10 @@ export function JesusChrome({
   split?: (chrome: JesusChromeControls) => ReactNode;
 }) {
   const treeBack = useJesusBack();
-  const navigation = useNavigation();
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // Back from a page opened from this page's drawer (its Jesus tab) opens the drawer again
   useJesusDrawerReturn(setNavOpen);
-
-  // The menu's Jesus row, from inside the section: on Jesus home there is nothing to do; from a
-  // page above it, go back to that home; with no home under the page (an event opened from a
-  // chapter), open it
-  const openHome = useCallback(() => {
-    const state = navigation.getState?.();
-    const routes = state?.routes ?? [];
-    const current = state?.index ?? routes.length - 1;
-    let home = current;
-    while (home >= 0 && routes[home]?.name !== 'index') home -= 1;
-    if (home < 0) router.push('/jesus');
-    else if (home < current) navigation.dispatch(StackActions.pop(current - home));
-  }, [navigation]);
 
   return (
     <>
@@ -212,7 +198,7 @@ export function JesusChrome({
           }}
         />
       ) : null}
-      <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} onOpenJesus={openHome} />
+      <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 }
