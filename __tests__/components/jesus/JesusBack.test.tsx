@@ -8,8 +8,10 @@
  */
 import { renderHook } from '@testing-library/react-native';
 import { useJesusBack } from '@/components/jesus/JesusChrome';
+import { jesusDrawerReturn } from '@/lib/jesus/drawer-return';
 
 const mockDispatch = jest.fn();
+const mockParentGoBack = jest.fn();
 let mockState: { index: number; routes: { name: string }[] } | undefined;
 let mockParams: { from?: string } = {};
 
@@ -19,7 +21,11 @@ jest.mock('expo-router', () => ({
     require('react').useEffect(effect, [effect]);
   },
   router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true), push: jest.fn() },
-  useNavigation: () => ({ getState: () => mockState, dispatch: mockDispatch }),
+  useNavigation: () => ({
+    getState: () => mockState,
+    dispatch: mockDispatch,
+    getParent: () => ({ canGoBack: () => true, goBack: mockParentGoBack }),
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/components/bible/BibleNavigationModal', () => ({ BibleNavigationModal: () => null }));
@@ -66,6 +72,33 @@ describe('useJesusBack', () => {
     mockState = stack('index', 'browse/[type]');
     renderHook(() => useJesusBack()).result.current();
     expect(popped()).toBe(1);
+  });
+
+  it('a page opened from the Search drawer leaves the section and asks for the drawer again', () => {
+    // The Jesus home is under every Jesus page, so with only the home underneath the drawer was
+    // on a page outside the section (a chapter): back returns there, not to the home.
+    mockParams = { from: 'drawer' };
+    mockState = stack('index', 'browse/[type]');
+    renderHook(() => useJesusBack()).result.current();
+    expect(mockDispatch).not.toHaveBeenCalled();
+    expect(mockParentGoBack).toHaveBeenCalled();
+    expect(jesusDrawerReturn.takeRequest()).toBe(true);
+  });
+
+  it('opened from the drawer of a Jesus event, it goes back to that event', () => {
+    mockParams = { from: 'drawer' };
+    mockState = stack('index', 'browse/[type]', 'event/[slug]', 'study/[slug]');
+    renderHook(() => useJesusBack()).result.current();
+    expect(popped()).toBe(1);
+    expect(mockParentGoBack).not.toHaveBeenCalled();
+    expect(jesusDrawerReturn.takeRequest()).toBe(true);
+  });
+
+  it('an event opened from a drawer-opened list still goes back to that list first', () => {
+    mockState = stack('index', 'browse/[type]', 'event/[slug]');
+    renderHook(() => useJesusBack()).result.current();
+    expect(popped()).toBe(1);
+    expect(jesusDrawerReturn.takeRequest()).toBe(false);
   });
 
   it('the hub leaves the section', () => {

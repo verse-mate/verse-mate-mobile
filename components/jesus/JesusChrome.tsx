@@ -14,6 +14,7 @@ import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { JesusEventHeader, type JesusEventView } from '@/components/jesus/JesusEventHeader';
 import { PageStatusBar } from '@/components/reading-plans/ui';
+import { jesusDrawerReturn, useJesusDrawerReturn } from '@/lib/jesus/drawer-return';
 import { JESUS_CONTENT_ROUTES as CONTENT_ROUTES } from '@/lib/jesus/event-lists';
 
 /**
@@ -41,6 +42,10 @@ import { JESUS_CONTENT_ROUTES as CONTENT_ROUTES } from '@/lib/jesus/event-lists'
  * the text, `?from=chapter`) has no Jesus page under it, and back returns to
  * that chapter. So does back from an event reached from it by a related-event
  * hop, since those do not stack.
+ *
+ * And one more: a page opened from the Search drawer's Jesus tab (`?from=drawer`) goes back to
+ * the page the drawer was on, which opens the drawer again on that tab. The reader picked the
+ * row from that list, so that list is the page before this one.
  */
 export function useJesusBack(): () => void {
   const navigation = useNavigation();
@@ -70,6 +75,19 @@ export function useJesusBack(): () => void {
       if (parent?.canGoBack()) parent.goBack();
       else router.replace('/');
     };
+
+    if (from === 'drawer') {
+      // Opened from the Search drawer's Jesus tab: back returns to the page the drawer was on,
+      // and that page opens the drawer again. The Jesus home sits under every Jesus page, so
+      // with only the home underneath the drawer was on a page outside the section.
+      jesusDrawerReturn.request();
+      if (current > 0 && routes[current - 1]?.name !== 'index') {
+        navigation.dispatch(StackActions.pop(1));
+      } else {
+        leaveSection();
+      }
+      return;
+    }
 
     let target = current - 1;
     if (CONTENT_ROUTES.has(here)) {
@@ -137,6 +155,8 @@ export function JesusChrome({
   const navigation = useNavigation();
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Back from a page opened from this page's drawer (its Jesus tab) opens the drawer again
+  useJesusDrawerReturn(setNavOpen);
 
   // The menu's Jesus row, from inside the section: on Jesus home there is nothing to do; from a
   // page above it, go back to that home; with no home under the page (an event opened from a

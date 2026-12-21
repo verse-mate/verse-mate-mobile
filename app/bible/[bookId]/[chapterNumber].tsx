@@ -92,6 +92,7 @@ import { usePageMargin } from '@/hooks/use-page-margin';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { recordChapterRead } from '@/lib/badges/activity';
+import { useJesusDrawerReturn } from '@/lib/jesus/drawer-return';
 import { perfAdd } from '@/lib/perf';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
 import {
@@ -507,6 +508,8 @@ export default function ChapterScreen() {
 
   // Navigation modal state
   const [isNavigationModalOpen, setIsNavigationModalOpen] = useState(false);
+  // Back from a Jesus page opened from the drawer's Jesus tab opens the drawer again
+  useJesusDrawerReturn(setIsNavigationModalOpen);
 
   // Hamburger menu state
   const [isMenuOpen, setIsMenuOpen] = useState(false);

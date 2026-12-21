@@ -212,11 +212,9 @@ describe('BibleNavigationModal', () => {
     expect(screen.queryByText('New Testament')).toBeNull();
     expect(screen.getByTestId('tab-old-testament')).toBeTruthy();
     expect(screen.getByTestId('tab-new-testament')).toBeTruthy();
-    // Jesus is a section reached from the menu, not a tab of the book list
-    expect(screen.queryByTestId('tab-jesus')).toBeNull();
 
     // No tab may shrink its own label: that is what made the row uneven.
-    for (const id of ['tab-old-testament', 'tab-new-testament', 'tab-topics']) {
+    for (const id of ['tab-old-testament', 'tab-new-testament', 'tab-jesus', 'tab-topics']) {
       const label = screen.getByTestId(id).findByType(Text);
       expect(label.props.adjustsFontSizeToFit).toBeFalsy();
     }
