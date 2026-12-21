@@ -7,10 +7,9 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { useHinge } from 'expo-hinge';
 import { Dimensions } from 'react-native';
-import { useReservedRegions } from 'react-native-reserved-regions';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useFold } from '@/contexts/FoldContext';
 import {
   DEFAULT_SPLIT_RATIO,
   type DeviceInfo,
@@ -75,8 +74,7 @@ export function DeviceInfoProvider({ children }: { children: React.ReactNode }) 
   // iPhone Duo open in landscape is about 950pt wide, its halves about 470pt.
   // Bent, iOS reports the fold as a reserved region; lying flat it reports none, so the hinge says
   // the display is open and the fold is its middle.
-  const reservedRegions = useReservedRegions();
-  const hinge = useHinge();
+  const { regions: reservedRegions, hinge } = useFold();
   // The context, not useSafeAreaInsets(): that throws outside a SafeAreaProvider, and this provider
   // also renders in tests without one. Expo Router supplies the provider in the app.
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, right: 0, bottom: 0, left: 0 };

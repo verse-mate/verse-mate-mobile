@@ -183,12 +183,21 @@ function IndicatorPill({
   right: SharedValue<number>;
   color: string;
 }) {
+  // The tabs' places as the worklet reads them: a shared value rather than a dependency of the
+  // worklet, so the pill follows a new measurement on the UI thread whatever React commits around it
+  // (as a dependency, a cold start on a real iPhone once left the header pill undrawn).
+  const boxesValue = useSharedValue(boxes);
+  useEffect(() => {
+    boxesValue.value = boxes;
+  }, [boxes, boxesValue]);
+
   const animatedStyle = useAnimatedStyle(() => {
+    const list = boxesValue.value;
     // Where an edge is in points, from its tab position. Past the first or last tab it carries on
     // in a straight line, so the spring's small overshoot shows on the end tabs too.
     const edge = (position: number, rightEdge: boolean) => {
-      const at = (index: number) => boxes[index].x + (rightEdge ? boxes[index].width : 0);
-      const last = boxes.length - 1;
+      const at = (index: number) => list[index].x + (rightEdge ? list[index].width : 0);
+      const last = list.length - 1;
       if (last === 0) return at(0);
       const from = Math.min(Math.max(Math.floor(position), 0), last - 1);
       return at(from) + (at(from + 1) - at(from)) * (position - from);
@@ -199,7 +208,7 @@ function IndicatorPill({
       width: Math.max(0, end - start),
       transform: [{ translateX: start }],
     };
-  }, [boxes]);
+  });
 
   return (
     <Animated.View

@@ -232,16 +232,26 @@ export function ChapterContentTabs({
     scrollRef.current?.scrollTo({ x: target, animated: true });
   }, [activeTab, tabWidth, trackWidth, getTabIndex]);
 
+  // The tab width as the indicator worklet reads it: a shared value rather than a dependency of the
+  // worklet, so the pill takes the measured width on the UI thread whatever React commits around it.
+  // As a dependency, a cold start on Insight on a real iPhone left the pill at its first width, 0,
+  // under an already gold-coloured label.
+  const tabWidthValue = useSharedValue(tabWidth);
+  useEffect(() => {
+    tabWidthValue.value = tabWidth;
+  }, [tabWidth, tabWidthValue]);
+
   // Indicator translateX animation runs on the UI thread driven by
   // the pill's two edges: left edge at pillLeft * (tabWidth + gap), stretched to pillRight.
   const indicatorAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
-    const step = tabWidth + TAB_GAP;
+    const width = tabWidthValue.value;
+    const step = width + TAB_GAP;
     return {
-      width: Math.max(0, tabWidth + (pillRight.value - pillLeft.value) * step),
+      width: Math.max(0, width + (pillRight.value - pillLeft.value) * step),
       transform: [{ translateX: pillLeft.value * step }],
     };
-  }, [tabWidth]);
+  });
 
   // Per-tab text color animation — cross-fade between active and inactive
   // colors based on how much of this tab the pill covers.
