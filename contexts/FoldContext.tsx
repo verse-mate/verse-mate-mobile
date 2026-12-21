@@ -4,12 +4,14 @@
  *
  * react-native-reserved-regions reports regions from a native view that wraps the whole app, and its
  * first report re-renders the app synchronously during the first layout. On a real iPhone that left the
- * reader's tab pills undrawn after a cold start on Insight. Only a device with a hinge has a fold, so
- * only there is that view mounted; every other device gets no regions and no hinge, as before #458.
+ * reader's tab pills undrawn after a cold start on Insight. Only a foldable has a fold, so only there
+ * (utils/foldable.ts, by model) is that view mounted; every other device gets no regions and no hinge, as
+ * before #458.
  */
-import { type Hinge, isAvailable as hingeAvailable, useHinge } from 'expo-hinge';
+import { type Hinge, useHinge } from 'expo-hinge';
 import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { type ReservedRegion, ReservedRegionsProvider, useReservedRegions } from 'react-native-reserved-regions';
+import { isFoldable } from '@/utils/foldable';
 
 export interface Fold {
   /** Regions iOS reserves on the display (a bent fold is a `division`) */
@@ -29,10 +31,10 @@ function FoldReporter({ children }: { children: ReactNode }) {
   return <FoldContext.Provider value={fold}>{children}</FoldContext.Provider>;
 }
 
-/** Put it at the app's root. A device without a hinge renders its children alone. */
+/** Put it at the app's root. A device that does not fold renders its children alone. */
 export function FoldProvider({ children }: { children: ReactNode }) {
-  // A device does not gain or lose a hinge while the app runs, so this never switches trees.
-  if (!hingeAvailable()) return children;
+  // A device's model does not change while the app runs, so this never switches trees.
+  if (!isFoldable()) return children;
   return (
     <ReservedRegionsProvider style={{ flex: 1 }}>
       <FoldReporter>{children}</FoldReporter>
@@ -40,7 +42,7 @@ export function FoldProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** The display's fold: no regions and no hinge outside a FoldProvider or on a device without a hinge */
+/** The display's fold: no regions and no hinge outside a FoldProvider or on a device that does not fold */
 export function useFold(): Fold {
   return useContext(FoldContext);
 }
