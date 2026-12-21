@@ -499,7 +499,7 @@
       "missedRowHint": "Read them when you can, or catch up.",
       "markAsRead": "Mark {{segment}} as read",
       "openSegment": "Open {{segment}}",
-      "devotionalHint": "Read first · about 3 minutes",
+      "devotionalHint": "Read first · about 2 minutes",
       "missedSheetIntro": "Open a day to read it now. Its check counts toward your plan whenever you finish it.",
       "missedDayLabel": "Day {{day}}, {{date}}, {{title}}",
       "missedDayHeading": "Day {{day}} · {{date}}"
@@ -582,7 +582,7 @@
     "devotional": {
       "title": "Devotional",
       "header": "Day {{day}} · {{plan}}",
-      "prayer": "Prayer",
+      "meditation": "Meditation",
       "missingTitle": "No devotional for this day",
       "missingBody": "Go back to the plan to see this day's readings."
     },
