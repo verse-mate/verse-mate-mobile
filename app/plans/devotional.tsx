@@ -36,16 +36,16 @@ const backTo = (sample: string | undefined) => () => {
 
 type DevotionalParams = PlanReadingParams & { sample?: string };
 
-function splitPrayer(markdown: string): { body: string; prayer: string | null } {
+function splitMeditation(markdown: string): { body: string; meditation: string | null } {
   const blocks = markdown.trim().split(/\n\s*\n/);
   const last = blocks.at(-1) ?? '';
-  if (blocks.length < 2 || !last.startsWith('>')) return { body: markdown, prayer: null };
-  const prayer = last
+  if (blocks.length < 2 || !last.startsWith('>')) return { body: markdown, meditation: null };
+  const meditation = last
     .split('\n')
     .map((line) => line.replace(/^>\s?/, '').trim())
     .filter(Boolean)
     .join(' ');
-  return { body: blocks.slice(0, -1).join('\n\n'), prayer: prayer || null };
+  return { body: blocks.slice(0, -1).join('\n\n'), meditation: meditation || null };
 }
 
 export default function PlanDevotional() {
@@ -97,10 +97,10 @@ export default function PlanDevotional() {
     );
   }
 
-  const { body, prayer } = splitPrayer(devotional.text);
-  const prayerText = { ...typography.reading, fontStyle: 'italic' as const };
-  const prayerRuleEnd =
-    quoteRuleInsets(prayerText.fontSize, prayerText.lineHeight).bottom -
+  const { body, meditation } = splitMeditation(devotional.text);
+  const meditationText = { ...typography.reading, fontStyle: 'italic' as const };
+  const meditationRuleEnd =
+    quoteRuleInsets(meditationText.fontSize, meditationText.lineHeight).bottom -
     quoteRuleInsets(typography.label.fontSize, typography.label.lineHeight).bottom;
   const markdownStyles = {
     // Reading text: the reader's size and line height
@@ -129,16 +129,16 @@ export default function PlanDevotional() {
       >
         <View>
           <Markdown style={markdownStyles}>{body}</Markdown>
-          {prayer ? (
+          {meditation ? (
             <QuoteBlock
               fontSize={typography.label.fontSize}
               lineHeight={typography.label.lineHeight}
-              trailingSpace={prayerRuleEnd}
+              trailingSpace={meditationRuleEnd}
               ruleColor={colors.border}
-              testID="plan-devotional-prayer"
+              testID="plan-devotional-meditation"
             >
-              <SectionLabel>{t('reading_plans.devotional.prayer')}</SectionLabel>
-              <Text style={[prayerText, { color: colors.textPrimary }]}>{prayer}</Text>
+              <SectionLabel>{t('reading_plans.devotional.meditation')}</SectionLabel>
+              <Text style={[meditationText, { color: colors.textPrimary }]}>{meditation}</Text>
             </QuoteBlock>
           ) : null}
         </View>

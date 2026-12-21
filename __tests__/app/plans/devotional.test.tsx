@@ -82,7 +82,7 @@ describe('a devotional day', () => {
 
     expect(await screen.findByText('In the beginning was the Word.')).toBeTruthy();
     expect(screen.getByText('VerseMate')).toBeTruthy();
-    expect(screen.queryByText('Prayer')).toBeNull();
+    expect(screen.queryByText('Meditation')).toBeNull();
     expect(screen.getByText('1 of 3 in today’s reading')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('plan-bar-next'));
@@ -114,39 +114,42 @@ describe('a devotional with a quote', () => {
     firstDay.devotional = original;
   });
 
-  it('shows the closing quote once, as the prayer under its label', async () => {
-    withText('# The Word\n\nIn the beginning was the Word.\n\n> Lord, let your Word dwell in us.');
-    mockParams = { plan: RUN, day: '1', seg: '0' };
-    renderWithPlans(<PlanDevotional />);
-
-    const prayer = await screen.findByTestId('plan-devotional-prayer');
-    expect(prayer).toHaveTextContent(/^Prayer/);
-    expect(prayer).toHaveTextContent(/Lord, let your Word dwell in us\.$/);
-    expect(screen.getAllByText(/Lord, let your Word dwell in us/)).toHaveLength(1);
-    expect(screen.getByText('In the beginning was the Word.')).toBeTruthy();
-  });
-
-  it('joins a prayer over several quoted lines without the quote marks', async () => {
+  it('shows the closing quote once, as the Meditation under its label', async () => {
     withText(
-      '# The Word\n\nIn the beginning was the Word.\n\n> Lord, dwell in us\n>\n> and keep us.'
+      '# The Word\n\nIn the beginning was the Word.\n\n> Where will you make room for the Word?'
     );
     mockParams = { plan: RUN, day: '1', seg: '0' };
     renderWithPlans(<PlanDevotional />);
 
-    const prayer = await screen.findByTestId('plan-devotional-prayer');
-    expect(prayer).toHaveTextContent(/Prayer\s*Lord, dwell in us and keep us\.$/);
-    expect(prayer).not.toHaveTextContent(/>/);
+    const meditation = await screen.findByTestId('plan-devotional-meditation');
+    expect(meditation).toHaveTextContent(/^Meditation/);
+    expect(meditation).toHaveTextContent(/Where will you make room for the Word\?$/);
+    expect(screen.getAllByText(/Where will you make room for the Word/)).toHaveLength(1);
+    expect(screen.queryByText('Prayer')).toBeNull();
+    expect(screen.getByText('In the beginning was the Word.')).toBeTruthy();
   });
 
-  it('leaves a quote that does not close the text in the body, with no prayer', async () => {
+  it('joins a Meditation over several quoted lines without the quote marks', async () => {
+    withText(
+      '# The Word\n\nIn the beginning was the Word.\n\n> Where will the Word\n>\n> dwell in you today?'
+    );
+    mockParams = { plan: RUN, day: '1', seg: '0' };
+    renderWithPlans(<PlanDevotional />);
+
+    const meditation = await screen.findByTestId('plan-devotional-meditation');
+    expect(meditation).toHaveTextContent(/Meditation\s*Where will the Word dwell in you today\?$/);
+    expect(meditation).not.toHaveTextContent(/>/);
+  });
+
+  it('leaves a quote that does not close the text in the body, with no Meditation', async () => {
     withText('# The Word\n\nIn the beginning.\n\n> A word in the middle.\n\nAfter the quote.');
     mockParams = { plan: RUN, day: '1', seg: '0' };
     renderWithPlans(<PlanDevotional />);
 
     expect(await screen.findByText('After the quote.')).toBeTruthy();
     expect(screen.getByText(/A word in the middle\./)).toBeTruthy();
-    expect(screen.queryByTestId('plan-devotional-prayer')).toBeNull();
-    expect(screen.queryByText('Prayer')).toBeNull();
+    expect(screen.queryByTestId('plan-devotional-meditation')).toBeNull();
+    expect(screen.queryByText('Meditation')).toBeNull();
   });
 });
 
