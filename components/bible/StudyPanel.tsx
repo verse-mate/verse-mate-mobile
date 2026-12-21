@@ -52,7 +52,6 @@ import {
   type getColors,
   iconSpecs,
   lineHeights,
-  pageSpecs,
   pillSpecs,
   radii,
   readingSpecs,
@@ -141,7 +140,8 @@ export function StudyPanel({
   const { fontSize } = useFontSize();
   // Embedded, the host page owns the margin (and it is the phone's); on its own, the reading page's
   const pageMargin = usePageMargin();
-  const sideMargin = embedded ? pageSpecs.sidePadding : pageMargin;
+  // The Jesus tab it can be embedded in pads by the same page margin
+  const sideMargin = pageMargin;
   const styles = useMemo(
     () => createStyles(colors, fontSize, sideMargin),
     [colors, fontSize, sideMargin]

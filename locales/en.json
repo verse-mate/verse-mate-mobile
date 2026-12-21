@@ -319,7 +319,9 @@
       "themes": "Themes",
       "reveals": "What this reveals",
       "noBylineForAccount": "The line-by-line reading of {{account}} hasn’t been generated yet.",
-      "openVerse": "Open Verse Insight for verse {{number}}"
+      "openVerse": "Open Verse Insight for verse {{number}}",
+      "previous": "Previous event",
+      "next": "Next event"
     },
     "insight": {
       "overview": "Overview",

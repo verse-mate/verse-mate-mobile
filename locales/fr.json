@@ -348,7 +348,9 @@
       "themes": "Thèmes",
       "reveals": "Ce que cela révèle",
       "noBylineForAccount": "La lecture ligne par ligne de {{account}} n’a pas encore été générée.",
-      "openVerse": "Ouvrir Verse Insight pour le verset {{number}}"
+      "openVerse": "Ouvrir Verse Insight pour le verset {{number}}",
+      "previous": "Événement précédent",
+      "next": "Événement suivant"
     },
     "insight": {
       "overview": "Aperçu",

@@ -58,7 +58,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { JesusNavTab } from '@/components/bible/JesusNavTab';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
@@ -146,7 +145,7 @@ interface BibleNavigationModalProps {
     options?: { mark?: boolean }
   ) => void;
   /** Initial tab to open (defaults to testament of currentBookId) */
-  initialTab?: 'OT' | 'NT' | 'JESUS' | 'TOPICS';
+  initialTab?: 'OT' | 'NT' | 'TOPICS';
   /** Initial topic category to open when initialTab is TOPICS (defaults to EVENT) */
   initialTopicCategory?: TopicCategory;
   /** Whether to use the native Modal component (default: true) */
@@ -208,22 +207,17 @@ function BibleNavigationModalComponent({
   );
 
   // State for tab type: 'OT', 'NT', or 'TOPICS'
-  type TabType = Testament | 'JESUS' | 'TOPICS';
-  // The indicator slides between four stops now. Deriving its index from this
+  type TabType = Testament | 'TOPICS';
+  // The indicator slides between three stops. Deriving its index from this
   // order — rather than a chain of ternaries — is what keeps the pill under the
-  // right tab when one is added; the previous chain silently parked anything
-  // that was not OT or NT on the third stop.
-  const TAB_ORDER: TabType[] = ['OT', 'NT', 'JESUS', 'TOPICS'];
-  // Four tabs do not fit "Old Testament" / "New Testament" on a narrow phone —
-  // they shrank to fit while "Jesus" and "Topics" stayed full size, so the row
-  // read as uneven and the long ones were barely legible. Web abbreviates below
-  // the same 420px for the same reason. The test ids stay constant either way.
-  // 'Old Testament' / 'New Testament' cannot share a row with 'Jesus' and
-  // 'Topics' on a phone. The previous attempt let iOS shrink them to fit, which
-  // is what produced a row of four tabs at two different sizes — the long two
-  // scaled down to ~0.8 while the short two stayed full size, so the testaments
-  // read as subordinate and, per the tester, "turned really small". Short labels
-  // at ONE size is the fix; adjustsFontSizeToFit is gone for the same reason.
+  // right tab when one is added or taken away.
+  //
+  // Jesus is not one of them any more: it is a section of the app with a home of
+  // its own, reached from the menu. As a tab here it listed part of that home
+  // with its own counts, so the two ways in showed two different things.
+  const TAB_ORDER: TabType[] = ['OT', 'NT', 'TOPICS'];
+  // The testaments keep their short labels ("Old", "New"): one size for every
+  // tab of the row, in every language, on the narrowest phone.
   const { t } = useTranslation();
   const otLabel = t('navigation.old', 'Old');
   const ntLabel = t('navigation.new', 'New');
@@ -445,10 +439,9 @@ function BibleNavigationModalComponent({
       const defaultTab = initialTab || getTestamentFromBookId(currentBookId);
       setSelectedTab(defaultTab);
 
-      // Only set testament for a testament tab. JESUS and TOPICS are not
-      // testaments, and `selectedTestament` is typed as one — passing either
-      // through is what the type error caught.
-      if (defaultTab !== 'TOPICS' && defaultTab !== 'JESUS') {
+      // Only set testament for a testament tab. TOPICS is not a testament, and
+      // `selectedTestament` is typed as one.
+      if (defaultTab !== 'TOPICS') {
         setSelectedTestament(defaultTab);
       } else {
         // When opening TOPICS tab, set testament based on currentBookId for potential switching
@@ -682,13 +675,6 @@ function BibleNavigationModalComponent({
     setSelectedTab(tab);
     if (tab === 'TOPICS') {
       setTopicFilterText('');
-    } else if (tab === 'JESUS') {
-      // Jesus shares the book filter box (its placeholder changes), so the text
-      // is cleared like a testament switch — but it is not a testament, and
-      // `selectedTestament` must keep whichever one the reader was last on.
-      setFilterText('');
-      setSelectedBookId(null);
-      setSelectedSection(null);
     } else {
       setSelectedTestament(tab);
       setFilterText('');
@@ -1031,29 +1017,6 @@ function BibleNavigationModalComponent({
         </Tappable>
 
         <Tappable
-          onPress={() => handleTabChange('JESUS')}
-          style={styles.testamentTab}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: selectedTab === 'JESUS' }}
-          testID="tab-jesus"
-          hitSlop={SWITCHER_HIT_SLOP}
-        >
-          <SwitcherLabel
-            slide={mainPill}
-            index={TAB_ORDER.indexOf('JESUS')}
-            activeColor={colors.onGold}
-            inactiveColor={colors.textPrimary}
-            style={[
-              styles.testamentTabText,
-              selectedTab === 'JESUS' && styles.testamentTabTextActive,
-            ]}
-            numberOfLines={1}
-          >
-            {t('navigation.jesus', 'Jesus')}
-          </SwitcherLabel>
-        </Tappable>
-
-        <Tappable
           onPress={() => handleTabChange('TOPICS')}
           style={styles.testamentTab}
           accessibilityRole="tab"
@@ -1167,15 +1130,9 @@ function BibleNavigationModalComponent({
   const renderFilterInput = () => {
     const isTopicsMode = selectedTab === 'TOPICS';
     const currentFilterText = isTopicsMode ? topicFilterText : filterText;
-    // The Jesus tab searches His words and actions, not the book list, and says
-    // so — the same placeholder web uses. Leaving "Filter books..." there makes
-    // the box look like it filters the rows below it, which it does not.
-    const placeholder =
-      selectedTab === 'JESUS'
-        ? t('navigation.searchJesus', 'Search His words and actions...')
-        : isTopicsMode
-          ? t('navigation.filterTopics', 'Filter topics...')
-          : t('navigation.searchBible', 'Search verses, or go to John 3:16');
+    const placeholder = isTopicsMode
+      ? t('navigation.filterTopics', 'Filter topics...')
+      : t('navigation.searchBible', 'Search verses, or go to John 3:16');
     const onChangeText = isTopicsMode ? setTopicFilterText : setFilterText;
 
     return (
@@ -1708,13 +1665,7 @@ function BibleNavigationModalComponent({
 
           {/* Content area */}
           <View ref={listAreaRef} style={styles.contentArea} collapsable={false}>
-            {selectedTab === 'JESUS' ? (
-              <JesusNavTab query={filterText} onNavigate={handleClose} />
-            ) : selectedTab === 'TOPICS' ? (
-              renderTopicsList()
-            ) : (
-              renderBookList()
-            )}
+            {selectedTab === 'TOPICS' ? renderTopicsList() : renderBookList()}
           </View>
 
           {/* Swipe handle at bottom */}
@@ -1833,7 +1784,7 @@ const createStyles = (
     testamentTabsContainer: {
       paddingHorizontal: drawerSpecs.sidePadding,
     },
-    // Old / New / Jesus / Topics switcher (pillSpecs.switcher): a 44 track with the
+    // Old / New / Topics switcher (pillSpecs.switcher): a 44 track with the
     // tabs inset by 4 on every side, and a gold indicator the size of one tab.
     tabsRow: {
       backgroundColor: colors.control,

@@ -63,7 +63,13 @@ export function JesusPassageLink({
         <Pressable
           key={event.slug}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          onPress={() => router.push(`/jesus/event/${event.slug}`)}
+          // `from=chapter`: back from the event returns here, to the chapter
+          onPress={() =>
+            router.push({
+              pathname: '/jesus/event/[slug]',
+              params: { slug: event.slug, from: 'chapter' },
+            })
+          }
           testID={`jesus-passage-event-${event.slug}`}
           accessibilityRole="button"
           accessibilityLabel={event.title}
@@ -96,7 +102,8 @@ export function JesusPassageLink({
 function createStyles(colors: Colors) {
   return StyleSheet.create({
     wrap: {
-      marginHorizontal: spacing.lg,
+      // No side margin of its own: the chapter's page already keeps the page margin, so the box
+      // lines up with the text above it (with its own margin on top it sat twice as far in)
       marginTop: spacing.lg,
       // The chapter-nav buttons float over the scroll content (56px, 60px
       // above the progress bar) and fade IN at the bottom — which is exactly

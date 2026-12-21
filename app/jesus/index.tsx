@@ -31,16 +31,22 @@ import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusOverview, useJesusSearch } from '@/hooks/jesus';
+import { useJesusEventList } from '@/hooks/jesus/use-event-list';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { SERMONS } from '@/lib/jesus/sermons';
 import { fontSizes, type getColors, iconSizes, pageSpecs, spacing } from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
+/** What an event opened from the search results carries: back from it returns to this page */
+const FROM_SEARCH = { from: 'search' };
+
 export default function JesusHubScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
 
   const overview = useJesusOverview();
   const { data } = overview;
@@ -141,9 +147,10 @@ export default function JesusHubScreen() {
 
             {sections.map((section) => (
               <View key={section.section}>
+                {/* No total beside the heading: a number with no word ("689") said nothing, and
+                    every card under it carries its own */}
                 <SectionHeading
                   title={section.label ?? section.section}
-                  count={section.facet_count}
                   testID={`jesus-section-${section.section}`}
                 />
                 {section.blurb ? <Text style={styles.sectionBlurb}>{section.blurb}</Text> : null}
@@ -211,7 +218,10 @@ function SearchResults({
   styles: ReturnType<typeof createStyles>;
 }) {
   const { t } = useTranslation();
-  const events = search.data?.events ?? [];
+  const events = useMemo(() => search.data?.events ?? [], [search.data]);
+  // An event opened from the results steps through them; back from it still returns to home
+  const shown = useMemo(() => events.map((event) => ({ slug: event.slug })), [events]);
+  const openEvent = useJesusEventList(shown, FROM_SEARCH);
 
   if (search.isPending) return <JesusPlaceholder loading testID="jesus-search-loading" />;
   if (events.length === 0) {
@@ -228,11 +238,7 @@ function SearchResults({
       <SectionHeading title={t('jesus.hub.results', 'Results')} count={events.length} />
       <View testID="jesus-search-results">
         {events.map((event) => (
-          <EventRow
-            key={event.slug}
-            event={event}
-            onPress={(slug) => router.push(`/jesus/event/${slug}?from=search`)}
-          />
+          <EventRow key={event.slug} event={event} onPress={(slug) => openEvent(slug)} />
         ))}
       </View>
       <Text style={styles.sectionBlurb} />
@@ -240,32 +246,32 @@ function SearchResults({
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     tagline: {
       fontSize: fontSizes.body,
       color: colors.textSecondary,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: pageSpecs.topGap,
     },
     taglineCount: { color: colors.textTertiary },
     // Where the search field sits; the field itself is `SearchField`
     searchBox: {
-      marginHorizontal: spacing.lg,
+      marginHorizontal: pageMargin,
       marginTop: spacing.md,
     },
     sectionBlurb: {
       fontSize: fontSizes.bodySmall,
       color: colors.textTertiary,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       marginBottom: spacing.sm,
     },
     pillRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       marginBottom: spacing.sm,
     },
   });

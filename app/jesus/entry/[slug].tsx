@@ -16,18 +16,19 @@ import { JesusChrome } from '@/components/jesus/JesusChrome';
 import {
   JesusPill,
   JesusPlaceholder,
+  PassageTag,
   queryPhase,
   SectionHeading,
 } from '@/components/jesus/JesusParts';
+import { QuoteBlock } from '@/components/ui/QuoteBlock';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusEntry } from '@/hooks/jesus';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import {
   fontSizes,
   fontWeights,
   type getColors,
   lineHeights,
-  radii,
-  shapeSpecs,
   spacing,
   typography,
 } from '@/theme/tokens';
@@ -39,7 +40,8 @@ export default function JesusEntryScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
 
   const query = useJesusEntry(slug);
   // The entry itself; the response wraps it with its passages and related.
@@ -73,18 +75,24 @@ export default function JesusEntryScreen() {
           testID="jesus-entry-body"
         >
           {data.period_name ? <Text style={styles.period}>{data.period_name}</Text> : null}
-          <Text style={styles.title}>{data.title}</Text>
-
           {data.quote ? (
-            <View style={styles.quoteCard}>
-              <Text style={styles.quote}>
-                {t('jesus.event.quoted', '“{{text}}”', { text: data.quote })}
-              </Text>
+            <>
+              <QuoteBlock
+                fontSize={fontSizes.heading1}
+                lineHeight={lineHeights.heading1}
+                style={styles.quoteBlock}
+              >
+                <Text style={styles.quote}>
+                  {t('jesus.event.quoted', '“{{text}}”', { text: data.quote })}
+                </Text>
+              </QuoteBlock>
               {data.quote_reference ? (
                 <Text style={styles.reference}>{data.quote_reference}</Text>
               ) : null}
-            </View>
-          ) : null}
+            </>
+          ) : (
+            <Text style={styles.title}>{data.title}</Text>
+          )}
 
           {data.summary ? <Text style={styles.summary}>{data.summary}</Text> : null}
 
@@ -93,7 +101,7 @@ export default function JesusEntryScreen() {
               <SectionHeading title={t('jesus.entry.references', 'Where it is')} />
               <View style={styles.pillRow}>
                 {data.references.map((ref) => (
-                  <JesusPill
+                  <PassageTag
                     key={ref.display}
                     label={ref.display}
                     onPress={() => router.push(`/bible/${ref.book_id}/${ref.chapter}`)}
@@ -125,45 +133,49 @@ export default function JesusEntryScreen() {
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     period: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.lg,
       ...typography.label,
       color: colors.textSecondary,
     },
     title: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.xs,
-      fontSize: fontSizes.heading2,
+      fontSize: fontSizes.heading1,
+      fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.heading1,
+      color: colors.textPrimary,
+    },
+    // The saying itself, shown once: the app's quote (straight gold rule, upright text) at title size
+    quoteBlock: { marginHorizontal: pageMargin, marginTop: spacing.sm },
+    quote: {
+      fontSize: fontSizes.heading1,
+      lineHeight: lineHeights.heading1,
       fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
     },
-    quoteCard: {
-      marginHorizontal: spacing.lg,
-      marginTop: spacing.md,
-      padding: spacing.md,
-      borderRadius: radii.lg,
-      backgroundColor: colors.contentBox,
-      borderLeftWidth: shapeSpecs.quoteRuleWidth,
-      borderLeftColor: colors.gold,
+    reference: {
+      fontSize: fontSizes.caption,
+      color: colors.textTertiary,
+      marginTop: spacing.sm,
+      paddingHorizontal: pageMargin,
     },
-    quote: { fontSize: fontSizes.bodyLarge, fontStyle: 'italic', color: colors.textPrimary },
-    reference: { fontSize: fontSizes.caption, color: colors.textTertiary, marginTop: spacing.xs },
     summary: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.md,
-      fontSize: fontSizes.body,
-      lineHeight: lineHeights.body,
+      fontSize: fontSizes.bodySmall,
+      lineHeight: lineHeights.bodySmall,
       color: colors.textSecondary,
     },
     pillRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       marginBottom: spacing.sm,
     },
   });

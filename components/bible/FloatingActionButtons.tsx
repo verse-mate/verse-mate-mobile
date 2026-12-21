@@ -39,6 +39,11 @@ interface FloatingActionButtonsProps {
   showNext: boolean;
   /** Whether buttons should be visible (fades in/out based on user interaction) */
   visible?: boolean;
+  /** What the buttons step through, for a screen reader. Chapters unless said otherwise. */
+  previousLabel?: string;
+  nextLabel?: string;
+  previousTestID?: string;
+  nextTestID?: string;
 }
 
 /**
@@ -61,6 +66,10 @@ export function FloatingActionButtons({
   showPrevious,
   showNext,
   visible = true,
+  previousLabel = 'Previous chapter',
+  nextLabel = 'Next chapter',
+  previousTestID = 'previous-chapter-button',
+  nextTestID = 'next-chapter-button',
 }: FloatingActionButtonsProps) {
   const { mode } = useTheme();
   const styles = createStyles(mode);
@@ -101,11 +110,13 @@ export function FloatingActionButtons({
       <Pressable
         onPress={showPrevious ? handlePreviousPress : undefined}
         style={styles.fabHitArea}
-        accessibilityLabel="Previous chapter"
+        accessibilityLabel={previousLabel}
         accessibilityRole="button"
-        accessibilityHint="Navigate to the previous chapter"
+        accessibilityHint={
+          previousLabel === 'Previous chapter' ? 'Navigate to the previous chapter' : undefined
+        }
         accessibilityState={{ disabled: !showPrevious }}
-        testID="previous-chapter-button"
+        testID={previousTestID}
         disabled={!showPrevious}
       >
         {({ pressed }) => (
@@ -126,11 +137,13 @@ export function FloatingActionButtons({
       <Pressable
         onPress={showNext ? handleNextPress : undefined}
         style={styles.fabHitArea}
-        accessibilityLabel="Next chapter"
+        accessibilityLabel={nextLabel}
         accessibilityRole="button"
-        accessibilityHint="Navigate to the next chapter"
+        accessibilityHint={
+          nextLabel === 'Next chapter' ? 'Navigate to the next chapter' : undefined
+        }
         accessibilityState={{ disabled: !showNext }}
-        testID="next-chapter-button"
+        testID={nextTestID}
         disabled={!showNext}
       >
         {({ pressed }) => (

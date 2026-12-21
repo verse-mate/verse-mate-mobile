@@ -83,6 +83,11 @@ interface HamburgerMenuProps {
   visible: boolean;
   /** Callback when menu should be closed */
   onClose: () => void;
+  /**
+   * What the Jesus row does, for a page that is already inside the Jesus section: it goes back to
+   * the Jesus home open under it rather than opening a second one. Elsewhere the row opens it.
+   */
+  onOpenJesus?: () => void;
 }
 
 interface MenuItem {
@@ -101,6 +106,7 @@ interface MenuItem {
     | 'giving'
     | 'help'
     | 'reading-plans'
+    | 'jesus'
     | 'coaching';
 }
 
@@ -111,6 +117,8 @@ const regularMenuItems: MenuItem[] = [
     icon: 'calendar-check-outline',
     action: 'reading-plans',
   },
+  // The way into the Jesus section, with the other places of the app
+  { id: 'jesus', labelKey: 'jesus.hub.title', icon: 'cross-outline', action: 'jesus' },
   { id: 'bookmarks', labelKey: 'bookmarks.title', icon: 'bookmark-outline', action: 'bookmarks' },
   { id: 'notes', labelKey: 'notes.title', icon: 'document-text-outline', action: 'notes' },
   {
@@ -136,7 +144,7 @@ const coachingMenuItem: MenuItem = {
   action: 'coaching',
 };
 
-export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
+export function HamburgerMenu({ visible, onClose, onOpenJesus }: HamburgerMenuProps) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const { colors, mode } = useTheme();
@@ -294,6 +302,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     if (item.action === 'reading-plans') {
       onClose();
       router.push('/plans');
+    } else if (item.action === 'jesus') {
+      onClose();
+      if (onOpenJesus) onOpenJesus();
+      else router.push('/jesus');
     } else if (item.action === 'bookmarks') {
       onClose();
       router.push('/bookmarks');

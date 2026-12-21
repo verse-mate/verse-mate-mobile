@@ -7,7 +7,7 @@
  * one harmony cluster resolve to a single event. That is the event model
  * working, not members being dropped, so the count shown is the resolved one.
  */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +16,8 @@ import { JesusChrome } from '@/components/jesus/JesusChrome';
 import { EventRow, JesusPlaceholder, queryPhase } from '@/components/jesus/JesusParts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusCollection } from '@/hooks/jesus';
+import { useJesusEventList } from '@/hooks/jesus/use-event-list';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { fontSizes, type getColors, lineHeights, spacing } from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
@@ -25,10 +27,18 @@ export default function JesusCollectionScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   const collection = useJesusCollection(slug);
   const { data } = collection;
   const phase = queryPhase(collection);
+
+  // An event opened from here steps through this study
+  const shown = useMemo(
+    () => (data?.events ?? []).map((event) => ({ slug: event.slug })),
+    [data?.events]
+  );
+  const openEvent = useJesusEventList(shown);
 
   return (
     <View style={styles.screen}>
@@ -57,9 +67,7 @@ export default function JesusCollectionScreen() {
               <Text style={styles.description}>{data.collection.description}</Text>
             ) : undefined
           }
-          renderItem={({ item }) => (
-            <EventRow event={item} onPress={(s) => router.push(`/jesus/event/${s}`)} />
-          )}
+          renderItem={({ item }) => <EventRow event={item} onPress={(s) => openEvent(s)} />}
           contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
         />
       )}
@@ -67,11 +75,11 @@ export default function JesusCollectionScreen() {
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     description: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingVertical: spacing.md,
       fontSize: fontSizes.body,
       color: colors.textSecondary,
