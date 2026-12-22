@@ -32,6 +32,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import {
   fontSizes,
   fontWeights,
@@ -59,6 +60,7 @@ export function JesusEventHeader({
   onBack,
   backTestID = 'jesus-back-button',
   titleTestID,
+  panel,
 }: {
   title: string;
   /**
@@ -68,19 +70,33 @@ export function JesusEventHeader({
   subtitle?: string;
   /** Omit for pages with no Bible / Insight choice — the toggle is not drawn. */
   view?: JesusEventView;
-  onTitlePress: () => void;
+  /**
+   * Opens the book list, on an event. Omit it and the title is plain text with no arrow: the
+   * home and the list pages are not a passage, so there is nothing for the arrow to open.
+   */
+  onTitlePress?: () => void;
   onViewChange?: (view: JesusEventView) => void;
   onMenuPress: () => void;
   onBack?: () => void;
   backTestID?: string;
   titleTestID?: string;
+  /**
+   * The two-panel view of an event (a tablet held sideways), where each panel has its own bar as
+   * a chapter's panels do: `left` carries back and the title, `right` the menu. No Bible / Insight
+   * toggle: both are on screen.
+   */
+  panel?: 'left' | 'right';
 }) {
   const { colors, mode } = useTheme();
   const insets = useSafeAreaInsets();
   const headerSpecs = getHeaderSpecs(mode);
   // The gold pill slides between Bible and Insight, as on a chapter
   const viewSlide = useSwitcherSlide(view === 'insight' ? 1 : 0, 2);
-  const styles = useMemo(() => createStyles(colors, headerSpecs), [colors, headerSpecs]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(
+    () => createStyles(colors, headerSpecs, pageMargin),
+    [colors, headerSpecs, pageMargin]
+  );
 
   const select = (next: JesusEventView) => {
     if (next === view) return;
@@ -93,7 +109,7 @@ export function JesusEventHeader({
     chapter. Everywhere else the bar is back arrow, title, menu, so the title is centred like
     every other page title — beside the arrow it read as the arrow's label ("back to Jesus").
   */
-  const centredTitle = !view;
+  const centredTitle = !view && !panel;
 
   const backButton = onBack ? (
     <Tappable
@@ -108,7 +124,56 @@ export function JesusEventHeader({
     </Tappable>
   ) : null;
 
-  const titleButton = (
+  const chevron = onTitlePress ? (
+    <Icon name="chevron-down" size={iconSpecs.titleChevronSize} color={headerSpecs.iconColor} />
+  ) : null;
+
+  const titleContent = subtitle ? (
+    <>
+      <View style={styles.titleRow}>
+        <Text style={styles.title} numberOfLines={1} testID={titleTestID}>
+          {title}
+        </Text>
+        {chevron}
+      </View>
+      <Text style={styles.subtitle} numberOfLines={1}>
+        {subtitle}
+      </Text>
+    </>
+  ) : (
+    /*
+        No second line to show, but the bar must stay the reader's
+        two-line height or the menu button moves (the reason this line
+        was reserved at all). So an invisible title + subtitle pair sets
+        the height, and the real title is laid over it, centred —
+        "the dropdown … is not centered in the height of the header".
+        Measured by layout, not a guessed number, so it holds on both
+        platforms and at any text size.
+      */
+    <View>
+      <View style={styles.ghost} aria-hidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          {chevron}
+        </View>
+        <Text style={styles.subtitle} numberOfLines={1}>
+          {' '}
+        </Text>
+      </View>
+      <View style={styles.centred}>
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={1} testID={titleTestID}>
+            {title}
+          </Text>
+          {chevron}
+        </View>
+      </View>
+    </View>
+  );
+
+  const titleButton = onTitlePress ? (
     <Tappable
       onPress={onTitlePress}
       style={[styles.titleButton, centredTitle && styles.titleButtonCentred]}
@@ -116,64 +181,51 @@ export function JesusEventHeader({
       accessibilityRole="button"
       accessibilityLabel={title}
     >
-      {subtitle ? (
-        <>
-          <View style={styles.titleRow}>
-            <Text style={styles.title} numberOfLines={1} testID={titleTestID}>
-              {title}
-            </Text>
-            <Icon
-              name="chevron-down"
-              size={iconSpecs.titleChevronSize}
-              color={headerSpecs.iconColor}
-            />
-          </View>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        </>
-      ) : (
-        /*
-            No second line to show, but the bar must stay the reader's
-            two-line height or the menu button moves (the reason this line
-            was reserved at all). So an invisible title + subtitle pair sets
-            the height, and the real title is laid over it, centred —
-            "the dropdown … is not centered in the height of the header".
-            Measured by layout, not a guessed number, so it holds on both
-            platforms and at any text size.
-          */
-        <View>
-          <View style={styles.ghost} aria-hidden importantForAccessibility="no-hide-descendants">
-            <View style={styles.titleRow}>
-              <Text style={styles.title} numberOfLines={1}>
-                {title}
-              </Text>
-              <Icon
-                name="chevron-down"
-                size={iconSpecs.titleChevronSize}
-                color={headerSpecs.iconColor}
-              />
-            </View>
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {' '}
-            </Text>
-          </View>
-          <View style={styles.centred}>
-            <View style={styles.titleRow}>
-              <Text style={styles.title} numberOfLines={1} testID={titleTestID}>
-                {title}
-              </Text>
-              <Icon
-                name="chevron-down"
-                size={iconSpecs.titleChevronSize}
-                color={headerSpecs.iconColor}
-              />
-            </View>
-          </View>
-        </View>
-      )}
+      {titleContent}
     </Tappable>
+  ) : (
+    <View
+      style={[styles.titleButton, centredTitle && styles.titleButtonCentred]}
+      accessibilityRole="header"
+    >
+      {titleContent}
+    </View>
   );
+
+  if (panel) {
+    return (
+      // The two-panel view is short on height, so the row starts right under the status bar, as
+      // on a chapter's panels: the inset already leaves air above it
+      <View
+        style={[
+          styles.header,
+          styles.panelHeader,
+          { paddingTop: Math.max(insets.top, spacing.md) },
+        ]}
+        testID={`jesus-header-${panel}`}
+      >
+        {panel === 'left' ? (
+          <View style={styles.leading}>
+            {backButton}
+            {titleButton}
+          </View>
+        ) : (
+          <View style={styles.panelActions}>
+            <Tappable
+              accessibilityLabel="Menu"
+              hitSlop={6}
+              onPress={onMenuPress}
+              style={styles.iconButton}
+              testID="hamburger-menu-button"
+              accessibilityRole="button"
+            >
+              <Icon name="menu" size={headerSpecs.iconSize} color={headerSpecs.iconColor} />
+            </Tappable>
+          </View>
+        )}
+      </View>
+    );
+  }
 
   return (
     // Same padding the reader's ChapterHeader uses — top inset + md.
@@ -249,7 +301,11 @@ export function JesusEventHeader({
  * The bar is DARK in both themes, so its contents are coloured from the header
  * spec, never the body palette (textPrimary is dark in light mode).
  */
-function createStyles(colors: Colors, headerSpecs: ReturnType<typeof getHeaderSpecs>) {
+function createStyles(
+  colors: Colors,
+  headerSpecs: ReturnType<typeof getHeaderSpecs>,
+  pageMargin: number
+) {
   return StyleSheet.create({
     header: {
       minHeight: headerSpecs.height,
@@ -259,8 +315,19 @@ function createStyles(colors: Colors, headerSpecs: ReturnType<typeof getHeaderSp
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: headerSpecs.padding,
+      // The page margin, as the chapter's header: 16 on a phone, wider on a tablet
+      paddingHorizontal: pageMargin,
       paddingBottom: spacing.sm,
+    },
+    // A panel's bar is as tall as its row, like a chapter's panels
+    panelHeader: { minHeight: 0 },
+    panelActions: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      minHeight: headerSpecs.rowHeight,
+      marginRight: -spacing.xs,
     },
     leading: {
       flexDirection: 'row',

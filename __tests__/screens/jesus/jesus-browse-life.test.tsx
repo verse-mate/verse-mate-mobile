@@ -92,7 +92,8 @@ describe('JesusBrowseScreen', () => {
     // the event, and with a way back.
     render(<JesusBrowseScreen />);
     expect(screen.getByTestId('hamburger-menu-button')).toBeTruthy();
-    expect(screen.getByTestId('jesus-selector-button')).toBeTruthy();
+    // A list is not a passage: its title is plain, without the arrow that opens the book list
+    expect(screen.queryByTestId('jesus-selector-button')).toBeNull();
     fireEvent.press(screen.getByTestId('jesus-list-back-button'));
     expect(router.back).toHaveBeenCalled();
   });
@@ -134,7 +135,11 @@ describe('JesusBrowseScreen', () => {
   it('routes to the event', () => {
     render(<JesusBrowseScreen />);
     fireEvent.press(screen.getByTestId('jesus-event-event-storm-stilled'));
-    expect(router.push).toHaveBeenCalledWith('/jesus/event/event-storm-stilled');
+    // `at` is the event's place in this list, for the event's previous / next buttons
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/jesus/event/[slug]',
+      params: { slug: 'event-storm-stilled', at: '0' },
+    });
   });
 
   it('keeps every event tappable even when its saying is quoted above', () => {
@@ -160,7 +165,10 @@ describe('JesusBrowseScreen', () => {
     });
     render(<JesusBrowseScreen />);
     fireEvent.press(screen.getByTestId(`jesus-event-${EVENT.slug}`));
-    expect(router.push).toHaveBeenCalledWith(`/jesus/event/${EVENT.slug}`);
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/jesus/event/[slug]',
+      params: { slug: EVENT.slug, at: '0' },
+    });
   });
 
   it("lists the topic's events without re-quoting them in a panel above", () => {

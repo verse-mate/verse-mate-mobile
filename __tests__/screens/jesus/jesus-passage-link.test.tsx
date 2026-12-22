@@ -60,7 +60,11 @@ describe('JesusPassageLink', () => {
     mockForPassage.mockReturnValue({ data: [event('calming-the-storm', 'Calming the storm')] });
     render(<JesusPassageLink bookId={41} chapter={4} />);
     fireEvent.press(screen.getByText('Calming the storm'));
-    expect(router.push).toHaveBeenCalledWith('/jesus/event/calming-the-storm');
+    // `from: 'chapter'` is what makes back from the event return to this chapter
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/jesus/event/[slug]',
+      params: { slug: 'calming-the-storm', from: 'chapter' },
+    });
   });
 
   it('caps a busy chapter rather than pushing the footer off the screen', () => {

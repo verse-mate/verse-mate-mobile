@@ -36,6 +36,7 @@ import { useNativeText } from '@/hooks/bible/use-native-text';
 import { useWordChoices } from '@/hooks/bible/use-word-choices';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { isEnglishVersion, useChapterAlignment } from '@/hooks/use-chapter-alignment';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { verseNumberGapPaddingDp } from '@/lib/text/compile-paragraph';
 import { ParagraphText } from '@/lib/text/ParagraphText';
 import { groupIntoParagraphs } from '@/lib/text/paragraph-breaks';
@@ -141,7 +142,11 @@ export function JesusPassageBlock({
    * unprovided, where it degrades to opening the reader.
    */
   const interaction = useOptionalBibleInteraction();
-  const styles = useMemo(() => createStyles(colors, fontSize), [colors, fontSize]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(
+    () => createStyles(colors, fontSize, pageMargin),
+    [colors, fontSize, pageMargin]
+  );
   const verses = passage.verses ?? [];
 
   /**
@@ -311,9 +316,9 @@ export function JesusPassageBlock({
   );
 }
 
-function createStyles(colors: Colors, fontSize: number) {
+function createStyles(colors: Colors, fontSize: number, pageMargin: number) {
   return StyleSheet.create({
-    section: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
+    section: { paddingHorizontal: pageMargin, paddingTop: spacing.lg },
     // The reference tag (quiet look), on its own line above the scripture.
     pill: {
       flexDirection: 'row',

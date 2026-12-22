@@ -12,7 +12,7 @@
  * formula with no single moment — so a period's `event_count` is the honest
  * number rather than a total that pretends everything has a place.
  */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ScrollToLocationParamsType, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -21,6 +21,8 @@ import { JesusChrome } from '@/components/jesus/JesusChrome';
 import { EventRow, JesusPlaceholder, queryPhase } from '@/components/jesus/JesusParts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusLife } from '@/hooks/jesus';
+import { useJesusEventList } from '@/hooks/jesus/use-event-list';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { fontSizes, type getColors, spacing, typography } from '@/theme/tokens';
 import type { JesusEventCard } from '@/types/jesus';
 
@@ -37,7 +39,8 @@ export default function JesusLifeScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   const life = useJesusLife();
   const { data } = life;
   const phase = queryPhase(life);
@@ -60,6 +63,13 @@ export default function JesusLifeScreen() {
         .filter((section) => section.data.length > 0),
     [data]
   );
+
+  // The events in the order of His life: an event opened from here steps through them
+  const shown = useMemo(
+    () => sections.flatMap((section) => section.data.map((event) => ({ slug: event.slug }))),
+    [sections]
+  );
+  const openEvent = useJesusEventList(shown);
 
   /**
    * Land on the period an event's heading was tapped from, once the timeline
@@ -132,9 +142,7 @@ export default function JesusLifeScreen() {
               ) : null}
             </View>
           )}
-          renderItem={({ item }) => (
-            <EventRow event={item} onPress={(slug) => router.push(`/jesus/event/${slug}`)} />
-          )}
+          renderItem={({ item }) => <EventRow event={item} onPress={(slug) => openEvent(slug)} />}
           contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
         />
       )}
@@ -142,11 +150,11 @@ export default function JesusLifeScreen() {
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     periodHeader: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.xl,
       paddingBottom: spacing.sm,
     },

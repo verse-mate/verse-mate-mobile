@@ -24,10 +24,11 @@ import { EventRow, JesusPill, JesusPlaceholder, queryPhase } from '@/components/
 import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusBrowse, useJesusContentLanguage, useJesusEvents } from '@/hooks/jesus';
+import { useJesusEventList } from '@/hooks/jesus/use-event-list';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { categoryStats, topicCount, topicGospels } from '@/lib/jesus/browse-copy';
 import {
   fontSizes,
-  fontWeights,
   type getColors,
   iconSpecs,
   interaction,
@@ -65,7 +66,8 @@ export default function JesusBrowseScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   const listRef = useRef<SectionList<Row>>(null);
 
   const browse = useJesusBrowse(type);
@@ -119,6 +121,19 @@ export default function JesusBrowseScreen() {
       data: (topic.events ?? []).map((event) => ({ kind: 'event' as const, event })),
     }));
   }, [data, ungrouped, lifeOrdered.data]);
+
+  // The events in the order the page shows them: an event opened from here steps through them.
+  // `starts` is where each topic begins in that order, since one event can sit under two topics.
+  const { shown, starts } = useMemo(() => {
+    const shown: { slug: string }[] = [];
+    const starts = new Map<unknown, number>();
+    for (const section of sections) {
+      starts.set(section, shown.length);
+      for (const row of section.data) shown.push({ slug: row.event.slug });
+    }
+    return { shown, starts };
+  }, [sections]);
+  const openEvent = useJesusEventList(shown);
 
   /**
    * The section a chip asked for, kept so a failed jump can be retried once the
@@ -282,9 +297,15 @@ export default function JesusBrowseScreen() {
               </Pressable>
             ) : null
           }
-          renderItem={({ item }) => (
-            <EventRow event={item.event} onPress={(slug) => router.push(`/jesus/event/${slug}`)} />
-          )}
+          renderItem={({ item, index, section }) => {
+            const start = starts.get(section);
+            return (
+              <EventRow
+                event={item.event}
+                onPress={(slug) => openEvent(slug, start === undefined ? undefined : start + index)}
+              />
+            );
+          }}
           ListFooterComponent={
             data?.truncated ? (
               <Text style={styles.truncated} testID="jesus-topic-truncated">
@@ -304,42 +325,41 @@ export default function JesusBrowseScreen() {
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     intro: {
       fontSize: fontSizes.body,
       lineHeight: lineHeights.body,
       color: colors.textSecondary,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: pageSpecs.topGap,
     },
     // With no intro above it, the stats line is the first thing under the header
     statsFirst: { paddingTop: pageSpecs.topGap },
-    // A count, not a section name: the quiet label
+    // A count, not a section name: quiet supporting text in sentence case, never small capitals
     stats: {
-      ...typography.eyebrow,
-      color: colors.textSecondary,
-      paddingHorizontal: spacing.lg,
+      ...typography.label,
+      color: colors.textTertiary,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.md,
     },
     pillRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.md,
     },
     pressed: { opacity: interaction.pressedOpacity },
     topicHeader: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.xl,
       paddingBottom: spacing.sm,
     },
     topicTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     topicName: {
-      fontSize: fontSizes.bodyLarge,
-      fontWeight: fontWeights.semibold,
+      ...typography.heading,
       color: colors.textPrimary,
     },
     // Count and chevron travel together on the right, so the chevron cannot
@@ -369,7 +389,7 @@ function createStyles(colors: Colors) {
       fontSize: fontSizes.caption,
       fontStyle: 'italic',
       color: colors.textTertiary,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.lg,
     },
   });

@@ -1,6 +1,6 @@
 /**
  * The chrome every Jesus page wears: the reader-style header bar, the Bible
- * navigation modal (opened on its Jesus tab), and the hamburger menu.
+ * navigation modal (an event's title opens it), and the hamburger menu.
  *
  * One component so the six list pages and the event screen cannot drift into
  * different headers again — which is what happened: the event had the reader
@@ -9,14 +9,12 @@
 
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StackActions } from 'expo-router/react-navigation';
-import { useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { JesusEventHeader, type JesusEventView } from '@/components/jesus/JesusEventHeader';
 import { PageStatusBar } from '@/components/reading-plans/ui';
-
-/** Pages that hold content rather than list it. */
-const CONTENT_ROUTES = new Set(['event/[slug]', 'entry/[slug]']);
+import { JESUS_CONTENT_ROUTES as CONTENT_ROUTES } from '@/lib/jesus/event-lists';
 
 /**
  * "Back" in the Jesus section walks the TREE, not the history.
@@ -38,6 +36,11 @@ const CONTENT_ROUTES = new Set(['event/[slug]', 'entry/[slug]']);
  * The hub is always at the bottom of this stack (app/jesus/_layout
  * `initialRouteName`), so a Jesus page to land on always exists. If the stack
  * cannot be read at all, it falls back to the hub rather than doing nothing.
+ *
+ * One exception: an event opened from a chapter ("In the life of Jesus" under
+ * the text, `?from=chapter`) has no Jesus page under it, and back returns to
+ * that chapter. So does back from an event reached from it by a related-event
+ * hop, since those do not stack.
  */
 export function useJesusBack(): () => void {
   const navigation = useNavigation();
@@ -62,20 +65,40 @@ export function useJesusBack(): () => void {
       return;
     }
 
+    const leaveSection = () => {
+      const parent = navigation.getParent();
+      if (parent?.canGoBack()) parent.goBack();
+      else router.replace('/');
+    };
+
     let target = current - 1;
     if (CONTENT_ROUTES.has(here)) {
+      if (from === 'chapter') {
+        leaveSection();
+        return;
+      }
       if (from === 'search') {
         target = routes.findIndex((r) => r.name === 'index');
       } else {
-        while (target > 0 && CONTENT_ROUTES.has(routes[target]?.name)) target -= 1;
+        while (target >= 0 && CONTENT_ROUTES.has(routes[target]?.name)) target -= 1;
       }
     }
     if (target < 0) {
-      router.replace('/jesus');
+      // No Jesus page under this one. An event opened from a chapter has none, and neither has
+      // an event reached from it: back returns to the chapter. Anything else lands on the hub.
+      const first = routes[0]?.params as { from?: string } | undefined;
+      if (first?.from === 'chapter') leaveSection();
+      else router.replace('/jesus');
       return;
     }
     navigation.dispatch(StackActions.pop(current - target));
   }, [navigation, from]);
+}
+
+export interface JesusChromeControls {
+  onBack: () => void;
+  onTitlePress?: () => void;
+  onMenuPress: () => void;
 }
 
 export function JesusChrome({
@@ -86,6 +109,8 @@ export function JesusChrome({
   titleTestID,
   view,
   onViewChange,
+  passage,
+  split,
 }: {
   title: string;
   /** The header's second line — the Bible version, where there is scripture. */
@@ -96,34 +121,65 @@ export function JesusChrome({
   titleTestID?: string;
   view?: JesusEventView;
   onViewChange?: (view: JesusEventView) => void;
+  /**
+   * The chapter an event's scripture starts in. With it the title opens the book list at that
+   * chapter, as a chapter's own title does. Pages without scripture (the home, the lists) have
+   * a plain title: there the arrow opened a Bible book list from a page that is not a passage.
+   */
+  passage?: { bookId: number; chapter: number };
+  /**
+   * The two-panel view of an event: drawn in place of the header bar, each panel with its own
+   * bar. The chrome still owns back, the book list and the menu, and hands them over.
+   */
+  split?: (chrome: JesusChromeControls) => ReactNode;
 }) {
   const treeBack = useJesusBack();
+  const navigation = useNavigation();
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // The menu's Jesus row, from inside the section: on Jesus home there is nothing to do; from a
+  // page above it, go back to that home; with no home under the page (an event opened from a
+  // chapter), open it
+  const openHome = useCallback(() => {
+    const state = navigation.getState?.();
+    const routes = state?.routes ?? [];
+    const current = state?.index ?? routes.length - 1;
+    let home = current;
+    while (home >= 0 && routes[home]?.name !== 'index') home -= 1;
+    if (home < 0) router.push('/jesus');
+    else if (home < current) navigation.dispatch(StackActions.pop(current - home));
+  }, [navigation]);
 
   return (
     <>
       <PageStatusBar />
-      <JesusEventHeader
-        title={title}
-        subtitle={subtitle}
-        view={view}
-        onViewChange={onViewChange}
-        onTitlePress={() => setNavOpen(true)}
-        onMenuPress={() => setMenuOpen(true)}
-        onBack={onBack ?? treeBack}
-        backTestID={backTestID}
-        titleTestID={titleTestID}
-      />
-      {navOpen ? (
+      {split ? (
+        split({
+          onBack: onBack ?? treeBack,
+          onTitlePress: passage ? () => setNavOpen(true) : undefined,
+          onMenuPress: () => setMenuOpen(true),
+        })
+      ) : (
+        <JesusEventHeader
+          title={title}
+          subtitle={subtitle}
+          view={view}
+          onViewChange={onViewChange}
+          onTitlePress={passage ? () => setNavOpen(true) : undefined}
+          onMenuPress={() => setMenuOpen(true)}
+          onBack={onBack ?? treeBack}
+          backTestID={backTestID}
+          titleTestID={titleTestID}
+        />
+      )}
+      {navOpen && passage ? (
         <BibleNavigationModal
           visible={navOpen}
-          initialTab="JESUS"
-          // A Jesus page is not a chapter, so nothing is highlighted as current;
-          // the selector opens on the Jesus tab and a book pick leaves for the
-          // reader.
-          currentBookId={0}
-          currentChapter={0}
+          // The selector opens where the event's scripture is, and a book pick
+          // leaves for the reader.
+          currentBookId={passage.bookId}
+          currentChapter={passage.chapter}
           onClose={() => setNavOpen(false)}
           onSelectChapter={(bookId, chapter) => {
             setNavOpen(false);
@@ -136,7 +192,7 @@ export function JesusChrome({
           }}
         />
       ) : null}
-      <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
+      <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} onOpenJesus={openHome} />
     </>
   );
 }

@@ -109,6 +109,18 @@ interface Entry {
   solid?: true | { fill: readonly number[]; knockout: readonly number[] };
 }
 
+/**
+ * The Latin cross, for the Jesus section. Lucide's own "cross" has four equal arms and reads as
+ * a first-aid sign, so this one is drawn here in Lucide's manner: the 24 grid, two plain strokes,
+ * the upright reaching from top to bottom and the bar a third of the way down.
+ */
+const iLatinCross: Drawing = {
+  node: [
+    ['path', { d: 'M12 2v20', key: 'upright' }],
+    ['path', { d: 'M6 8h12', key: 'bar' }],
+  ],
+};
+
 const ICONS = {
   add: { drawing: iPlus },
   remove: { drawing: iMinus },
@@ -141,6 +153,7 @@ const ICONS = {
   'color-palette-outline': { drawing: iPalette },
   'copy-outline': { drawing: iCopy },
   'create-outline': { drawing: iSquarePen },
+  'cross-outline': { drawing: iLatinCross },
   'document-text': { drawing: iFileText, solid: { fill: [0], knockout: [1, 2, 3, 4] } },
   'document-text-outline': { drawing: iFileText },
   'download-outline': { drawing: iDownload },

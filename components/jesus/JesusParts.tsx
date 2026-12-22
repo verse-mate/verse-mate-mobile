@@ -12,10 +12,12 @@ import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import {
   fontSizes,
   fontWeights,
   type getColors,
+  iconSizes,
   iconSpecs,
   interaction,
   labelWeightOf,
@@ -73,7 +75,8 @@ export function JesusPlaceholder({
   testID?: string;
 }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   return (
     <View style={styles.placeholder} testID={testID}>
       {loading ? (
@@ -96,7 +99,8 @@ export function SectionHeading({
   testID?: string;
 }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   return (
     <View style={styles.headingRow} testID={testID}>
       <Text style={styles.heading}>{title}</Text>
@@ -120,7 +124,8 @@ export function EventRow({
   onPress: (slug: string) => void;
 }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
@@ -149,7 +154,7 @@ export function EventRow({
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     placeholder: {
       flex: 1,
@@ -167,7 +172,7 @@ function createStyles(colors: Colors) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.xl,
       paddingBottom: spacing.sm,
     },
@@ -175,12 +180,12 @@ function createStyles(colors: Colors) {
       ...typography.heading,
       color: colors.textPrimary,
     },
-    headingCount: { ...typography.caption, color: colors.textTertiary },
+    headingCount: { ...typography.label, color: colors.textTertiary },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       // Divider rule: every hairline runs edge to edge, so the row is padded, not inset
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingVertical: spacing.lg,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.borderSecondary,
@@ -203,7 +208,7 @@ function createStyles(colors: Colors) {
       paddingVertical: spacing.md,
       // 16 inside, like every other list card (settings, highlights, the menu)
       paddingHorizontal: spacing.lg,
-      marginHorizontal: spacing.lg,
+      marginHorizontal: pageMargin,
       marginBottom: spacing.sm,
       borderRadius: radii.lg,
       backgroundColor: colors.contentBox,
@@ -213,7 +218,7 @@ function createStyles(colors: Colors) {
     navCardEmphasis: { backgroundColor: colors.goldTint },
     navIcon: { width: 24, alignItems: 'center' },
     navTitle: {
-      fontSize: fontSizes.bodyLarge,
+      fontSize: fontSizes.body,
       fontWeight: fontWeights.regular,
       color: colors.textPrimary,
     },
@@ -231,6 +236,24 @@ function createStyles(colors: Colors) {
       backgroundColor: colors.tabTrack,
     },
     pillActive: { backgroundColor: colors.gold },
+    passageTag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      alignSelf: 'flex-start',
+      maxWidth: '100%',
+      height: pillSpecs.tag.height,
+      paddingHorizontal: pillSpecs.tag.paddingHorizontal,
+      borderRadius: pillSpecs.radius,
+      // On the page itself, so the same grey as the tab track
+      backgroundColor: colors.tabTrack,
+    },
+    passageTagOnBox: { backgroundColor: colors.control },
+    passageTagText: {
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
+      color: colors.textSecondary,
+    },
     pillPressed: { opacity: interaction.pressedOpacity },
     pillText: {
       flexShrink: 1,
@@ -274,7 +297,8 @@ export function JesusNavCard({
   testID?: string;
 }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   return (
     <Pressable
       onPress={onPress}
@@ -298,6 +322,57 @@ export function JesusNavCard({
   );
 }
 
+/**
+ * A Bible reference as a tag: the one look for a reference that labels or opens a passage
+ * (`pillSpecs.tag`, as above an event's passage and in the chapter Study tab). With `onPress` it
+ * opens the passage and carries the book icon; without, it only labels the text under it.
+ */
+export function PassageTag({
+  label,
+  onPress,
+  onBox,
+  testID,
+}: {
+  label: string;
+  onPress?: () => void;
+  /** Inside a box rather than on the page: one step lighter so the tag still shows */
+  onBox?: boolean;
+  testID?: string;
+}) {
+  const { colors } = useTheme();
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
+  const text = (
+    <Text style={styles.passageTagText} numberOfLines={1}>
+      {label}
+    </Text>
+  );
+  if (!onPress) {
+    return (
+      <View style={[styles.passageTag, onBox && styles.passageTagOnBox]} testID={testID}>
+        {text}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={10}
+      style={({ pressed }) => [
+        styles.passageTag,
+        onBox && styles.passageTagOnBox,
+        pressed && styles.pillPressed,
+      ]}
+    >
+      <Icon name="book-outline" size={iconSizes.caption} color={colors.textSecondary} />
+      {text}
+    </Pressable>
+  );
+}
+
 /** A theme chip — "Kingdom 51" — as used by Explore by Topic. */
 export function JesusPill({
   label,
@@ -313,7 +388,8 @@ export function JesusPill({
   testID?: string;
 }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   return (
     <Pressable
       onPress={onPress}

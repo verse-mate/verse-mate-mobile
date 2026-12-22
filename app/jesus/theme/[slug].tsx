@@ -8,21 +8,18 @@
  * Reached from the hub's Explore-by-Topic chips and from an event's own theme
  * pills, which is the route that was missing entirely from the first port.
  */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusChrome } from '@/components/jesus/JesusChrome';
-import {
-  EventRow,
-  JesusPlaceholder,
-  queryPhase,
-  SectionHeading,
-} from '@/components/jesus/JesusParts';
+import { EventRow, JesusPlaceholder, queryPhase } from '@/components/jesus/JesusParts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusEvents, useJesusOverview } from '@/hooks/jesus';
-import { fontSizes, type getColors, lineHeights, spacing } from '@/theme/tokens';
+import { useJesusEventList } from '@/hooks/jesus/use-event-list';
+import { usePageMargin } from '@/hooks/use-page-margin';
+import { fontSizes, type getColors, lineHeights, spacing, typography } from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -31,7 +28,8 @@ export default function JesusThemeScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
 
   const list = useJesusEvents({ theme: slug });
   const phase = queryPhase(list);
@@ -40,7 +38,10 @@ export default function JesusThemeScreen() {
   const overview = useJesusOverview();
   const theme = overview.data?.themes?.find((th) => th.slug === slug);
 
-  const events = list.data?.events ?? [];
+  const events = useMemo(() => list.data?.events ?? [], [list.data]);
+  // An event opened from here steps through this list
+  const shown = useMemo(() => events.map((event) => ({ slug: event.slug })), [events]);
+  const openEvent = useJesusEventList(shown);
   const total = list.data?.total ?? 0;
 
   return (
@@ -77,29 +78,34 @@ export default function JesusThemeScreen() {
                   {theme.description}
                 </Text>
               ) : null}
-              <SectionHeading
-                title={t('jesus.browse.eventCount', '{{count}} events', { count: total })}
-                count={total}
-              />
+              <Text style={styles.stats}>
+                {t('jesus.browse.eventCount', '{{count}} events', { count: total })}
+              </Text>
             </View>
           }
-          renderItem={({ item }) => (
-            <EventRow event={item} onPress={(s) => router.push(`/jesus/event/${s}`)} />
-          )}
+          renderItem={({ item }) => <EventRow event={item} onPress={(s) => openEvent(s)} />}
         />
       )}
     </View>
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
+    // A count, not a section name: quiet supporting text in sentence case, as on the list pages
+    stats: {
+      ...typography.label,
+      color: colors.textTertiary,
+      paddingHorizontal: pageMargin,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.sm,
+    },
     description: {
       fontSize: fontSizes.body,
       lineHeight: lineHeights.body,
       color: colors.textSecondary,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.sm,
     },
   });

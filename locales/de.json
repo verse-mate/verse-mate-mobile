@@ -348,7 +348,9 @@
       "themes": "Themen",
       "reveals": "Was dies offenbart",
       "noBylineForAccount": "Die Vers-für-Vers-Auslegung von {{account}} wurde noch nicht erstellt.",
-      "openVerse": "Verse Insight für Vers {{number}} öffnen"
+      "openVerse": "Verse Insight für Vers {{number}} öffnen",
+      "previous": "Vorheriges Ereignis",
+      "next": "Nächstes Ereignis"
     },
     "insight": {
       "overview": "Überblick",

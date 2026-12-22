@@ -22,6 +22,7 @@ import { StudyPanel } from '@/components/bible/StudyPanel';
 import {
   JesusPill,
   JesusPlaceholder,
+  PassageTag,
   queryPhase,
   uniqueGospels,
 } from '@/components/jesus/JesusParts';
@@ -30,6 +31,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useFontSize } from '@/hooks/bible/use-font-size';
 import { useJesusCompare } from '@/hooks/jesus';
 import { useBibleVersion } from '@/hooks/use-bible-version';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { covers } from '@/lib/jesus/byline-scope';
 import { type AccountStudy, mergeAccountStudies } from '@/lib/jesus/study-merge';
@@ -45,7 +47,6 @@ import {
   fontSizes,
   fontWeights,
   type getColors,
-  letterSpacing,
   lineHeights,
   pillSpecs,
   radii,
@@ -73,12 +74,13 @@ type Colors = ReturnType<typeof getColors>;
 function useTabStyles() {
   const { colors } = useTheme();
   const { fontSize } = useFontSize();
+  const pageMargin = usePageMargin();
   return useMemo(
     () => ({
-      styles: createStyles(colors, fontSize / fontSizes.bodyLarge),
+      styles: createStyles(colors, fontSize / fontSizes.bodyLarge, pageMargin),
       md: createInsightMarkdownStyles(colors, fontSize),
     }),
-    [colors, fontSize]
+    [colors, fontSize, pageMargin]
   );
 }
 
@@ -735,7 +737,7 @@ function CompareBody({ detail }: { detail: JesusEventDetail }) {
         <View key={account.gospel} style={styles.accountCard}>
           <Text style={styles.accountName}>{account.gospel}</Text>
           {!account.records_it ? (
-            <Text style={styles.reference}>
+            <Text style={styles.accountNone}>
               {t('jesus.event.notRecorded', 'Does not record it')}
             </Text>
           ) : (
@@ -744,7 +746,9 @@ function CompareBody({ detail }: { detail: JesusEventDetail }) {
             // something different in each.
             (account.passages ?? []).map((passage) => (
               <View key={passage.display} style={styles.accountPassage}>
-                <Text style={styles.reference}>{passage.display}</Text>
+                <View style={styles.accountTag}>
+                  <PassageTag label={passage.display} onBox />
+                </View>
                 {passage.emphasis ? (
                   <Text style={styles.accountEmphasis}>{passage.emphasis}</Text>
                 ) : null}
@@ -766,12 +770,12 @@ function CompareBody({ detail }: { detail: JesusEventDetail }) {
 
 /** Minimal markdown skin for a by-line row — body text, nothing structural. */
 
-function createStyles(colors: Colors, scale: number) {
+function createStyles(colors: Colors, scale: number, pageMargin: number) {
   const size = (base: number) => Math.round(base * scale);
   return StyleSheet.create({
     // Under the tab band: the band keeps part of the gap, this adds the rest
     body: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: pillSpecs.switcher.contentGap - pillSpecs.switcher.bandGap,
     },
     // Holds a <Markdown> using the reader's styles. The header above it sets the gap.
@@ -787,18 +791,17 @@ function createStyles(colors: Colors, scale: number) {
     },
     // The first thing under the header or the tabs, which already set the gap above it
     sectionLabelFirst: { marginTop: 0 },
-    group: { marginBottom: spacing.md },
-    // A group inside a section: quiet small capitals in grey
+    group: { marginBottom: spacing.lg },
+    // A group inside a section: the reading pages' sub-heading
     groupLabel: {
-      fontSize: size(fontSizes.caption),
+      fontSize: size(fontSizes.bodyLarge),
       fontWeight: fontWeights.semibold,
-      letterSpacing: letterSpacing.eyebrow,
-      textTransform: 'uppercase',
-      color: colors.textSecondary,
-      marginBottom: spacing.xs,
+      lineHeight: size(fontSizes.bodyLarge * lineHeights.readingHeading),
+      color: colors.textHeading,
+      marginBottom: readingSpecs.headingGap,
     },
     revealRow: { marginBottom: spacing.sm },
-    revealWho: { fontSize: size(fontSizes.bodySmall), color: colors.goldText },
+    revealWho: { fontSize: size(fontSizes.bodySmall), color: colors.textSecondary },
     revealText: {
       fontSize: size(fontSizes.bodyLarge),
       lineHeight: size(fontSizes.bodyLarge) * lineHeights.reading,
@@ -817,9 +820,9 @@ function createStyles(colors: Colors, scale: number) {
       color: colors.textHeading,
     },
     facetQuote: {
-      fontSize: size(fontSizes.body),
-      fontStyle: 'italic',
-      color: colors.textPrimary,
+      fontSize: size(fontSizes.bodyLarge),
+      lineHeight: size(fontSizes.bodyLarge) * lineHeights.reading,
+      color: colors.textBody,
       marginTop: 2,
     },
     bylineNote: {
@@ -846,21 +849,31 @@ function createStyles(colors: Colors, scale: number) {
       borderRadius: radii.lg,
       backgroundColor: colors.contentBox,
     },
+    // Text inside a box is reading size, like the question boxes and the Study tab's boxes
     accountName: {
-      fontSize: size(fontSizes.body),
+      fontSize: size(fontSizes.bodyLarge),
       fontWeight: fontWeights.semibold,
+      lineHeight: size(fontSizes.bodyLarge * lineHeights.readingHeading),
       color: colors.textHeading,
     },
-    accountPassage: { marginTop: spacing.sm },
-    accountAdds: {
+    accountNone: {
       fontSize: size(fontSizes.bodySmall),
-      color: colors.goldText,
-      marginTop: spacing.xs,
+      color: colors.textTertiary,
+      marginTop: readingSpecs.metaGap,
+    },
+    accountPassage: { marginTop: spacing.sm },
+    // The tag sits on its own line above the text it labels
+    accountTag: { marginBottom: pillSpecs.tag.titleGap },
+    accountAdds: {
+      fontSize: size(fontSizes.bodyLarge),
+      lineHeight: size(fontSizes.bodyLarge) * lineHeights.reading,
+      color: colors.textSecondary,
+      marginTop: spacing.sm,
     },
     accountEmphasis: {
-      fontSize: size(fontSizes.bodySmall),
-      color: colors.textSecondary,
-      marginTop: spacing.xs,
+      fontSize: size(fontSizes.bodyLarge),
+      lineHeight: size(fontSizes.bodyLarge) * lineHeights.reading,
+      color: colors.textBody,
     },
   });
 }

@@ -115,6 +115,7 @@ describe('HamburgerMenu coaching row', () => {
     expect(ids[ids.length - 1]).toBe('menu-item-coaching');
     expect(ids.slice(0, -1)).toEqual([
       'menu-item-reading-plans',
+      'menu-item-jesus',
       'menu-item-bookmarks',
       'menu-item-notes',
       'menu-item-highlights',
@@ -149,7 +150,7 @@ describe('HamburgerMenu coaching row', () => {
     await settle();
     await screen.findByTestId('menu-item-reading-plans');
     expect(screen.queryByTestId('menu-item-coaching')).toBeNull();
-    expect(rowIds()).toHaveLength(9);
+    expect(rowIds()).toHaveLength(10);
     expect(mockPostHog.captureException).not.toHaveBeenCalled();
     setPostHogInstance(null);
   });

@@ -14,14 +14,24 @@
  * metadata and never rendered a verse, which made the section feel like a
  * separate product bolted to the side of the app.
  */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
+import { CommonActions } from 'expo-router/react-navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  type GestureResponderEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FloatingActionButtons } from '@/components/bible/FloatingActionButtons';
 import { VerseMateTooltip } from '@/components/bible/VerseMateTooltip';
-import { JesusChrome } from '@/components/jesus/JesusChrome';
-import type { JesusEventView } from '@/components/jesus/JesusEventHeader';
+import { JesusChrome, type JesusChromeControls } from '@/components/jesus/JesusChrome';
+import { JesusEventHeader, type JesusEventView } from '@/components/jesus/JesusEventHeader';
 import {
   EventRow,
   JesusPill,
@@ -31,13 +41,20 @@ import {
 } from '@/components/jesus/JesusParts';
 import { JesusPassageBlock } from '@/components/jesus/JesusPassageBlock';
 import { JESUS_TABS, type JesusTab, JesusTabBodies } from '@/components/jesus/JesusTabBodies';
+import { SplitView } from '@/components/ui/SplitView';
 import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
 import { Tappable } from '@/components/ui/Tappable';
 import { useOptionalAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { BOTTOM_THRESHOLD, useFABVisibility } from '@/hooks/bible/use-fab-visibility';
 import { useJesusEvent } from '@/hooks/jesus';
+import { useListOpenedFrom } from '@/hooks/jesus/use-event-list';
 import { useBibleVersion } from '@/hooks/use-bible-version';
+import { useDeviceInfo } from '@/hooks/use-device-info';
+import { usePageMargin } from '@/hooks/use-page-margin';
+import { eventList, positionInList } from '@/lib/jesus/event-lists';
 import {
+  fabSpecs,
   fontSizes,
   fontWeights,
   type getColors,
@@ -52,12 +69,18 @@ import type { JesusEventPassage } from '@/types/jesus';
 
 type Colors = ReturnType<typeof getColors>;
 
+/** A touch that ends this close to where it began, this soon, is a tap and not a scroll */
+const TAP_MAX_MOVE = 8;
+const TAP_MAX_MS = 300;
+
 export default function JesusEventScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, at, from } = useLocalSearchParams<{ slug: string; at?: string; from?: string }>();
+  const navigation = useNavigation();
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
 
   const { bibleVersion } = useBibleVersion();
   const [view, setView] = useState<JesusEventView>('bible');
@@ -94,6 +117,12 @@ export default function JesusEventScreen() {
   const { data } = query;
   const phase = queryPhase(query);
 
+  // A tablet held sideways shows the event as it shows a chapter: the scripture on the left, the
+  // insight on the right, each panel with its own bar
+  const { useSplitView, splitRatio, setSplitRatio, splitViewMode, setSplitViewMode, foldLocked } =
+    useDeviceInfo();
+  const split = useSplitView && phase !== 'offline' && phase !== 'loading' && Boolean(data);
+
   // The passages carrying scripture are the TOP-LEVEL ones; `event.passages` is
   // the reference list without verse text.
   const passages = data?.passages ?? [];
@@ -108,6 +137,74 @@ export default function JesusEventScreen() {
   const openInReader = useCallback((bookId: number, chapter: number) => {
     router.push(`/bible/${bookId}/${chapter}`);
   }, []);
+
+  /*
+    An event opened from a chapter ("In the life of Jesus" under the text) belongs to that
+    chapter's visit: back, by the button or by the edge swipe, returns to the chapter. The section
+    puts Jesus home under every page it opens, so that page is taken out from under this one.
+  */
+  useEffect(() => {
+    if (from !== 'chapter') return;
+    const state = navigation.getState?.();
+    if (!state || state.routes.length !== 2 || state.index !== 1) return;
+    const [home, event] = state.routes;
+    if (home?.name !== 'index' || !event) return;
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ key: event.key, name: event.name, params: event.params }],
+      })
+    );
+  }, [from, navigation]);
+
+  // The list this event was opened from gives the previous and the next event
+  const list = eventList(useListOpenedFrom());
+  const position = positionInList(list, slug, at === undefined ? undefined : Number(at));
+  const previous = position > 0 ? list[position - 1] : undefined;
+  const next = position >= 0 ? list[position + 1] : undefined;
+  const steps = Boolean(previous || next);
+
+  const stepTo = useCallback((target: number, targetSlug: string) => {
+    setInsight(null);
+    router.setParams({ slug: targetSlug, at: String(target) });
+  }, []);
+
+  // The reader's previous / next buttons: they show on a tap, a fast scroll up and at the end,
+  // and fade while reading
+  const { visible: stepsVisible, handleScroll, handleTap } = useFABVisibility();
+  const lastScroll = useRef({ y: 0, time: 0 });
+  const onScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+      const now = Date.now();
+      const elapsed = now - lastScroll.current.time;
+      const velocity =
+        elapsed > 0 ? ((contentOffset.y - lastScroll.current.y) / elapsed) * 1000 : 0;
+      lastScroll.current = { y: contentOffset.y, time: now };
+      const atBottom =
+        contentOffset.y + layoutMeasurement.height >= contentSize.height - BOTTOM_THRESHOLD;
+      handleScroll(velocity, atBottom);
+    },
+    [handleScroll]
+  );
+  const touch = useRef({ x: 0, y: 0, time: 0 });
+  const onTouchStart = useCallback((event: GestureResponderEvent) => {
+    touch.current = {
+      x: event.nativeEvent.pageX,
+      y: event.nativeEvent.pageY,
+      time: Date.now(),
+    };
+  }, []);
+  const onTouchEnd = useCallback(
+    (event: GestureResponderEvent) => {
+      const moved = Math.max(
+        Math.abs(event.nativeEvent.pageX - touch.current.x),
+        Math.abs(event.nativeEvent.pageY - touch.current.y)
+      );
+      if (moved <= TAP_MAX_MOVE && Date.now() - touch.current.time <= TAP_MAX_MS) handleTap();
+    },
+    [handleTap]
+  );
 
   const body = (
     <>
@@ -177,6 +274,123 @@ export default function JesusEventScreen() {
     </>
   );
 
+  const tabStrip = (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tabStrip}
+      contentContainerStyle={styles.tabStripContent}
+      testID="jesus-event-tabs"
+    >
+      <View style={styles.tabTrack}>
+        <SwitcherIndicator slide={tabSlide} color={colors.gold} />
+        {JESUS_TABS.map((entry, index) => (
+          <Tappable
+            hitSlop={{ top: 4, bottom: 4 }}
+            key={entry.id}
+            onPress={() => setTab(entry.id)}
+            onLayout={tabSlide.onTabLayout(index)}
+            style={[styles.tab, tab === entry.id && !tabSlide.ready && styles.tabActive]}
+            testID={`jesus-event-tab-${entry.id}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === entry.id }}
+          >
+            <SwitcherLabel
+              slide={tabSlide}
+              index={index}
+              activeColor={colors.onGold}
+              inactiveColor={colors.textPrimary}
+              style={[styles.tabText, tab === entry.id && styles.tabTextActive]}
+            >
+              {t(`jesus.tab.${entry.id}`, entry.label)}
+            </SwitcherLabel>
+          </Tappable>
+        ))}
+      </View>
+    </ScrollView>
+  );
+
+  const stepButtons = steps ? (
+    <FloatingActionButtons
+      // A step keeps the buttons up, so the next one can follow straight away
+      onPrevious={() => {
+        if (!previous) return;
+        handleTap();
+        stepTo(position - 1, previous.slug);
+      }}
+      onNext={() => {
+        if (!next) return;
+        handleTap();
+        stepTo(position + 1, next.slug);
+      }}
+      showPrevious={Boolean(previous)}
+      showNext={Boolean(next)}
+      visible={stepsVisible}
+      previousLabel={t('jesus.event.previous', 'Previous event')}
+      nextLabel={t('jesus.event.next', 'Next event')}
+      previousTestID="jesus-event-previous"
+      nextTestID="jesus-event-next"
+    />
+  ) : null;
+
+  // Room under the text for the two buttons, which rest over the end of the page
+  const bodyBottom = insets.bottom + spacing.xxxl + (steps ? fabSpecs.dark.size + spacing.lg : 0);
+
+  const renderSplit = (chrome: JesusChromeControls) =>
+    data ? (
+      <SplitView
+        splitRatio={splitRatio}
+        onSplitRatioChange={setSplitRatio}
+        lockedToFold={foldLocked}
+        viewMode={splitViewMode}
+        onViewModeChange={setSplitViewMode}
+        edgeTabsVisible={stepsVisible}
+        testID="jesus-event-split"
+        leftContent={
+          <View style={styles.screen} testID="jesus-event-bible-panel">
+            <JesusEventHeader
+              panel="left"
+              title={data.event.title}
+              subtitle={bibleVersion ?? undefined}
+              onTitlePress={chrome.onTitlePress}
+              onMenuPress={chrome.onMenuPress}
+              onBack={chrome.onBack}
+              backTestID="jesus-event-back"
+            />
+            <ScrollView
+              // A new event starts at its top
+              key={slug}
+              contentContainerStyle={{ paddingBottom: bodyBottom }}
+              onScroll={onScroll}
+              scrollEventThrottle={16}
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
+              testID="jesus-event-body"
+            >
+              {body}
+            </ScrollView>
+            {stepButtons}
+          </View>
+        }
+        rightContent={
+          <View style={styles.screen} testID="jesus-event-insight-panel">
+            <JesusEventHeader panel="right" title="" onMenuPress={chrome.onMenuPress} />
+            {tabStrip}
+            <ScrollView
+              key={slug}
+              contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
+            >
+              <View testID={`jesus-event-panel-${tab}`}>
+                <JesusTabBodies tab={tab} detail={data} />
+              </View>
+            </ScrollView>
+          </View>
+        }
+      />
+    ) : null;
+
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -188,48 +402,18 @@ export default function JesusEventScreen() {
         view={view}
         onViewChange={setView}
         backTestID="jesus-event-back"
+        passage={
+          passages[0] ? { bookId: passages[0].book_id, chapter: passages[0].chapter } : undefined
+        }
+        split={split ? renderSplit : undefined}
       />
 
       {/* The pills name the insight views only, so they belong to that side of
           the toggle — the reader hides them on its Bible view for the same
           reason. */}
-      {view === 'insight' ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabStrip}
-          contentContainerStyle={styles.tabStripContent}
-          testID="jesus-event-tabs"
-        >
-          <View style={styles.tabTrack}>
-            <SwitcherIndicator slide={tabSlide} color={colors.gold} />
-            {JESUS_TABS.map((entry, index) => (
-              <Tappable
-                hitSlop={{ top: 4, bottom: 4 }}
-                key={entry.id}
-                onPress={() => setTab(entry.id)}
-                onLayout={tabSlide.onTabLayout(index)}
-                style={[styles.tab, tab === entry.id && !tabSlide.ready && styles.tabActive]}
-                testID={`jesus-event-tab-${entry.id}`}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: tab === entry.id }}
-              >
-                <SwitcherLabel
-                  slide={tabSlide}
-                  index={index}
-                  activeColor={colors.onGold}
-                  inactiveColor={colors.textPrimary}
-                  style={[styles.tabText, tab === entry.id && styles.tabTextActive]}
-                >
-                  {t(`jesus.tab.${entry.id}`, entry.label)}
-                </SwitcherLabel>
-              </Tappable>
-            ))}
-          </View>
-        </ScrollView>
-      ) : null}
+      {!split && view === 'insight' ? tabStrip : null}
 
-      {phase === 'offline' ? (
+      {split ? null : phase === 'offline' ? (
         <JesusPlaceholder
           message={t('jesus.offline.message', "You're offline — this needs a connection.")}
           testID="jesus-event-offline"
@@ -243,7 +427,13 @@ export default function JesusEventScreen() {
         />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}
+          // A new event starts at its top
+          key={slug}
+          contentContainerStyle={{ paddingBottom: bodyBottom }}
+          onScroll={steps ? onScroll : undefined}
+          scrollEventThrottle={16}
+          onTouchStart={steps ? onTouchStart : undefined}
+          onTouchEnd={steps ? onTouchEnd : undefined}
           testID="jesus-event-body"
         >
           {view === 'bible' ? (
@@ -255,6 +445,8 @@ export default function JesusEventScreen() {
           )}
         </ScrollView>
       )}
+
+      {split ? null : stepButtons}
 
       {/* Verse Insight, in place — see the `insight` state above. */}
       {insight ? (
@@ -275,27 +467,28 @@ export default function JesusEventScreen() {
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     // Opens that period in "Follow His Life", so it is gold: text that can be tapped
     period: {
       ...typography.label,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: pageSpecs.topGap,
       color: colors.goldText,
     },
     title: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.xs,
       fontSize: fontSizes.displayMedium,
       fontWeight: fontWeights.semibold,
+      lineHeight: lineHeights.displayMedium,
       color: colors.textHeading,
     },
     // With no period line above it, the title is the first thing under the header
     titleFirst: { paddingTop: pageSpecs.topGap },
     summary: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.sm,
       fontSize: fontSizes.bodySmall,
       lineHeight: lineHeights.bodySmall,
@@ -305,7 +498,7 @@ function createStyles(colors: Colors) {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: spacing.sm,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       marginBottom: spacing.sm,
     },
     /*
@@ -325,7 +518,7 @@ function createStyles(colors: Colors) {
       height: pillSpecs.switcher.height,
       marginTop: pillSpecs.switcher.topGap,
       marginBottom: pillSpecs.switcher.bandGap,
-      marginHorizontal: spacing.lg,
+      marginHorizontal: pageMargin,
     },
     tabStripContent: {
       flexGrow: 1,

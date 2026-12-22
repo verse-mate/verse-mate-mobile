@@ -18,11 +18,13 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusChrome } from '@/components/jesus/JesusChrome';
-import { EventRow, JesusPill } from '@/components/jesus/JesusParts';
+import { EventRow, PassageTag } from '@/components/jesus/JesusParts';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useJesusLife } from '@/hooks/jesus';
+import { useJesusEventList } from '@/hooks/jesus/use-event-list';
+import { usePageMargin } from '@/hooks/use-page-margin';
 import { eventsForSermon, rangeLabel, SERMONS } from '@/lib/jesus/sermons';
-import { fontSizes, type getColors, spacing, typography } from '@/theme/tokens';
+import { fontSizes, type getColors, lineHeights, spacing, typography } from '@/theme/tokens';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -30,7 +32,8 @@ export default function JesusSermonsScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const pageMargin = usePageMargin();
+  const styles = useMemo(() => createStyles(colors, pageMargin), [colors, pageMargin]);
   const life = useJesusLife();
 
   // The timeline's own order is chronological, so matching against it
@@ -39,6 +42,19 @@ export default function JesusSermonsScreen() {
     const events = (life.data ?? []).flatMap((period) => period.events ?? []);
     return SERMONS.map((sermon) => ({ sermon, events: eventsForSermon(events, sermon) }));
   }, [life.data]);
+
+  // The events in the order the page shows them: an event opened from here steps through them.
+  // `starts` is where each sermon begins in that order.
+  const { shown, starts } = useMemo(() => {
+    const shown: { slug: string }[] = [];
+    const starts: number[] = [];
+    for (const { events } of sermons) {
+      starts.push(shown.length);
+      for (const event of events) shown.push({ slug: event.slug });
+    }
+    return { shown, starts };
+  }, [sermons]);
+  const openEvent = useJesusEventList(shown);
 
   return (
     <View style={styles.screen}>
@@ -54,7 +70,7 @@ export default function JesusSermonsScreen() {
             'His longest teachings. Open an account to read the whole sermon in the Bible.'
           )}
         </Text>
-        {sermons.map(({ sermon, events }) => (
+        {sermons.map(({ sermon, events }, sermonIndex) => (
           <View key={sermon.slug} testID={`jesus-sermon-${sermon.slug}`}>
             <View style={styles.header}>
               <Text style={styles.title}>{t(`jesus.sermons.${sermon.key}Name`, sermon.name)}</Text>
@@ -63,7 +79,7 @@ export default function JesusSermonsScreen() {
               </Text>
               <View style={styles.accounts}>
                 {sermon.accounts.map((range) => (
-                  <JesusPill
+                  <PassageTag
                     key={rangeLabel(range)}
                     label={rangeLabel(range)}
                     onPress={() => router.push(`/bible/${range.bookId}/${range.from[0]}`)}
@@ -72,11 +88,11 @@ export default function JesusSermonsScreen() {
                 ))}
               </View>
             </View>
-            {events.map((event) => (
+            {events.map((event, index) => (
               <EventRow
                 key={event.slug}
                 event={event}
-                onPress={(slug) => router.push(`/jesus/event/${slug}`)}
+                onPress={(slug) => openEvent(slug, (starts[sermonIndex] ?? 0) + index)}
               />
             ))}
           </View>
@@ -86,17 +102,18 @@ export default function JesusSermonsScreen() {
   );
 }
 
-function createStyles(colors: Colors) {
+function createStyles(colors: Colors, pageMargin: number) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     intro: {
-      fontSize: fontSizes.bodySmall,
+      fontSize: fontSizes.body,
+      lineHeight: lineHeights.body,
       color: colors.textSecondary,
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.lg,
     },
     header: {
-      paddingHorizontal: spacing.lg,
+      paddingHorizontal: pageMargin,
       paddingTop: spacing.xl,
       paddingBottom: spacing.sm,
     },
