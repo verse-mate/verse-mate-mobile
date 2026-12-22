@@ -15,8 +15,8 @@ import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { drawerSpecs, fontSizes, fontWeights, iconSizes, radii } from '@/theme/tokens';
 
 export interface DrawerHeaderProps {
-  /** The drawer's name, shown as a small gold label */
-  title: string;
+  /** The drawer's name, shown as a small gold label; a node replaces the label (the word card's headword) */
+  title: ReactNode;
   /** Closes the drawer. Leave it out to hide the close button. */
   onClose?: () => void;
   /** Hide the handle for drawers that cannot be dragged, or where a library draws it */
@@ -63,9 +63,13 @@ export function DrawerHeader({
     >
       {showHandle && <View style={[styles.handle, { backgroundColor: colors.edge }]} />}
       <View style={[styles.row, showHandle && styles.rowBelowHandle]}>
-        <Text style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>
-          {title}
-        </Text>
+        {typeof title === 'string' ? (
+          <Text style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>
+            {title}
+          </Text>
+        ) : (
+          title
+        )}
         <View style={styles.trailing}>
           {accessory}
           {onClose && (
