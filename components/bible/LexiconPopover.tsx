@@ -279,7 +279,15 @@ export function LexiconPopover({
           <View style={styles.header} testID={`${testID}-header`}>
             {/* The library draws the handle above, so none here */}
             <DrawerHeader
-              title="Lexicon"
+              title={
+                <Text
+                  style={styles.surface}
+                  accessibilityRole="header"
+                  testID={`${testID}-surface`}
+                >
+                  {surface}
+                </Text>
+              }
               onClose={handleClosePress}
               showHandle={false}
               belowLibraryHandle
@@ -295,11 +303,6 @@ export function LexiconPopover({
                   testID={`${testID}-word-choices`}
                 />
               ) : null}
-              {/* Same order as the web card (Andy, 2026-11-01): the word as it reads in the verse is the
-                headword, then the readable transliteration, then the original script, smaller. */}
-              <Text style={styles.surface} accessibilityRole="header" testID={`${testID}-surface`}>
-                {surface}
-              </Text>
               <View style={styles.headerRow}>
                 <Text style={styles.translit}>{entry.translit}</Text>
                 <Text style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}>{entry.lemma}</Text>
@@ -452,7 +455,7 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
     },
     headword: {
       paddingHorizontal: drawerSpecs.sidePadding,
-      paddingTop: drawerSpecs.titleToContent,
+      paddingTop: drawerSpecs.labelToContent,
     },
     headerRow: {
       flexDirection: 'row',
@@ -460,10 +463,10 @@ const createStyles = (colors: ReturnType<typeof getColors>, bottomInset: number)
       gap: spacing.sm,
     },
     surface: {
-      fontSize: fontSizes.heading2,
+      flexShrink: 1,
+      fontSize: fontSizes.heading1,
       fontWeight: fontWeights.semibold,
       color: colors.textPrimary,
-      marginBottom: drawerSpecs.labelToContent,
     },
     lemma: {
       fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }),

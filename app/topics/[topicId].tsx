@@ -768,8 +768,8 @@ function TopicHeader({
   const styles = useMemo(() => createHeaderStyles(headerSpecs, colors), [headerSpecs, colors]);
   const insets = useSafeAreaInsets();
 
-  const [bibleButtonWidth, setBibleButtonWidth] = useState(0);
-  const [insightButtonWidth, setInsightButtonWidth] = useState(0);
+  const bibleButtonWidth = useSharedValue(0);
+  const insightButtonWidth = useSharedValue(0);
 
   // The same stretch-and-settle pill as every switcher. It starts the moment toggleProgress starts
   // to move (UI thread), without waiting for the view to re-render.
@@ -781,12 +781,12 @@ function TopicHeader({
   // Measure individual button widths
   const handleBibleLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
-    setBibleButtonWidth(width);
+    bibleButtonWidth.value = width;
   };
 
   const handleInsightLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
-    setInsightButtonWidth(width);
+    insightButtonWidth.value = width;
   };
 
   // Indicator pill animation — runs entirely on the UI thread via the
@@ -796,14 +796,15 @@ function TopicHeader({
     'worklet';
     // The indicator moves one tab width plus the gap between the two tabs.
     // The pill's edges: it stretches towards the tapped side, then the back edge springs after it
-    const translateX = pillLeft.value * (bibleButtonWidth + switcherInset);
-    const end = bibleButtonWidth + pillRight.value * (switcherInset + insightButtonWidth);
+    const translateX = pillLeft.value * (bibleButtonWidth.value + switcherInset);
+    const end =
+      bibleButtonWidth.value + pillRight.value * (switcherInset + insightButtonWidth.value);
     const width = end - translateX;
     return {
       transform: [{ translateX }],
       width: Math.max(0, width),
     };
-  }, [bibleButtonWidth, insightButtonWidth, switcherInset]);
+  }, [switcherInset]);
 
   // Animated text colors — flip on the UI thread alongside the pill.
   const inactiveColor = headerSpecs.toggleLabelColor;

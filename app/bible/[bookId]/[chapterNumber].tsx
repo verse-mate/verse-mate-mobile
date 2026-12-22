@@ -1248,8 +1248,8 @@ function ChapterHeader({
   );
   const insets = useSafeAreaInsets();
 
-  const [bibleButtonWidth, setBibleButtonWidth] = useState(0);
-  const [insightButtonWidth, setInsightButtonWidth] = useState(0);
+  const bibleButtonWidth = useSharedValue(0);
+  const insightButtonWidth = useSharedValue(0);
 
   // The same stretch-and-settle pill as every switcher. It starts the moment toggleProgress starts
   // to move (UI thread), without waiting for the view to re-render.
@@ -1286,27 +1286,27 @@ function ChapterHeader({
   // Measure individual button widths
   const handleBibleLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
-    setBibleButtonWidth(width);
+    bibleButtonWidth.value = width;
   };
 
   const handleInsightLayout = (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
-    setInsightButtonWidth(width);
+    insightButtonWidth.value = width;
   };
 
   // Animated style for the indicator (runs on native thread)
   const indicatorAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
     // The pill's edges: it stretches towards the tapped side, then the back edge springs after it
-    const translateX = pillLeft.value * (bibleButtonWidth + TOGGLE_GAP);
-    const end = bibleButtonWidth + pillRight.value * (TOGGLE_GAP + insightButtonWidth);
+    const translateX = pillLeft.value * (bibleButtonWidth.value + TOGGLE_GAP);
+    const end = bibleButtonWidth.value + pillRight.value * (TOGGLE_GAP + insightButtonWidth.value);
     const width = end - translateX;
 
     return {
       transform: [{ translateX }],
       width: Math.max(0, width),
     };
-  }, [bibleButtonWidth, insightButtonWidth]);
+  });
 
   /**
    * Safe navigation press handler to prevent double-triggering
