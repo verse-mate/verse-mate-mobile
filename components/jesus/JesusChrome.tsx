@@ -124,10 +124,12 @@ export function useJesusBack(): () => void {
       }
     }
     if (target < 0) {
-      // No Jesus page under this one. An event opened from a chapter has none, and neither has
-      // an event reached from it: back returns to the chapter. Anything else lands on the hub.
+      // No Jesus page under this one. A page opened from a chapter or from the Search drawer has
+      // none, and neither has an event reached from it: back returns to that chapter (or to the
+      // drawer). Anything else lands on the hub.
       const first = routes[0]?.params as { from?: string } | undefined;
-      if (first?.from === 'chapter') leaveSection();
+      if (first?.from === 'drawer') jesusDrawerReturn.request();
+      if (first?.from === 'chapter' || first?.from === 'drawer') leaveSection();
       else router.replace('/jesus');
       return;
     }

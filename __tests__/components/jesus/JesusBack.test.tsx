@@ -105,6 +105,20 @@ describe('useJesusBack', () => {
     expect(jesusDrawerReturn.takeRequest()).toBe(false);
   });
 
+  it('an event hopped to from a page opened from the drawer goes back to the drawer', () => {
+    mockState = {
+      index: 1,
+      routes: [
+        { name: 'event/[slug]', params: { from: 'drawer' } },
+        { name: 'event/[slug]', params: {} },
+      ],
+    };
+    renderHook(() => useJesusBack()).result.current();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(mockParentGoBack).toHaveBeenCalled();
+    expect(jesusDrawerReturn.takeRequest()).toBe(true);
+  });
+
   it('the hub leaves the section', () => {
     mockState = stack('index');
     renderHook(() => useJesusBack()).result.current();

@@ -13,7 +13,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 let pending = false;
-let opening = false;
+let openingAt: number | null = null;
+const OPENING_WINDOW_MS = 1000;
 let drawerPage: object | null = null;
 let openOnJesus = false;
 let scrollY = 0;
@@ -30,13 +31,13 @@ export const jesusDrawerReturn = {
   },
   /** The drawer's Jesus list is opening a page */
   opening() {
-    opening = true;
+    openingAt = Date.now();
   },
   /** A page with the drawer lost focus; if the drawer opened a page, this is the one to return to */
   left(page: object) {
-    if (!opening) return;
-    opening = false;
-    drawerPage = page;
+    const opened = openingAt !== null && Date.now() - openingAt < OPENING_WINDOW_MS;
+    openingAt = null;
+    if (opened) drawerPage = page;
   },
   takeRequest(page?: object): boolean {
     const was = pending || (page !== undefined && page === drawerPage);
