@@ -116,6 +116,40 @@ describe('JesusNavTab', () => {
     expect(router.push).toHaveBeenCalledWith('/jesus/study/the-i-am-statements?from=drawer');
   });
 
+  it('marks the page the drawer was on, so any way back to it reopens the drawer', () => {
+    const drawerPage = {};
+    const pageOpenedLater = {};
+    render(<JesusNavTab query="" onNavigate={jest.fn()} />);
+    fireEvent.press(screen.getByTestId('jesus-tab-sermons'));
+    jesusDrawerReturn.left(drawerPage);
+    jesusDrawerReturn.left(pageOpenedLater);
+
+    expect(jesusDrawerReturn.takeRequest(pageOpenedLater)).toBe(false);
+    expect(jesusDrawerReturn.takeRequest(drawerPage)).toBe(true);
+    expect(jesusDrawerReturn.takeTab()).toBe(true);
+    expect(jesusDrawerReturn.takeRequest(drawerPage)).toBe(false);
+  });
+
+  it('a search result does not mark the page', () => {
+    const drawerPage = {};
+    mockSearch.mockReturnValue({
+      data: [
+        {
+          slug: 'you-must-be-born-again',
+          title: 'You must be born again',
+          kind_label: 'Claim',
+          references: [{ display: 'John 3:3' }],
+        },
+      ],
+      isPending: false,
+      fetchStatus: 'idle',
+    });
+    render(<JesusNavTab query="born again" onNavigate={jest.fn()} />);
+    fireEvent.press(screen.getByTestId('jesus-tab-entry-you-must-be-born-again'));
+    jesusDrawerReturn.left(drawerPage);
+    expect(jesusDrawerReturn.takeRequest(drawerPage)).toBe(false);
+  });
+
   it('searches facets, and opens the event that carries the one picked', () => {
     // `from=search` sends "back" from a searched page to the Jesus home, not to the drawer.
     mockSearch.mockReturnValue({

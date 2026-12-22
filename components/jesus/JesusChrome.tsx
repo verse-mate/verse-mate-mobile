@@ -8,14 +8,36 @@
  */
 
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { StackActions } from 'expo-router/react-navigation';
-import { type ReactNode, useCallback, useState } from 'react';
+import { CommonActions, StackActions } from 'expo-router/react-navigation';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { JesusEventHeader, type JesusEventView } from '@/components/jesus/JesusEventHeader';
 import { PageStatusBar } from '@/components/reading-plans/ui';
 import { jesusDrawerReturn, useJesusDrawerReturn } from '@/lib/jesus/drawer-return';
 import { JESUS_CONTENT_ROUTES as CONTENT_ROUTES } from '@/lib/jesus/event-lists';
+
+/**
+ * The edge swipe and the Android back button pop the stack without `useJesusBack`. For a page
+ * opened from the Search drawer outside the section, the Jesus home is taken out from under it,
+ * so that pop also leaves the section for the page the drawer was on, which reopens the drawer.
+ */
+export function useDrawerPageNativeBack() {
+  const navigation = useNavigation();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  useEffect(() => {
+    if (from !== 'drawer') return;
+    const state = navigation.getState?.();
+    const [home, page] = state?.routes ?? [];
+    if (state?.routes.length !== 2 || state.index !== 1 || home?.name !== 'index' || !page) return;
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ key: page.key, name: page.name, params: page.params }],
+      })
+    );
+  }, [from, navigation]);
+}
 
 /**
  * "Back" in the Jesus section walks the TREE, not the history.
@@ -152,6 +174,7 @@ export function JesusChrome({
   split?: (chrome: JesusChromeControls) => ReactNode;
 }) {
   const treeBack = useJesusBack();
+  useDrawerPageNativeBack();
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // Back from a page opened from this page's drawer (its Jesus tab) opens the drawer again

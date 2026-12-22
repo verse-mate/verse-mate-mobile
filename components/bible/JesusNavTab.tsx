@@ -143,8 +143,11 @@ export function JesusNavTab({ query, onNavigate }: { query: string; onNavigate: 
     onNavigate();
     router.push(to as never);
   };
-  // `from=drawer`: back from a page opened from the list returns to this drawer (useJesusBack)
-  const go = (to: string) => open(`${to}?from=drawer`);
+  // `from=drawer`: back from a page opened from the list returns to this drawer
+  const go = (to: string) => {
+    jesusDrawerReturn.opening();
+    open(`${to}?from=drawer`);
+  };
 
   if (term) {
     const entries = search.data ?? [];

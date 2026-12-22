@@ -3,14 +3,18 @@
  * drawer: the page under it shows again with the drawer open on the Jesus tab, scrolled to
  * where it was left.
  *
- * The page that goes back asks for it (`request`), the page that comes into view opens its
- * drawer (`useJesusDrawerReturn`), and the drawer picks the Jesus tab (`takeTab`) and the list
- * its place (`takeScroll`). Each step is used once.
+ * The drawer's list marks that it is opening a page (`opening`), and the page the drawer was on
+ * remembers itself as it loses focus (`left`). When that page is back in focus, by the header's
+ * back, the edge swipe or the Android back button, it opens its drawer (`useJesusDrawerReturn`),
+ * and the drawer picks the Jesus tab (`takeTab`) and the list its place (`takeScroll`). The header
+ * back can also ask directly (`request`). Each step is used once.
  */
 import { useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 let pending = false;
+let opening = false;
+let drawerPage: object | null = null;
 let openOnJesus = false;
 let scrollY = 0;
 let restoreY: number | null = null;
@@ -24,10 +28,21 @@ export const jesusDrawerReturn = {
   request() {
     pending = true;
   },
-  takeRequest(): boolean {
-    const was = pending;
+  /** The drawer's Jesus list is opening a page */
+  opening() {
+    opening = true;
+  },
+  /** A page with the drawer lost focus; if the drawer opened a page, this is the one to return to */
+  left(page: object) {
+    if (!opening) return;
+    opening = false;
+    drawerPage = page;
+  },
+  takeRequest(page?: object): boolean {
+    const was = pending || (page !== undefined && page === drawerPage);
     pending = false;
     if (was) {
+      drawerPage = null;
       openOnJesus = true;
       restoreY = scrollY;
     }
@@ -50,9 +65,11 @@ export const jesusDrawerReturn = {
  * Takes the setter of the page's "drawer is open" state.
  */
 export function useJesusDrawerReturn(setDrawerOpen: (open: boolean) => void) {
+  const [page] = useState(() => ({}));
   useFocusEffect(
     useCallback(() => {
-      if (jesusDrawerReturn.takeRequest()) setDrawerOpen(true);
-    }, [setDrawerOpen])
+      if (jesusDrawerReturn.takeRequest(page)) setDrawerOpen(true);
+      return () => jesusDrawerReturn.left(page);
+    }, [page, setDrawerOpen])
   );
 }
