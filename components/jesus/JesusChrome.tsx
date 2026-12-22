@@ -8,13 +8,36 @@
  */
 
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { StackActions } from 'expo-router/react-navigation';
-import { type ReactNode, useCallback, useState } from 'react';
+import { CommonActions, StackActions } from 'expo-router/react-navigation';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { JesusEventHeader, type JesusEventView } from '@/components/jesus/JesusEventHeader';
 import { PageStatusBar } from '@/components/reading-plans/ui';
+import { jesusDrawerReturn, useJesusDrawerReturn } from '@/lib/jesus/drawer-return';
 import { JESUS_CONTENT_ROUTES as CONTENT_ROUTES } from '@/lib/jesus/event-lists';
+
+/**
+ * The edge swipe and the Android back button pop the stack without `useJesusBack`. For a page
+ * opened from the Search drawer outside the section, the Jesus home is taken out from under it,
+ * so that pop also leaves the section for the page the drawer was on, which reopens the drawer.
+ */
+export function useDrawerPageNativeBack() {
+  const navigation = useNavigation();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  useEffect(() => {
+    if (from !== 'drawer') return;
+    const state = navigation.getState?.();
+    const [home, page] = state?.routes ?? [];
+    if (state?.routes.length !== 2 || state.index !== 1 || home?.name !== 'index' || !page) return;
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ key: page.key, name: page.name, params: page.params }],
+      })
+    );
+  }, [from, navigation]);
+}
 
 /**
  * "Back" in the Jesus section walks the TREE, not the history.
@@ -41,6 +64,10 @@ import { JESUS_CONTENT_ROUTES as CONTENT_ROUTES } from '@/lib/jesus/event-lists'
  * the text, `?from=chapter`) has no Jesus page under it, and back returns to
  * that chapter. So does back from an event reached from it by a related-event
  * hop, since those do not stack.
+ *
+ * And one more: a page opened from the Search drawer's Jesus tab (`?from=drawer`) goes back to
+ * the page the drawer was on, which opens the drawer again on that tab. The reader picked the
+ * row from that list, so that list is the page before this one.
  */
 export function useJesusBack(): () => void {
   const navigation = useNavigation();
@@ -71,6 +98,19 @@ export function useJesusBack(): () => void {
       else router.replace('/');
     };
 
+    if (from === 'drawer') {
+      // Opened from the Search drawer's Jesus tab: back returns to the page the drawer was on,
+      // and that page opens the drawer again. The Jesus home sits under every Jesus page, so
+      // with only the home underneath the drawer was on a page outside the section.
+      jesusDrawerReturn.request();
+      if (current > 0 && routes[current - 1]?.name !== 'index') {
+        navigation.dispatch(StackActions.pop(1));
+      } else {
+        leaveSection();
+      }
+      return;
+    }
+
     let target = current - 1;
     if (CONTENT_ROUTES.has(here)) {
       if (from === 'chapter') {
@@ -84,10 +124,12 @@ export function useJesusBack(): () => void {
       }
     }
     if (target < 0) {
-      // No Jesus page under this one. An event opened from a chapter has none, and neither has
-      // an event reached from it: back returns to the chapter. Anything else lands on the hub.
+      // No Jesus page under this one. A page opened from a chapter or from the Search drawer has
+      // none, and neither has an event reached from it: back returns to that chapter (or to the
+      // drawer). Anything else lands on the hub.
       const first = routes[0]?.params as { from?: string } | undefined;
-      if (first?.from === 'chapter') leaveSection();
+      if (first?.from === 'drawer') jesusDrawerReturn.request();
+      if (first?.from === 'chapter' || first?.from === 'drawer') leaveSection();
       else router.replace('/jesus');
       return;
     }
@@ -134,22 +176,11 @@ export function JesusChrome({
   split?: (chrome: JesusChromeControls) => ReactNode;
 }) {
   const treeBack = useJesusBack();
-  const navigation = useNavigation();
+  useDrawerPageNativeBack();
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-
-  // The menu's Jesus row, from inside the section: on Jesus home there is nothing to do; from a
-  // page above it, go back to that home; with no home under the page (an event opened from a
-  // chapter), open it
-  const openHome = useCallback(() => {
-    const state = navigation.getState?.();
-    const routes = state?.routes ?? [];
-    const current = state?.index ?? routes.length - 1;
-    let home = current;
-    while (home >= 0 && routes[home]?.name !== 'index') home -= 1;
-    if (home < 0) router.push('/jesus');
-    else if (home < current) navigation.dispatch(StackActions.pop(current - home));
-  }, [navigation]);
+  // Back from a page opened from this page's drawer (its Jesus tab) opens the drawer again
+  useJesusDrawerReturn(setNavOpen);
 
   return (
     <>
@@ -192,7 +223,7 @@ export function JesusChrome({
           }}
         />
       ) : null}
-      <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} onOpenJesus={openHome} />
+      <HamburgerMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 }

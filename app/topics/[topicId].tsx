@@ -74,6 +74,7 @@ import { useTopicNavigation } from '@/hooks/topics/use-topic-navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
+import { useJesusDrawerReturn } from '@/lib/jesus/drawer-return';
 import { useTopicById } from '@/src/api';
 import {
   controlSpecs,
@@ -253,6 +254,8 @@ export default function TopicDetailScreen() {
 
   // Navigation modal state
   const [isNavigationModalOpen, setIsNavigationModalOpen] = useState(false);
+  // Back from a Jesus page opened from the drawer's Jesus tab opens the drawer again
+  useJesusDrawerReturn(setIsNavigationModalOpen);
 
   // Hamburger menu state
   const [isMenuOpen, setIsMenuOpen] = useState(false);
