@@ -13,7 +13,7 @@
  *    (`from=drawer`, see `lib/jesus/drawer-return`).
  *  - searching: facets, not events, because someone typing "born again" wants the saying rather
  *    than the scene that contains it. That is the entries family (`/jesus/entries`), a different
- *    endpoint from the home's. Back from a searched page goes to the Jesus home (`from=search`).
+ *    endpoint from the home's. Back from a searched page also returns to this drawer.
  */
 import { router } from 'expo-router';
 import { useMemo, useRef } from 'react';
@@ -178,8 +178,7 @@ export function JesusNavTab({ query, onNavigate }: { query: string; onNavigate: 
             // a blank page with an empty title, which is how this search looked
             // broken while the same search from the hub worked. The events
             // endpoint resolves a facet slug to the event that carries it.
-            // `from=search`: back from a searched page goes to the hub.
-            onPress={() => open(`/jesus/event/${entry.slug}?from=search`)}
+            onPress={() => go(`/jesus/event/${entry.slug}`)}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             testID={`jesus-tab-entry-${entry.slug}`}
             accessibilityRole="button"

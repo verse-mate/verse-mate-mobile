@@ -130,7 +130,7 @@ describe('JesusNavTab', () => {
     expect(jesusDrawerReturn.takeRequest(drawerPage)).toBe(false);
   });
 
-  it('a search result does not mark the page', () => {
+  it('a search result marks the page too, so back returns to the drawer as from a row', () => {
     const drawerPage = {};
     mockSearch.mockReturnValue({
       data: [
@@ -147,7 +147,8 @@ describe('JesusNavTab', () => {
     render(<JesusNavTab query="born again" onNavigate={jest.fn()} />);
     fireEvent.press(screen.getByTestId('jesus-tab-entry-you-must-be-born-again'));
     jesusDrawerReturn.left(drawerPage);
-    expect(jesusDrawerReturn.takeRequest(drawerPage)).toBe(false);
+    expect(jesusDrawerReturn.takeRequest(drawerPage)).toBe(true);
+    expect(jesusDrawerReturn.takeTab()).toBe(true);
   });
 
   it('searches facets, and opens the event that carries the one picked', () => {
@@ -167,7 +168,7 @@ describe('JesusNavTab', () => {
     render(<JesusNavTab query="born again" onNavigate={jest.fn()} />);
     expect(screen.getByTestId('jesus-tab-results')).toBeTruthy();
     fireEvent.press(screen.getByTestId('jesus-tab-entry-you-must-be-born-again'));
-    expect(router.push).toHaveBeenCalledWith('/jesus/event/you-must-be-born-again?from=search');
+    expect(router.push).toHaveBeenCalledWith('/jesus/event/you-must-be-born-again?from=drawer');
   });
 
   it('says so when a search matches nothing', () => {
