@@ -46,13 +46,21 @@ describe('LexiconPopover header', () => {
           entry={ENTRY}
           token={{ surface: 'of the wilderness', lemma: 'midbar' }}
           bookId={4}
+          wordChoices={['of the wilderness', 'wilderness']}
+          onChooseWord={() => {}}
         />
       </ThemeProvider>
     );
 
-    const header = within(view.getByTestId('lexicon-popover-header'));
+    const headerNode = view.getByTestId('lexicon-popover-header');
+    const header = within(headerNode);
     expect(header.queryByText('Lexicon')).toBeNull();
     const texts = header.UNSAFE_getAllByType(Text);
     expect(texts[0].props.children).toBe('of the wilderness');
+    const order = headerNode.findAll((node) => typeof node.props.testID === 'string');
+    const ids = order.map((node) => node.props.testID);
+    expect(ids.indexOf('lexicon-popover-surface')).toBeLessThan(
+      ids.indexOf('lexicon-popover-word-choices')
+    );
   });
 });

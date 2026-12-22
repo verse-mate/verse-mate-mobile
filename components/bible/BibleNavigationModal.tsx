@@ -255,8 +255,8 @@ function BibleNavigationModalComponent({
   const [topicFilterText, setTopicFilterText] = useState('');
 
   // Animation state for sliding indicators
-  const [singleMeasuredTabWidth, setSingleMeasuredTabWidth] = useState(0);
-  const [singleMeasuredCategoryTabWidth, setSingleMeasuredCategoryTabWidth] = useState(0);
+  const singleMeasuredTabWidth = useSharedValue(0);
+  const singleMeasuredCategoryTabWidth = useSharedValue(0);
   // Each pill's two edges, as tab positions: it stretches towards the tapped tab and its back edge
   // springs after it, the same motion as every other switcher (see SwitcherSlide)
   const mainPillLeft = useSharedValue(TAB_ORDER.indexOf(selectedTab));
@@ -288,25 +288,21 @@ function BibleNavigationModalComponent({
 
   // Where each pill is drawn: its left edge, stretched to its right edge
   const mainPillStyle = useAnimatedStyle(() => {
-    const step = singleMeasuredTabWidth + SWITCHER_GAP;
+    const width = singleMeasuredTabWidth.value;
+    const step = width + SWITCHER_GAP;
     return {
-      width: Math.max(
-        0,
-        singleMeasuredTabWidth + (mainPillRight.value - mainPillLeft.value) * step
-      ),
+      width: Math.max(0, width + (mainPillRight.value - mainPillLeft.value) * step),
       transform: [{ translateX: mainPillLeft.value * step }],
     };
-  }, [singleMeasuredTabWidth]);
+  });
   const categoryPillStyle = useAnimatedStyle(() => {
-    const step = singleMeasuredCategoryTabWidth + SWITCHER_GAP;
+    const width = singleMeasuredCategoryTabWidth.value;
+    const step = width + SWITCHER_GAP;
     return {
-      width: Math.max(
-        0,
-        singleMeasuredCategoryTabWidth + (categoryPillRight.value - categoryPillLeft.value) * step
-      ),
+      width: Math.max(0, width + (categoryPillRight.value - categoryPillLeft.value) * step),
       transform: [{ translateX: categoryPillLeft.value * step }],
     };
-  }, [singleMeasuredCategoryTabWidth]);
+  });
   const mainPill = { left: mainPillLeft, right: mainPillRight };
   const categoryPill = { left: categoryPillLeft, right: categoryPillRight };
 
@@ -994,11 +990,7 @@ function BibleNavigationModalComponent({
           testID="tab-old-testament"
           hitSlop={SWITCHER_HIT_SLOP}
           onLayout={(event) => {
-            // Update measured width whenever layout changes (e.g. orientation change)
-            const width = event.nativeEvent.layout.width;
-            if (Math.abs(singleMeasuredTabWidth - width) > 0.5) {
-              setSingleMeasuredTabWidth(width);
-            }
+            singleMeasuredTabWidth.value = event.nativeEvent.layout.width;
           }}
         >
           <SwitcherLabel
@@ -1095,10 +1087,7 @@ function BibleNavigationModalComponent({
           accessibilityState={{ selected: selectedTopicCategory === 'EVENT' }}
           hitSlop={SWITCHER_HIT_SLOP}
           onLayout={(event) => {
-            const width = event.nativeEvent.layout.width;
-            if (Math.abs(singleMeasuredCategoryTabWidth - width) > 0.5) {
-              setSingleMeasuredCategoryTabWidth(width);
-            }
+            singleMeasuredCategoryTabWidth.value = event.nativeEvent.layout.width;
           }}
         >
           <SwitcherLabel
