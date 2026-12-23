@@ -200,15 +200,16 @@ const slides: {
     ),
   },
   {
-    // The last slide has a world map instead of a phone, and a headline with no sentence under it
+    // The last slide has a globe instead of a phone, and a headline with no sentence under it.
+    // The globe is our own drawing: white dots laid on a sphere, from public-domain map data
     words: 'free',
     headlineOnly: true,
     picture: {
-      source: require('../assets/images/onboarding/map.webp'),
-      x: 39,
-      y: 1327,
-      width: 1206,
-      height: 678,
+      source: require('../assets/images/onboarding/globe.webp'),
+      x: 153,
+      y: 945,
+      width: 978,
+      height: 978,
     },
   },
 ];
@@ -244,7 +245,7 @@ const TABLET = {
     background: require('../assets/images/onboarding/background-tablet.jpg'),
     wordsTop: 116,
     wordsWidth: 1600,
-    mapWidth: 1960,
+    globeWidth: 1400,
   },
   /** On its side: the words on the left at mid-height, the picture on the right */
   landscape: {
@@ -255,10 +256,10 @@ const TABLET = {
     pictureLeft: 1272,
     pictureRight: 2580,
     pictureTop: 120,
-    // The last slide has no tablet on it: its headline goes across the top, the map under it
+    // The last slide has no tablet on it: its headline goes across the top, the globe under it
     lastWordsTop: 116,
     lastWordsWidth: 2592,
-    mapWidth: 1692,
+    globeWidth: 1200,
   },
 };
 
@@ -496,8 +497,8 @@ export default function OnboardingScreen() {
     return {
       words: { ...centred(wordsWidth * tabletScale), top: wordsTop, height: wordsHeight },
       picture: {
-        // The tablet picture may be as wide as the page; the map keeps the design's width
-        ...centred(last ? tablet.mapWidth * tabletScale : windowWidth),
+        // The tablet picture may be as wide as the page; the globe keeps the design's width
+        ...centred(last ? tablet.globeWidth * tabletScale : windowWidth),
         top: pictureTop,
         height: tabletBottom - pictureTop,
       },
@@ -543,7 +544,13 @@ export default function OnboardingScreen() {
     const pictureTop = top + wordsHeight + pageSpecs.sidePaddingTablet;
     return {
       words: { ...centred(WORDS.width * shortScale), top, height: wordsHeight },
-      picture: { ...centred(windowWidth), top: pictureTop, height: bottom - pictureTop },
+      picture: {
+        // The phone picture may be as wide as the page; the globe keeps the size it has beside the
+        // words on a phone
+        ...centred(last ? slides[slideCount - 1].picture.width * shortScale : windowWidth),
+        top: pictureTop,
+        height: bottom - pictureTop,
+      },
     };
   };
   const fitScale = shortPhone ? shortScale : tabletScale;
