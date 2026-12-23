@@ -314,15 +314,21 @@ describe('useHighlights cache behavior', () => {
               selected_text: 'light',
               created_at: '2026-12-23T16:18:50Z',
             },
+            {
+              highlight_id: 6,
+              selected_text: 'removed on this phone',
+              created_at: '2026-12-23T16:18:51Z',
+            },
           ],
         }),
       }));
 
-      const { result } = renderHook(() => useHighlights(), {
+      const { result } = renderHook(() => useHighlights({ withWords: true }), {
         wrapper: createWrapper(queryClient),
       });
 
       await waitFor(() => {
+        expect(result.current.allHighlights).toHaveLength(1);
         expect(result.current.allHighlights[0]).toMatchObject({
           highlight_id: 5,
           selected_text: 'light',

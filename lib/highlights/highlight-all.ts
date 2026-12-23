@@ -190,10 +190,6 @@ export function highlightAllRun<T extends SavedHighlightLike>(
   return run.length >= 2 && run.some((r) => r.highlight_id === target.highlight_id) ? run : null;
 }
 
-/**
- * Every "Highlight all" run (see highlightAllRun), each in the order it was saved: the highlights
- * list shows one card per run, so one pass over "I am" in John doesn't fill it with chapters.
- */
 export function highlightAllRuns<T extends SavedHighlightLike>(highlights: readonly T[]): T[][] {
   const groups = new Map<string, { h: T; at: number }[]>();
   for (const h of highlights) {

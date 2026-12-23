@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -194,7 +194,11 @@ export default function HighlightsScreen() {
   const styles = createStyles(colors);
   const insets = useSafeAreaInsets();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const { allHighlights, isFetchingHighlights, refetchHighlights } = useHighlights();
+  const { allHighlights, isFetchingHighlights, refetchHighlights } = useHighlights({
+    withWords: true,
+  });
+
+  const chapterGroups = useMemo(() => listItems(allHighlights), [allHighlights]);
 
   // Pull-to-refresh state
   const [refreshing, setRefreshing] = useState(false);
@@ -292,8 +296,6 @@ export default function HighlightsScreen() {
       </View>
     );
   }
-
-  const chapterGroups = listItems(allHighlights);
 
   // Show empty state if no highlights exist (but still show auto-highlight settings)
   if (chapterGroups.length === 0) {

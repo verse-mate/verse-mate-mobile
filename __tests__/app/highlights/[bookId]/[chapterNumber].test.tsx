@@ -271,4 +271,50 @@ describe('ChapterHighlightsScreen', () => {
       });
     });
   });
+
+  it('keeps the rest of a run listed when its first-saved place is removed', async () => {
+    const light = (id: number, chapter: number, at: string) => ({
+      ...mockHighlights[0],
+      highlight_id: id,
+      chapter_number: chapter,
+      start_verse: 3,
+      end_verse: 3,
+      color: 'pink' as HighlightColor,
+      start_char: 30,
+      end_char: 35,
+      selected_text: 'light',
+      created_at: at,
+    });
+    const run = [
+      light(11, 1, '2026-12-23T16:18:50.05Z'),
+      light(12, 4, '2026-12-23T16:18:50.12Z'),
+      light(13, 44, '2026-12-23T16:18:50.23Z'),
+    ];
+    const base = mockUseHighlights();
+    mockUseHighlights.mockReturnValue({ ...base, allHighlights: run as any });
+    mockUseLocalSearchParams.mockReturnValue({
+      bookId: '1',
+      chapterNumber: '1',
+      bookName: 'Genesis',
+      run: '11',
+    });
+    const view = renderWithProviders(<ChapterHighlightsScreen />);
+    expect(screen.getByText('Genesis 1:3')).toBeTruthy();
+
+    mockUseHighlights.mockReturnValue({ ...base, allHighlights: run.slice(1) as any });
+    view.rerender(
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <ChapterHighlightsScreen />
+          </ToastProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    );
+
+    expect(screen.queryByText('Genesis 1:3')).toBeNull();
+    expect(screen.getByText('Genesis 4:3')).toBeTruthy();
+    expect(screen.getByText('Genesis 44:3')).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
+  });
 });

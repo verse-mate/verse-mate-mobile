@@ -129,18 +129,27 @@ export default function ChapterHighlightsScreen() {
 
   const { showToast } = useToast();
 
-  const { allHighlights, isFetchingHighlights, deleteHighlight } = useHighlights();
+  const { allHighlights, isFetchingHighlights, deleteHighlight } = useHighlights({
+    withWords: true,
+  });
+  const runIds = useRef<Set<number> | null>(null);
 
   const runHighlights = useMemo(() => {
     if (!run) return null;
-    const target = allHighlights.find((h) => h.highlight_id === Number(run));
-    const found = target ? (highlightAllRun(allHighlights, target) ?? []) : [];
-    return [...found].sort(
-      (a, b) =>
-        a.chapter_number - b.chapter_number ||
-        a.start_verse - b.start_verse ||
-        Number(a.start_char) - Number(b.start_char)
-    );
+    if (!runIds.current) {
+      const target = allHighlights.find((h) => h.highlight_id === Number(run));
+      const found = target ? highlightAllRun(allHighlights, target) : null;
+      if (found) runIds.current = new Set(found.map((h) => h.highlight_id));
+    }
+    const ids = runIds.current;
+    return allHighlights
+      .filter((h) => ids?.has(h.highlight_id))
+      .sort(
+        (a, b) =>
+          a.chapter_number - b.chapter_number ||
+          a.start_verse - b.start_verse ||
+          Number(a.start_char) - Number(b.start_char)
+      );
   }, [allHighlights, run]);
 
   const chapterHighlights = useMemo(() => {
