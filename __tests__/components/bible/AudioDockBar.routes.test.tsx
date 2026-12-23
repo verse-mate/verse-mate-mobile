@@ -18,6 +18,7 @@ import {
   claimsDrag,
   dockHiddenOn,
   isDismissDrag,
+  isExpandDrag,
 } from '@/components/bible/AudioDockBar';
 import type { AudioTrack } from '@/contexts/AudioPlayerContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -225,11 +226,20 @@ describe('AudioDockBar swipe down to dismiss', () => {
     expect(isDismissDrag(-80, 0)).toBe(false);
   });
 
-  it('only claims clearly vertical downward drags, so taps and sideways moves pass', () => {
+  it('only claims clearly vertical drags, so taps and sideways moves pass', () => {
     expect(claimsDrag(0, 20)).toBe(true);
     expect(claimsDrag(0, 4)).toBe(false);
     expect(claimsDrag(40, 20)).toBe(false);
-    expect(claimsDrag(0, -20)).toBe(false);
+    expect(claimsDrag(0, -20)).toBe(true);
+    expect(claimsDrag(0, -4)).toBe(false);
+    expect(claimsDrag(40, -20)).toBe(false);
+  });
+
+  it('opens the full player on a long or fast upward drag, not a short one', () => {
+    expect(isExpandDrag(-60, 0)).toBe(true);
+    expect(isExpandDrag(-10, -1.2)).toBe(true);
+    expect(isExpandDrag(-20, -0.1)).toBe(false);
+    expect(isExpandDrag(80, 0)).toBe(false);
   });
 
   it('keeps taps working — play does not close the player', () => {

@@ -49,6 +49,7 @@ import { NOTES_CONFIG } from '@/constants/notes';
 import { useToast } from '@/contexts/ToastContext';
 import { useNotes } from '@/hooks/bible/use-notes';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
 import { isNoteSaving } from '@/lib/notes/saving';
 import { floatingEdge } from '@/theme/recipes';
@@ -111,6 +112,7 @@ export function NotesModal({
 }: NotesModalProps) {
   const { colors, mode } = useElevatedTheme();
   const insets = useSafeAreaInsets();
+  const modalSideInsets = useModalSideInsets();
   const styles = createStyles(colors, mode, insets.bottom);
   const { addNote, isAddingNote, deleteNote, getNotesByChapter } = useNotes();
   const { showToast } = useToast();
@@ -347,7 +349,7 @@ export function NotesModal({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.modalContainer}
+        style={[styles.modalContainer, modalSideInsets]}
       >
         <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
           <BlurredBackdrop />

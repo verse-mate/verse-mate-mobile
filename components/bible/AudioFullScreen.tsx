@@ -29,6 +29,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { trackDisplayLabel, useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSheetSides } from '@/hooks/use-modal-side-insets';
 import { trackAudioSeek, trackAudioSpeedChanged } from '@/lib/analytics/audio-events';
 import type { ResumeProgress } from '@/lib/audio/audioApi';
 import { useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
@@ -62,6 +63,7 @@ export interface AudioFullScreenProps {
 export function AudioFullScreen(props: AudioFullScreenProps) {
   const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
+  const modalSheetSides = useModalSheetSides();
   const styles = useMemo(() => createStyles(colors, insets.bottom), [colors, insets.bottom]);
   const player = useAudioPlayer();
   const track = player.currentTrack;
@@ -117,7 +119,10 @@ export function AudioFullScreen(props: AudioFullScreenProps) {
           <BlurredBackdrop />
         </Pressable>
       </Animated.View>
-      <Animated.View accessibilityViewIsModal style={[styles.sheet, motion.sheetStyle]}>
+      <Animated.View
+        accessibilityViewIsModal
+        style={[styles.sheet, modalSheetSides, motion.sheetStyle]}
+      >
         <DrawerHeader
           title="Now Playing"
           onClose={close}

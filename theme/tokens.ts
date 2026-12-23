@@ -131,8 +131,11 @@ export const colors = {
     border: '#E0E0E0',
     /** The edge line and the handle of a floating surface (drawer, menu, dialog). See `floatingEdge` */
     edge: '#E0E0E0',
-    /** Hairline on a page, and the outline of a card */
-    borderSecondary: '#EBEBEB',
+    /**
+     * Hairline on a page, and the outline of a card. Dark enough to show at a hairline's width on
+     * white: a paler line left a page of rows reading as one white sheet
+     */
+    borderSecondary: '#DCDCDC',
   },
   dark: {
     // Brand/Accent Colors (adjusted for dark backgrounds)

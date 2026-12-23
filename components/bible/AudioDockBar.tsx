@@ -15,29 +15,50 @@
  *
  *     Mark 8            ▶            1.25×
  *
- * with a hairline progress line along the TOP EDGE, and nothing else. Tap the
+ * with a hairline progress line, and nothing else. Tap the
  * play button to play/pause, tap the speed to cycle it, tap anywhere else on
  * the bar to expand. Everything that was dropped — scrubber, timings, skip, voice, sleep
  * timer, close — lives in the expanded player, which is one tap away.
+ *
+ * It is drawn as a small drawer: the drawer's top corners, edge line and handle, because it
+ * behaves as one (drag it down to close it, tap it to open it fully). The progress line was on the
+ * bar's top edge; a rounded top cannot carry it, so it sits under the controls.
  */
 import { usePathname } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { ActivityIndicator, Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nextSpeed, SPEED_OPTIONS } from '@/components/bible/AudioInlineEntry';
+import { DrawerHandle } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { trackDisplayLabel, useAudioPlayer } from '@/contexts/AudioPlayerContext';
 import { useBottomBarInset } from '@/contexts/BottomBarInsetContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useModalSheetSides } from '@/hooks/use-modal-side-insets';
 import { useBibleTestaments } from '@/src/api';
-import { controlSpecs, fontWeights, iconSizes, shadowsOf, typography } from '@/theme/tokens';
+import { floatingEdge } from '@/theme/recipes';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontWeights,
+  iconSizes,
+  interaction,
+  radii,
+  shadowsOf,
+  shapeSpecs,
+  typography,
+} from '@/theme/tokens';
 
 /** Space kept above the bar for its shadow (the shadow's blur plus its upward offset). */
 const SHADOW_ROOM = 24;
 
-/** The bar's own height, before the safe-area inset. Tester asked for ~56–64. */
-const BAR_HEIGHT = 56;
+/**
+ * The height of the row of controls: the smallest size a control may be tapped at. With the
+ * drawer's handle above it and the progress line under it the bar comes to about 60, before the
+ * safe-area inset. Tester asked for ~56–64.
+ */
+const BAR_HEIGHT = interaction.minTapSize;
 
 /** How far (dp) or how fast a downward drag must go to dismiss the bar. */
 const DISMISS_DISTANCE = 40;
@@ -48,9 +69,14 @@ export function isDismissDrag(dy: number, vy: number): boolean {
   return dy > DISMISS_DISTANCE || vy > DISMISS_VELOCITY;
 }
 
-/** Whether a move is ours to claim: clearly vertical and downward, so taps still land. */
+/** Whether a released drag opens the full player: far enough, or flicked fast enough, upward. */
+export function isExpandDrag(dy: number, vy: number): boolean {
+  return dy < -DISMISS_DISTANCE || vy < -DISMISS_VELOCITY;
+}
+
+/** Whether a move is ours to claim: clearly vertical, up or down, so taps still land. */
 export function claimsDrag(dx: number, dy: number): boolean {
-  return dy > 8 && Math.abs(dy) > Math.abs(dx);
+  return Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx);
 }
 
 /**
@@ -84,6 +110,9 @@ export function AudioDockBar() {
    * the bar instead of a gap below it, for the same reason.
    */
   const bottomBarInset = useBottomBarInset();
+  // The bar is mounted beside the pages, not inside them, so it keeps clear of the side insets
+  // itself (iPhone Duo's system rail) and ends where the page under it ends, like every drawer
+  const sheetSides = useModalSheetSides();
   const styles = useMemo(
     () => createStyles(colors, bottomBarInset, bottomBarInset > 0 ? 0 : insets.bottom),
     [colors, bottomBarInset, insets.bottom]
@@ -146,19 +175,39 @@ export function AudioDockBar() {
    *
    * "No way to swipe it away to make it disappear (even on bible page)" /
    * "swipe down to eliminate". Until now the only way out was the full player.
-   * Claimed only on a clearly vertical downward drag, so a tap still reaches
+   * Claimed only on a clearly vertical drag, so a tap still reaches
    * play, speed and expand; a short or sideways drag springs back.
+   *
+   * Swipe up to open the full player, as a drawer opens. The bar does not follow the finger
+   * upward (the full player is a drawer of its own and rises in its place): the full player
+   * opens as soon as the drag has gone far enough, or on a quick flick.
    */
   const dragY = useRef(new Animated.Value(0)).current;
   const closeRef = useRef(player.close);
   closeRef.current = player.close;
+  const expandRef = useRef(player.openFullScreen);
+  expandRef.current = player.openFullScreen;
+  /** Set once an upward drag has opened the full player, so one drag opens it once */
+  const expandedByDragRef = useRef(false);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => claimsDrag(g.dx, g.dy),
-        onPanResponderMove: (_, g) => dragY.setValue(Math.max(0, g.dy)),
+        onPanResponderGrant: () => {
+          expandedByDragRef.current = false;
+        },
+        onPanResponderMove: (_, g) => {
+          dragY.setValue(Math.max(0, g.dy));
+          if (!expandedByDragRef.current && isExpandDrag(g.dy, 0)) {
+            expandedByDragRef.current = true;
+            expandRef.current();
+          }
+        },
         onPanResponderRelease: (_, g) => {
-          if (isDismissDrag(g.dy, g.vy)) {
+          if (!expandedByDragRef.current && isExpandDrag(g.dy, g.vy)) {
+            expandRef.current();
+            Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
+          } else if (isDismissDrag(g.dy, g.vy)) {
             Animated.timing(dragY, {
               toValue: BAR_HEIGHT * 3,
               duration: 160,
@@ -189,13 +238,13 @@ export function AudioDockBar() {
 
   return (
     <Animated.View
-      style={[styles.shadowClip, { transform: [{ translateY: dragY }] }]}
+      style={[styles.shadowClip, sheetSides, { transform: [{ translateY: dragY }] }]}
       pointerEvents="box-none"
     >
       <View
         accessibilityRole="toolbar"
         accessibilityLabel="Audio player"
-        accessibilityHint="Swipe down to stop and close the player"
+        accessibilityHint="Swipe up to open the full player. Swipe down to stop and close the player"
         style={styles.container}
         testID="audio-dock"
         {...panResponder.panHandlers}
@@ -212,10 +261,8 @@ export function AudioDockBar() {
           testID="audio-dock-expand"
         />
 
-        {/* Progress as a hairline on the top edge, not a track inside the bar —
-          it reads as the bar's own boundary rather than as another control. */}
-        <View style={styles.progressTrack} pointerEvents="none" testID="audio-dock-progress">
-          <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+        <View style={styles.handleSlot} pointerEvents="none">
+          <DrawerHandle />
         </View>
 
         {/*
@@ -224,53 +271,61 @@ export function AudioDockBar() {
         "let's just put play in middle" — speed deliberately stays on the right,
         which is the half of that question the tester answered explicitly.
       */}
-        <View style={styles.row} pointerEvents="box-none">
-          <View style={styles.body} pointerEvents="none">
-            {/* The reference alone. The version name is in the expanded player,
+        <View pointerEvents="box-none">
+          <View style={styles.row} pointerEvents="box-none">
+            <View style={styles.body} pointerEvents="none">
+              {/* The reference alone. The version name is in the expanded player,
               where there is room for it — "English Standard Version®" was long
               enough to eat this whole line. */}
-            <Text style={styles.title} numberOfLines={1}>
-              {bookName ? `${bookName} ${track.chapter_number}` : label.secondary}
-            </Text>
+              <Text style={styles.title} numberOfLines={1}>
+                {bookName ? `${bookName} ${track.chapter_number}` : label.secondary}
+              </Text>
+            </View>
+
+            <View style={styles.centreSlot} pointerEvents="box-none">
+              <Tappable
+                accessibilityRole="button"
+                accessibilityLabel={isBuffering ? 'Buffering' : isPlaying ? 'Pause' : 'Play'}
+                accessibilityState={{ busy: isBuffering }}
+                style={styles.iconButton}
+                disabled={isBuffering}
+                onPress={() => (isPlaying ? player.pause() : player.play())}
+                testID="audio-dock-play-toggle"
+              >
+                {isBuffering ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={colors.textPrimary}
+                    testID="audio-dock-buffering-indicator"
+                  />
+                ) : (
+                  <Icon
+                    name={isPlaying ? 'pause' : 'play'}
+                    size={iconSizes.header}
+                    color={colors.textPrimary}
+                  />
+                )}
+              </Tappable>
+            </View>
+
+            <View style={styles.endSlot} pointerEvents="box-none">
+              <Tappable
+                accessibilityRole="button"
+                accessibilityLabel={`Playback speed ${formatSpeed(player.speed)}, tap to change`}
+                accessibilityHint={`Cycles through ${SPEED_OPTIONS.map(formatSpeed).join(', ')}`}
+                style={styles.speedButton}
+                onPress={() => player.setSpeed(nextSpeed(player.speed))}
+                testID="audio-dock-speed"
+              >
+                <Text style={styles.speedText}>{formatSpeed(player.speed)}</Text>
+              </Tappable>
+            </View>
           </View>
 
-          <View style={styles.centreSlot} pointerEvents="box-none">
-            <Tappable
-              accessibilityRole="button"
-              accessibilityLabel={isBuffering ? 'Buffering' : isPlaying ? 'Pause' : 'Play'}
-              accessibilityState={{ busy: isBuffering }}
-              style={styles.iconButton}
-              disabled={isBuffering}
-              onPress={() => (isPlaying ? player.pause() : player.play())}
-              testID="audio-dock-play-toggle"
-            >
-              {isBuffering ? (
-                <ActivityIndicator
-                  size="small"
-                  color={colors.textPrimary}
-                  testID="audio-dock-buffering-indicator"
-                />
-              ) : (
-                <Icon
-                  name={isPlaying ? 'pause' : 'play'}
-                  size={iconSizes.header}
-                  color={colors.textPrimary}
-                />
-              )}
-            </Tappable>
-          </View>
-
-          <View style={styles.endSlot} pointerEvents="box-none">
-            <Tappable
-              accessibilityRole="button"
-              accessibilityLabel={`Playback speed ${formatSpeed(player.speed)}, tap to change`}
-              accessibilityHint={`Cycles through ${SPEED_OPTIONS.map(formatSpeed).join(', ')}`}
-              style={styles.speedButton}
-              onPress={() => player.setSpeed(nextSpeed(player.speed))}
-              testID="audio-dock-speed"
-            >
-              <Text style={styles.speedText}>{formatSpeed(player.speed)}</Text>
-            </Tappable>
+          {/* Progress as a fine line under the controls, as wide as they are: the drawer's
+            rounded top has no straight edge to carry it. */}
+          <View style={styles.progressTrack} pointerEvents="none" testID="audio-dock-progress">
+            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
           </View>
         </View>
       </View>
@@ -306,16 +361,21 @@ function createStyles(
       // reporting no bottom inset is flat-edged and needs none.
       paddingBottom: safeAreaPadding > 0 ? safeAreaPadding + 8 : 8,
       backgroundColor: colors.backgroundElevated,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
+      // The drawer's shape: its top corners and the fine line round its edge
+      borderTopLeftRadius: shapeSpecs.drawerRadius,
+      borderTopRightRadius: shapeSpecs.drawerRadius,
+      ...floatingEdge(colors, 'bottom'),
       // shadow for elevation feel
       ...shadowsOf(colors).sheet,
+    },
+    handleSlot: {
+      paddingTop: drawerSpecs.handleTop,
     },
     row: {
       height: BAR_HEIGHT,
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: 12,
+      paddingHorizontal: drawerSpecs.sidePadding,
     },
     // Equal thirds: the play button lands on the bar's centre line no matter
     // how long the reference is.
@@ -333,6 +393,8 @@ function createStyles(
     },
     progressTrack: {
       height: 2,
+      marginHorizontal: drawerSpecs.sidePadding,
+      borderRadius: radii.full,
       backgroundColor: colors.control,
       overflow: 'hidden',
     },
@@ -346,11 +408,11 @@ function createStyles(
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // The label ends on the drawer's side margin, where the title starts on the other side
     speedButton: {
       minWidth: 44,
       minHeight: 44,
-      paddingHorizontal: 8,
-      alignItems: 'center',
+      alignItems: 'flex-end',
       justifyContent: 'center',
     },
     // A text button: the button label size and weight, so the reference stays the title.

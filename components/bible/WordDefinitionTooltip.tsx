@@ -45,6 +45,7 @@ import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { useNativeDictionary } from '@/hooks/use-native-dictionary';
 import { lookupWord } from '@/services/dictionary-service';
 import { floatingEdge } from '@/theme/recipes';
@@ -127,6 +128,7 @@ export function WordDefinitionTooltip({
 
   // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
   const frame = useDrawerFrame({ overPanel: true });
+  const modalSideInsets = useModalSideInsets();
   const tooltipWidth = frame.width;
 
   const styles = useMemo(
@@ -393,7 +395,7 @@ export function WordDefinitionTooltip({
   if (!word) return null;
 
   const content = (
-    <View style={styles.overlay} pointerEvents="box-none">
+    <View style={[styles.overlay, useModal && modalSideInsets]} pointerEvents="box-none">
       {/* Over a panel only that panel is blurred. In its own window the rest of the screen cannot
           be reached, so a tap there closes the drawer, like a tap on the blur. */}
       {useModal && frame.panelX !== undefined ? (

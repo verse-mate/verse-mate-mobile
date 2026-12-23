@@ -32,6 +32,7 @@ import { DEFAULT_HIGHLIGHT_COLOR, type HighlightColor } from '@/constants/highli
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -71,6 +72,7 @@ export function SimpleColorPickerModal({
 
   // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
   const frame = useDrawerFrame({ overPanel: true });
+  const modalSideInsets = useModalSideInsets();
   const tooltipWidth = frame.width;
 
   const styles = createStyles(colors, insets.bottom, frame.width, frame.align);
@@ -198,7 +200,11 @@ export function SimpleColorPickerModal({
 
   const content = (
     /* Main Container - positions content at bottom */
-    <View key={`picker-${useModal}`} style={styles.overlay} pointerEvents="box-none">
+    <View
+      key={`picker-${useModal}`}
+      style={[styles.overlay, useModal && modalSideInsets]}
+      pointerEvents="box-none"
+    >
       {/* Animated Backdrop */}
       <Animated.View
         style={[
