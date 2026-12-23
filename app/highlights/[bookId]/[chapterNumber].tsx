@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HighlightOptionsModal } from '@/components/bible/HighlightOptionsModal';
@@ -10,7 +11,7 @@ import { getHighlightColor } from '@/constants/highlight-colors';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { type Highlight, useHighlights } from '@/hooks/bible/use-highlights';
-import { highlightAllRunIds } from '@/lib/highlights/highlight-all';
+import { highlightAllRun, highlightAllRunIds } from '@/lib/highlights/highlight-all';
 import {
   fontSizes,
   fontWeights,
@@ -108,11 +109,13 @@ function groupHighlights(highlights: Highlight[]): GroupedHighlight[] {
 }
 
 export default function ChapterHighlightsScreen() {
-  const { bookId, chapterNumber, bookName } = useLocalSearchParams<{
+  const { bookId, chapterNumber, bookName, run } = useLocalSearchParams<{
     bookId: string;
     chapterNumber: string;
     bookName: string;
+    run?: string;
   }>();
+  const { t } = useTranslation();
 
   const { colors, mode } = useTheme();
   const styles = createStyles(colors);
@@ -126,27 +129,45 @@ export default function ChapterHighlightsScreen() {
 
   const { showToast } = useToast();
 
-  const {
-    allHighlights,
-    chapterHighlights: chapterHighlightsWithRuns,
-    isFetchingHighlights,
-    deleteHighlight,
-  } = useHighlights({
-    bookId: parsedBookId,
-    chapterNumber: parsedChapterNumber,
-  });
+  const { allHighlights, isFetchingHighlights, deleteHighlight } = useHighlights();
 
-  // The reader's own highlights: "Highlight all" runs are left out, as on the highlights list.
-  // Runs span a book, so they are recognised from every highlight, not just this chapter's.
+  const runHighlights = useMemo(() => {
+    if (!run) return null;
+    const target = allHighlights.find((h) => h.highlight_id === Number(run));
+    const found = target ? (highlightAllRun(allHighlights, target) ?? []) : [];
+    return [...found].sort(
+      (a, b) =>
+        a.chapter_number - b.chapter_number ||
+        a.start_verse - b.start_verse ||
+        Number(a.start_char) - Number(b.start_char)
+    );
+  }, [allHighlights, run]);
+
   const chapterHighlights = useMemo(() => {
+    if (runHighlights) return runHighlights;
     const fromHighlightAll = highlightAllRunIds(allHighlights);
-    return chapterHighlightsWithRuns.filter((h) => !fromHighlightAll.has(h.highlight_id));
-  }, [allHighlights, chapterHighlightsWithRuns]);
+    return allHighlights.filter(
+      (h) =>
+        h.book_id === parsedBookId &&
+        h.chapter_number === parsedChapterNumber &&
+        !fromHighlightAll.has(h.highlight_id)
+    );
+  }, [allHighlights, runHighlights, parsedBookId, parsedChapterNumber]);
 
-  // Memoize grouped highlights
-  const groupedHighlights = useMemo(() => {
-    return groupHighlights(chapterHighlights);
-  }, [chapterHighlights]);
+  const groupedHighlights = useMemo(
+    () =>
+      runHighlights
+        ? runHighlights.map((h) => ({ ...h, ids: [h.highlight_id] }))
+        : groupHighlights(chapterHighlights),
+    [runHighlights, chapterHighlights]
+  );
+
+  const title = runHighlights?.length
+    ? t('highlights.run_title', {
+        words: String(runHighlights[0].selected_text).trim(),
+        book: bookName,
+      })
+    : `${bookName} ${chapterNumber}`;
 
   const handleBackPress = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -159,7 +180,7 @@ export default function ChapterHighlightsScreen() {
       pathname: '/bible/[bookId]/[chapterNumber]',
       params: {
         bookId: parsedBookId,
-        chapterNumber: parsedChapterNumber,
+        chapterNumber: highlight.chapter_number,
         verse: highlight.start_verse,
         endVerse: highlight.end_verse,
       },
@@ -225,11 +246,7 @@ export default function ChapterHighlightsScreen() {
 
   return (
     <View style={styles.container} collapsable={false}>
-      <PageHeader
-        title={`${bookName} ${chapterNumber}`}
-        onBack={handleBackPress}
-        backAccessibilityLabel="Go back"
-      />
+      <PageHeader title={title} onBack={handleBackPress} backAccessibilityLabel="Go back" />
 
       <ScrollView
         style={styles.scrollView}
@@ -261,7 +278,7 @@ export default function ChapterHighlightsScreen() {
                     <Text style={styles.cardTitle}>
                       {formatReference(
                         bookName || '',
-                        parsedChapterNumber,
+                        highlight.chapter_number,
                         highlight.start_verse,
                         highlight.end_verse
                       )}
@@ -302,7 +319,7 @@ export default function ChapterHighlightsScreen() {
         onClose={() => setIsModalVisible(false)}
         highlight={selectedHighlight}
         bookName={bookName || ''}
-        chapterNumber={parsedChapterNumber}
+        chapterNumber={selectedHighlight?.chapter_number ?? parsedChapterNumber}
         deleteHighlight={handleDeleteGroup}
         onActionComplete={handleActionComplete}
       />

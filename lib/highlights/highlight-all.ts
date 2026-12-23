@@ -191,12 +191,11 @@ export function highlightAllRun<T extends SavedHighlightLike>(
 }
 
 /**
- * Every highlight that belongs to a "Highlight all" run (see highlightAllRun), as a set of ids:
- * the study layer the highlights list leaves out, so one pass over "I am" in John doesn't fill
- * it with chapters.
+ * Every "Highlight all" run (see highlightAllRun), each in the order it was saved: the highlights
+ * list shows one card per run, so one pass over "I am" in John doesn't fill it with chapters.
  */
-export function highlightAllRunIds(highlights: readonly SavedHighlightLike[]): Set<number> {
-  const groups = new Map<string, { id: number; at: number }[]>();
+export function highlightAllRuns<T extends SavedHighlightLike>(highlights: readonly T[]): T[][] {
+  const groups = new Map<string, { h: T; at: number }[]>();
   for (const h of highlights) {
     const words = wordsOf(h);
     if (!words) continue;
@@ -204,29 +203,30 @@ export function highlightAllRunIds(highlights: readonly SavedHighlightLike[]): S
     if (!Number.isFinite(at)) continue;
     const key = `${h.book_id}|${h.color}|${words}`;
     const list = groups.get(key) ?? [];
-    list.push({ id: h.highlight_id, at });
+    list.push({ h, at });
     groups.set(key, list);
   }
-  const ids = new Set<number>();
+  const runs: T[][] = [];
   for (const list of groups.values()) {
     if (list.length < 2) continue;
     list.sort((a, b) => a.at - b.at);
-    let run: number[] = [];
+    let run: T[] = [];
     let lastAt = Number.NEGATIVE_INFINITY;
-    const flush = () => {
-      if (run.length >= 2) for (const id of run) ids.add(id);
-    };
-    for (const { id, at } of list) {
+    for (const { h, at } of list) {
       if (at - lastAt > HIGHLIGHT_ALL_RUN_GAP_MS) {
-        flush();
+        if (run.length >= 2) runs.push(run);
         run = [];
       }
-      run.push(id);
+      run.push(h);
       lastAt = at;
     }
-    flush();
+    if (run.length >= 2) runs.push(run);
   }
-  return ids;
+  return runs;
+}
+
+export function highlightAllRunIds(highlights: readonly SavedHighlightLike[]): Set<number> {
+  return new Set(highlightAllRuns(highlights).flatMap((run) => run.map((h) => h.highlight_id)));
 }
 
 /** The fields of a saved highlight highlightedPhraseAt reads, beyond SavedHighlightLike. */

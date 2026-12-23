@@ -205,6 +205,7 @@
     "empty_subtitle": "Commencez à surligner des versets pour les voir ici.",
     "auto_highlights": "Surlignages automatiques",
     "my_highlights": "Mes surlignages",
+    "run_title": "« {{words}} » dans {{book}}",
     "remove_confirm": "Supprimer ce surlignage ?",
     "sign_in_to_save": "Connectez-vous pour enregistrer vos surlignages",
     "select_color": "Choisir la couleur du surlignage",

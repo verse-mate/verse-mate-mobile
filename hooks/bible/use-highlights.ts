@@ -190,6 +190,15 @@ function mapOfflineHighlights(offlineHighlights: OfflineHighlight[]): Highlight[
   }));
 }
 
+function withServerWords(local: Highlight[], server: Highlight[] | undefined): Highlight[] {
+  if (!server?.length) return local;
+  const byId = new Map(server.map((h) => [h.highlight_id, h]));
+  return local.map((h) => {
+    const saved = byId.get(h.highlight_id);
+    return saved ? { ...h, selected_text: saved.selected_text, created_at: saved.created_at } : h;
+  });
+}
+
 export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResult {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { isUserDataSynced, isOnline } = useOfflineContext();
@@ -241,9 +250,8 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
     refetch: refetchAll,
   } = useQuery({
     ...getBibleHighlightsByUserIdOptions(allHighlightsQueryOptions),
-    enabled:
-      isAuthenticated && !!user?.id && fetchAllHighlights && !isDeviceOffline && !isUserDataSynced,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    enabled: isAuthenticated && !!user?.id && fetchAllHighlights && !isDeviceOffline,
+    staleTime: 1000 * 60 * 5,
   });
 
   // Fetch chapter-specific highlights (disabled in offline mode)
@@ -287,7 +295,10 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // read from the local cache regardless of network state.
   const allHighlights = useMemo(() => {
     if ((isDeviceOffline || isUserDataSynced) && localAllHighlights) {
-      return mapOfflineHighlights(localAllHighlights);
+      return withServerWords(
+        mapOfflineHighlights(localAllHighlights),
+        allHighlightsData?.highlights
+      );
     }
     return allHighlightsData?.highlights || [];
   }, [isDeviceOffline, isUserDataSynced, localAllHighlights, allHighlightsData]);

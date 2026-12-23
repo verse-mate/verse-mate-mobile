@@ -205,6 +205,7 @@
     "empty_subtitle": "Beginne damit, Verse zu markieren, um sie hier anzuzeigen.",
     "auto_highlights": "Automatische Markierungen",
     "my_highlights": "Meine Markierungen",
+    "run_title": "„{{words}}“ in {{book}}",
     "remove_confirm": "Diese Markierung entfernen?",
     "sign_in_to_save": "Melde dich an, um Markierungen zu speichern",
     "select_color": "Markierungsfarbe auswählen",

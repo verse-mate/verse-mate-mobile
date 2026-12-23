@@ -20,7 +20,7 @@ import { SectionLabel } from '@/components/ui/SectionLabel';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { type Highlight, useHighlights } from '@/hooks/bible/use-highlights';
-import { highlightAllRunIds } from '@/lib/highlights/highlight-all';
+import { highlightAllRuns } from '@/lib/highlights/highlight-all';
 import {
   controlSpecs,
   fontSizes,
@@ -120,6 +120,38 @@ interface ChapterGroup {
   highlights: Highlight[];
 }
 
+interface RunGroup {
+  bookId: number;
+  chapterNumber: number;
+  bookName: string;
+  run: Highlight[];
+}
+
+type ListItem = ({ kind: 'chapter' } & ChapterGroup) | ({ kind: 'run' } & RunGroup);
+
+function listItems(highlights: Highlight[]): ListItem[] {
+  const runs = highlightAllRuns(highlights);
+  const inRun = new Set(runs.flatMap((run) => run.map((h) => h.highlight_id)));
+  const items: ListItem[] = [
+    ...runs.map((run) => ({
+      kind: 'run' as const,
+      bookId: run[0].book_id,
+      chapterNumber: Math.min(...run.map((h) => h.chapter_number)),
+      bookName: BOOK_NAMES[run[0].book_id] || `Book ${run[0].book_id}`,
+      run,
+    })),
+    ...groupHighlightsByChapter(highlights.filter((h) => !inRun.has(h.highlight_id))).map(
+      (group) => ({ kind: 'chapter' as const, ...group })
+    ),
+  ];
+  return items.sort(
+    (a, b) =>
+      a.bookId - b.bookId ||
+      a.chapterNumber - b.chapterNumber ||
+      (a.kind === b.kind ? 0 : a.kind === 'run' ? -1 : 1)
+  );
+}
+
 /**
  * Helper function to group highlights by chapter
  */
@@ -180,6 +212,19 @@ export default function HighlightsScreen() {
    * Handle chapter group press
    * Opens screen with highlights for that chapter
    */
+  const handleRunPress = async (group: RunGroup) => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push({
+      pathname: '/highlights/[bookId]/[chapterNumber]',
+      params: {
+        bookId: String(group.bookId),
+        chapterNumber: String(group.chapterNumber),
+        bookName: group.bookName,
+        run: String(group.run[0].highlight_id),
+      },
+    });
+  };
+
   const handleChapterPress = async (group: ChapterGroup) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push({
@@ -248,12 +293,7 @@ export default function HighlightsScreen() {
     );
   }
 
-  // Group highlights by chapter. "Highlight all" runs (every "I am" in John) are a study layer
-  // over the text, not the reader's own highlights, so they are left out of this list.
-  const fromHighlightAll = highlightAllRunIds(allHighlights);
-  const chapterGroups = groupHighlightsByChapter(
-    allHighlights.filter((h) => !fromHighlightAll.has(h.highlight_id))
-  );
+  const chapterGroups = listItems(allHighlights);
 
   // Show empty state if no highlights exist (but still show auto-highlight settings)
   if (chapterGroups.length === 0) {
@@ -321,25 +361,42 @@ export default function HighlightsScreen() {
           />
         }
         testID="highlights-list"
-        keyExtractor={(item) => `${item.bookId}-${item.chapterNumber}`}
+        keyExtractor={(item) =>
+          item.kind === 'run'
+            ? `run-${item.run[0].highlight_id}`
+            : `${item.bookId}-${item.chapterNumber}`
+        }
         renderItem={({ item: group }) => (
           <Pressable
             style={({ pressed }) => [styles.highlightItem, pressed && styles.highlightItemPressed]}
-            onPress={() => handleChapterPress(group)}
-            testID={`chapter-group-${group.bookId}-${group.chapterNumber}`}
+            onPress={() =>
+              group.kind === 'run' ? handleRunPress(group) : handleChapterPress(group)
+            }
+            testID={
+              group.kind === 'run'
+                ? `run-group-${group.run[0].highlight_id}`
+                : `chapter-group-${group.bookId}-${group.chapterNumber}`
+            }
           >
             <View style={styles.highlightItemContent}>
               <View style={styles.highlightIconContainer}>
                 <Icon name="highlighter-outline" size={iconSizes.header} color={colors.goldText} />
               </View>
               <Text style={styles.highlightText}>
-                {group.bookName} {group.chapterNumber}
+                {group.kind === 'run'
+                  ? t('highlights.run_title', {
+                      words: String(group.run[0].selected_text).trim(),
+                      book: group.bookName,
+                    })
+                  : `${group.bookName} ${group.chapterNumber}`}
               </Text>
             </View>
 
             <View style={styles.rightContent}>
               <View style={styles.countBadge}>
-                <Text style={styles.countText}>{group.highlights.length}</Text>
+                <Text style={styles.countText}>
+                  {group.kind === 'run' ? group.run.length : group.highlights.length}
+                </Text>
               </View>
               <Icon
                 name="chevron-forward"
@@ -464,6 +521,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       marginRight: spacing.sm,
     },
     highlightText: {
+      flexShrink: 1,
       fontSize: fontSizes.body,
       fontWeight: fontWeights.regular,
       color: colors.textPrimary,

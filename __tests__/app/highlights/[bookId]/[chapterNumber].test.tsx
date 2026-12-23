@@ -102,8 +102,8 @@ describe('ChapterHighlightsScreen', () => {
     } as any);
 
     mockUseHighlights.mockReturnValue({
-      allHighlights: [],
-      chapterHighlights: mockHighlights as any,
+      allHighlights: mockHighlights as any,
+      chapterHighlights: [],
       isFetchingHighlights: false,
       refetchHighlights: jest.fn(),
       isAddingHighlight: false,
@@ -229,5 +229,46 @@ describe('ChapterHighlightsScreen', () => {
     });
     renderWithProviders(<ChapterHighlightsScreen />);
     expect(screen.getByTestId('activity-indicator')).toBeTruthy();
+  });
+
+  it('lists every place of a Highlight all run, and opens the reader at the one pressed', async () => {
+    const light = (id: number, chapter: number, verse: number, at: string) => ({
+      ...mockHighlights[0],
+      highlight_id: id,
+      chapter_number: chapter,
+      start_verse: verse,
+      end_verse: verse,
+      color: 'pink' as HighlightColor,
+      start_char: 30,
+      end_char: 35,
+      selected_text: 'light',
+      created_at: at,
+    });
+    mockUseHighlights.mockReturnValue({
+      ...mockUseHighlights(),
+      allHighlights: [
+        mockHighlights[0],
+        light(11, 1, 3, '2026-12-23T16:18:50.05Z'),
+        light(12, 44, 3, '2026-12-23T16:18:50.23Z'),
+      ] as any,
+    });
+    mockUseLocalSearchParams.mockReturnValue({
+      bookId: '1',
+      chapterNumber: '1',
+      bookName: 'Genesis',
+      run: '11',
+    });
+    renderWithProviders(<ChapterHighlightsScreen />);
+
+    expect(screen.getByText('“light” in Genesis')).toBeTruthy();
+    expect(screen.getByText('Genesis 1:3')).toBeTruthy();
+    expect(screen.queryByText('Genesis 1:1')).toBeNull();
+    fireEvent.press(screen.getByText('Genesis 44:3'));
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/bible/[bookId]/[chapterNumber]',
+        params: { bookId: 1, chapterNumber: 44, verse: 3, endVerse: 3 },
+      });
+    });
   });
 });

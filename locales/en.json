@@ -176,6 +176,7 @@
     "empty_subtitle": "Start highlighting verses to see them here.",
     "auto_highlights": "Auto-Highlights",
     "my_highlights": "My Highlights",
+    "run_title": "“{{words}}” in {{book}}",
     "remove_confirm": "Remove this highlight?",
     "sign_in_to_save": "Sign in to save highlights",
     "select_color": "Select Highlight Color",

@@ -286,24 +286,49 @@ describe('useHighlights cache behavior', () => {
       expect(result.current.isFetchingHighlights).toBeDefined();
     });
 
-    it('disables remote all-highlights query when isUserDataSynced is true', () => {
+    it('gives the synced copy the words and save time the server holds, so Highlight all runs are found', async () => {
       mockIsUserDataSynced = true;
+      const { getLocalAllHighlights } = jest.requireMock('@/services/offline');
+      getLocalAllHighlights.mockResolvedValueOnce([
+        {
+          highlight_id: 5,
+          book_id: 1,
+          chapter_number: 1,
+          start_verse: 3,
+          end_verse: 3,
+          color: 'yellow',
+          start_char: 30,
+          end_char: 35,
+          updated_at: '2026-12-23T16:20:00Z',
+        },
+      ]);
+      const { getBibleHighlightsByUserIdOptions } = jest.requireMock(
+        '@/src/api/generated/@tanstack/react-query.gen'
+      );
+      getBibleHighlightsByUserIdOptions.mockImplementationOnce((opts: any) => ({
+        queryKey: [{ _id: 'getBibleHighlightsByUserId', path: opts.path }],
+        queryFn: jest.fn().mockResolvedValue({
+          highlights: [
+            {
+              highlight_id: 5,
+              selected_text: 'light',
+              created_at: '2026-12-23T16:18:50Z',
+            },
+          ],
+        }),
+      }));
 
-      const fetchSpy = jest.spyOn(queryClient, 'fetchQuery');
-
-      renderHook(() => useHighlights(), {
+      const { result } = renderHook(() => useHighlights(), {
         wrapper: createWrapper(queryClient),
       });
 
-      // Remote query should NOT have been triggered when synced
-      // The local offline fallback should be used instead
-      const remoteCallsForAllHighlights = fetchSpy.mock.calls.filter((call) => {
-        const key = (call[0] as any)?.queryKey?.[0]?._id;
-        return key === 'getBibleHighlightsByUserId';
+      await waitFor(() => {
+        expect(result.current.allHighlights[0]).toMatchObject({
+          highlight_id: 5,
+          selected_text: 'light',
+          created_at: '2026-12-23T16:18:50Z',
+        });
       });
-      expect(remoteCallsForAllHighlights).toHaveLength(0);
-
-      fetchSpy.mockRestore();
     });
 
     it('disables remote chapter-highlights query when isUserDataSynced is true', () => {
