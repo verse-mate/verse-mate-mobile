@@ -21,6 +21,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -176,6 +177,7 @@ export function NoteOptionsModal({
 }: NoteOptionsModalProps) {
   const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
+  const modalSideInsets = useModalSideInsets();
   const styles = useMemo(() => createThemedStyles(colors, insets), [colors, insets]);
 
   const [internalVisible, setInternalVisible] = useState(false);
@@ -388,7 +390,7 @@ export function NoteOptionsModal({
       presentationStyle="overFullScreen"
     >
       <View
-        style={[styles.overlay, isDialogActive && { justifyContent: 'center' }]}
+        style={[styles.overlay, modalSideInsets, isDialogActive && { justifyContent: 'center' }]}
         pointerEvents="box-none"
       >
         <Animated.View

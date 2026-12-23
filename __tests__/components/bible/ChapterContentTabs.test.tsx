@@ -147,9 +147,9 @@ describe('ChapterContentTabs', () => {
 
   /**
    * Test 7 (MOBILE-1001 #1): when the track is too narrow to fit all pills,
-   * each pill clamps to the minimum width (88) instead of squashing — the row
+   * each pill clamps to the minimum width (80) instead of squashing — the row
    * then overflows into the horizontal ScrollView so it scrolls sideways.
-   * usable = 200 - 8 (padding) - 3*4 (gaps) = 180; 180/4 = 45 < 88 → clamp to 88.
+   * usable = 200 - 8 (padding) - 3*4 (gaps) = 180; 180/4 = 45 < 80 → clamp to 80.
    */
   it('clamps pills to a minimum width when the track is narrow (#1)', () => {
     renderWithTheme(
@@ -160,13 +160,13 @@ describe('ChapterContentTabs', () => {
       nativeEvent: { layout: { width: 200, height: 44, x: 0, y: 0 } },
     });
 
-    expect(screen.getByTestId('tab-summary')).toHaveStyle({ width: 88 });
-    expect(screen.getByTestId('tab-visuals')).toHaveStyle({ width: 88 });
+    expect(screen.getByTestId('tab-summary')).toHaveStyle({ width: 80 });
+    expect(screen.getByTestId('tab-visuals')).toHaveStyle({ width: 80 });
   });
 
   /**
    * Test 8 (MOBILE-1001 #1): when there is room, pills split the track evenly
-   * (no scroll needed). usable = 800 - 8 - 12 = 780; 780/4 = 195 > 88.
+   * (no scroll needed). usable = 800 - 8 - 12 = 780; 780/4 = 195 > 80.
    */
   it('splits pills evenly across the row when there is room (#1)', () => {
     renderWithTheme(

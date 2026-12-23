@@ -3,6 +3,10 @@ import type { ReactTestInstance } from 'react-test-renderer';
 import { DeleteConfirmationModal } from '@/components/bible/DeleteConfirmationModal';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
 jest.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({
     mode: 'light',

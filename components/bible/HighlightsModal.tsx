@@ -14,6 +14,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { Highlight } from '@/hooks/bible/use-highlights';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   drawerSpecs,
@@ -110,6 +111,7 @@ export function HighlightsModal({
   const insets = useSafeAreaInsets();
   const styles = createStyles(colors, mode, insets.bottom);
   const motion = useDrawerMotion(visible, onClose);
+  const modalSideInsets = useModalSideInsets();
 
   if (!motion.mounted) return null;
 
@@ -121,7 +123,7 @@ export function HighlightsModal({
       transparent={true}
       onRequestClose={onClose}
     >
-      <View style={styles.modalContainer}>
+      <View style={[styles.modalContainer, modalSideInsets]}>
         <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
           <Pressable style={styles.backdrop} onPress={onClose}>
             <BlurredBackdrop />

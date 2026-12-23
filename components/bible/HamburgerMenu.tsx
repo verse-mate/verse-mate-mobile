@@ -141,10 +141,17 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const { showToast } = useToast();
   const { colors, mode } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
-  // As wide as the screen allows, so a long email fits on one line, leaving a strip of the page
-  // to tap on to close it
-  const menuWidth = Math.min(windowWidth - drawerSpecs.menuPageStrip, drawerSpecs.menuMaxWidth);
   const insets = useSafeAreaInsets();
+  // As wide as the screen allows, so a long email fits on one line, leaving a strip of the page
+  // to tap on to close it.
+  // The menu opens in its own window, which the root layout's side insets do not reach. Its rows
+  // keep clear of the right inset (iPhone Duo's rail, the notch on a landscape iPhone) and its
+  // surface runs on under it to the screen's edge, so the menu stays attached to that edge.
+  const rowsWidth = Math.min(
+    windowWidth - insets.left - insets.right - drawerSpecs.menuPageStrip,
+    drawerSpecs.menuMaxWidth
+  );
+  const menuWidth = rowsWidth + insets.right;
   const styles = useMemo(
     () => createStyles(colors, menuWidth, insets),
     [colors, menuWidth, insets]
@@ -543,6 +550,7 @@ const createStyles = (
     },
     menuContainer: {
       width: menuWidth,
+      paddingRight: insets.right,
       height: '100%',
       // Side menu: one step darker than its #222222 rows
       backgroundColor: colors.backgroundSecondary,

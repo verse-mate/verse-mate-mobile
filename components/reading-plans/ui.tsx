@@ -27,6 +27,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { ElevatedSurface, useSurfaceTheme } from '@/hooks/use-elevated-theme';
+import { useModalSheetSides } from '@/hooks/use-modal-side-insets';
 import { useTabletWindow } from '@/hooks/use-page-margin';
 import type { RunSchedule } from '@/lib/reading-plans/types';
 import { floatingEdge } from '@/theme/recipes';
@@ -647,6 +648,7 @@ export function Sheet({
   const { t } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
+  const modalSheetSides = useModalSheetSides();
   // Rises on the shared spring. Its owner takes it away the moment `onClose` runs, so the close
   // button, the backdrop and a drag down animate it out first (`motion.dismiss`).
   const motion = useDrawerMotion(true, onClose);
@@ -673,6 +675,7 @@ export function Sheet({
         accessibilityViewIsModal
         style={[
           styles.sheet,
+          modalSheetSides,
           {
             backgroundColor: colors.backgroundElevated,
             paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),

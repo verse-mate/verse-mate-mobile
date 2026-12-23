@@ -45,6 +45,7 @@ import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { useNativeDictionary } from '@/hooks/use-native-dictionary';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { isValidStrongsNumber, lookup } from '@/services/lexicon-service';
@@ -176,6 +177,7 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
    */
   // The drawer rises on the shared spring and leaves the same way
   const motion = useDrawerMotion(visible, onClose);
+  const modalSideInsets = useModalSideInsets();
 
   const handleClose = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -211,7 +213,7 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.modalContainer}
+        style={[styles.modalContainer, modalSideInsets]}
       >
         <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
           <Pressable style={styles.backdrop} onPress={handleClose} testID="dictionary-backdrop">

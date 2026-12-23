@@ -3,6 +3,10 @@ import { KeyboardAvoidingView } from 'react-native';
 import { DeleteAccountPasswordModal } from '@/components/account/DeleteAccountPasswordModal';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
 const renderModal = (onConfirm = jest.fn(), isLoading = false) => {
   render(
     <ThemeProvider>

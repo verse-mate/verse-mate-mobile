@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -43,6 +44,8 @@ export function DeleteAccountPasswordModal({
 }: DeleteAccountPasswordModalProps) {
   const { colors } = useElevatedTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const modalSideInsets = useModalSideInsets(spacing.xl);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -67,7 +70,7 @@ export function DeleteAccountPasswordModal({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.overlay, modalSideInsets]}>
         <BlurredBackdrop />
         <View style={styles.modalContainer}>
           {/* The same 48 red icon over the title as the steps before and after */}

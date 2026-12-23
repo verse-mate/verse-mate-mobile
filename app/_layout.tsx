@@ -104,6 +104,7 @@ function RootLayoutInner() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const segments = useSegments();
+  const onboardingShowing = segments[0] === 'onboarding';
   const hasInitialized = useRef(false);
   // On a tablet-sized window the sign-in screens are a dialog over the app, not the page sheet
   // that stretches across most of a landscape screen: they draw their own card and blurred
@@ -522,12 +523,14 @@ function RootLayoutInner() {
       <ThemeProvider value={navigationTheme}>
         {/* Every screen keeps clear of the side safe-area insets: iPhone Duo's system rail (84pt,
             folded and open) and the notch on a landscape iPhone. Applied once here, so screens and
-            SplitView size against the inset width. */}
+            SplitView size against the inset width. Onboarding is the one exception: it keeps its
+            slides clear itself and runs its sand on under the rail, which otherwise showed the
+            app's background colour beside the sand, with the clock and battery dark on it. */}
         <View
           style={{
             flex: 1,
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
+            paddingLeft: onboardingShowing ? 0 : insets.left,
+            paddingRight: onboardingShowing ? 0 : insets.right,
             backgroundColor: colors.background,
           }}
         >

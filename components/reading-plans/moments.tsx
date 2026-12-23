@@ -9,6 +9,7 @@ import { SectionLabel } from '@/components/ui/SectionLabel';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { usePlanStreak } from '@/hooks/reading-plans/use-plan-progress';
 import { ElevatedSurface } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import type { BadgeEarned, BadgeKind, Run, Streak } from '@/lib/reading-plans/types';
 import { floatingEdge } from '@/theme/recipes';
 import { dialogSpecs, iconSizes, radii, spacing } from '@/theme/tokens';
@@ -93,6 +94,8 @@ function MomentCard({
   testID: string;
 }) {
   const { colors } = usePalette();
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const modalSideInsets = useModalSideInsets(spacing.xxl);
   return (
     <Modal
       supportedOrientations={MODAL_ORIENTATIONS}
@@ -101,7 +104,7 @@ function MomentCard({
       animationType="fade"
       onRequestClose={onRequestClose}
     >
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, modalSideInsets]}>
         <BlurredBackdrop />
         <View
           accessibilityViewIsModal

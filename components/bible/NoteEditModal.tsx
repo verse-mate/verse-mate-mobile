@@ -47,6 +47,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { useNoteDraft } from '@/hooks/bible/use-note-draft';
 import { useNotes } from '@/hooks/bible/use-notes';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { useSpeechToText } from '@/hooks/use-speech-to-text';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -87,6 +88,7 @@ export function NoteEditModal({
 }: NoteEditModalProps) {
   const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
+  const modalSideInsets = useModalSideInsets();
   const styles = createStyles(colors, insets.bottom);
   const { showToast } = useToast();
   const {
@@ -328,7 +330,7 @@ export function NoteEditModal({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.overlay}
+        style={[styles.overlay, modalSideInsets]}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
       >
         {/* Backdrop */}

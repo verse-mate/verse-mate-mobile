@@ -49,6 +49,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import { drawerSpecs, getModalSpecs, type ThemeMode } from '@/theme/tokens';
 
@@ -115,6 +116,7 @@ export function HighlightEditMenu({
 
   // The drawer rises on the shared spring and leaves the same way
   const motion = useDrawerMotion(visible, onClose);
+  const modalSideInsets = useModalSideInsets();
 
   /**
    * Handle backdrop press with haptic feedback
@@ -127,7 +129,7 @@ export function HighlightEditMenu({
   const content = (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.modalContainer}
+      style={[styles.modalContainer, useModal && modalSideInsets]}
       pointerEvents="box-none"
     >
       <Animated.View
