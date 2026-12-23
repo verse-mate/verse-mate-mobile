@@ -205,6 +205,7 @@
     "empty_subtitle": "Comienza a resaltar versículos para verlos aquí.",
     "auto_highlights": "Resaltados automáticos",
     "my_highlights": "Mis resaltados",
+    "run_title": "«{{words}}» en {{book}}",
     "remove_confirm": "¿Eliminar este resaltado?",
     "sign_in_to_save": "Inicia sesión para guardar resaltados",
     "select_color": "Seleccionar color del resaltado",

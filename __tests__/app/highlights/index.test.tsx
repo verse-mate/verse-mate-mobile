@@ -227,6 +227,73 @@ describe('HighlightsScreen', () => {
     });
   });
 
+  describe('Highlight all runs', () => {
+    it('shows one card per run beside the chapter cards of hand highlights, and opens the run', async () => {
+      mockUseAuth.mockReturnValue({
+        user: mockUser,
+        isAuthenticated: true,
+        isLoading: false,
+      } as any);
+      const light = (id: number, chapter: number, at: string) => ({
+        highlight_id: id,
+        user_id: 'test-user-123',
+        chapter_id: 1000 + chapter,
+        book_id: 1,
+        chapter_number: chapter,
+        start_verse: 3,
+        end_verse: 3,
+        color: 'pink',
+        start_char: 30,
+        end_char: 35,
+        selected_text: 'light',
+        created_at: at,
+        updated_at: at,
+      });
+      mockUseHighlights.mockReturnValue({
+        allHighlights: [
+          light(11, 1, '2026-12-23T16:18:50.05Z'),
+          light(12, 1, '2026-12-23T16:18:50.12Z'),
+          light(13, 44, '2026-12-23T16:18:50.23Z'),
+          {
+            ...light(20, 1, '2026-12-20T10:00:00Z'),
+            color: 'yellow',
+            selected_text: 'In the beginning',
+          },
+        ],
+        chapterHighlights: [],
+        isFetchingHighlights: false,
+        isAddingHighlight: false,
+        isUpdatingHighlight: false,
+        isDeletingHighlight: false,
+        isHighlighted: jest.fn(),
+        addHighlight: jest.fn(),
+        addHighlights: jest.fn(),
+        updateHighlightColor: jest.fn(),
+        deleteHighlight: jest.fn(),
+        deleteHighlights: jest.fn(),
+        loadAllHighlights: jest.fn(),
+        refetchHighlights: jest.fn(),
+      } as any);
+
+      renderWithProviders(<HighlightsScreen />);
+
+      expect(screen.getByTestId('run-group-11')).toBeTruthy();
+      expect(screen.getByText('“light” in Genesis')).toBeTruthy();
+      expect(screen.getByText('3')).toBeTruthy();
+      expect(screen.getByTestId('chapter-group-1-1')).toBeTruthy();
+      expect(screen.getByText('1')).toBeTruthy();
+      expect(screen.queryByTestId('chapter-group-1-44')).toBeNull();
+
+      fireEvent.press(screen.getByTestId('run-group-11'));
+      await waitFor(() => {
+        expect(router.push).toHaveBeenCalledWith({
+          pathname: '/highlights/[bookId]/[chapterNumber]',
+          params: { bookId: '1', chapterNumber: '1', bookName: 'Genesis', run: '11' },
+        });
+      });
+    });
+  });
+
   describe('Unauthenticated auto-highlights access', () => {
     it('should show auto-highlights section when not authenticated', () => {
       mockUseAuth.mockReturnValue({

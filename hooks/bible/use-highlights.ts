@@ -110,6 +110,7 @@ export interface AddHighlightParams {
 export interface UseHighlightsOptions {
   bookId?: number;
   chapterNumber?: number;
+  withWords?: boolean;
 }
 
 /**
@@ -190,13 +191,22 @@ function mapOfflineHighlights(offlineHighlights: OfflineHighlight[]): Highlight[
   }));
 }
 
+function withServerWords(local: Highlight[], server: Highlight[] | undefined): Highlight[] {
+  if (!server?.length) return local;
+  const byId = new Map(server.map((h) => [h.highlight_id, h]));
+  return local.map((h) => {
+    const saved = byId.get(h.highlight_id);
+    return saved ? { ...h, selected_text: saved.selected_text, created_at: saved.created_at } : h;
+  });
+}
+
 export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResult {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { isUserDataSynced, isOnline } = useOfflineContext();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
-  const { bookId, chapterNumber } = options || {};
+  const { bookId, chapterNumber, withWords = false } = options || {};
   const isDeviceOffline = !isOnline;
 
   // Determine which query to use based on options
@@ -242,8 +252,12 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   } = useQuery({
     ...getBibleHighlightsByUserIdOptions(allHighlightsQueryOptions),
     enabled:
-      isAuthenticated && !!user?.id && fetchAllHighlights && !isDeviceOffline && !isUserDataSynced,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+      isAuthenticated &&
+      !!user?.id &&
+      fetchAllHighlights &&
+      !isDeviceOffline &&
+      (!isUserDataSynced || withWords),
+    staleTime: 1000 * 60 * 5,
   });
 
   // Fetch chapter-specific highlights (disabled in offline mode)
@@ -287,10 +301,21 @@ export function useHighlights(options?: UseHighlightsOptions): UseHighlightsResu
   // read from the local cache regardless of network state.
   const allHighlights = useMemo(() => {
     if ((isDeviceOffline || isUserDataSynced) && localAllHighlights) {
-      return mapOfflineHighlights(localAllHighlights);
+      if (withWords && !isDeviceOffline && !allHighlightsData && isAllFetching) return [];
+      return withServerWords(
+        mapOfflineHighlights(localAllHighlights),
+        allHighlightsData?.highlights
+      );
     }
     return allHighlightsData?.highlights || [];
-  }, [isDeviceOffline, isUserDataSynced, localAllHighlights, allHighlightsData]);
+  }, [
+    isDeviceOffline,
+    isUserDataSynced,
+    localAllHighlights,
+    allHighlightsData,
+    withWords,
+    isAllFetching,
+  ]);
 
   const chapterHighlights = useMemo(() => {
     if ((isDeviceOffline || isUserDataSynced) && localChapterHighlights) {

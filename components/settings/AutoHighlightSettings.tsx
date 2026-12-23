@@ -272,7 +272,7 @@ export function AutoHighlightSettings({
             <>
               <View style={styles.masterToggleContainer}>
                 <View style={styles.masterToggleContent}>
-                  <View>
+                  <View style={styles.masterToggleText}>
                     <Text style={styles.masterToggleLabel}>Show Auto-Highlights</Text>
                     <Text style={styles.masterToggleSubtext}>
                       Display AI-generated highlights while reading
@@ -336,7 +336,7 @@ export function AutoHighlightSettings({
               {/* Master toggle for all auto-highlights */}
               <View style={styles.masterToggleContainer}>
                 <View style={styles.masterToggleContent}>
-                  <View>
+                  <View style={styles.masterToggleText}>
                     <Text style={styles.masterToggleLabel}>Enable All Auto-Highlights</Text>
                     <Text style={styles.masterToggleSubtext}>
                       Turn all Auto-generated highlights on or off
@@ -477,6 +477,9 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: spacing.md,
+    },
+    masterToggleText: {
+      flex: 1,
     },
     masterToggleLabel: {
       fontSize: fontSizes.body,

@@ -205,6 +205,7 @@
     "empty_subtitle": "Comece a destacar versículos para vê-los aqui.",
     "auto_highlights": "Destaques automáticos",
     "my_highlights": "Meus destaques",
+    "run_title": "“{{words}}” em {{book}}",
     "remove_confirm": "Remover este destaque?",
     "sign_in_to_save": "Entre para salvar destaques",
     "select_color": "Selecionar cor do destaque",

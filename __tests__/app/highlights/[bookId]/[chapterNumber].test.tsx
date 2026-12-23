@@ -102,8 +102,8 @@ describe('ChapterHighlightsScreen', () => {
     } as any);
 
     mockUseHighlights.mockReturnValue({
-      allHighlights: [],
-      chapterHighlights: mockHighlights as any,
+      allHighlights: mockHighlights as any,
+      chapterHighlights: [],
       isFetchingHighlights: false,
       refetchHighlights: jest.fn(),
       isAddingHighlight: false,
@@ -229,5 +229,92 @@ describe('ChapterHighlightsScreen', () => {
     });
     renderWithProviders(<ChapterHighlightsScreen />);
     expect(screen.getByTestId('activity-indicator')).toBeTruthy();
+  });
+
+  it('lists every place of a Highlight all run, and opens the reader at the one pressed', async () => {
+    const light = (id: number, chapter: number, verse: number, at: string) => ({
+      ...mockHighlights[0],
+      highlight_id: id,
+      chapter_number: chapter,
+      start_verse: verse,
+      end_verse: verse,
+      color: 'pink' as HighlightColor,
+      start_char: 30,
+      end_char: 35,
+      selected_text: 'light',
+      created_at: at,
+    });
+    mockUseHighlights.mockReturnValue({
+      ...mockUseHighlights(),
+      allHighlights: [
+        mockHighlights[0],
+        light(11, 1, 3, '2026-12-23T16:18:50.05Z'),
+        light(12, 44, 3, '2026-12-23T16:18:50.23Z'),
+      ] as any,
+    });
+    mockUseLocalSearchParams.mockReturnValue({
+      bookId: '1',
+      chapterNumber: '1',
+      bookName: 'Genesis',
+      run: '11',
+    });
+    renderWithProviders(<ChapterHighlightsScreen />);
+
+    expect(screen.getByText('“light” in Genesis')).toBeTruthy();
+    expect(screen.getByText('Genesis 1:3')).toBeTruthy();
+    expect(screen.queryByText('Genesis 1:1')).toBeNull();
+    fireEvent.press(screen.getByText('Genesis 44:3'));
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/bible/[bookId]/[chapterNumber]',
+        params: { bookId: 1, chapterNumber: 44, verse: 3, endVerse: 3 },
+      });
+    });
+  });
+
+  it('keeps the rest of a run listed when its first-saved place is removed', async () => {
+    const light = (id: number, chapter: number, at: string) => ({
+      ...mockHighlights[0],
+      highlight_id: id,
+      chapter_number: chapter,
+      start_verse: 3,
+      end_verse: 3,
+      color: 'pink' as HighlightColor,
+      start_char: 30,
+      end_char: 35,
+      selected_text: 'light',
+      created_at: at,
+    });
+    const run = [
+      light(11, 1, '2026-12-23T16:18:50.05Z'),
+      light(12, 4, '2026-12-23T16:18:50.12Z'),
+      light(13, 44, '2026-12-23T16:18:50.23Z'),
+    ];
+    const base = mockUseHighlights();
+    mockUseHighlights.mockReturnValue({ ...base, allHighlights: run as any });
+    mockUseLocalSearchParams.mockReturnValue({
+      bookId: '1',
+      chapterNumber: '1',
+      bookName: 'Genesis',
+      run: '11',
+    });
+    const view = renderWithProviders(<ChapterHighlightsScreen />);
+    expect(screen.getByText('Genesis 1:3')).toBeTruthy();
+
+    mockUseHighlights.mockReturnValue({ ...base, allHighlights: run.slice(1) as any });
+    view.rerender(
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <ChapterHighlightsScreen />
+          </ToastProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    );
+
+    expect(screen.queryByText('Genesis 1:3')).toBeNull();
+    expect(screen.getByText('Genesis 4:3')).toBeTruthy();
+    expect(screen.getByText('Genesis 44:3')).toBeTruthy();
+    expect(router.back).not.toHaveBeenCalled();
   });
 });
