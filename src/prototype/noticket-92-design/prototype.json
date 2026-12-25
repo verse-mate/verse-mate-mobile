@@ -1,26 +1,36 @@
 {
   "issue": "NOTICKET-92-design",
-  "screens": [],
-  "flows": [],
-  "components": [],
-  "options": [
+  "screens": [
     {
-      "id": "faces",
-      "title": "Faces on top",
-      "route": "/noticket-92-design/options/faces",
-      "fixtures": "day-with-friends"
-    },
-    {
-      "id": "people",
-      "title": "Person by person",
-      "route": "/noticket-92-design/options/people",
-      "fixtures": "day-with-friends"
-    },
-    {
-      "id": "open",
-      "title": "Open conversation",
-      "route": "/noticket-92-design/options/open",
-      "fixtures": "day-with-friends"
+      "name": "day-options",
+      "states": [
+        {
+          "name": "1-faces-on-top",
+          "route": "/noticket-92-design/options/faces",
+          "fixtures": "day-with-friends",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "2-person-by-person",
+          "route": "/noticket-92-design/options/people",
+          "fixtures": "day-with-friends",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "3-open-conversation",
+          "route": "/noticket-92-design/options/open",
+          "fixtures": "day-with-friends",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "flows": [],
+  "components": []
 }
