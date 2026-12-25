@@ -10,7 +10,7 @@
  * the switch for screen readers.
  */
 
-import { type SwitchProps, Switch as SystemSwitch } from 'react-native';
+import { Platform, type SwitchProps, Switch as SystemSwitch } from 'react-native';
 import { useTheme } from '@/contexts/ThemeContext';
 
 export function Switch({ value, trackColor, thumbColor, ...rest }: SwitchProps) {
@@ -24,6 +24,7 @@ export function Switch({ value, trackColor, thumbColor, ...rest }: SwitchProps) 
       // iOS paints the "off" track from this, not from `trackColor.false`
       ios_backgroundColor={trackColor?.false ?? colors.switchTrack}
       thumbColor={thumbColor ?? knob}
+      {...(Platform.OS === 'web' ? { activeThumbColor: thumbColor ?? knob } : null)}
       {...rest}
     />
   );

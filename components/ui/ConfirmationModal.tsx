@@ -39,6 +39,7 @@ interface ConfirmationModalProps {
   icon?: IconName;
   buttons: ConfirmationButton[];
   children?: ReactNode;
+  stacked?: boolean;
   onClose?: () => void;
 }
 
@@ -49,6 +50,7 @@ export function ConfirmationModal({
   icon = 'help-circle-outline',
   buttons,
   children,
+  stacked = buttons.length > 2,
   onClose,
 }: ConfirmationModalProps) {
   const { colors } = useElevatedTheme();
@@ -103,7 +105,7 @@ export function ConfirmationModal({
 
           {children ? <View style={styles.extra}>{children}</View> : null}
 
-          <View style={buttons.length > 2 ? styles.actionsVertical : styles.actionsHorizontal}>
+          <View style={stacked ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
               <Tappable
                 key={button.text}

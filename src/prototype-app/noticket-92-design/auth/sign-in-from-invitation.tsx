@@ -5,7 +5,9 @@ export default function State() {
     <Login
       invitation={{
         returnTo: '/plans/hope',
-        note: 'Sign in to join Ana’s plan. You’re in it as soon as you’re signed in.',
+        title: 'Join Ana’s plan',
+        subtitle: 'Log in, or create a free account',
+        note: 'You’re in Ana’s plan of Hope as soon as you’re signed in.',
       }}
     />
   );

@@ -26,7 +26,7 @@ const FACE = 40;
 const KEYBOARD = 336;
 const DAY = 3;
 
-export type Answer = 'checking' | 'failed' | 'refused' | 'stopped' | 'too-many';
+export type Answer = 'checking' | 'failed' | 'refused' | 'helped' | 'stopped' | 'too-many';
 
 const openTerms = () => Linking.openURL('https://versemate.org/terms');
 const writeToTeam = () => Linking.openURL(`mailto:${CONTACT}`);
@@ -63,7 +63,7 @@ function OwnStatus({ status }: { status: Comment['status'] }) {
         </StatusLine>
         <TextLink title="Community rules" onPress={openTerms} />
         <View style={styles.statusActions}>
-          <Button title="Put It Back in the Box" variant="quiet" onPress={opens('talk/writing')} />
+          <Button title="Edit Comment" variant="quiet" onPress={opens('talk/writing')} />
           <Button title="Discard" variant="quiet" onPress={opens('talk/comments')} />
         </View>
       </View>
@@ -177,6 +177,20 @@ function AnswerAbove({ answer }: { answer?: Answer }) {
       </Message>
     );
   }
+  if (answer === 'helped') {
+    return (
+      <Message
+        icon="heart-outline"
+        title="Help is here any time, day and night."
+        body="We didn’t post your comment."
+      >
+        <View style={styles.statusLinks}>
+          <TextLink title="Call 988" onPress={() => Linking.openURL('tel:988')} />
+          <TextLink title="Text 988" onPress={() => Linking.openURL('sms:988')} />
+        </View>
+      </Message>
+    );
+  }
   if (answer === 'stopped') {
     return (
       <Message
@@ -208,6 +222,8 @@ function Composer({
   const words = talkCopy[language];
   const problem = lengthProblem(draft);
   const checking = answer === 'checking';
+  const stopped = answer === 'stopped';
+  const unchanged = answer === 'refused' && draft === written;
   return (
     <>
       <View
@@ -226,29 +242,31 @@ function Composer({
           placeholder={words.write}
           value={draft}
           onChange={setDraft}
-          editable={!checking}
+          editable={!checking && !stopped}
           invalid={!!problem && draft.trim().length > 0}
         />
-        <View style={[styles.composerFoot, draft.length > 0 && styles.composerFootTall]}>
-          {checking ? <ActivityIndicator size="small" color={colors.goldText} /> : null}
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[
-              problem || checking ? text.label : text.caption,
-              styles.flex,
-              { color: problem ? colors.error : colors.textSecondary },
-            ]}
-          >
-            {checking ? 'Checking your comment' : (problem ?? words.audience)}
-          </Text>
-          {draft.length > 0 ? (
-            <Button
-              title={words.send}
-              disabled={!!problem || checking}
-              onPress={opens('talk/agreement')}
-            />
-          ) : null}
-        </View>
+        {stopped ? null : (
+          <View style={[styles.composerFoot, draft.length > 0 && styles.composerFootTall]}>
+            {checking ? <ActivityIndicator size="small" color={colors.goldText} /> : null}
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[
+                problem || checking ? text.label : text.caption,
+                styles.flex,
+                { color: problem ? colors.error : colors.textSecondary },
+              ]}
+            >
+              {checking ? 'Checking your comment' : (problem ?? words.audience)}
+            </Text>
+            {draft.length > 0 ? (
+              <Button
+                title={words.send}
+                disabled={!!problem || checking || unchanged}
+                onPress={opens('talk/agreement')}
+              />
+            ) : null}
+          </View>
+        )}
       </View>
       {keyboard ? (
         <View style={[styles.keyboard, { backgroundColor: colors.control }]}>
@@ -263,12 +281,14 @@ export function TalkScreen({
   draft = '',
   answer,
   keyboard,
+  sent,
   language = 'en',
   children,
 }: {
   draft?: string;
   answer?: Answer;
   keyboard?: boolean;
+  sent?: boolean;
   language?: Language;
   children?: ReactNode;
 }) {
@@ -278,7 +298,12 @@ export function TalkScreen({
   const query = useDayTalk(DAY);
   const talk = query.data;
   const words = talkCopy[language];
-  const atEnd = keyboard || !!draft || talk?.comments.some((c) => c.status !== 'published');
+  const atEnd =
+    keyboard ||
+    sent ||
+    answer === 'helped' ||
+    !!draft ||
+    talk?.comments.some((c) => c.status !== 'published');
   return (
     <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
       <Header title={words.title} onBack={opens('day/five-finished')} />

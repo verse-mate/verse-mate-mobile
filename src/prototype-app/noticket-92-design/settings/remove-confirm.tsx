@@ -4,7 +4,7 @@ import { SettingsScreen } from '../../../prototype/noticket-92-design/screens/se
 export default function State() {
   return (
     <SettingsScreen>
-      <RemoveDialog personId="user-clara" />
+      <RemoveDialog personId="user-bruno" />
     </SettingsScreen>
   );
 }

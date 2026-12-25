@@ -1,9 +1,8 @@
+import { useState } from 'react';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { go, opens, useGroup } from './api';
 import { firstName } from './copy';
 import { DeleteCommentsRow } from './parts';
-
-const OTHERS_KEEP = 'If you don’t, they stay for the others';
 
 const useNameOf = (id: string) => {
   const person = useGroup().data?.people.find((p) => p.id === id);
@@ -43,10 +42,10 @@ export function AfterBlockDialog({ personId, host }: { personId: string; host?: 
       visible
       icon="checkmark-circle-outline"
       title={`${name} is blocked`}
-      message={`${both} You can remove ${name}, who then reads the plan alone.`}
+      message={`${both} If you remove ${name}, they keep the plan, read it alone, and can’t join this one again.`}
       buttons={[
         { text: `Keep ${name}`, style: 'cancel', onPress: opens('talk/comments') },
-        { text: 'Remove', style: 'destructive', onPress: opens('settings/remove-confirm') },
+        { text: 'Remove', style: 'destructive', onPress: opens('settings/removed') },
       ]}
       onClose={opens('talk/comments')}
     />
@@ -93,50 +92,75 @@ export const NoticesOfferDialog = () => (
   />
 );
 
-export const RemovedDialog = () => (
-  <ConfirmationModal
-    visible
-    icon="book-outline"
-    title="Reading Hope on your own"
-    message="You’re no longer in the shared plan. Your days and everything you’ve read stay with you."
-    buttons={[{ text: 'Continue', style: 'default', onPress: opens('day/menu-alone') }]}
-    onClose={opens('day/menu-alone')}
-  >
-    <DeleteCommentsRow hint={OTHERS_KEEP} />
-  </ConfirmationModal>
-);
+export function RemovedDialog() {
+  const [open, setOpen] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <ConfirmationModal
+      visible={open}
+      icon="book-outline"
+      title="Reading Hope on your own"
+      message="You’re no longer in the shared plan. Your days and everything you’ve read stay with you."
+      buttons={[
+        deleting
+          ? { text: 'Delete and Continue', style: 'destructive', onPress: close }
+          : { text: 'Continue', style: 'default', onPress: close },
+      ]}
+      onClose={close}
+    >
+      <DeleteCommentsRow chosen={deleting} onChange={setDeleting} />
+    </ConfirmationModal>
+  );
+}
 
-export const LeaveDialog = () => (
-  <ConfirmationModal
-    visible
-    icon="log-out-outline"
-    title="Leave this shared plan?"
-    message="You keep the plan and everything you’ve read, and go on alone. Bruno becomes the host."
-    buttons={[
-      { text: 'Cancel', style: 'cancel', onPress: opens('settings/host') },
-      { text: 'Leave', style: 'destructive', onPress: opens('day/menu-alone') },
-    ]}
-    onClose={opens('settings/host')}
-  >
-    <DeleteCommentsRow hint={OTHERS_KEEP} />
-  </ConfirmationModal>
-);
+export function LeaveDialog({ alsoDelete = false }: { alsoDelete?: boolean }) {
+  const [deleting, setDeleting] = useState(alsoDelete);
+  return (
+    <ConfirmationModal
+      visible
+      stacked
+      icon="log-out-outline"
+      title="Leave this shared plan?"
+      message="You keep the plan and everything you’ve read, and go on alone. Bruno becomes the host."
+      buttons={[
+        {
+          text: deleting ? 'Delete and Leave' : 'Leave',
+          style: 'destructive',
+          onPress: opens('day/left'),
+        },
+        { text: 'Cancel', style: 'cancel', onPress: opens('settings/host') },
+      ]}
+      onClose={opens('settings/host')}
+    >
+      <DeleteCommentsRow chosen={deleting} onChange={setDeleting} />
+    </ConfirmationModal>
+  );
+}
 
-export const StopDialog = () => (
-  <ConfirmationModal
-    visible
-    icon="alert-circle-outline"
-    title="Stop this plan?"
-    message="Your progress in Hope will be lost, its reminder turned off, and you leave the shared plan. Your badges and streak stay."
-    buttons={[
-      { text: 'Keep reading', style: 'cancel', onPress: opens('settings/host') },
-      { text: 'Stop plan', style: 'destructive', onPress: opens('plans/starts-later') },
-    ]}
-    onClose={opens('settings/host')}
-  >
-    <DeleteCommentsRow hint={OTHERS_KEEP} />
-  </ConfirmationModal>
-);
+export function StopDialog() {
+  const [deleting, setDeleting] = useState(false);
+  return (
+    <ConfirmationModal
+      visible
+      stacked
+      icon="alert-circle-outline"
+      title="Stop this plan?"
+      message="Your progress in Hope will be lost, its reminder turned off, and you leave the shared plan. Your badges and streak stay."
+      buttons={[
+        {
+          text: deleting ? 'Delete and stop plan' : 'Stop plan',
+          style: 'destructive',
+          onPress: opens('plans/starts-later'),
+        },
+        { text: 'Keep reading', style: 'cancel', onPress: opens('settings/host') },
+      ]}
+      onClose={opens('settings/host')}
+    >
+      <DeleteCommentsRow chosen={deleting} onChange={setDeleting} />
+    </ConfirmationModal>
+  );
+}
 
 export function RemoveDialog({ personId }: { personId: string }) {
   const name = useNameOf(personId);
@@ -149,7 +173,7 @@ export function RemoveDialog({ personId }: { personId: string }) {
       message={`${name} keeps the plan and reads it alone, and can’t join this shared plan again. Their comments stay.`}
       buttons={[
         { text: 'Cancel', style: 'cancel', onPress: opens('settings/host') },
-        { text: 'Remove', style: 'destructive', onPress: opens('settings/host') },
+        { text: 'Remove', style: 'destructive', onPress: opens('settings/removed') },
       ]}
       onClose={opens('settings/host')}
     />

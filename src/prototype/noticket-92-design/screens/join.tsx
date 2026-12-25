@@ -45,8 +45,21 @@ function Fact({
   );
 }
 
+function whoIsIn({ host, people_count }: Invitation) {
+  const others = people_count - 1;
+  if (host.hidden) return people_count === 1 ? '1 person is in' : `${people_count} people are in`;
+  if (others === 0) return `${host.first_name} is in`;
+  return `${host.first_name} and ${others} ${others === 1 ? 'other' : 'others'} are in`;
+}
+
+function startHint({ start_date, today, day_due }: Invitation, joinable: boolean) {
+  if (start_date > today) return undefined;
+  return joinable
+    ? `Today is day ${day_due}. The days before it aren’t missed.`
+    : `Today is day ${day_due}.`;
+}
+
 function standingNote({ standing, plan, host }: Invitation) {
-  const name = host.hidden ? HIDDEN_NAME : host.first_name;
   if (standing === 'already-reading') {
     return (
       <Message
@@ -61,7 +74,7 @@ function standingNote({ standing, plan, host }: Invitation) {
       <Message
         icon="information-circle-outline"
         title={`You’re already reading ${plan.title} with other friends.`}
-        body={`To join ${name}, leave that shared plan first. You keep what you’ve read.`}
+        body={`To join ${host.hidden ? 'this one' : host.first_name}, leave that plan in its settings, then open this invitation again. You keep what you’ve read.`}
       />
     );
   }
@@ -124,26 +137,17 @@ export function JoinScreen({ signedOut, failure }: { signedOut?: boolean; failur
         >
           <Section>
             <Text accessibilityRole="header" style={[text.title, { color: colors.textPrimary }]}>
-              {`${invitation.host.hidden ? HIDDEN_NAME : invitation.host.first_name} invited you to read ${invitation.plan.title}`}
+              {`${invitation.host.hidden ? `A ${HIDDEN_NAME}` : invitation.host.first_name} invited you to read ${invitation.plan.title}`}
             </Text>
-            <PlanCover
-              slug={invitation.plan.slug}
-              title={invitation.plan.title}
-              detail={`${invitation.plan.duration_days} days`}
-              size="hero"
-            />
+            <PlanCover slug={invitation.plan.slug} title={invitation.plan.title} size="hero" />
             {standingNote(invitation)}
             <Card>
               <Fact
                 icon="calendar-outline"
-                title={`${invitation.start_date <= invitation.today ? 'Started' : 'Starts'} ${weekdayDate(invitation.start_date)}`}
-                hint={
-                  invitation.start_date <= invitation.today
-                    ? `Today is day ${invitation.day_due}. The days before it aren’t missed.`
-                    : undefined
-                }
+                title={`${invitation.plan.duration_days} days, ${invitation.start_date <= invitation.today ? 'started' : 'starting'} ${weekdayDate(invitation.start_date)}`}
+                hint={startHint(invitation, joinable)}
               />
-              <Fact last icon="person-outline" title={`${invitation.people_count} people are in`} />
+              <Fact last icon="person-outline" title={whoIsIn(invitation)} />
             </Card>
           </Section>
           {joinable ? (

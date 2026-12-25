@@ -12,6 +12,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { AuthError, AuthScreen, AuthSubmit, AuthSwitchLink } from '@/components/auth/AuthScreen';
 import { PlanSignInTop } from '@/components/auth/PlanSignInTop';
 import { SSOButtons } from '@/components/auth/SSOButtons';
@@ -20,6 +21,7 @@ import { TextInput } from '@/components/ui/TextInput';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useLogin } from '@/hooks/useLogin';
 import { safeReturnTo } from '@/lib/auth/return-to';
+import { controlSpecs } from '@/theme/tokens';
 
 /**
  * Login Screen Component
@@ -33,7 +35,11 @@ import { safeReturnTo } from '@/lib/auth/return-to';
  * - Navigation to signup screen
  * - "Continue without account" option
  */
-export default function Login({ invitation }: { invitation?: { returnTo: string; note: string } }) {
+export default function Login({
+  invitation,
+}: {
+  invitation?: { returnTo: string; title: string; subtitle: string; note: string };
+}) {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{
     fromOnboarding?: string;
@@ -145,8 +151,8 @@ export default function Login({ invitation }: { invitation?: { returnTo: string;
 
   return (
     <AuthScreen
-      title={t('auth.login.welcome_back')}
-      subtitle={t('auth.login.subtitle')}
+      title={invitation?.title ?? t('auth.login.welcome_back')}
+      subtitle={invitation?.subtitle ?? t('auth.login.subtitle')}
       top={
         returnTo ? (
           <PlanSignInTop returnTo={returnTo} note={invitation?.note} testID="login-close" />
@@ -224,12 +230,24 @@ export default function Login({ invitation }: { invitation?: { returnTo: string;
       </AuthSubmit>
 
       {/* Signup Link */}
-      <AuthSwitchLink
-        prompt={t('auth.login.no_account')}
-        action={t('auth.login.create_account')}
-        onPress={handleSignupPress}
-        testID="login-signup-link"
-      />
+      {invitation ? (
+        <View style={{ marginTop: controlSpecs.gap }}>
+          <Button
+            title="Create New Account"
+            variant="quiet"
+            fullWidth
+            onPress={handleSignupPress}
+            testID="login-signup-link"
+          />
+        </View>
+      ) : (
+        <AuthSwitchLink
+          prompt={t('auth.login.no_account')}
+          action={t('auth.login.create_account')}
+          onPress={handleSignupPress}
+          testID="login-signup-link"
+        />
+      )}
     </AuthScreen>
   );
 }

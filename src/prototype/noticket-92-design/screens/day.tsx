@@ -28,7 +28,7 @@ import { StartTag, TextLink } from '../parts';
 import { PersonPicture } from '../people';
 
 const FACE = 48;
-const FACE_COLUMN = 64;
+const FACE_COLUMN = 62;
 const WRITER = 24;
 const nothing = () => undefined;
 
@@ -55,6 +55,9 @@ function Faces({ group, day }: { group: Group; day: number }) {
       {group.people.map((person) => (
         <Face key={person.id} person={person} day={day} />
       ))}
+      <View style={styles.facesMore}>
+        <Chevron />
+      </View>
     </Tappable>
   );
 }
@@ -239,12 +242,18 @@ const styles = StyleSheet.create({
   doneNote: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   faces: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    alignSelf: 'flex-start',
+    gap: spacing.xs,
     marginLeft: -(FACE_COLUMN - FACE) / 2,
     marginBottom: spacing.sm,
   },
-  face: { width: FACE_COLUMN, alignItems: 'center', gap: spacing.sm },
+  face: {
+    width: FACE_COLUMN,
+    minWidth: FACE,
+    flexShrink: 1,
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  facesMore: { flex: 1, height: FACE, alignItems: 'flex-end', justifyContent: 'center' },
   waiting: { justifyContent: 'center', gap: spacing.xs, height: FACE },
   door: { padding: pageSpecs.boxPadding, gap: spacing.lg },
   doorFoot: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

@@ -1,11 +1,12 @@
 import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Row } from '@/app/plans/run/[subscriptionId]/settings';
 import { formatPlanDate } from '@/components/reading-plans/format';
-import { ReminderCard } from '@/components/reading-plans/reminder-card';
 import { ReminderCard as WebReminderCard } from '@/components/reading-plans/reminder-card.web';
 import {
   Card,
+  Chevron,
   DangerButton,
   Header,
   Loading,
@@ -18,13 +19,12 @@ import {
   text,
   usePalette,
 } from '@/components/reading-plans/ui';
-import { Tappable } from '@/components/ui/Tappable';
 import { Toast } from '@/components/ui/Toast';
 import { usePlanRun } from '@/hooks/reading-plans/use-plan-progress';
 import type { Run } from '@/lib/reading-plans/types';
 import { spacing } from '@/theme/tokens';
 import { type Group, opens, type Person, RUN_ID, useGroup } from '../api';
-import { daysFinished, firstName, fullName, PEOPLE_LIMIT, weekdayDate } from '../copy';
+import { daysFinished, fullName, PEOPLE_LIMIT, weekdayDate } from '../copy';
 import { ActionRow, Message, SwitchRow } from '../parts';
 import { PersonPicture } from '../people';
 
@@ -61,78 +61,55 @@ function Progress({ run }: { run: Run }) {
   );
 }
 
-function PersonRow({
-  person,
-  last,
-  removable,
-}: {
-  person: Person;
-  last: boolean;
-  removable: boolean;
-}) {
+function PersonRow({ person, last }: { person: Person; last: boolean }) {
   const { colors } = usePalette();
   const facts = [
     person.you ? 'You' : null,
     person.host ? 'Host' : null,
     daysFinished(person.finished_days.length),
   ].filter(Boolean);
-  const words = (
-    <>
+  return (
+    <RowCard
+      last={last}
+      label={`${fullName(person)}. ${facts.join('. ')}`}
+      onPress={person.you ? undefined : opens('people/person')}
+    >
       <PersonPicture person={person} size={FACE} ring={colors.card} />
       <View style={[styles.flex, styles.rowText]}>
         <Text style={[text.rowTitle, { color: colors.textPrimary }]}>{fullName(person)}</Text>
         <Text style={[text.label, { color: colors.textSecondary }]}>{facts.join(' · ')}</Text>
       </View>
-    </>
-  );
-  return (
-    <RowCard last={last}>
-      {person.you ? (
-        <View style={styles.person}>{words}</View>
-      ) : (
-        <Tappable
-          accessibilityRole="button"
-          accessibilityLabel={`${fullName(person)}. ${facts.join('. ')}`}
-          onPress={opens('people/person')}
-          style={styles.person}
-        >
-          {words}
-        </Tappable>
-      )}
-      {removable ? (
-        <Tappable
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${firstName(person)}`}
-          onPress={opens('settings/remove-confirm')}
-          style={styles.remove}
-        >
-          <Text style={[text.label, { color: colors.error }]}>Remove</Text>
-        </Tappable>
-      ) : null}
+      {person.you ? null : <Chevron />}
     </RowCard>
   );
 }
 
-function People({ group, running }: { group: Group; running: boolean }) {
-  const host = group.people.some((p) => p.you && p.host);
+function People({ group }: { group: Group }) {
   return (
     <Section title="Reading together">
       <Card>
         {group.people.map((person, i) => (
-          <PersonRow
-            key={person.id}
-            person={person}
-            last={i === group.people.length - 1}
-            removable={host && running && !person.you}
-          />
+          <PersonRow key={person.id} person={person} last={i === group.people.length - 1} />
         ))}
       </Card>
     </Section>
   );
 }
 
+function PhoneReminder() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(false);
+  return (
+    <SwitchRow
+      title={t('reading_plans.reminder.dailyReminder')}
+      hint={t('reading_plans.reminder.dailyReminderHint')}
+      on={on}
+      onChange={setOn}
+    />
+  );
+}
+
 function Invitation({ group, onCopy }: { group: Group; onCopy: () => void }) {
-  const { colors } = usePalette();
   const room = PEOPLE_LIMIT - group.people.length;
   if (room === 0) {
     return (
@@ -193,13 +170,13 @@ function FriendsActivity({ refused }: { refused?: boolean }) {
 
 export function SettingsScreen({
   failure,
-  copied,
+  toast,
   web,
   noticesRefused,
   children,
 }: {
   failure?: string;
-  copied?: boolean;
+  toast?: string;
   web?: boolean;
   noticesRefused?: boolean;
   children?: ReactNode;
@@ -207,11 +184,10 @@ export function SettingsScreen({
   const { colors } = usePalette();
   const run = usePlanRun(RUN_ID).data;
   const group = useGroup().data;
-  const [showCopied, setShowCopied] = useState(!!copied);
+  const [showCopied, setShowCopied] = useState(false);
   const host = group?.people.some((p) => p.you && p.host);
   const running = run?.status === 'active';
   const started = !!run && run.startDate <= run.today;
-  const Reminder = web ? WebReminderCard : ReminderCard;
   return (
     <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
       <Header title="Plan settings" onBack={opens('day/five-finished')} />
@@ -228,12 +204,12 @@ export function SettingsScreen({
             </Card>
           </Section>
           <Progress run={run} />
-          <People group={group} running={running} />
+          <People group={group} />
           {host && running ? <Invitation group={group} onCopy={() => setShowCopied(true)} /> : null}
           {web ? null : <FriendsActivity refused={noticesRefused} />}
           {running ? (
             <Section title="Reminder">
-              <Reminder run={run} />
+              {web ? <WebReminderCard run={run} /> : <PhoneReminder />}
             </Section>
           ) : null}
           <View style={styles.ends}>
@@ -266,6 +242,7 @@ export function SettingsScreen({
       ) : (
         <Loading />
       )}
+      <Toast visible={!!toast} message={toast ?? ''} />
       <Toast visible={!!failure} message={failure ?? ''} kind="error" />
       <Toast visible={showCopied} message="Invitation copied" onHide={() => setShowCopied(false)} />
       {children}
@@ -277,9 +254,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   progress: { padding: spacing.lg, gap: spacing.sm },
-  person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rowText: { paddingVertical: spacing.sm },
-  remove: { minHeight: 44, justifyContent: 'center', paddingLeft: spacing.md },
   openSettings: { paddingTop: spacing.sm },
   ends: { gap: spacing.xxl },
   end: { gap: spacing.sm },

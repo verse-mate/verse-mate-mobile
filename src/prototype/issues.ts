@@ -16,6 +16,8 @@ const issues: Issue[] = [
       "ana-last-day": require("./noticket-92-design/fixtures/ana-last-day.json"),
       "ana-missed": require("./noticket-92-design/fixtures/ana-missed.json"),
       "ana-no-comments": require("./noticket-92-design/fixtures/ana-no-comments.json"),
+      "ana-removed-bruno": require("./noticket-92-design/fixtures/ana-removed-bruno.json"),
+      "ana-sent": require("./noticket-92-design/fixtures/ana-sent.json"),
       "ana-starts-monday": require("./noticket-92-design/fixtures/ana-starts-monday.json"),
       "ana-starts-tomorrow": require("./noticket-92-design/fixtures/ana-starts-tomorrow.json"),
       "ana-unkind": require("./noticket-92-design/fixtures/ana-unkind.json"),

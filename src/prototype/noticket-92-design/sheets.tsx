@@ -44,16 +44,18 @@ export function PeopleSheet({ onCloseTo }: { onCloseTo: string }) {
       {group ? (
         <Scrolls>
           {group.people.map((person) => (
-            <PersonRow key={person.id} person={person} />
-          ))}
-          {group.people.some((p) => p.you && p.hidden) ? (
-            <View style={styles.hiddenNote}>
-              <Text style={[text.label, { color: colors.textPrimary }]}>
-                Your name and picture were hidden by our team. The others see “{HIDDEN_NAME}”.
-              </Text>
-              <TextLink title={CONTACT} onPress={() => Linking.openURL(`mailto:${CONTACT}`)} />
+            <View key={person.id}>
+              <PersonRow person={person} />
+              {person.you && person.hidden ? (
+                <View style={styles.hiddenNote}>
+                  <Text style={[text.label, { color: colors.textPrimary }]}>
+                    {`Our team hid your name and picture. The others see “${HIDDEN_NAME}”. Think this is a mistake? Write to us.`}
+                  </Text>
+                  <TextLink title={CONTACT} onPress={() => Linking.openURL(`mailto:${CONTACT}`)} />
+                </View>
+              ) : null}
             </View>
-          ) : null}
+          ))}
         </Scrolls>
       ) : (
         <Loading />
@@ -226,7 +228,7 @@ export function ReportPersonSheet({ personId, reason }: { personId: string; reas
   return (
     <ReportSheet
       title={`Report ${name}`}
-      intro={`What is wrong? ${name} isn’t told about this.`}
+      intro={`What are you reporting? ${name} isn’t told.`}
       reasons={PERSON_REASONS}
       reason={reason}
       onBack={opens('people/person')}
@@ -248,7 +250,7 @@ export function ReportCommentSheet({
   return (
     <ReportSheet
       title="Report comment"
-      intro="What is wrong with it? Bruno isn’t told about this."
+      intro="Why are you reporting it? Bruno isn’t told."
       reasons={COMMENT_REASONS}
       reason={reason}
       note={note}
@@ -357,30 +359,41 @@ export function AgreementSheet() {
         </View>
       </Scrolls>
       <Actions>
-        <PrimaryButton title="I’m 13 or older and I agree" onPress={opens('talk/comments')} />
+        <PrimaryButton title="I’m 13 or older and I agree" onPress={opens('talk/sent')} />
       </Actions>
     </Sheet>
   );
 }
 
+type Emergency = [before: string, number: string, after: string];
+
 const helpCopy = {
   us: {
     title: 'You’re not alone',
     lead: 'What you wrote sounds really heavy. We care about you, and we want you to be safe. Please talk to someone now.',
-    action: 'Call or Text 988',
-    url: 'tel:988',
-    about: '988 Suicide & Crisis Lifeline. Free, private, day and night.',
-    danger: 'If you’re in immediate danger, call 911 or your local emergency number.',
+    ways: [
+      { title: 'Call 988', url: 'tel:988' },
+      { title: 'Text 988', url: 'sms:988' },
+    ],
+    about: '988 Suicide & Crisis Lifeline\nFree, private, day and night',
+    danger: [
+      'If you’re in immediate danger, call ',
+      '911',
+      ' or your local emergency number.',
+    ] as Emergency,
     limits:
       'VerseMate is not an emergency service. We didn’t post your comment, and someone from our team may write to you by email.',
   },
   de: {
     title: 'Du bist nicht allein',
     lead: 'Was du geschrieben hast, klingt sehr schwer. Du bist uns wichtig, und wir möchten, dass du sicher bist. Bitte sprich jetzt mit jemandem.',
-    action: 'Hilfe in deinem Land finden',
-    url: 'https://findahelpline.com',
-    about: 'findahelpline.com. Kostenlose Hilfe am Telefon und im Chat, in vielen Ländern.',
-    danger: 'Wenn du in unmittelbarer Gefahr bist, ruf den Notruf an, in Deutschland 112.',
+    ways: [{ title: 'Hilfe in deinem Land finden', url: 'https://findahelpline.com' }],
+    about: 'findahelpline.com\nKostenlos, per Telefon oder Chat',
+    danger: [
+      'Wenn du in unmittelbarer Gefahr bist, ruf den Notruf an, in Deutschland ',
+      '112',
+      '.',
+    ] as Emergency,
     limits:
       'VerseMate ist kein Notfalldienst. Wir haben deinen Kommentar nicht veröffentlicht. Vielleicht schreibt dir jemand aus unserem Team eine E-Mail.',
   },
@@ -388,14 +401,32 @@ const helpCopy = {
 
 function HelpDetails({ country }: { country: keyof typeof helpCopy }) {
   const { colors } = usePalette();
-  const words = helpCopy[country];
+  const { ways, about } = helpCopy[country];
   return (
     <View style={styles.help}>
-      <PrimaryButton title={words.action} onPress={() => Linking.openURL(words.url)} />
-      <Text style={[text.label, styles.center, { color: colors.textSecondary }]}>
-        {words.about}
-      </Text>
+      {ways.map((way, i) => {
+        const Way = i === 0 ? PrimaryButton : SecondaryButton;
+        return <Way key={way.url} title={way.title} onPress={() => Linking.openURL(way.url)} />;
+      })}
+      <Text style={[text.label, styles.center, { color: colors.textSecondary }]}>{about}</Text>
     </View>
+  );
+}
+
+function EmergencyLine({ words: [before, number, after] }: { words: Emergency }) {
+  const { colors } = usePalette();
+  return (
+    <Text style={[text.body, styles.strong, { color: colors.textPrimary }]}>
+      {before}
+      <Text
+        accessibilityRole="link"
+        onPress={() => Linking.openURL(`tel:${number}`)}
+        style={[styles.number, { color: colors.goldText }]}
+      >
+        {number}
+      </Text>
+      {after}
+    </Text>
   );
 }
 
@@ -413,9 +444,7 @@ export function HelpSheet({
       <Scrolls>
         <Text style={[text.body, { color: colors.textPrimary }]}>{words.lead}</Text>
         <HelpDetails country={country} />
-        <Text style={[text.body, styles.strong, { color: colors.textPrimary }]}>
-          {words.danger}
-        </Text>
+        <EmergencyLine words={words.danger} />
         <Text style={[text.label, styles.paragraph, { color: colors.textSecondary }]}>
           {words.limits}
         </Text>
@@ -436,9 +465,13 @@ export function WorriedSheet({ personId }: { personId: string }) {
           {`${REVIEW_TIME} You don’t have to wait for us: if you can, reach out to ${name} now.`}
         </Text>
         <HelpDetails country="us" />
-        <Text style={[text.body, styles.strong, { color: colors.textPrimary }]}>
-          {`If ${name} is in immediate danger, call 911 or your local emergency number.`}
-        </Text>
+        <EmergencyLine
+          words={[
+            `If ${name} is in immediate danger, call `,
+            '911',
+            ' or your local emergency number.',
+          ]}
+        />
         <Text style={[text.label, styles.paragraph, { color: colors.textSecondary }]}>
           988 also helps people who are worried about someone else. VerseMate is not an emergency
           service.
@@ -482,12 +515,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   strong: { fontWeight: fontWeights.semibold, paddingTop: spacing.xl },
+  number: { textDecorationLine: 'underline' },
   scrolls: { flexShrink: 1 },
   actions: { paddingTop: drawerSpecs.contentToActions, gap: spacing.md },
   intro: { paddingBottom: drawerSpecs.labelToContent },
   paragraph: { paddingTop: spacing.md },
   rowText: { paddingVertical: spacing.sm },
-  hiddenNote: { gap: spacing.sm, paddingTop: spacing.sm },
+  hiddenNote: {
+    gap: spacing.sm,
+    paddingLeft: LIST_FACE + spacing.md,
+    paddingBottom: spacing.md,
+  },
   personHead: { alignItems: 'center', gap: spacing.xs, paddingBottom: spacing.lg },
   note: { gap: spacing.xs, paddingTop: spacing.md },
   rules: { gap: spacing.md },

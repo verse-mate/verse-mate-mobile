@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import type { TextInputInstance } from 'react-native';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Card, Chevron, RowCard, text, usePalette } from '@/components/reading-plans/ui';
@@ -71,7 +71,7 @@ export function PickRow({
   return (
     <Tappable
       accessibilityRole={many ? 'checkbox' : 'radio'}
-      accessibilityState={{ checked: picked }}
+      aria-checked={picked}
       accessibilityLabel={detail ? `${title}, ${detail}` : title}
       onPress={onPress}
       style={[
@@ -103,18 +103,27 @@ export function PickRow({
   );
 }
 
-export function DeleteCommentsRow({ hint }: { hint: string }) {
+export function DeleteCommentsRow({
+  chosen,
+  onChange,
+}: {
+  chosen: boolean;
+  onChange: (chosen: boolean) => void;
+}) {
   const { colors } = usePalette();
-  const [chosen, setChosen] = useState(false);
   return (
     <View style={[styles.box, { backgroundColor: colors.card }]}>
       <PickRow
         many
         bare
         title="Also delete my comments"
-        detail={hint}
+        detail={
+          chosen
+            ? 'They disappear for everyone, and can’t be brought back'
+            : 'If you don’t, they stay for the others'
+        }
         picked={chosen}
-        onPress={() => setChosen(!chosen)}
+        onPress={() => onChange(!chosen)}
       />
     </View>
   );
@@ -237,7 +246,7 @@ export function SwitchRow({
       <Tappable
         accessibilityRole="switch"
         accessibilityLabel={title}
-        accessibilityState={{ checked: on }}
+        aria-checked={on}
         onPress={() => onChange(!on)}
         style={styles.switchRow}
       >

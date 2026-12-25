@@ -120,6 +120,14 @@
           ]
         },
         {
+          "name": "left",
+          "route": "/noticket-92-design/day/left",
+          "fixtures": "ana-alone",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
           "name": "menu-alone",
           "route": "/noticket-92-design/day/menu-alone",
           "fixtures": "ana-alone",
@@ -356,6 +364,14 @@
           ]
         },
         {
+          "name": "sent",
+          "route": "/noticket-92-design/talk/sent",
+          "fixtures": "ana-sent",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
           "name": "refused",
           "route": "/noticket-92-design/talk/refused",
           "fixtures": "ana-day3",
@@ -370,6 +386,14 @@
           "setup": [
             "signed-in",
             "sheet-open"
+          ]
+        },
+        {
+          "name": "help-closed",
+          "route": "/noticket-92-design/talk/help-closed",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
           ]
         },
         {
@@ -441,6 +465,15 @@
         {
           "name": "report",
           "route": "/noticket-92-design/talk/report",
+          "fixtures": "ana-unkind",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "report-chosen",
+          "route": "/noticket-92-design/talk/report-chosen",
           "fixtures": "ana-unkind",
           "setup": [
             "signed-in",
@@ -546,6 +579,15 @@
           ]
         },
         {
+          "name": "leave-delete",
+          "route": "/noticket-92-design/settings/leave-delete",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
           "name": "leave-failed",
           "route": "/noticket-92-design/settings/leave-failed",
           "fixtures": "ana-day3",
@@ -569,6 +611,14 @@
           "setup": [
             "signed-in",
             "dialog-open"
+          ]
+        },
+        {
+          "name": "removed",
+          "route": "/noticket-92-design/settings/removed",
+          "fixtures": "ana-removed-bruno",
+          "setup": [
+            "signed-in"
           ]
         },
         {
@@ -811,7 +861,7 @@
         {
           "from": "talk/agreement",
           "action": "I’m 13 or older and I agree",
-          "to": "talk/comments"
+          "to": "talk/sent"
         }
       ]
     },
@@ -833,7 +883,7 @@
           "to": "talk/report"
         },
         {
-          "from": "talk/report",
+          "from": "talk/report-chosen",
           "action": "Send Report",
           "to": "talk/report-thanks"
         },
@@ -852,13 +902,43 @@
     {
       "name": "Leave",
       "screens": [
-        "settings"
+        "settings",
+        "day"
       ],
       "steps": [
         {
           "from": "settings/host",
           "action": "Leave Shared Plan",
           "to": "settings/leave"
+        },
+        {
+          "from": "settings/leave",
+          "action": "Leave",
+          "to": "day/left"
+        }
+      ]
+    },
+    {
+      "name": "Remove a person",
+      "screens": [
+        "settings",
+        "people"
+      ],
+      "steps": [
+        {
+          "from": "settings/host",
+          "action": "Bruno Costa",
+          "to": "people/person"
+        },
+        {
+          "from": "people/person",
+          "action": "Remove from This Plan",
+          "to": "settings/remove-confirm"
+        },
+        {
+          "from": "settings/remove-confirm",
+          "action": "Remove",
+          "to": "settings/removed"
         }
       ]
     }
