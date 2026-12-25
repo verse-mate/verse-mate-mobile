@@ -635,12 +635,34 @@ export function FailureLine({ message }: { message: string }) {
   );
 }
 
+function SheetBack({ title, onBack }: { title: string; onBack: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = usePalette();
+  return (
+    <View style={styles.sheetBack}>
+      <Tappable
+        accessibilityRole="button"
+        accessibilityLabel={t('reading_plans.common.goBack')}
+        onPress={onBack}
+        style={styles.sheetBackButton}
+      >
+        <Icon name="chevron-back" size={iconSizes.control} color={colors.textPrimary} />
+      </Tappable>
+      <Text numberOfLines={1} style={[styles.sheetBackTitle, { color: colors.goldText }]}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
 export function Sheet({
   title,
+  onBack,
   onClose,
   children,
 }: {
   title: string;
+  onBack?: () => void;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -682,7 +704,7 @@ export function Sheet({
         ]}
       >
         <DrawerHeader
-          title={title}
+          title={onBack ? <SheetBack title={title} onBack={onBack} /> : title}
           onClose={close}
           panHandlers={motion.panHandlers}
           closeAccessibilityLabel={t('reading_plans.common.close')}
@@ -864,6 +886,16 @@ const styles = StyleSheet.create({
     maxWidth: pageSpecs.emptyActionMaxWidth,
     marginTop: spacing.lg,
   },
+  sheetBack: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  sheetBackButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -spacing.md,
+    marginVertical: -spacing.sm,
+  },
+  sheetBackTitle: { fontSize: fontSizes.body, fontWeight: fontWeights.semibold, flexShrink: 1 },
   backdrop: { ...StyleSheet.absoluteFill },
   sheet: {
     position: 'absolute',

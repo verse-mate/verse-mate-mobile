@@ -9,7 +9,15 @@ import { planSlugOf } from '@/lib/auth/return-to';
 import { dropPlanStart } from '@/lib/reading-plans/pending-start';
 import { fontSizes, iconSizes, lineHeights, radii } from '@/theme/tokens';
 
-export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: string }) {
+export function PlanSignInTop({
+  returnTo,
+  note,
+  testID,
+}: {
+  returnTo: string;
+  note?: string;
+  testID: string;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const plan = usePlanDetail(planSlugOf(returnTo) ?? '').data;
@@ -40,7 +48,7 @@ export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: 
         >
           <Icon name="calendar-outline" size={iconSizes.control} color={colors.textSecondary} />
           <Text style={[styles.noteText, { color: colors.textPrimary }]}>
-            {t('reading_plans.plan.signInToStart', { plan: plan.title })}
+            {note ?? t('reading_plans.plan.signInToStart', { plan: plan.title })}
           </Text>
         </View>
       ) : null}

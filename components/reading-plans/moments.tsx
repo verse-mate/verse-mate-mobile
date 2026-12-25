@@ -335,11 +335,15 @@ function CompletedBadgeRow({ count, tier }: { count: number; tier: BadgeTier }) 
 export function PlanCompleteModal({
   run,
   badges,
+  friends,
+  onReadAnother,
   onSeeCompleted,
   onClose,
 }: {
   run: Run;
   badges: BadgeEarned[];
+  friends?: ReactNode;
+  onReadAnother?: () => void;
   onSeeCompleted: () => void;
   onClose: () => void;
 }) {
@@ -361,13 +365,24 @@ export function PlanCompleteModal({
       <Text style={[text.body, styles.center, { color: colors.textSecondary }]}>
         {t('reading_plans.complete.planBody', { total: run.durationDays, plan: run.title })}
       </Text>
+      {friends}
       {level !== null && tier ? <CompletedBadgeRow count={level} tier={tier} /> : null}
       <View style={styles.actions}>
-        <PrimaryButton
-          title={t('reading_plans.complete.seeCompleted')}
-          onPress={onSeeCompleted}
-          testID="plan-complete-see-completed"
-        />
+        {onReadAnother ? (
+          <>
+            <PrimaryButton title="Read Another With Friends" onPress={onReadAnother} />
+            <SecondaryButton
+              title={t('reading_plans.complete.seeCompleted')}
+              onPress={onSeeCompleted}
+            />
+          </>
+        ) : (
+          <PrimaryButton
+            title={t('reading_plans.complete.seeCompleted')}
+            onPress={onSeeCompleted}
+            testID="plan-complete-see-completed"
+          />
+        )}
       </View>
     </MomentCard>
   );

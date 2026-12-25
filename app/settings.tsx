@@ -148,7 +148,13 @@ const stripRegionQualifier = (s: string): string =>
     .replace(/\s+de\s+.+$/i, '')
     .trim();
 
-export default function SettingsScreen() {
+export default function SettingsScreen({
+  blockedPeople = 0,
+  onOpenBlocked,
+}: {
+  blockedPeople?: number;
+  onOpenBlocked?: () => void;
+}) {
   const { showToast } = useToast();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -802,6 +808,41 @@ export default function SettingsScreen() {
             </View>
           </View>
         )}
+
+        {blockedPeople > 0 ? (
+          <View style={styles.section}>
+            <SectionLabel>Friends</SectionLabel>
+            <Tappable
+              style={[styles.selectButton, styles.manageDownloadsButton]}
+              onPress={onOpenBlocked}
+              accessibilityLabel={`Blocked People, ${blockedPeople}`}
+              accessibilityRole="button"
+            >
+              <Icon
+                name="ban-outline"
+                size={pageSpecs.rowIconSize}
+                color={colors.textPrimary}
+                style={styles.manageDownloadsIcon}
+              />
+              <View style={styles.manageDownloadsTextContainer}>
+                <Text
+                  style={[styles.selectButtonText, styles.manageDownloadsTitle]}
+                  numberOfLines={1}
+                >
+                  Blocked People
+                </Text>
+                <Text style={styles.manageDownloadsSubtitle}>
+                  {blockedPeople === 1 ? '1 person' : `${blockedPeople} people`}
+                </Text>
+              </View>
+              <Icon
+                name="chevron-forward"
+                size={iconSpecs.chevronSize}
+                color={colors.textSecondary}
+              />
+            </Tappable>
+          </View>
+        ) : null}
 
         {/* Bible Version Section */}
         <View style={styles.section}>

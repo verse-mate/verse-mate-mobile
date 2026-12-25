@@ -6,6 +6,7 @@
  */
 
 import * as Haptics from 'expo-haptics';
+import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon, type IconName } from '@/components/ui/Icon';
@@ -37,6 +38,7 @@ interface ConfirmationModalProps {
   message: string;
   icon?: IconName;
   buttons: ConfirmationButton[];
+  children?: ReactNode;
   onClose?: () => void;
 }
 
@@ -46,6 +48,7 @@ export function ConfirmationModal({
   message,
   icon = 'help-circle-outline',
   buttons,
+  children,
   onClose,
 }: ConfirmationModalProps) {
   const { colors } = useElevatedTheme();
@@ -97,6 +100,8 @@ export function ConfirmationModal({
           </Text>
 
           <Text style={styles.message}>{message}</Text>
+
+          {children ? <View style={styles.extra}>{children}</View> : null}
 
           <View style={buttons.length > 2 ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
@@ -164,6 +169,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       textAlign: 'center',
       marginBottom: spacing.xl,
     },
+    extra: { width: '100%', marginBottom: spacing.xl },
     actionsHorizontal: {
       flexDirection: 'row',
       width: '100%',

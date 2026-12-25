@@ -4,12 +4,15 @@ import { Icon } from '@/components/ui/Icon';
 import { fontSizes, fontWeights, iconSizes, lineHeights, radii } from '@/theme/tokens';
 import type { Person } from './api';
 
+type Pictured = Pick<Person, 'full_name' | 'picture' | 'hidden' | 'you'>;
+
 const pictures: Record<string, number> = {
   ana: require('./pictures/ana.png'),
   bruno: require('./pictures/bruno.png'),
   'maria-fernanda': require('./pictures/maria-fernanda.png'),
 };
 
+const HIDDEN_ICON = 0.5;
 const TICK = 18;
 const TICK_RING = 2;
 
@@ -25,14 +28,15 @@ export function PersonPicture({
   ticked,
   ring,
 }: {
-  person: Person;
+  person: Pictured;
   size: number;
   ticked?: boolean;
   ring?: string;
 }) {
   const { colors } = usePalette();
   const shape = { width: size, height: size, borderRadius: radii.full };
-  const picture = person.picture ? pictures[person.picture] : undefined;
+  const hidden = person.hidden && !person.you;
+  const picture = person.picture && !hidden ? pictures[person.picture] : undefined;
   const small = size < 32;
   return (
     <View style={{ width: size, height: size }}>
@@ -40,15 +44,19 @@ export function PersonPicture({
         <Image source={picture} style={[shape, { backgroundColor: colors.control }]} />
       ) : (
         <View style={[styles.initials, shape, { backgroundColor: colors.control }]}>
-          <Text
-            allowFontScaling={false}
-            style={[
-              small ? styles.initialsSmall : styles.initialsText,
-              { color: colors.textPrimary },
-            ]}
-          >
-            {small ? initialsOf(person.full_name)[0] : initialsOf(person.full_name)}
-          </Text>
+          {hidden ? (
+            <Icon name="person-outline" size={size * HIDDEN_ICON} color={colors.textSecondary} />
+          ) : (
+            <Text
+              allowFontScaling={false}
+              style={[
+                small ? styles.initialsSmall : styles.initialsText,
+                { color: colors.textPrimary },
+              ]}
+            >
+              {small ? initialsOf(person.full_name)[0] : initialsOf(person.full_name)}
+            </Text>
+          )}
         </View>
       )}
       {ticked ? (

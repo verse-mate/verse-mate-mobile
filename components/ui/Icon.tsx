@@ -24,6 +24,7 @@ import { __iconData as iArrowLeft } from 'lucide-react-native/icons/arrow-left';
 import { __iconData as iArrowLeftRight } from 'lucide-react-native/icons/arrow-left-right';
 import { __iconData as iArrowRight } from 'lucide-react-native/icons/arrow-right';
 import { __iconData as iAward } from 'lucide-react-native/icons/award';
+import { __iconData as iBan } from 'lucide-react-native/icons/ban';
 import { __iconData as iBell } from 'lucide-react-native/icons/bell';
 import { __iconData as iBellOff } from 'lucide-react-native/icons/bell-off';
 import { __iconData as iBookOpen } from 'lucide-react-native/icons/book-open';
@@ -62,6 +63,7 @@ import { __iconData as iInfo } from 'lucide-react-native/icons/info';
 import { __iconData as iKeyRound } from 'lucide-react-native/icons/key-round';
 import { __iconData as iLifeBuoy } from 'lucide-react-native/icons/life-buoy';
 import { __iconData as iLightbulb } from 'lucide-react-native/icons/lightbulb';
+import { __iconData as iLink } from 'lucide-react-native/icons/link';
 import { __iconData as iList } from 'lucide-react-native/icons/list';
 import { __iconData as iLock } from 'lucide-react-native/icons/lock';
 import { __iconData as iLogIn } from 'lucide-react-native/icons/log-in';
@@ -74,6 +76,7 @@ import { __iconData as iMinus } from 'lucide-react-native/icons/minus';
 import { __iconData as iMoon } from 'lucide-react-native/icons/moon';
 import { __iconData as iPalette } from 'lucide-react-native/icons/palette';
 import { __iconData as iPause } from 'lucide-react-native/icons/pause';
+import { __iconData as iPhone } from 'lucide-react-native/icons/phone';
 import { __iconData as iPlay } from 'lucide-react-native/icons/play';
 import { __iconData as iPlus } from 'lucide-react-native/icons/plus';
 import { __iconData as iRefreshCw } from 'lucide-react-native/icons/refresh-cw';
@@ -91,6 +94,8 @@ import { __iconData as iSunrise } from 'lucide-react-native/icons/sunrise';
 import { __iconData as iTrash } from 'lucide-react-native/icons/trash';
 import { __iconData as iTriangleExclamationPoint } from 'lucide-react-native/icons/triangle-exclamation-point';
 import { __iconData as iUser } from 'lucide-react-native/icons/user';
+import { __iconData as iUserPlus } from 'lucide-react-native/icons/user-plus';
+import { __iconData as iUserX } from 'lucide-react-native/icons/user-x';
 import { __iconData as iVolume2 } from 'lucide-react-native/icons/volume-2';
 import { __iconData as iX } from 'lucide-react-native/icons/x';
 import type { ComponentType } from 'react';
@@ -111,6 +116,11 @@ interface Entry {
 
 const ICONS = {
   add: { drawing: iPlus },
+  'ban-outline': { drawing: iBan },
+  'call-outline': { drawing: iPhone },
+  'link-outline': { drawing: iLink },
+  'person-add-outline': { drawing: iUserPlus },
+  'person-remove-outline': { drawing: iUserX },
   remove: { drawing: iMinus },
   'alarm-outline': { drawing: iAlarmClock },
   'alert-circle': { drawing: iCircleExclamationPoint },

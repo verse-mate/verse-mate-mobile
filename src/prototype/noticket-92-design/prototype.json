@@ -2,28 +2,713 @@
   "issue": "NOTICKET-92-design",
   "screens": [
     {
-      "name": "day-options",
+      "name": "plan",
       "states": [
         {
-          "name": "1-faces-on-top",
-          "route": "/noticket-92-design/options/faces",
-          "fixtures": "day-with-friends",
+          "name": "page-friends",
+          "route": "/noticket-92-design/plan/page-friends",
+          "fixtures": "plan-page",
           "setup": [
             "signed-in"
           ]
         },
         {
-          "name": "2-person-by-person",
-          "route": "/noticket-92-design/options/people",
-          "fixtures": "day-with-friends",
+          "name": "first-day",
+          "route": "/noticket-92-design/plan/first-day",
+          "fixtures": "plan-page",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "friends-failed",
+          "route": "/noticket-92-design/plan/friends-failed",
+          "fixtures": "plan-page",
           "setup": [
             "signed-in"
           ]
         },
         {
-          "name": "3-open-conversation",
-          "route": "/noticket-92-design/options/open",
-          "fixtures": "day-with-friends",
+          "name": "not-started",
+          "route": "/noticket-92-design/plan/not-started",
+          "fixtures": "ana-starts-monday",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "completed-with-friends",
+          "route": "/noticket-92-design/plan/completed-with-friends",
+          "fixtures": "ana-finished",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "finished-day",
+          "route": "/noticket-92-design/plan/finished-day",
+          "fixtures": "ana-finished",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plans",
+      "states": [
+        {
+          "name": "starts-later",
+          "route": "/noticket-92-design/plans/starts-later",
+          "fixtures": "ana-starts-monday",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "day",
+      "states": [
+        {
+          "name": "with-friends",
+          "route": "/noticket-92-design/day/with-friends",
+          "fixtures": "clara-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "five-finished",
+          "route": "/noticket-92-design/day/five-finished",
+          "fixtures": "five-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "nobody-joined",
+          "route": "/noticket-92-design/day/nobody-joined",
+          "fixtures": "ana-starts-tomorrow",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "invitation-copied",
+          "route": "/noticket-92-design/day/invitation-copied",
+          "fixtures": "ana-starts-tomorrow",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "before-start",
+          "route": "/noticket-92-design/day/before-start",
+          "fixtures": "ana-starts-monday",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "joined-late",
+          "route": "/noticket-92-design/day/joined-late",
+          "fixtures": "clara-joined-late",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "menu-alone",
+          "route": "/noticket-92-design/day/menu-alone",
+          "fixtures": "ana-alone",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "menu-shared",
+          "route": "/noticket-92-design/day/menu-shared",
+          "fixtures": "ana-missed",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "missed-shared",
+          "route": "/noticket-92-design/day/missed-shared",
+          "fixtures": "ana-missed",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "comments-off",
+          "route": "/noticket-92-design/day/comments-off",
+          "fixtures": "ana-no-comments",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "notices-offer",
+          "route": "/noticket-92-design/day/notices-offer",
+          "fixtures": "ana-bruno-joined",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "removed",
+          "route": "/noticket-92-design/day/removed",
+          "fixtures": "clara-alone",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "people",
+      "states": [
+        {
+          "name": "list",
+          "route": "/noticket-92-design/people/list",
+          "fixtures": "five-day3",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "person",
+          "route": "/noticket-92-design/people/person",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "report-person",
+          "route": "/noticket-92-design/people/report-person",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "report-person-thanks",
+          "route": "/noticket-92-design/people/report-person-thanks",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "block-confirm",
+          "route": "/noticket-92-design/people/block-confirm",
+          "fixtures": "ana-after-report",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "after-block-member",
+          "route": "/noticket-92-design/people/after-block-member",
+          "fixtures": "clara-after-block",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "after-block-host",
+          "route": "/noticket-92-design/people/after-block-host",
+          "fixtures": "ana-after-block",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "my-name-hidden",
+          "route": "/noticket-92-design/people/my-name-hidden",
+          "fixtures": "bruno-hidden",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "talk",
+      "states": [
+        {
+          "name": "empty",
+          "route": "/noticket-92-design/talk/empty",
+          "fixtures": "talk-empty",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "comments",
+          "route": "/noticket-92-design/talk/comments",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "long",
+          "route": "/noticket-92-design/talk/long",
+          "fixtures": "talk-long",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "writing",
+          "route": "/noticket-92-design/talk/writing",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "sending",
+          "route": "/noticket-92-design/talk/sending",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "too-long",
+          "route": "/noticket-92-design/talk/too-long",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "load-error",
+          "route": "/noticket-92-design/talk/load-error",
+          "fixtures": "talk-error",
+          "setup": [
+            "signed-in",
+            "offline"
+          ]
+        },
+        {
+          "name": "send-failed",
+          "route": "/noticket-92-design/talk/send-failed",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "offline"
+          ]
+        },
+        {
+          "name": "comment-menu",
+          "route": "/noticket-92-design/talk/comment-menu",
+          "fixtures": "ana-unkind",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "delete-confirm",
+          "route": "/noticket-92-design/talk/delete-confirm",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "hidden-name",
+          "route": "/noticket-92-design/talk/hidden-name",
+          "fixtures": "talk-hidden",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "agreement",
+          "route": "/noticket-92-design/talk/agreement",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "refused",
+          "route": "/noticket-92-design/talk/refused",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "help",
+          "route": "/noticket-92-design/talk/help",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "help-german",
+          "route": "/noticket-92-design/talk/help-german",
+          "fixtures": "talk-german",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "being-checked",
+          "route": "/noticket-92-design/talk/being-checked",
+          "fixtures": "talk-checking",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "refused-later",
+          "route": "/noticket-92-design/talk/refused-later",
+          "fixtures": "talk-refused-later",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "help-later",
+          "route": "/noticket-92-design/talk/help-later",
+          "fixtures": "ana-starts-monday",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "not-sent",
+          "route": "/noticket-92-design/talk/not-sent",
+          "fixtures": "talk-not-sent",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "stopped",
+          "route": "/noticket-92-design/talk/stopped",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "too-many",
+          "route": "/noticket-92-design/talk/too-many",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "removed",
+          "route": "/noticket-92-design/talk/removed",
+          "fixtures": "talk-removed",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "report",
+          "route": "/noticket-92-design/talk/report",
+          "fixtures": "ana-unkind",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "report-too-many",
+          "route": "/noticket-92-design/talk/report-too-many",
+          "fixtures": "ana-unkind",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "report-thanks",
+          "route": "/noticket-92-design/talk/report-thanks",
+          "fixtures": "ana-after-report",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        },
+        {
+          "name": "report-worried",
+          "route": "/noticket-92-design/talk/report-worried",
+          "fixtures": "ana-worried",
+          "setup": [
+            "signed-in",
+            "sheet-open"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "states": [
+        {
+          "name": "host",
+          "route": "/noticket-92-design/settings/host",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "member",
+          "route": "/noticket-92-design/settings/member",
+          "fixtures": "bruno-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "full",
+          "route": "/noticket-92-design/settings/full",
+          "fixtures": "five-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "before-start",
+          "route": "/noticket-92-design/settings/before-start",
+          "fixtures": "ana-starts-monday",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "finished",
+          "route": "/noticket-92-design/settings/finished",
+          "fixtures": "ana-finished",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "web",
+          "route": "/noticket-92-design/settings/web",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "replace-link",
+          "route": "/noticket-92-design/settings/replace-link",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "leave",
+          "route": "/noticket-92-design/settings/leave",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "leave-failed",
+          "route": "/noticket-92-design/settings/leave-failed",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "stop-shared",
+          "route": "/noticket-92-design/settings/stop-shared",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "remove-confirm",
+          "route": "/noticket-92-design/settings/remove-confirm",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        },
+        {
+          "name": "notices-refused",
+          "route": "/noticket-92-design/settings/notices-refused",
+          "fixtures": "ana-day3",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "join",
+      "states": [
+        {
+          "name": "invitation",
+          "route": "/noticket-92-design/join/invitation",
+          "fixtures": "invitation",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "hidden-host",
+          "route": "/noticket-92-design/join/hidden-host",
+          "fixtures": "invitation-hidden-host",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "signed-out",
+          "route": "/noticket-92-design/join/signed-out",
+          "fixtures": "invitation",
+          "setup": [
+            "signed-out"
+          ]
+        },
+        {
+          "name": "already-reading",
+          "route": "/noticket-92-design/join/already-reading",
+          "fixtures": "invitation-already-reading",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "in-another",
+          "route": "/noticket-92-design/join/in-another",
+          "fixtures": "invitation-in-another",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "full",
+          "route": "/noticket-92-design/join/full",
+          "fixtures": "invitation-full",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "unavailable",
+          "route": "/noticket-92-design/join/unavailable",
+          "fixtures": "invitation-unavailable",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "load-error",
+          "route": "/noticket-92-design/join/load-error",
+          "fixtures": "invitation-error",
+          "setup": [
+            "signed-in",
+            "offline"
+          ]
+        },
+        {
+          "name": "failed",
+          "route": "/noticket-92-design/join/failed",
+          "fixtures": "invitation",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "states": [
+        {
+          "name": "sign-in-from-invitation",
+          "route": "/noticket-92-design/auth/sign-in-from-invitation",
+          "fixtures": "invitation",
+          "setup": [
+            "signed-out"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "complete",
+      "states": [
+        {
+          "name": "with-friends",
+          "route": "/noticket-92-design/complete/with-friends",
+          "fixtures": "ana-last-day",
+          "setup": [
+            "signed-in",
+            "dialog-open"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "account",
+      "states": [
+        {
+          "name": "blocked-entry",
+          "route": "/noticket-92-design/account/blocked-entry",
+          "fixtures": "blocked",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "blocked-list",
+          "route": "/noticket-92-design/account/blocked-list",
+          "fixtures": "blocked",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "about-links",
+          "route": "/noticket-92-design/account/about-links",
+          "fixtures": "blocked",
           "setup": [
             "signed-in"
           ]
@@ -31,6 +716,185 @@
       ]
     }
   ],
-  "flows": [],
-  "components": []
+  "flows": [
+    {
+      "name": "Start with friends",
+      "screens": [
+        "plan",
+        "day"
+      ],
+      "steps": [
+        {
+          "from": "plan/page-friends",
+          "action": "Start with Friends",
+          "to": "plan/first-day"
+        },
+        {
+          "from": "plan/first-day",
+          "action": "Start and Invite",
+          "to": "day/nobody-joined"
+        }
+      ]
+    },
+    {
+      "name": "Join",
+      "screens": [
+        "join",
+        "day"
+      ],
+      "steps": [
+        {
+          "from": "join/invitation",
+          "action": "Join",
+          "to": "day/joined-late"
+        }
+      ]
+    },
+    {
+      "name": "Join without an account",
+      "screens": [
+        "join",
+        "auth"
+      ],
+      "steps": [
+        {
+          "from": "join/signed-out",
+          "action": "Join",
+          "to": "auth/sign-in-from-invitation"
+        }
+      ]
+    },
+    {
+      "name": "Who is reading",
+      "screens": [
+        "day",
+        "people"
+      ],
+      "steps": [
+        {
+          "from": "day/five-finished",
+          "action": "Ana",
+          "to": "people/list"
+        },
+        {
+          "from": "people/list",
+          "action": "Bruno Costa",
+          "to": "people/person"
+        }
+      ]
+    },
+    {
+      "name": "Open the conversation",
+      "screens": [
+        "day",
+        "talk"
+      ],
+      "steps": [
+        {
+          "from": "day/with-friends",
+          "action": "3 comments",
+          "to": "talk/comments"
+        }
+      ]
+    },
+    {
+      "name": "First comment",
+      "screens": [
+        "talk"
+      ],
+      "steps": [
+        {
+          "from": "talk/writing",
+          "action": "Send",
+          "to": "talk/agreement"
+        },
+        {
+          "from": "talk/agreement",
+          "action": "I’m 13 or older and I agree",
+          "to": "talk/comments"
+        }
+      ]
+    },
+    {
+      "name": "Report and block",
+      "screens": [
+        "talk",
+        "people"
+      ],
+      "steps": [
+        {
+          "from": "talk/comments",
+          "action": "Options for Bruno’s comment",
+          "to": "talk/comment-menu"
+        },
+        {
+          "from": "talk/comment-menu",
+          "action": "Report",
+          "to": "talk/report"
+        },
+        {
+          "from": "talk/report",
+          "action": "Send Report",
+          "to": "talk/report-thanks"
+        },
+        {
+          "from": "talk/report-thanks",
+          "action": "Block Bruno",
+          "to": "people/block-confirm"
+        },
+        {
+          "from": "people/block-confirm",
+          "action": "Block",
+          "to": "people/after-block-host"
+        }
+      ]
+    },
+    {
+      "name": "Leave",
+      "screens": [
+        "settings"
+      ],
+      "steps": [
+        {
+          "from": "settings/host",
+          "action": "Leave Shared Plan",
+          "to": "settings/leave"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "PersonPicture",
+      "file": "src/prototype/noticket-92-design/people.tsx"
+    },
+    {
+      "name": "PickRow",
+      "file": "src/prototype/noticket-92-design/parts.tsx"
+    },
+    {
+      "name": "Field",
+      "file": "src/prototype/noticket-92-design/parts.tsx"
+    },
+    {
+      "name": "Message",
+      "file": "src/prototype/noticket-92-design/parts.tsx"
+    },
+    {
+      "name": "Faces",
+      "file": "src/prototype/noticket-92-design/screens/day.tsx"
+    },
+    {
+      "name": "TalkDoor",
+      "file": "src/prototype/noticket-92-design/screens/day.tsx"
+    },
+    {
+      "name": "CommentBlock",
+      "file": "src/prototype/noticket-92-design/screens/talk.tsx"
+    },
+    {
+      "name": "Composer",
+      "file": "src/prototype/noticket-92-design/screens/talk.tsx"
+    }
+  ]
 }

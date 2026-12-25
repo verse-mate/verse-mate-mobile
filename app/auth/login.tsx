@@ -33,13 +33,13 @@ import { safeReturnTo } from '@/lib/auth/return-to';
  * - Navigation to signup screen
  * - "Continue without account" option
  */
-export default function Login() {
+export default function Login({ invitation }: { invitation?: { returnTo: string; note: string } }) {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{
     fromOnboarding?: string;
     returnTo?: string;
   }>();
-  const returnTo = safeReturnTo(params.returnTo);
+  const returnTo = invitation?.returnTo ?? safeReturnTo(params.returnTo);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -147,7 +147,11 @@ export default function Login() {
     <AuthScreen
       title={t('auth.login.welcome_back')}
       subtitle={t('auth.login.subtitle')}
-      top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
+      top={
+        returnTo ? (
+          <PlanSignInTop returnTo={returnTo} note={invitation?.note} testID="login-close" />
+        ) : null
+      }
       standalone={params.fromOnboarding === 'true'}
       dismissible={!(isPending || isGoogleLoading || isAppleLoading)}
       keepEndAboveKeyboard

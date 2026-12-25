@@ -175,7 +175,7 @@ export default function PlanSettingsScreen() {
   );
 }
 
-function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
+export function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   const { colors } = usePalette();
   return (
     <RowCard last={last}>

@@ -403,10 +403,12 @@ export default function PlanDayScreen() {
 export function DayStrip({
   run,
   selected,
+  since,
   onSelect,
 }: {
   run: Run;
   selected: number;
+  since?: string;
   onSelect: (day: number) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -414,6 +416,7 @@ export function DayStrip({
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = Math.max(0, (selected - 3) * (CELL + spacing.sm));
   const laidOut = useRef(false);
+  const missed = (d: RunDay) => !d.complete && d.date < run.today && d.date >= (since ?? d.date);
   useEffect(() => {
     if (laidOut.current) scroller.current?.scrollTo({ x: offset, animated: true });
   }, [offset]);
@@ -442,7 +445,7 @@ export function DayStrip({
             day={d}
             on={d.dayNumber === selected}
             today={d.date === run.today}
-            missed={!d.complete && d.date < run.today}
+            missed={missed(d)}
             label={`${t('reading_plans.day.stripDay', {
               day: d.dayNumber,
               date: formatPlanDate(d.date, i18n.language, {
@@ -451,7 +454,7 @@ export function DayStrip({
                 day: 'numeric',
               }),
             })}${d.complete ? t('reading_plans.day.stripFinished') : ''}${
-              !d.complete && d.date < run.today ? t('reading_plans.day.stripMissed') : ''
+              missed(d) ? t('reading_plans.day.stripMissed') : ''
             }${d.date === run.today ? t('reading_plans.day.stripToday') : ''}`}
             shortDate={formatPlanDate(d.date, i18n.language, { month: 'short', day: 'numeric' })}
             colors={colors}
@@ -547,7 +550,15 @@ function StripCell({
   );
 }
 
-export function MissedRow({ count, onPress }: { count: number; onPress: () => void }) {
+export function MissedRow({
+  count,
+  hint,
+  onPress,
+}: {
+  count: number;
+  hint?: string;
+  onPress: () => void;
+}) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
@@ -564,7 +575,7 @@ export function MissedRow({ count, onPress }: { count: number; onPress: () => vo
             {t('reading_plans.day.missedDays', { count })}
           </Text>
           <Text style={[text.label, { color: colors.textSecondary }]}>
-            {t('reading_plans.day.missedRowHint')}
+            {hint ?? t('reading_plans.day.missedRowHint')}
           </Text>
         </View>
         <Chevron />
@@ -663,8 +674,9 @@ export function Checklist({
   );
 }
 
-function MissedSheet({
+export function MissedSheet({
   run,
+  note,
   onClose,
   onSelect,
   onCatchUp,
@@ -672,7 +684,8 @@ function MissedSheet({
   run: Run;
   onClose: () => void;
   onSelect: (day: number) => void;
-  onCatchUp: () => void;
+  onCatchUp?: () => void;
+  note?: string;
 }) {
   const { t, i18n } = useTranslation();
   const { colors } = usePalette();
@@ -716,25 +729,34 @@ function MissedSheet({
           </RowCard>
         ))}
       </ScrollView>
-      <View style={styles.sheetAction}>
-        <SecondaryButton
-          title={t('reading_plans.menu.catchUp')}
-          onPress={onCatchUp}
-          testID="plan-missed-catch-up"
-        />
-      </View>
+      {note ? (
+        <Text style={[text.label, styles.sheetAction, { color: colors.textSecondary }]}>
+          {note}
+        </Text>
+      ) : null}
+      {onCatchUp ? (
+        <View style={styles.sheetAction}>
+          <SecondaryButton
+            title={t('reading_plans.menu.catchUp')}
+            onPress={onCatchUp}
+            testID="plan-missed-catch-up"
+          />
+        </View>
+      ) : null}
     </Sheet>
   );
 }
 
-function MenuSheet({
+export function MenuSheet({
   behind,
+  onInvite,
   onClose,
   onSettings,
   onCatchUp,
   onStop,
 }: {
   behind: boolean;
+  onInvite?: () => void;
   onClose: () => void;
   onSettings: () => void;
   onCatchUp: () => void;
@@ -756,6 +778,22 @@ function MenuSheet({
         </Text>
         <Chevron />
       </RowCard>
+      {onInvite ? (
+        <RowCard bare label="Invite Friends" onPress={onInvite}>
+          <Icon
+            name="person-add-outline"
+            size={pageSpecs.rowIconSize}
+            color={colors.textSecondary}
+          />
+          <View style={[styles.flex, styles.rowText]}>
+            <Text style={[text.rowTitle, { color: colors.textPrimary }]}>Invite Friends</Text>
+            <Text style={[text.label, { color: colors.textSecondary }]}>
+              Read these same days together, up to five people
+            </Text>
+          </View>
+          <Chevron />
+        </RowCard>
+      ) : null}
       {behind ? (
         <RowCard
           bare

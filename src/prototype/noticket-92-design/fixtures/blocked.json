@@ -1,0 +1,200 @@
+{
+  "GET /auth/session": {
+    "id": "user-ana",
+    "email": "ana@example.com",
+    "firstName": "Ana",
+    "lastName": "Ribeiro",
+    "is_admin": false,
+    "preferred_language": "en",
+    "imageSrc": null,
+    "hasPassword": true,
+    "pendingEmail": null
+  },
+  "GET /user/blocked-people": {
+    "people": [
+      {
+        "id": "user-bruno",
+        "first_name": "Bruno",
+        "full_name": "Bruno Costa",
+        "picture": "bruno",
+        "you": false,
+        "hidden": false,
+        "host": false
+      },
+      {
+        "id": "user-daniel",
+        "first_name": "Daniel",
+        "full_name": "Daniel Okafor",
+        "picture": null,
+        "you": false,
+        "hidden": false,
+        "host": false
+      }
+    ]
+  },
+  "GET /bible/versions": {
+    "versions": [
+      {
+        "version_key": "SCH51",
+        "version_name": "Schlachter-Bibel 1951",
+        "language_code": "de",
+        "license": "CC BY 4.0",
+        "license_url": null,
+        "attribution": "Schlachter-Bibel 1951 © Genfer Bibelgesellschaft. CC BY 4.0.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "KJV",
+        "version_name": "King James (Authorized) Version",
+        "language_code": "en",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "King James (Authorized) Version, 1769 Blayney edition. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "NASB1995",
+        "version_name": "New American Standard Bible 1995",
+        "language_code": "en-US",
+        "license": null,
+        "license_url": null,
+        "attribution": null,
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "RVR09",
+        "version_name": "Reina Valera 1909",
+        "language_code": "es",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "Santa Biblia Reina-Valera 1909. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "LSG",
+        "version_name": "Louis Segond 1910",
+        "language_code": "fr",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "La Sainte Bible, Louis Segond 1910. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "HCV",
+        "version_name": "हिंदी समकालीन संस्करण",
+        "language_code": "hi",
+        "license": "CC BY-SA 4.0",
+        "license_url": null,
+        "attribution": "Hindi Contemporary Version © Biblica, Inc. CC BY-SA 4.0.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "RIV",
+        "version_name": "Riveduta 1927",
+        "language_code": "it",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "La Sacra Bibbia, Riveduta (Luzzi) 1927. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "BLIV",
+        "version_name": "Bíblia Livre",
+        "language_code": "pt",
+        "license": "CC BY 3.0",
+        "license_url": null,
+        "attribution": "Bíblia Livre © 2018 Diego Santos, Mario Sérgio, Marco Teles. CC BY 3.0 BR.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "VDC",
+        "version_name": "Biblia Cornilescu 1924",
+        "language_code": "ro",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "Biblia Dumitru Cornilescu 1924. Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "SYN",
+        "version_name": "Синодальный перевод",
+        "language_code": "ru",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "Russian Synodal Translation (1876). Public domain.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "TGLULB",
+        "version_name": "Banal na Bibliya (ULB)",
+        "language_code": "tl",
+        "license": "CC BY-SA 4.0",
+        "license_url": null,
+        "attribution": "Banal na Bibliya © 2018 Door43 World Missions Community. CC BY-SA 4.0.",
+        "testament_coverage": "full"
+      },
+      {
+        "version_key": "UKRKL",
+        "version_name": "Переклад Куліша",
+        "language_code": "uk",
+        "license": "Public Domain",
+        "license_url": null,
+        "attribution": "Біблія, переклад П. Куліша, І. Пулюя та І. Нечуя-Левицького (1903). Public domain.",
+        "testament_coverage": "full"
+      }
+    ]
+  },
+  "GET /bible/languages": [
+    {
+      "language_code": "en-US",
+      "name": "English",
+      "native_name": "English",
+      "explanation_count": 7153
+    },
+    {
+      "language_code": "ru",
+      "name": "Russian",
+      "native_name": "Русский",
+      "explanation_count": 4569
+    },
+    {
+      "language_code": "uk",
+      "name": "Ukrainian",
+      "native_name": "Українська",
+      "explanation_count": 3581
+    },
+    {
+      "language_code": "ro-RO",
+      "name": "Romanian",
+      "native_name": "Română",
+      "explanation_count": 3581
+    },
+    {
+      "language_code": "es-MX",
+      "name": "Spanish",
+      "native_name": "Español",
+      "explanation_count": 3581
+    },
+    {
+      "language_code": "pt-BR",
+      "name": "Brazilian Portuguese",
+      "native_name": "Português (Brasil)",
+      "explanation_count": 3581
+    },
+    {
+      "language_code": "de",
+      "name": "German",
+      "native_name": "Deutsch",
+      "explanation_count": 396
+    },
+    {
+      "language_code": "fr",
+      "name": "French",
+      "native_name": "français",
+      "explanation_count": 3
+    }
+  ],
+  "GET /bible/brain/versions": {
+    "versions": []
+  }
+}

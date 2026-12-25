@@ -14,8 +14,11 @@
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import type { ScrollViewInstance } from 'react-native';
+import { Image, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Card, Chevron, RowCard, text } from '@/components/reading-plans/ui';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
@@ -28,7 +31,13 @@ import {
   spacing,
 } from '@/theme/tokens';
 
-export default function AboutScreen() {
+const LEGAL_PAGES = [
+  { title: 'Terms of Service', url: 'https://versemate.org/terms' },
+  { title: 'Privacy Policy', url: 'https://versemate.org/privacy' },
+];
+
+export default function AboutScreen({ startAtEnd = false }: { startAtEnd?: boolean }) {
+  const scroller = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -52,6 +61,10 @@ export default function AboutScreen() {
 
         {/* Content */}
         <ScrollView
+          ref={scroller}
+          onContentSizeChange={() => {
+            if (startAtEnd) scroller.current?.scrollToEnd({ animated: false });
+          }}
           style={styles.scrollView}
           contentContainerStyle={[
             styles.contentContainer,
@@ -95,6 +108,20 @@ export default function AboutScreen() {
                 lasting transformation.
               </Text>
             </View>
+
+            <Card>
+              {LEGAL_PAGES.map((page, i) => (
+                <RowCard
+                  key={page.title}
+                  last={i === LEGAL_PAGES.length - 1}
+                  label={page.title}
+                  onPress={() => void Linking.openURL(page.url)}
+                >
+                  <Text style={[text.rowTitle, styles.legalTitle]}>{page.title}</Text>
+                  <Chevron />
+                </RowCard>
+              ))}
+            </Card>
 
             {/* Version */}
             <Text style={styles.version}>Version {Constants.expoConfig?.version || '0.1.1'}</Text>
@@ -151,6 +178,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       color: colors.textSecondary,
       lineHeight: lineHeights.body,
     },
+    legalTitle: { flex: 1, color: colors.textPrimary },
     version: {
       fontSize: fontSizes.bodySmall,
       fontWeight: fontWeights.regular,

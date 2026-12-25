@@ -194,10 +194,19 @@ function NoLongerFollowed() {
   );
 }
 
-function ActiveRow({ run, last }: { run: RunSummary; last: boolean }) {
+export function ActiveRow({
+  run,
+  last,
+  starts,
+}: {
+  run: RunSummary;
+  last: boolean;
+  starts?: string;
+}) {
   const { t } = useTranslation();
   const { colors } = usePalette();
-  const day = t('reading_plans.common.dayOf', { day: run.dayDue, total: run.durationDays });
+  const day =
+    starts ?? t('reading_plans.common.dayOf', { day: run.dayDue, total: run.durationDays });
   return (
     <RowCard
       cover
