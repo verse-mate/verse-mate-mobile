@@ -400,7 +400,7 @@ export default function PlanDayScreen() {
   );
 }
 
-function DayStrip({
+export function DayStrip({
   run,
   selected,
   onSelect,
@@ -547,7 +547,7 @@ function StripCell({
   );
 }
 
-function MissedRow({ count, onPress }: { count: number; onPress: () => void }) {
+export function MissedRow({ count, onPress }: { count: number; onPress: () => void }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
@@ -611,7 +611,7 @@ function CheckControl({
   );
 }
 
-function Checklist({
+export function Checklist({
   day,
   progress,
   editable,

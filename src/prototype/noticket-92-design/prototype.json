@@ -1,0 +1,26 @@
+{
+  "issue": "NOTICKET-92-design",
+  "screens": [],
+  "flows": [],
+  "components": [],
+  "options": [
+    {
+      "id": "faces",
+      "title": "Faces on top",
+      "route": "/noticket-92-design/options/faces",
+      "fixtures": "day-with-friends"
+    },
+    {
+      "id": "people",
+      "title": "Person by person",
+      "route": "/noticket-92-design/options/people",
+      "fixtures": "day-with-friends"
+    },
+    {
+      "id": "open",
+      "title": "Open conversation",
+      "route": "/noticket-92-design/options/open",
+      "fixtures": "day-with-friends"
+    }
+  ]
+}
