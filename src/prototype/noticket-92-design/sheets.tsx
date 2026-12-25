@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
   note: { gap: spacing.xs, paddingTop: spacing.md },
   rules: { gap: spacing.md },
   rule: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  links: { flexDirection: 'row', gap: spacing.xl, paddingTop: spacing.md },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xl, paddingTop: spacing.md },
   help: { gap: spacing.sm, paddingTop: spacing.xl },
   dayList: { maxHeight: DAY_LIST_HEIGHT },
 });

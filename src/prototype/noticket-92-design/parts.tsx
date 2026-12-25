@@ -180,12 +180,7 @@ export function Field({
 export function TextLink({ title, onPress }: { title: string; onPress?: () => void }) {
   const { colors } = usePalette();
   return (
-    <Tappable
-      accessibilityRole="link"
-      hitSlop={{ top: spacing.md, bottom: spacing.md, left: spacing.sm, right: spacing.sm }}
-      onPress={onPress}
-      style={styles.link}
-    >
+    <Tappable accessibilityRole="link" onPress={onPress} style={styles.link}>
       <Text style={[text.label, { color: colors.goldText }]}>{title}</Text>
     </Tappable>
   );
@@ -266,6 +261,8 @@ export function SwitchRow({
   );
 }
 
+const LINK_REACH = (controlSpecs.height - lineHeights.bodySmall) / 2;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   rowText: { paddingVertical: spacing.sm },
@@ -296,7 +293,7 @@ const styles = StyleSheet.create({
     maxHeight: FIELD_LINES * lineHeights.body + spacing.xxl,
     textAlignVertical: 'top',
   },
-  link: { alignSelf: 'flex-start' },
+  link: { alignSelf: 'flex-start', paddingVertical: LINK_REACH, marginVertical: -LINK_REACH },
   message: {
     flexDirection: 'row',
     gap: spacing.md,

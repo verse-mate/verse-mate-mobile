@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Animated,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -177,26 +178,26 @@ export function Tabs<T extends string>({
               accessibilityState={{ selected: on }}
               onPress={() => onChange(item.key)}
               onLayout={slide.onTabLayout(index)}
-              // The tab is 36 tall; the slop takes the tap out to the track's 44
-              hitSlop={{ top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset }}
-              style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}
+              style={styles.tabArea}
               testID={`plans-tab-${item.key}`}
             >
-              <SwitcherLabel
-                slide={slide}
-                index={index}
-                activeColor={colors.onGold}
-                inactiveColor={colors.textPrimary}
-                numberOfLines={1}
-                style={[
-                  styles.tabText,
-                  on
-                    ? { color: colors.onGold, fontWeight: fontWeights.onGold }
-                    : { color: colors.textPrimary, fontWeight: labelWeightOf(colors) },
-                ]}
-              >
-                {item.label}
-              </SwitcherLabel>
+              <View style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}>
+                <SwitcherLabel
+                  slide={slide}
+                  index={index}
+                  activeColor={colors.onGold}
+                  inactiveColor={colors.textPrimary}
+                  numberOfLines={1}
+                  style={[
+                    styles.tabText,
+                    on
+                      ? { color: colors.onGold, fontWeight: fontWeights.onGold }
+                      : { color: colors.textPrimary, fontWeight: labelWeightOf(colors) },
+                  ]}
+                >
+                  {item.label}
+                </SwitcherLabel>
+              </View>
             </Tappable>
           );
         })}
@@ -205,10 +206,12 @@ export function Tabs<T extends string>({
   );
 }
 
+const NO_FOCUS_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
+
 // How dark the shadow under the banner's words gets at the bottom edge
 const COVER_SHADE = 0.6;
 // The see-through dark pill behind the number of days, so it reads on a pale sky too
-const COVER_CHIP = 'rgba(0, 0, 0, 0.35)';
+const COVER_CHIP = 'rgba(0, 0, 0, 0.55)';
 
 /** The round cover and the round button at the two ends of the plan bar: one tap target */
 export const PLAN_BAR_CIRCLE = 44;
@@ -771,8 +774,13 @@ const styles = StyleSheet.create({
     padding: pillSpecs.switcher.inset,
     borderRadius: pillSpecs.radius,
   },
-  tab: {
+  tabArea: {
     flex: 1,
+    height: pillSpecs.switcher.height,
+    marginVertical: -pillSpecs.switcher.inset,
+    justifyContent: 'center',
+  },
+  tab: {
     height: pillSpecs.switcher.tabHeight,
     paddingHorizontal: spacing.sm,
     borderRadius: pillSpecs.radius,
@@ -896,7 +904,7 @@ const styles = StyleSheet.create({
     marginVertical: -spacing.sm,
   },
   sheetBackTitle: { fontSize: fontSizes.body, fontWeight: fontWeights.semibold, flexShrink: 1 },
-  backdrop: { ...StyleSheet.absoluteFill },
+  backdrop: { ...StyleSheet.absoluteFill, ...NO_FOCUS_RING },
   sheet: {
     position: 'absolute',
     left: 0,

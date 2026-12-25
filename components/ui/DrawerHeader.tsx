@@ -12,7 +12,14 @@ import { type GestureResponderHandlers, StyleSheet, Text, View } from 'react-nat
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
-import { drawerSpecs, fontSizes, fontWeights, iconSizes, radii } from '@/theme/tokens';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  radii,
+} from '@/theme/tokens';
 
 export interface DrawerHeaderProps {
   /** The drawer's name, shown as a small gold label; a node replaces the label (the word card's headword) */
@@ -74,14 +81,15 @@ export function DrawerHeader({
           {accessory}
           {onClose && (
             <Tappable
-              style={[styles.closeButton, { backgroundColor: colors.control }]}
+              style={styles.closeArea}
               onPress={onClose}
-              hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={closeAccessibilityLabel}
               testID={closeTestID}
             >
-              <Icon name={closeIcon} size={iconSizes.control} color={colors.textPrimary} />
+              <View style={[styles.closeButton, { backgroundColor: colors.control }]}>
+                <Icon name={closeIcon} size={iconSizes.control} color={colors.textPrimary} />
+              </View>
             </Tappable>
           )}
         </View>
@@ -89,6 +97,8 @@ export function DrawerHeader({
     </View>
   );
 }
+
+const CLOSE_CIRCLE = 32;
 
 const styles = StyleSheet.create({
   header: {
@@ -111,7 +121,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: drawerSpecs.labelToContent,
-    minHeight: 32,
+    minHeight: CLOSE_CIRCLE,
     paddingHorizontal: drawerSpecs.sidePadding,
   },
   rowBelowHandle: {
@@ -128,9 +138,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: drawerSpecs.labelToContent,
   },
+  closeArea: {
+    width: controlSpecs.height,
+    height: controlSpecs.height,
+    margin: (CLOSE_CIRCLE - controlSpecs.height) / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   closeButton: {
-    width: 32,
-    height: 32,
+    width: CLOSE_CIRCLE,
+    height: CLOSE_CIRCLE,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',

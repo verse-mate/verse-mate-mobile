@@ -16,13 +16,22 @@ import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { QuoteBlock } from '@/components/ui/QuoteBlock';
 import { Tappable } from '@/components/ui/Tappable';
-import { fontSizes, fontWeights, iconSizes, lineHeights, pageSpecs, spacing } from '@/theme/tokens';
+import {
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  interaction,
+  lineHeights,
+  pageSpecs,
+  spacing,
+} from '@/theme/tokens';
 import { type Comment, opens, useDayTalk } from '../api';
 import { COMMENT_LIMIT, CONTACT, firstName, type Language, talkCopy, timeOf } from '../copy';
 import { Field, Message, TextLink } from '../parts';
 import { PersonPicture } from '../people';
 
 const FACE = 40;
+const FACE_REACH = (interaction.minTapSize - FACE) / 2;
 const KEYBOARD = 336;
 const DAY = 3;
 
@@ -107,7 +116,6 @@ function CommentBlock({
         accessibilityRole={openPerson ? 'button' : undefined}
         accessibilityLabel={openPerson ? `Options for ${name}` : name}
         disabled={!openPerson}
-        hitSlop={spacing.xs}
         onPress={openPerson}
         style={styles.face}
       >
@@ -379,7 +387,7 @@ const styles = StyleSheet.create({
   question: { gap: spacing.md },
   questionText: { fontSize: fontSizes.bodyLarge, lineHeight: lineHeights.bodyLarge },
   comment: { flexDirection: 'row', gap: spacing.md },
-  face: { alignSelf: 'flex-start' },
+  face: { alignSelf: 'flex-start', padding: FACE_REACH, margin: -FACE_REACH },
   commentHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   author: { fontWeight: fontWeights.semibold, flexShrink: 1 },
   options: {

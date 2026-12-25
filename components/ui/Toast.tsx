@@ -64,6 +64,8 @@ const MAX_WIDTH = 480;
 // Above open drawers and dialogs on iOS; elsewhere the root view is already on top of the screen
 const Layer = Platform.OS === 'ios' ? FullWindowOverlay : Fragment;
 
+const OVER_THE_PAGE = Platform.OS === 'web' ? ({ position: 'fixed' } as object) : null;
+
 interface ToastProps {
   visible: boolean;
   message: string;
@@ -112,7 +114,7 @@ export function Toast({ visible, message, kind = 'success', duration, onHide, id
 
   return (
     <Layer>
-      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, OVER_THE_PAGE]}>
         <Animated.View
           key={id}
           entering={FadeInUp.duration(220)}

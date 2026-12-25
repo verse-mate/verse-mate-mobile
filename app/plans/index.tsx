@@ -221,7 +221,7 @@ export function ActiveRow({
           {run.title}
         </Text>
         <Text style={[text.label, { color: colors.textSecondary }]}>{day}</Text>
-        <PlanProgress percent={run.progressPercent} />
+        {starts ? null : <PlanProgress percent={run.progressPercent} />}
       </View>
       <Chevron />
     </RowCard>
