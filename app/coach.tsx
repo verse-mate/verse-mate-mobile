@@ -1,6 +1,5 @@
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
-import { PostHogMaskView } from 'posthog-react-native';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Private } from '@/components/ui/Private';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getAccessToken } from '@/lib/auth/token-storage';
 import {
@@ -113,7 +113,7 @@ export default function CoachScreen() {
         ) : session === undefined ? (
           loading
         ) : (
-          <PostHogMaskView style={styles.web}>
+          <Private style={styles.web}>
             <WebView
               key={attempt}
               ref={web}
@@ -133,7 +133,7 @@ export default function CoachScreen() {
               onError={() => setFailed(true)}
               style={styles.web}
             />
-          </PostHogMaskView>
+          </Private>
         )}
       </View>
     </>
