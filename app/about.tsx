@@ -8,16 +8,20 @@
  * - Header with back navigation
  * - Hero images with mission statements
  * - Scrollable content sections
+ * - Links to the terms and the privacy policy
  * - Theme-aware styling
  */
 
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Card, Chevron, RowCard, text } from '@/components/reading-plans/ui';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme } from '@/contexts/ThemeContext';
+import { PRIVACY_URL, TERMS_URL } from '@/lib/comments/rules';
 import {
   fontSizes,
   fontWeights,
@@ -27,6 +31,7 @@ import {
   pageSpecs,
   spacing,
 } from '@/theme/tokens';
+import { openLink } from '@/utils/open-link';
 
 export default function AboutScreen() {
   const insets = useSafeAreaInsets();
@@ -96,6 +101,11 @@ export default function AboutScreen() {
               </Text>
             </View>
 
+            <Card>
+              <PageRow page="terms" url={TERMS_URL} />
+              <PageRow page="privacy" url={PRIVACY_URL} last />
+            </Card>
+
             {/* Version */}
             <Text style={styles.version}>Version {Constants.expoConfig?.version || '0.1.1'}</Text>
 
@@ -105,6 +115,24 @@ export default function AboutScreen() {
         </ScrollView>
       </View>
     </>
+  );
+}
+
+function PageRow({ page, url, last }: { page: 'terms' | 'privacy'; url: string; last?: boolean }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const title = t(`comments.agreement.${page}`);
+  return (
+    <RowCard
+      last={last}
+      role="link"
+      label={`${title}, ${t('comments.opensInBrowser')}`}
+      onPress={() => void openLink(url)}
+      testID={`about-${page}`}
+    >
+      <Text style={[text.rowTitle, { flex: 1, color: colors.textPrimary }]}>{title}</Text>
+      <Chevron />
+    </RowCard>
   );
 }
 
