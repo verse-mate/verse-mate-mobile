@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { CommentBlock } from '@/components/comments/comment-block';
@@ -52,7 +53,13 @@ let answer: object;
 const find = (testID: string) =>
   document.querySelector(`[data-testid="${testID}"]`) as HTMLInputElement;
 const draw = (screen: ReactNode) =>
-  act(async () => root.render(<ThemeProvider>{screen}</ThemeProvider>));
+  act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ThemeProvider>{screen}</ThemeProvider>
+      </QueryClientProvider>
+    )
+  );
 const pause = (ms: number) => act(() => new Promise((done) => setTimeout(done, ms)));
 
 function Conversation() {

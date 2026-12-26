@@ -239,7 +239,7 @@ describe('reporting a comment', () => {
   });
 
   it('counts the note, says the count once typing pauses, and stops at 500', async () => {
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
     await startReport(INSULT);
     fireEvent.press(screen.getByTestId('report-reason-insult'));
     expect(screen.queryByText(/of 500/)).toBeNull();
@@ -250,7 +250,7 @@ describe('reporting a comment', () => {
     expect(screen.getByText('12 of 500')).toBeTruthy();
     expect(announce).not.toHaveBeenCalled();
     act(() => jest.advanceTimersByTime(1500));
-    expect(announce.mock.calls).toEqual([['12 of 500']]);
+    expect(announce.mock.calls).toEqual([['12 of 500', { queue: true }]]);
     jest.useRealTimers();
 
     writeNote('👍'.repeat(500));

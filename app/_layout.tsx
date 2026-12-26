@@ -606,6 +606,12 @@ function RootLayoutInner() {
               }}
             />
             <Stack.Screen
+              name="blocked-people"
+              options={{
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
               name="unsynced-changes"
               options={{
                 headerShown: false,

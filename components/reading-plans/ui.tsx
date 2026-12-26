@@ -108,7 +108,7 @@ export function Header({
         title={title}
         onBack={onBack}
         backTestID="plans-back"
-        backAccessibilityLabel={t('reading_plans.common.goBack')}
+        backAccessibilityLabel={t('common.go_back')}
         right={right}
         backgroundColor={backgroundColor ?? header.listBackgroundColor}
       />
@@ -369,6 +369,7 @@ export function StatusChip({
 export function RowCard({
   children,
   onPress,
+  role = 'button',
   label,
   last,
   bare,
@@ -377,6 +378,7 @@ export function RowCard({
 }: {
   children: ReactNode;
   onPress?: () => void;
+  role?: 'button' | 'link';
   label?: string;
   last?: boolean;
   /**
@@ -395,7 +397,7 @@ export function RowCard({
   return (
     <Pressable
       accessible={!!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={onPress ? role : undefined}
       accessibilityLabel={label}
       onPress={onPress}
       disabled={!onPress}
@@ -588,10 +590,7 @@ export function Loading() {
   const { colors } = usePalette();
   return (
     <View style={styles.notice}>
-      <ActivityIndicator
-        color={colors.goldText}
-        accessibilityLabel={t('reading_plans.common.loading')}
-      />
+      <ActivityIndicator color={colors.goldText} accessibilityLabel={t('common.loading')} />
     </View>
   );
 }

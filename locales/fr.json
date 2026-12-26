@@ -596,6 +596,20 @@
       "message": "Il disparaît pour tout le monde et ne peut pas être récupéré.",
       "confirm": "Supprimer",
       "failed": "Le commentaire n’a pas été supprimé. Réessayez."
+    },
+    "blocked": {
+      "section": "Amis",
+      "title": "Personnes bloquées",
+      "count_one": "{{count}} personne",
+      "count_other": "{{count}} personnes",
+      "about": "Vous et la personne que vous bloquez ne voyez pas vos commentaires respectifs. Elle n’en est pas informée.",
+      "unblock": "Débloquer",
+      "unblockPerson": "Débloquer {{name}}",
+      "unblocked": "{{name}} n’est plus dans la liste des personnes bloquées",
+      "failed": "Impossible de débloquer {{name}}. Réessayez.",
+      "none": "Vous n’avez bloqué personne.",
+      "loadTitle": "Impossible de charger les personnes bloquées",
+      "loadBody": "Vérifiez votre connexion et réessayez."
     }
   }
 }
