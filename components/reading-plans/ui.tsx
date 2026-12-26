@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useCallback, useId, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Animated,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Button } from '@/components/Button';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
@@ -646,6 +648,7 @@ export function Sheet({
   onBack,
   onClose,
   masked = false,
+  overOthers = false,
   children,
 }: {
   title: string;
@@ -653,6 +656,8 @@ export function Sheet({
   onClose: () => void;
   /** Keeps the whole sheet, its title included, out of the screen recordings */
   masked?: boolean;
+  /** For one that opens by itself, whatever is on the screen. It has no field to write in */
+  overOthers?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -664,14 +669,9 @@ export function Sheet({
   const close = () => motion.dismiss();
   const Content = masked ? Private : View;
   if (!motion.mounted) return null;
+  const Layer = overOthers ? LayerOverOthers : DialogLayer;
   return (
-    <Modal
-      supportedOrientations={MODAL_ORIENTATIONS}
-      visible
-      transparent
-      animationType="none"
-      onRequestClose={close}
-    >
+    <Layer onRequestClose={close}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.sheetHolder}
@@ -711,9 +711,37 @@ export function Sheet({
           </Content>
         </Animated.View>
       </KeyboardAvoidingView>
+    </Layer>
+  );
+}
+
+type LayerProps = { onRequestClose: () => void; children: ReactNode };
+
+function DialogLayer({ onRequestClose, children }: LayerProps) {
+  return (
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible
+      transparent
+      animationType="none"
+      onRequestClose={onRequestClose}
+    >
+      {children}
     </Modal>
   );
 }
+
+/** An iPhone refuses a second dialog while one is open, and does not try again when it closes */
+function WindowLayer({ children }: LayerProps) {
+  useEffect(() => Keyboard.dismiss(), []);
+  return (
+    <FullWindowOverlay>
+      <View style={StyleSheet.absoluteFill}>{children}</View>
+    </FullWindowOverlay>
+  );
+}
+
+const LayerOverOthers = Platform.OS === 'ios' ? WindowLayer : DialogLayer;
 
 export const text = StyleSheet.create({
   title: {

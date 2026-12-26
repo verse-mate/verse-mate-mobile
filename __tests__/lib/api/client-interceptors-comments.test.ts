@@ -1,9 +1,11 @@
 import { HttpResponse, http } from 'msw';
 import { setPostHogInstance, setupClientInterceptors } from '@/lib/api/client-interceptors';
 import {
+  deleteCommentsByCommentId,
   getReadingPlansPlansBySlug,
   postCommentsTerms,
   postPeopleByPersonIdReports,
+  putPeopleByPersonIdBlock,
 } from '@/src/api/generated/sdk.gen';
 import { mockTooMany } from '../../mocks/handlers/comments.handlers';
 import { mockPostHog } from '../../mocks/posthog-mock';
@@ -42,5 +44,37 @@ describe('refusals about a person and the error reports', () => {
     expect(
       mockPostHog.captureException.mock.calls.map(([, context]) => context.statusCode)
     ).toEqual([500, 404]);
+  });
+
+  it('names no comment and no person in the report of a route that breaks', async () => {
+    const breaks = () => HttpResponse.json({}, { status: 500 });
+    server.use(
+      http.delete(`${API}/comments/:commentId`, breaks),
+      http.put(`${API}/people/:personId/block`, breaks)
+    );
+
+    await deleteCommentsByCommentId({ path: { commentId: 'c-1234' } });
+    await putPeopleByPersonIdBlock({ path: { personId: 'bruno' } });
+
+    const reports = mockPostHog.captureException.mock.calls.map(([error, context]) => [
+      (error as Error).message,
+      context.endpoint,
+    ]);
+    expect(reports).toEqual([
+      ['HTTP 500: Internal Server Error - DELETE comments', 'comments'],
+      ['HTTP 500: Internal Server Error - PUT comments', 'comments'],
+    ]);
+  });
+
+  it('names no person when the connection fails either', async () => {
+    const connection = jest.spyOn(global, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+
+    const failure = await putPeopleByPersonIdBlock({
+      path: { personId: 'bruno' },
+      throwOnError: true,
+    }).catch((error: unknown) => error);
+    connection.mockRestore();
+
+    expect((failure as { request: unknown }).request).toEqual({ url: 'comments', method: 'PUT' });
   });
 });

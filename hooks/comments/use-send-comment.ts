@@ -13,20 +13,26 @@ import { Platform, type TextInputInstance } from 'react-native';
 import { useHelpOffer } from '@/contexts/HelpOfferContext';
 import { useToast } from '@/contexts/ToastContext';
 import type { Comment } from '@/lib/comments/comment';
-import { type Refusal, refusalOf } from '@/lib/comments/refusals';
+import { isGone, type Refusal, refusalOf } from '@/lib/comments/refusals';
 import { lengthProblem } from '@/lib/comments/rules';
 import { deleteCommentsByCommentId, postCommentsTerms } from '@/src/api/generated/sdk.gen';
 import { announce } from '@/utils/announce';
 import { takeFocus } from '@/utils/take-focus';
+import { useOnce } from './use-once';
 
 export type CommentAnswer = Exclude<Refusal['kind'], 'terms' | 'help'>;
 
 type Attempt = { text: string; replaces?: string };
 
-const KEEPS_THE_OLD_ONE: Refusal['kind'][] = ['terms', 'stopped', 'tooMany', 'offline', 'failed'];
+type Question = Attempt & { version: number };
 
-const erase = (commentId: string) =>
-  deleteCommentsByCommentId({ path: { commentId }, throwOnError: true });
+const KEEPS_THE_OLD_ONE: Refusal['kind'][] = ['stopped', 'tooMany', 'offline', 'failed'];
+
+const NEW_ONE = 'new';
+
+/** Answers whether the comment is gone, also when it was already deleted somewhere else */
+const erase = (commentId: string): Promise<boolean> =>
+  deleteCommentsByCommentId({ path: { commentId }, throwOnError: true }).then(() => true, isGone);
 
 export function useSendComment({
   send,
@@ -34,8 +40,8 @@ export function useSendComment({
 }: {
   /** Sends the text to the conversation. Rejects with the server's own answer */
   send: (text: string) => Promise<{ waiting: boolean }>;
-  /** The conversation may have changed and is worth reading again */
-  onChanged: () => void;
+  /** The conversation may have changed and is worth reading again. A promise is waited for */
+  onChanged: () => unknown;
 }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
@@ -46,16 +52,24 @@ export function useSendComment({
   const [sending, setSending] = useState(false);
   const [answer, setAnswer] = useState<CommentAnswer | null>(null);
   const [refusedText, setRefusedText] = useState<string | null>(null);
-  const [asked, setAsked] = useState<(Attempt & { version: number }) | null>(null);
+  const [asked, setAsked] = useState<Question | null>(null);
   const [agreeing, setAgreeing] = useState<'busy' | 'failed' | null>(null);
+  const agreementsClosed = useRef(0);
+  const alreadyTaken = useRef(new Set<string>());
+  const { once, underWay } = useOnce();
 
   const problem = lengthProblem(draft);
   const unchanged = answer === 'refused' && draft.trim() === refusedText?.trim();
 
   const putBack = (text: string) =>
-    setDraft((current) => (current.trim() ? `${text}\n${current}` : text));
+    setDraft((current) => {
+      if (!current.trim()) return text;
+      return current.includes(text) ? current : `${text}\n${current}`;
+    });
 
-  const attempt = async ({ text, replaces }: Attempt) => {
+  const attempt = (next: Attempt) => once(next.replaces ?? NEW_ONE, () => deliver(next));
+
+  const deliver = async ({ text, replaces }: Attempt) => {
     setSending(true);
     setAnswer(null);
     announce(t('comments.box.checking'));
@@ -68,9 +82,6 @@ export function useSendComment({
       (error: unknown) => refusalOf(error)
     );
     setSending(false);
-    if (replaces && (!refusal || !KEEPS_THE_OLD_ONE.includes(refusal.kind))) {
-      await erase(replaces).catch(() => {});
-    }
     if (refusal?.kind === 'terms') {
       setAsked({ text, replaces, version: refusal.version });
       return;
@@ -85,37 +96,64 @@ export function useSendComment({
       }
       setAnswer(refusal.kind);
     }
-    onChanged();
+    if (replaces && !(refusal && KEEPS_THE_OLD_ONE.includes(refusal.kind))) {
+      alreadyTaken.current.add(replaces);
+      await erase(replaces);
+    }
+    const conversation = onChanged();
+    if (replaces) await conversation;
   };
 
-  const agree = async () => {
-    if (!asked || agreeing === 'busy') return;
+  const recordAgreement = async (question: Question) => {
+    const closedBefore = agreementsClosed.current;
     setAgreeing('busy');
     const refusal = await postCommentsTerms({
-      body: { version: asked.version },
+      body: { version: question.version },
       throwOnError: true,
     }).then(
       () => null,
       (error: unknown) => refusalOf(error)
     );
+    if (agreementsClosed.current > closedBefore) return;
     if (!refusal) {
       setAgreeing(null);
       setAsked(null);
-      await attempt(asked);
+      void attempt(question);
       return;
     }
-    if (refusal.kind === 'terms') setAsked({ ...asked, version: refusal.version });
+    if (refusal.kind === 'terms') setAsked({ ...question, version: refusal.version });
     setAgreeing('failed');
   };
 
-  const discard = async ({ id }: Comment) => {
-    const gone = await erase(id).then(
-      () => true,
-      () => false
-    );
-    if (!gone) showToast(t('comments.status.discardFailed'), { kind: 'error' });
-    onChanged();
+  const agree = async () => {
+    if (asked) await once('agreement', () => recordAgreement(asked));
   };
+
+  const closeAgreement = () => {
+    agreementsClosed.current += 1;
+    setAsked(null);
+    setAgreeing(null);
+    requestAnimationFrame(() => takeFocus(box.current));
+  };
+
+  const takeAway = async (id: string) => {
+    if (!(await erase(id))) showToast(t('comments.status.discardFailed'), { kind: 'error' });
+    await onChanged();
+  };
+
+  const discard = ({ id }: Comment) => void once(id, () => takeAway(id));
+
+  const sendAgain = (comment: Comment) => {
+    if (alreadyTaken.current.has(comment.id)) discard(comment);
+    else void attempt({ text: comment.text, replaces: comment.id });
+  };
+
+  const edit = ({ id, text }: Comment) =>
+    void once(id, () => {
+      putBack(text);
+      box.current?.focus();
+      return takeAway(id);
+    });
 
   const submit = () => {
     const buttonDropsFocusWhenDisabled = Platform.OS === 'web';
@@ -138,21 +176,13 @@ export function useSendComment({
       busy: agreeing === 'busy',
       failed: agreeing === 'failed',
       agree,
-      close: () => {
-        setAsked(null);
-        setAgreeing(null);
-        requestAnimationFrame(() => takeFocus(box.current));
-      },
+      close: closeAgreement,
     },
     own: {
-      busy: sending,
-      onSendAgain: ({ id, text }: Comment) => void attempt({ text, replaces: id }),
-      onEdit: (comment: Comment) => {
-        putBack(comment.text);
-        box.current?.focus();
-        void discard(comment);
-      },
-      onDiscard: (comment: Comment) => void discard(comment),
+      busy: (id: string) => sending || underWay.includes(id),
+      onSendAgain: sendAgain,
+      onEdit: edit,
+      onDiscard: discard,
     },
   };
 }

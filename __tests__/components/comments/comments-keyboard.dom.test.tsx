@@ -44,7 +44,7 @@ const COMMENT: Comment = {
   sentAt: '2026-12-26T08:02:00Z',
   status: 'published',
 };
-const own = { busy: false, onSendAgain: jest.fn(), onEdit: jest.fn(), onDiscard: jest.fn() };
+const own = { busy: () => false, onSendAgain: jest.fn(), onEdit: jest.fn(), onDiscard: jest.fn() };
 
 let host: HTMLElement;
 let root: Root;

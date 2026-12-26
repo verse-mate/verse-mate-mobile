@@ -21,20 +21,14 @@ import type { Report, Reported } from '@/hooks/comments';
 import { helpHere } from '@/lib/comments/help-lines';
 import { NOTE_LIMIT } from '@/lib/comments/rules';
 import { drawerSpecs, spacing } from '@/theme/tokens';
-import { announce } from '@/utils/announce';
 import { EmergencyLine, HelpDetails } from './help-sheet';
-import { GrowingField, SaidFailure } from './ui';
-
-const TYPING_PAUSE_MS = 1000;
+import { GrowingField, SaidFailure, useSaidAfterPause } from './ui';
 
 function NoteCount({ written, tooLong }: { written: number; tooLong: boolean }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const words = t('comments.report.count', { written, limit: NOTE_LIMIT });
-  useEffect(() => {
-    const pause = setTimeout(() => announce(words), TYPING_PAUSE_MS);
-    return () => clearTimeout(pause);
-  }, [words]);
+  useSaidAfterPause(words);
   return (
     <Text style={[text.caption, { color: tooLong ? colors.error : colors.textSecondary }]}>
       {words}

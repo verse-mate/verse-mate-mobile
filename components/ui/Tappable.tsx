@@ -54,8 +54,9 @@ export function Tappable({
     !!accessibilityRole &&
     CHOICES.includes(accessibilityRole);
   const pressWithSpace = (event: KeyDownEvent) => {
-    if (event.nativeEvent.key !== ' ') return;
+    if (event.nativeEvent.key !== ' ' || event.target !== event.currentTarget) return;
     event.preventDefault();
+    if ((event.nativeEvent as KeyDownEvent['nativeEvent'] & { repeat?: boolean }).repeat) return;
     onPress?.(event as unknown as Parameters<NonNullable<typeof onPress>>[0]);
   };
   const resolve = (state: PressableStateCallbackType): StyleProp<ViewStyle> => {

@@ -18,6 +18,7 @@ export function useBlockedPeople() {
   });
   const unblock = async ({ id }: Person) => {
     await deletePeopleByPersonIdBlock({ path: { personId: id }, throwOnError: true });
+    await queryClient.cancelQueries({ queryKey });
     queryClient.setQueryData<Person[]>(queryKey, (people) => people?.filter((p) => p.id !== id));
   };
   return { people: data, isError, refetch, unblock };

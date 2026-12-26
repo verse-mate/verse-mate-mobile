@@ -87,6 +87,17 @@ export function Said({ words, children }: { words: string; children: ReactNode }
   return children;
 }
 
+const TYPING_PAUSE_MS = 1000;
+
+/** Says words that follow what is being typed once the typing pauses, not at every letter */
+export function useSaidAfterPause(words: string | null) {
+  useEffect(() => {
+    if (!words) return;
+    const pause = setTimeout(() => announce(words), TYPING_PAUSE_MS);
+    return () => clearTimeout(pause);
+  }, [words]);
+}
+
 export function SaidFailure({ message }: { message: string }) {
   return (
     <Said words={message}>

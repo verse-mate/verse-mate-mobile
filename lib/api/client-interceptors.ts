@@ -97,6 +97,9 @@ function isCoachDenial(path: string, status: number): boolean {
 
 const COMMENT_ROUTE = /\/(comments|people)(\/|$)/;
 
+/** What an error report calls a route: one about a comment or a person is never named by its ids */
+const reportedAs = (path: string) => (COMMENT_ROUTE.test(path) ? 'comments' : path);
+
 /** A refusal here says something about a person (their comment was refused, they were offered help), so it is not reported */
 function isAnswerAboutAPerson(path: string, status: number): boolean {
   return status < 500 && COMMENT_ROUTE.test(path);
@@ -125,16 +128,17 @@ async function responseInterceptor(
         isAnswerAboutAPerson(path, response.status)
       )
     ) {
+      const endpoint = reportedAs(path);
       const errorContext = {
         context: 'network-error',
         statusCode: response.status,
-        endpoint: path,
+        endpoint,
         method: request.method,
       };
 
       // Create error with status text
       const error = new Error(
-        `HTTP ${response.status}: ${response.statusText || 'Network Error'} - ${request.method} ${path}`
+        `HTTP ${response.status}: ${response.statusText || 'Network Error'} - ${request.method} ${endpoint}`
       );
 
       // Capture with PostHog if available
@@ -151,7 +155,7 @@ const fetchNamingFailures = (request: Request): Promise<Response> =>
   fetch(request).catch((error: unknown) => {
     if (error instanceof Error) {
       Object.assign(error, {
-        request: { url: new URL(request.url).pathname, method: request.method },
+        request: { url: reportedAs(new URL(request.url).pathname), method: request.method },
       });
     }
     throw error;

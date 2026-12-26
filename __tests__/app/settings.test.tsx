@@ -484,6 +484,17 @@ describe('SettingsScreen', () => {
     });
   });
 
+  describe('Blocked People', () => {
+    it('is a row of the screen for someone who blocked a person', async () => {
+      const blocked = { id: 'bruno', first_name: 'Bruno', full_name: 'Bruno Lima' };
+      (sdk.getPeopleBlocked as jest.Mock).mockResolvedValue({ data: { people: [blocked] } });
+      renderWithProviders(<SettingsScreen />);
+
+      fireEvent.press(await screen.findByTestId('settings-blocked-people'));
+      expect(router.push).toHaveBeenCalledWith('/blocked-people');
+    });
+  });
+
   describe('Navigation', () => {
     it('navigates back when back button is pressed', async () => {
       renderWithProviders(<SettingsScreen />);

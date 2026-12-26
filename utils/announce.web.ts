@@ -3,12 +3,18 @@ const UNSEEN =
 
 let region: HTMLElement | null = null;
 
+/** A screen reader hears nothing from outside the dialog that is open */
+const whereItIsHeard = () =>
+  [...document.querySelectorAll('[aria-modal="true"]')].at(-1) ?? document.body;
+
 function politeRegion(): HTMLElement {
-  if (region?.isConnected) return region;
-  region = document.createElement('div');
-  region.setAttribute('aria-live', 'polite');
-  region.style.cssText = UNSEEN;
-  document.body.appendChild(region);
+  if (!region) {
+    region = document.createElement('div');
+    region.setAttribute('aria-live', 'polite');
+    region.style.cssText = UNSEEN;
+  }
+  const place = whereItIsHeard();
+  if (region.parentElement !== place) place.appendChild(region);
   return region;
 }
 

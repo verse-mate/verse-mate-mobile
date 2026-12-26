@@ -8,6 +8,7 @@ import { CommentBlock } from '@/components/comments/comment-block';
 import { CommentOptions, OptionsSheet } from '@/components/comments/options-sheet';
 import { ActionRow } from '@/components/reading-plans/rows';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { useBlockedPeople } from '@/hooks/comments';
 import type { Comment } from '@/lib/comments/comment';
 import type { Person } from '@/lib/comments/person';
 import { changeLanguage, initI18n } from '@/lib/i18n';
@@ -33,6 +34,7 @@ jest.mock('@/hooks/use-drawer-motion', () => ({
   }),
 }));
 jest.mock('@/components/ui/BlurredBackdrop', () => ({ BlurredBackdrop: () => null }));
+jest.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'ana' } }) }));
 jest.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 
 const SERVER = 'http://localhost:4000';
@@ -73,7 +75,7 @@ const stillThere = ({ id, person }: Comment) =>
   !mockCommentsServer.deleted.includes(id) &&
   !mockCommentsServer.blocked.some((blocked) => blocked.id === person.id);
 
-const own = { busy: false, onSendAgain: jest.fn(), onEdit: jest.fn(), onDiscard: jest.fn() };
+const own = { busy: () => false, onSendAgain: jest.fn(), onEdit: jest.fn(), onDiscard: jest.fn() };
 const blocked = jest.fn();
 
 function Conversation() {
@@ -170,6 +172,8 @@ beforeEach(async () => {
   );
 });
 
+afterEach(() => jest.useRealTimers());
+
 describe('the options of a comment', () => {
   it('offers to report it or block its writer, and shows which comment it is', async () => {
     await optionsOf(INSULT);
@@ -216,6 +220,25 @@ describe('reporting a comment', () => {
     await waitFor(() => expect(mockCommentsServer.commentReports).toEqual({ insult: { reason } }));
   });
 
+  it('sends one report on a second tap', async () => {
+    let received = 0;
+    server.use(
+      http.post(`${SERVER}/comments/:id/reports`, () => {
+        received += 1;
+        return HttpResponse.json({ success: true });
+      })
+    );
+    await startReport(INSULT);
+    fireEvent.press(screen.getByTestId('report-reason-insult'));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('report-send'));
+      fireEvent.press(screen.getByTestId('report-send'));
+    });
+
+    expect(await screen.findByText('Thank you')).toBeTruthy();
+    expect(received).toBe(1);
+  });
+
   it('sends the note, without the spaces around it', async () => {
     await startReport(INSULT);
     fireEvent.press(screen.getByTestId('report-reason-insult'));
@@ -251,7 +274,6 @@ describe('reporting a comment', () => {
     expect(announce).not.toHaveBeenCalled();
     act(() => jest.advanceTimersByTime(1500));
     expect(announce.mock.calls).toEqual([['12 of 500', { queue: true }]]);
-    jest.useRealTimers();
 
     writeNote('👍'.repeat(500));
     expect(isOff('report-send')).toBe(false);
@@ -456,6 +478,25 @@ describe('blocking', () => {
     await waitFor(() => expect(blocked).toHaveBeenCalledWith(bruno));
     await leaves(INSULT.text);
     expect(screen.queryByText('Block Bruno?')).toBeNull();
+  });
+
+  it('puts the person in the list of Settings', async () => {
+    function BlockedCount() {
+      const { people } = useBlockedPeople();
+      return <Text>{`${people?.length ?? 'no'} blocked`}</Text>;
+    }
+    show(
+      <>
+        <BlockedCount />
+        <Conversation />
+      </>
+    );
+    expect(await screen.findByText('0 blocked')).toBeTruthy();
+    fireEvent.press(await screen.findByTestId(`comment-${INSULT.id}-options`));
+    await press('comment-options-block');
+    await press('block-confirm');
+
+    expect(await screen.findByText('1 blocked')).toBeTruthy();
   });
 
   it('does nothing when it is cancelled', async () => {

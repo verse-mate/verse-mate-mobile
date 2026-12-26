@@ -3,8 +3,8 @@
  *
  * It opens when a comment comes back with an offer of help, and also when that answer arrived
  * late: the app asks for late answers when it opens, when it returns to the front, and every
- * minute while a comment of this account waits to be checked. A late answer counts as shown only
- * once the person closes the message.
+ * minute while a comment of this account waits to be checked, for a little over a day. A late
+ * answer counts as shown only once the person closes the message.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -32,15 +32,15 @@ const lateHelpKey = (account: string | undefined) => ['comments', 'late-help', a
 
 function useWaiting(account: string | undefined) {
   const key = `${WAITING_SINCE}:${account}`;
-  const [waiting, keepWaiting] = useState(false);
+  const [since, setSince] = useState<number | null>(null);
 
   useEffect(() => {
     let current = true;
-    keepWaiting(false);
+    setSince(null);
     if (!account) return;
     AsyncStorage.getItem(key)
-      .then((since) => {
-        if (current && since && Date.now() - Number(since) < WAITS_AT_MOST_MS) keepWaiting(true);
+      .then((saved) => {
+        if (current && saved) setSince(Number(saved));
       })
       .catch(() => {});
     return () => {
@@ -49,20 +49,21 @@ function useWaiting(account: string | undefined) {
   }, [account, key]);
 
   const setWaiting = useCallback(
-    (next: boolean) => {
-      keepWaiting(next);
-      const saved = next ? AsyncStorage.setItem(key, String(Date.now())) : AsyncStorage.removeItem(key);
+    (waiting: boolean) => {
+      const now = Date.now();
+      setSince(waiting ? now : null);
+      const saved = waiting ? AsyncStorage.setItem(key, String(now)) : AsyncStorage.removeItem(key);
       saved.catch(() => {});
     },
     [key]
   );
 
-  return [waiting, setWaiting] as const;
+  return [since, setWaiting] as const;
 }
 
 export function HelpOfferProvider({ children }: { children: ReactNode }) {
   const account = useAuth().user?.id;
-  const [waiting, setWaiting] = useWaiting(account);
+  const [waitingSince, setWaiting] = useWaiting(account);
   const [offered, setOffered] = useState(false);
   const [timesClosed, setTimesClosed] = useState(0);
   const [seen, setSeen] = useState<string[]>([]);
@@ -72,7 +73,8 @@ export function HelpOfferProvider({ children }: { children: ReactNode }) {
     queryFn: async () => (await getCommentsLateHelp({ throwOnError: true })).data.comments,
     enabled: !!account,
     staleTime: 0,
-    refetchInterval: waiting ? ASK_EVERY_MS : false,
+    refetchInterval: () =>
+      waitingSince !== null && Date.now() - waitingSince < WAITS_AT_MOST_MS ? ASK_EVERY_MS : false,
   });
   const { refetch } = late;
   const unseen = account ? (late.data ?? []).filter((id) => !seen.includes(id)) : [];

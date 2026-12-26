@@ -3,6 +3,7 @@
  * they are, and what to do in an emergency. It closes only when the person closes it.
  */
 
+import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
@@ -12,10 +13,10 @@ import {
   text,
   usePalette,
 } from '@/components/reading-plans/ui';
-import { useToast } from '@/contexts/ToastContext';
 import { helpHere } from '@/lib/comments/help-lines';
 import { fontWeights, spacing } from '@/theme/tokens';
 import { openLink } from '@/utils/open-link';
+import { SaidFailure } from './ui';
 
 type Way = { title: string; url: string; number?: string; testID: string };
 
@@ -24,7 +25,7 @@ const DIRECTORY = 'https://findahelpline.com';
 /** The ways to get help where the person is, the first one being the one to try first */
 export function useWaysToGetHelp() {
   const { t } = useTranslation();
-  const { showToast } = useToast();
+  const [unreached, setUnreached] = useState<string | null>(null);
   const { line } = helpHere();
   const call = (number: string): Way => ({
     title: t('comments.help.call', { number }),
@@ -46,15 +47,16 @@ export function useWaysToGetHelp() {
     elsewhere: [{ title: t('comments.help.find'), url: DIRECTORY, testID: 'comment-help-find' }],
   };
   const open = async ({ url, number }: Pick<Way, 'url' | 'number'>) => {
-    if ((await openLink(url)) || !number) return;
-    showToast(t('comments.help.cannotOpen', { number }), { kind: 'error' });
+    setUnreached(null);
+    if (!(await openLink(url)) && number) setUnreached(number);
   };
-  return { ways: ways[line], about: t(`comments.help.about_${line}`), open };
+  const failure = unreached && t('comments.help.cannotOpen', { number: unreached });
+  return { ways: ways[line], about: t(`comments.help.about_${line}`), open, failure };
 }
 
 export function HelpDetails() {
   const { colors } = usePalette();
-  const { ways, about, open } = useWaysToGetHelp();
+  const { ways, about, open, failure } = useWaysToGetHelp();
   return (
     <View style={styles.details}>
       {ways.map((way, index) => {
@@ -68,18 +70,26 @@ export function HelpDetails() {
           />
         );
       })}
+      {failure ? <SaidFailure message={failure} /> : null}
       <Text style={[text.label, styles.about, { color: colors.textSecondary }]}>{about}</Text>
     </View>
   );
 }
 
-function EmergencyNumber({ number, children }: { number: string; children?: string }) {
+function EmergencyNumber({
+  number,
+  onCall,
+  children,
+}: {
+  number: string;
+  onCall: (way: Pick<Way, 'url' | 'number'>) => void;
+  children?: string;
+}) {
   const { t } = useTranslation();
   const { colors } = usePalette();
-  const { open } = useWaysToGetHelp();
   const url = `tel:${number}`;
   const linkOrPress =
-    Platform.OS === 'web' ? { href: url } : { onPress: () => void open({ url, number }) };
+    Platform.OS === 'web' ? { href: url } : { onPress: () => onCall({ url, number }) };
   return (
     <Text
       accessibilityRole="link"
@@ -101,20 +111,26 @@ export function EmergencyLine({ about }: { about?: string }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const { emergency, region } = helpHere();
+  const { open, failure } = useWaysToGetHelp();
   const words = about ? 'comments.worried' : 'comments.help';
   return (
-    <Text style={[text.body, styles.emergency, { color: colors.textPrimary }]}>
-      {emergency ? (
-        <Trans
-          i18nKey={`${words}.danger`}
-          context={region ?? undefined}
-          values={{ number: emergency, name: about }}
-          components={{ number: <EmergencyNumber number={emergency} /> }}
-        />
-      ) : (
-        t(`${words}.dangerAnywhere`, { name: about })
-      )}
-    </Text>
+    <View style={styles.emergency}>
+      <Text style={[text.body, styles.emergencyWords, { color: colors.textPrimary }]}>
+        {emergency ? (
+          <Trans
+            i18nKey={`${words}.danger`}
+            context={region ?? undefined}
+            values={{ number: emergency, name: about }}
+            components={{
+              number: <EmergencyNumber number={emergency} onCall={(way) => void open(way)} />,
+            }}
+          />
+        ) : (
+          t(`${words}.dangerAnywhere`, { name: about })
+        )}
+      </Text>
+      {failure ? <SaidFailure message={failure} /> : null}
+    </View>
   );
 }
 
@@ -122,7 +138,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
-    <Sheet title={t('comments.help.title')} onClose={onClose} masked>
+    <Sheet title={t('comments.help.title')} onClose={onClose} masked overOthers>
       <ScrollView style={styles.scrolls} testID="comment-help">
         <Text style={[text.body, { color: colors.textPrimary }]}>{t('comments.help.lead')}</Text>
         <HelpDetails />
@@ -139,7 +155,8 @@ const styles = StyleSheet.create({
   scrolls: { flexShrink: 1 },
   details: { gap: spacing.sm, paddingTop: spacing.xl },
   about: { textAlign: 'center' },
-  emergency: { fontWeight: fontWeights.semibold, paddingTop: spacing.xl },
+  emergency: { paddingTop: spacing.xl, gap: spacing.sm },
+  emergencyWords: { fontWeight: fontWeights.semibold },
   number: { textDecorationLine: 'underline' },
   limits: { paddingTop: spacing.md },
 });

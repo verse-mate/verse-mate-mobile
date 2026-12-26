@@ -3,7 +3,6 @@
  * will read it and, above the box, what the server answered to the last one.
  */
 
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +12,6 @@ import { Private } from '@/components/ui/Private';
 import type { CommentAnswer, SendComment } from '@/hooks/comments';
 import { COMMENT_LIMIT, CONTACT, type LengthProblem, TERMS_URL } from '@/lib/comments/rules';
 import { controlSpecs, pageSpecs, spacing } from '@/theme/tokens';
-import { announce } from '@/utils/announce';
 import { openLink } from '@/utils/open-link';
 import { AgreementSheet } from './agreement-sheet';
 import { useWaysToGetHelp } from './help-sheet';
@@ -25,6 +23,7 @@ import {
   Said,
   SaidFailure,
   TextLink,
+  useSaidAfterPause,
   WrittenText,
 } from './ui';
 
@@ -37,9 +36,7 @@ export function Composer({ talk, audience }: { talk: SendComment; audience: stri
   const stopped = answer === 'stopped';
   const warning = problem && problemText(problem, t, i18n.language);
 
-  useEffect(() => {
-    if (warning) announce(warning);
-  }, [warning]);
+  useSaidAfterPause(warning);
 
   return (
     <>
@@ -166,7 +163,7 @@ function Answer({ answer }: { answer: CommentAnswer }) {
 /** Stays beside the box after the message with help was closed, until the person leaves */
 function HelpCard() {
   const { t } = useTranslation();
-  const { ways, open } = useWaysToGetHelp();
+  const { ways, open, failure } = useWaysToGetHelp();
   return (
     <MessageCard
       icon="heart-outline"
@@ -185,6 +182,7 @@ function HelpCard() {
           />
         ))}
       </LinkRow>
+      {failure ? <SaidFailure message={failure} /> : null}
     </MessageCard>
   );
 }

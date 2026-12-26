@@ -4,7 +4,8 @@ import { Tabs } from '@/components/reading-plans/ui';
 import { FontSizeSelector } from '@/components/settings/FontSizeSelector';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { ThemeProvider } from '@/contexts/ThemeContext';
-import { interaction } from '@/theme/tokens';
+
+const FINGER = 44;
 
 const boxOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
 
@@ -16,8 +17,8 @@ describe('what a finger can hit', () => {
       </ThemeProvider>
     );
 
-    expect(boxOf('close').width).toBeGreaterThanOrEqual(interaction.minTapSize);
-    expect(boxOf('close').height).toBeGreaterThanOrEqual(interaction.minTapSize);
+    expect(boxOf('close').width).toBeGreaterThanOrEqual(FINGER);
+    expect(boxOf('close').height).toBeGreaterThanOrEqual(FINGER);
   });
 
   it('is at least 44 tall on a plan tab', () => {
@@ -34,7 +35,7 @@ describe('what a finger can hit', () => {
       </ThemeProvider>
     );
 
-    expect(boxOf('plans-tab-find').height).toBeGreaterThanOrEqual(interaction.minTapSize);
+    expect(boxOf('plans-tab-find').height).toBeGreaterThanOrEqual(FINGER);
   });
 
   it.each(['font-size-decrease', 'font-size-increase'])('is at least 44 on %s', (button) => {
@@ -44,7 +45,7 @@ describe('what a finger can hit', () => {
       </ThemeProvider>
     );
 
-    expect(boxOf(button).width).toBeGreaterThanOrEqual(interaction.minTapSize);
-    expect(boxOf(button).height).toBeGreaterThanOrEqual(interaction.minTapSize);
+    expect(boxOf(button).width).toBeGreaterThanOrEqual(FINGER);
+    expect(boxOf(button).height).toBeGreaterThanOrEqual(FINGER);
   });
 });

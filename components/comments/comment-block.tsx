@@ -25,7 +25,7 @@ const FACE_REACH = (interaction.minTapSize - FACE) / 2;
 
 /** What the writer can do about a comment that nobody else sees */
 export type OwnCommentActions = {
-  busy: boolean;
+  busy: (commentId: string) => boolean;
   onSendAgain: (comment: Comment) => void;
   onEdit: (comment: Comment) => void;
   onDiscard: (comment: Comment) => void;
@@ -116,6 +116,7 @@ function OwnStatus({ comment, own }: { comment: Comment; own: OwnCommentActions 
   const { t } = useTranslation();
   const { colors } = usePalette();
   const { status } = comment;
+  const busy = own.busy(comment.id);
   if (status === 'published') return null;
   const words = (
     <View style={styles.statusLine}>
@@ -139,7 +140,7 @@ function OwnStatus({ comment, own }: { comment: Comment; own: OwnCommentActions 
         <Button
           title={t('comments.status.sendAgain')}
           variant="quiet"
-          disabled={own.busy}
+          disabled={busy}
           onPress={() => own.onSendAgain(comment)}
           testID={`comment-${comment.id}-send-again`}
         />
@@ -152,14 +153,14 @@ function OwnStatus({ comment, own }: { comment: Comment; own: OwnCommentActions 
           <Button
             title={t('comments.status.edit')}
             variant="quiet"
-            disabled={own.busy}
+            disabled={busy}
             onPress={() => own.onEdit(comment)}
             testID={`comment-${comment.id}-edit`}
           />
           <Button
             title={t('comments.status.discard')}
             variant="quiet"
-            disabled={own.busy}
+            disabled={busy}
             onPress={() => own.onDiscard(comment)}
             testID={`comment-${comment.id}-discard`}
           />

@@ -30,14 +30,15 @@ jest.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: mock
 
 const clara = { ...mockBruno, id: 'clara', first_name: 'Clara', full_name: 'Clara Nunes' };
 
-const show = (screenful: React.ReactElement) =>
+const show = (screenful: React.ReactElement) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}
-    >
+    <QueryClientProvider client={client}>
       <ThemeProvider>{screenful}</ThemeProvider>
     </QueryClientProvider>
   );
+  return client;
+};
 const press = async (testID: string) => {
   await act(async () => {
     fireEvent.press(screen.getByTestId(testID));
@@ -118,6 +119,30 @@ describe('the people an account blocked', () => {
     expect(screen.getByText('Clara Nunes')).toBeTruthy();
     expect(said).toHaveBeenCalledWith('Bruno is unblocked', { queue: true });
     said.mockRestore();
+  });
+
+  it('does not bring back a person when an older list arrives after they were unblocked', async () => {
+    mockCommentsServer.blocked = [mockBruno, clara];
+    const queries = show(<BlockedPeopleScreen />);
+    await screen.findByText('Bruno Lima');
+    let release = () => {};
+    server.use(
+      http.get('http://localhost:4000/people/blocked', async () => {
+        await new Promise<void>((done) => {
+          release = done;
+        });
+        return HttpResponse.json({ people: [mockBruno, clara] });
+      })
+    );
+    void queries.refetchQueries();
+    await press(`unblock-${mockBruno.id}`);
+    await gone('Bruno Lima');
+    await act(async () => {
+      release();
+      await new Promise((done) => setTimeout(done, 50));
+    });
+
+    expect(screen.queryByText('Bruno Lima')).toBeNull();
   });
 
   it('says that nobody is left', async () => {

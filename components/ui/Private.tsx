@@ -13,23 +13,49 @@ import { pauseRecording } from '@/lib/analytics/recording';
 
 const Mask = PostHogMaskView as typeof View;
 
+/**
+ * On a swipe back the screen below is seen from the first touch, long before it has the focus. It
+ * is told when that starts, and nothing at all when the person lets go and stays where they were.
+ */
+type ScreenBelow = {
+  addListener: (
+    event: 'transitionStart',
+    listener: (event: { data: { closing: boolean } }) => void
+  ) => () => void;
+};
+
+const LONGEST_SWIPE_MS = 10_000;
+
 function Unrecorded(props: ComponentProps<typeof View>) {
   const navigation = useContext(NavigationContext);
   useEffect(() => {
     if (!navigation) return pauseRecording();
-    let resume = navigation.isFocused() ? pauseRecording() : undefined;
+    let resume: (() => void) | undefined;
+    let swiping: ReturnType<typeof setTimeout> | undefined;
+    const comesIn = () => {
+      resume ??= pauseRecording();
+    };
+    const isGone = () => {
+      resume?.();
+      resume = undefined;
+    };
+    if (navigation.isFocused()) comesIn();
     const stopListening = [
-      navigation.addListener('focus', () => {
-        resume ??= pauseRecording();
-      }),
-      navigation.addListener('blur', () => {
-        resume?.();
-        resume = undefined;
+      navigation.addListener('focus', comesIn),
+      navigation.addListener('blur', isGone),
+      (navigation as unknown as ScreenBelow).addListener('transitionStart', ({ data }) => {
+        if (data.closing) return;
+        comesIn();
+        clearTimeout(swiping);
+        swiping = setTimeout(() => {
+          if (!navigation.isFocused()) isGone();
+        }, LONGEST_SWIPE_MS);
       }),
     ];
     return () => {
+      clearTimeout(swiping);
       for (const stop of stopListening) stop();
-      resume?.();
+      isGone();
     };
   }, [navigation]);
   return <Mask {...props} />;

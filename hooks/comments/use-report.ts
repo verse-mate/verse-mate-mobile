@@ -15,6 +15,7 @@ import type {
   PostCommentsByCommentIdReportsData,
   PostPeopleByPersonIdReportsData,
 } from '@/src/api/generated/types.gen';
+import { useOnce } from './use-once';
 
 type CommentReport = PostCommentsByCommentIdReportsData['body'];
 type PersonReport = PostPeopleByPersonIdReportsData['body'];
@@ -55,9 +56,10 @@ export function useReport({
   const [failure, setFailure] = useState<'offline' | 'failed' | null>(null);
   const written = lengthOf(note);
   const tooLong = written > NOTE_LIMIT;
+  const { once } = useOnce();
 
-  const send = async () => {
-    if (!reason || tooLong || sending) return;
+  const deliverReport = async () => {
+    if (!reason || tooLong) return;
     setSending(true);
     setFailure(null);
     const error: unknown = await deliver(about, {
@@ -72,6 +74,8 @@ export function useReport({
     else if (about.kind === 'comment' && isGone(error)) onGone();
     else setFailure(refusalOf(error).kind === 'offline' ? 'offline' : 'failed');
   };
+
+  const send = () => once('report', deliverReport);
 
   return {
     reasons: REASONS[about.kind],
