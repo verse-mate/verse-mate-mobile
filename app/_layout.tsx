@@ -35,6 +35,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { BottomBarInsetProvider } from '@/contexts/BottomBarInsetContext';
 import { DeviceInfoProvider } from '@/contexts/DeviceInfoContext';
 import { FoldProvider } from '@/contexts/FoldContext';
+import { HelpOfferProvider } from '@/contexts/HelpOfferContext';
 import { OfflineProvider } from '@/contexts/OfflineContext';
 import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import { ToastProvider } from '@/contexts/ToastContext';
@@ -731,8 +732,10 @@ export default function RootLayout() {
                               }}
                             >
                               <BottomBarInsetProvider>
-                                <RootLayoutInner />
-                                <MobileAudioPlayerRoot />
+                                <HelpOfferProvider>
+                                  <RootLayoutInner />
+                                  <MobileAudioPlayerRoot />
+                                </HelpOfferProvider>
                               </BottomBarInsetProvider>
                             </AudioPlayerProvider>
                           </ToastProvider>

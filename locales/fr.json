@@ -469,5 +469,73 @@
     "share_failed": "Impossible d'ouvrir le partage.",
     "coaching_failed": "Impossible d'ouvrir le portail d'accompagnement. Rendez-vous sur {{url}} dans votre navigateur.",
     "coaching_unavailable": "Impossible d'ouvrir le portail d'accompagnement."
+  },
+  "comments": {
+    "you": "Vous",
+    "hiddenName": "Quelqu’un sur VerseMate",
+    "communityRules": "Règles de la communauté",
+    "opensInBrowser": "s’ouvre dans le navigateur",
+    "optionsFor": "Options pour {{name}}",
+    "optionsForComment": "Options pour le commentaire de {{name}}",
+    "optionsForYours": "Options pour votre commentaire",
+    "box": {
+      "label": "Écrire un commentaire",
+      "audience": "Tout le monde dans ce plan peut le lire, maintenant et plus tard.",
+      "send": "Envoyer",
+      "checking": "Vérification de votre commentaire",
+      "sent": "Commentaire envoyé",
+      "empty": "Écrivez d’abord quelque chose.",
+      "tooLong": "{{written}} caractères sur {{limit}}. Retirez-en {{over}} pour l’envoyer."
+    },
+    "status": {
+      "waiting": "En cours de vérification. Vous seul·e pouvez le voir.",
+      "notSent": "Non envoyé. Vous seul·e pouvez le voir.",
+      "refused": "Ne peut pas être publié à cause des règles de la communauté. Vous seul·e pouvez le voir.",
+      "removed": "Retiré à cause des règles de la communauté. Vous seul·e pouvez le voir.",
+      "sendAgain": "Renvoyer",
+      "edit": "Modifier le commentaire",
+      "discard": "Supprimer",
+      "discardFailed": "Cela n’a pas fonctionné. Réessayez."
+    },
+    "answer": {
+      "offline": "Non envoyé. Vérifiez votre connexion et réessayez.",
+      "failed": "Non envoyé. Réessayez plus tard.",
+      "tooMany": "Non envoyé. Cela fait beaucoup de commentaires en quelques minutes. Réessayez plus tard.",
+      "refusedTitle": "Nous ne pouvons pas publier ce commentaire à cause des règles de la communauté.",
+      "refusedBody": "Vous pouvez le modifier et le renvoyer. Notre équipe peut le lire, et le publiera si c’était une erreur.",
+      "helpTitle": "De l’aide est disponible à toute heure, jour et nuit.",
+      "helpBody": "Nous n’avons pas publié votre commentaire.",
+      "stoppedTitle": "Les commentaires sont désactivés pour votre compte.",
+      "stoppedBody": "Vos plans et tout le reste fonctionnent comme avant. Des questions ? Écrivez-nous."
+    },
+    "agreement": {
+      "title": "Avant votre premier commentaire",
+      "titleAgain": "Avant de commenter",
+      "kind": "Faites preuve de bienveillance. Pas d’insultes, de menaces, de harcèlement ni de haine.",
+      "clean": "Pas de contenu sexuel, de grossièretés, de publicité ni de spam.",
+      "safe": "Rien qui encourage la violence, l’automutilation ou un crime.",
+      "private": "Ne partagez pas les informations privées d’autres personnes.",
+      "scripture": "Citer l’Écriture est toujours bienvenu, même les passages difficiles.",
+      "check": "Chaque commentaire est envoyé à OpenAI pour être vérifié avant d’être publié. Une personne de notre équipe peut lire un commentaire refusé ou signalé.",
+      "terms": "Conditions d’utilisation",
+      "privacy": "Politique de confidentialité",
+      "agree": "J’ai 13 ans ou plus et j’accepte",
+      "failed": "Cela n’a pas fonctionné. Vérifiez votre connexion et réessayez."
+    },
+    "help": {
+      "title": "Vous n’êtes pas seul·e",
+      "lead": "Ce que vous avez écrit semble très lourd à porter. Vous comptez pour nous, et nous voulons que vous soyez en sécurité. S’il vous plaît, parlez à quelqu’un maintenant.",
+      "call": "Appeler le {{number}}",
+      "text": "Envoyer un SMS au {{number}}",
+      "find": "Trouver de l’aide dans votre pays",
+      "about_us": "988 Suicide & Crisis Lifeline\nGratuit, confidentiel, jour et nuit",
+      "about_br": "CVV, Centro de Valorização da Vida\nGratuit, confidentiel, jour et nuit",
+      "about_elsewhere": "findahelpline.com\nGratuit, par téléphone ou par chat",
+      "danger": "Si vous êtes en danger immédiat, appelez le <number>{{number}}</number> ou le numéro d’urgence local.",
+      "dangerAnywhere": "Si vous êtes en danger immédiat, appelez le numéro d’urgence local.",
+      "limits": "VerseMate n’est pas un service d’urgence. Nous n’avons pas publié votre commentaire, et une personne de notre équipe vous écrira peut-être par e-mail.",
+      "cannotOpen": "Cet appareil ne peut pas le faire. Utilisez un téléphone pour joindre le {{number}}."
+    },
+    "hiddenNote": "Notre équipe a masqué votre nom et votre photo. Les autres voient « {{name}} ». Vous pensez que c’est une erreur ? Écrivez-nous."
   }
 }
