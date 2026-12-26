@@ -100,6 +100,7 @@ export function Composer({ talk, audience }: { talk: SendComment; audience: stri
           failed={agreement.failed}
           onAgree={() => void agreement.agree()}
           onClose={agreement.close}
+          onClosing={agreement.closing}
         />
       ) : null}
     </>

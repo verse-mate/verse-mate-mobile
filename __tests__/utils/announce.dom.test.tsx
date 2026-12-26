@@ -36,3 +36,13 @@ it('is said inside the dialog on top, and on the page once the dialogs are gone'
   expect(said()).toBe('Bruno is unblocked');
   expect(heardIn()).toBe(document.body);
 });
+
+it('is said on the page when the dialog closes just after', () => {
+  const sheet = dialog();
+  announce('Sent');
+  sheet.remove();
+  jest.runAllTimers();
+
+  expect(said()).toBe('Sent');
+  expect(heardIn()).toBe(document.body);
+});

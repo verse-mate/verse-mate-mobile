@@ -28,12 +28,14 @@ export function AgreementSheet({
   failed,
   onAgree,
   onClose,
+  onClosing,
 }: {
   version: number;
   busy: boolean;
   failed: boolean;
   onAgree: () => void;
   onClose: () => void;
+  onClosing: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
@@ -43,6 +45,7 @@ export function AgreementSheet({
         version > FIRST_VERSION ? 'comments.agreement.titleAgain' : 'comments.agreement.title'
       )}
       onClose={onClose}
+      onClosing={onClosing}
     >
       <ScrollView style={styles.scrolls} testID="comment-agreement">
         <View role="list" style={styles.rules}>

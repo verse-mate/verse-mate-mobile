@@ -3,12 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { getLocales } from 'expo-localization';
 import { HttpResponse, http } from 'msw';
-import { AccessibilityInfo, AppState, Linking, ScrollView } from 'react-native';
+import { AccessibilityInfo, AppState, Keyboard, Linking, ScrollView } from 'react-native';
 import { CommentBlock } from '@/components/comments/comment-block';
 import { Composer } from '@/components/comments/composer';
 import { HelpOfferProvider } from '@/contexts/HelpOfferContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useSendComment } from '@/hooks/comments';
+import type { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { type Comment, commentTime } from '@/lib/comments/comment';
 import { changeLanguage, initI18n } from '@/lib/i18n';
 import { client } from '@/src/api/generated/client.gen';
@@ -29,14 +30,23 @@ jest.mock('expo-localization', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+let mockSheetsMove = false;
+type Motion = typeof useDrawerMotion;
+const mockAtOnce = (mounted: boolean, onClose: () => void, onClosing?: () => void) => ({
+  mounted,
+  backdropStyle: {},
+  sheetStyle: {},
+  panHandlers: {},
+  dismiss: () => {
+    onClosing?.();
+    onClose();
+  },
+});
 jest.mock('@/hooks/use-drawer-motion', () => ({
-  useDrawerMotion: (mounted: boolean, onClose: () => void) => ({
-    mounted,
-    backdropStyle: {},
-    sheetStyle: {},
-    panHandlers: {},
-    dismiss: onClose,
-  }),
+  useDrawerMotion: (...given: Parameters<Motion>) => {
+    const { useDrawerMotion: moving } = jest.requireActual('@/hooks/use-drawer-motion');
+    return (mockSheetsMove ? moving : mockAtOnce)(...given);
+  },
 }));
 jest.mock('@/components/ui/BlurredBackdrop', () => ({ BlurredBackdrop: () => null }));
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'ana' } }) }));
@@ -46,7 +56,6 @@ jest.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: mock
 
 const TALK = 'http://localhost:4000/talk';
 const COMMENTS = 'http://localhost:4000/comments';
-const WAITING_SINCE = '@versemate:comment_waiting_since:ana';
 const HOUR = 60 * 60 * 1000;
 const AUDIENCE = 'Everyone in this plan can read it, now and later.';
 const WORDS = 'I read it out loud tonight.';
@@ -316,6 +325,90 @@ describe('an agreement closed while its answer is on the way', () => {
     expect(screen.queryByTestId('comment-agreement')).toBeNull();
     expect(box().props.value).toBe(WORDS);
   });
+
+  it('can be agreed to in the next one, whose answer is its own', async () => {
+    const first = slow(`${COMMENTS}/terms`, 'post', () => HttpResponse.json({ success: true }));
+    open();
+    await writeAndSend();
+    await press('comment-agreement-agree');
+    await waitFor(() => expect(first.asked()).toBe(1));
+    await closeSheet();
+    await press('comment-send');
+    await screen.findByTestId('comment-agreement');
+
+    first.release();
+    await settle();
+    expect(screen.getByTestId('comment-agreement')).toBeTruthy();
+    expect(sent).toEqual([]);
+
+    server.use(
+      http.post(`${COMMENTS}/terms`, () => {
+        mockCommentsServer.agreedTo.push(1);
+        return HttpResponse.json({ success: true });
+      })
+    );
+    await press('comment-agreement-agree');
+    await waitFor(() => expect(sent).toEqual([WORDS]));
+  });
+
+  it('can be agreed to in the next one while the first is still on the way', async () => {
+    const terms = slow(`${COMMENTS}/terms`, 'post', () => HttpResponse.json({ success: true }));
+    open();
+    await writeAndSend();
+    await press('comment-agreement-agree');
+    await closeSheet();
+    await press('comment-send');
+    await screen.findByTestId('comment-agreement');
+    await press('comment-agreement-agree');
+
+    await waitFor(() => expect(terms.asked()).toBe(2));
+    terms.release();
+    await settle();
+  });
+});
+
+describe('an agreement on its way out of the screen', () => {
+  beforeEach(() => {
+    mockSheetsMove = true;
+    mockCommentsServer.agreedTo = [];
+  });
+  afterEach(() => {
+    mockSheetsMove = false;
+  });
+  const isShown = () => screen.queryByTestId('comment-agreement') !== null;
+  const isGone = () => waitFor(() => expect(isShown()).toBe(false));
+
+  it('sends nothing when its answer arrives', async () => {
+    const terms = slow(`${COMMENTS}/terms`, 'post', () => {
+      mockCommentsServer.agreedTo.push(1);
+      return HttpResponse.json({ success: true });
+    });
+    open();
+    await writeAndSend();
+    await press('comment-agreement-agree');
+    await waitFor(() => expect(terms.asked()).toBe(1));
+    await closeSheet();
+    terms.release();
+    await settle();
+
+    expect(isShown()).toBe(true);
+    await isGone();
+    await settle();
+    expect(sent).toEqual([]);
+    expect(box().props.value).toBe(WORDS);
+  });
+
+  it('takes no agreement any more', async () => {
+    open();
+    await writeAndSend();
+    await closeSheet();
+    await press('comment-agreement-agree');
+    await isGone();
+    await settle();
+
+    expect(mockCommentsServer.agreedTo).toEqual([]);
+    expect(sent).toEqual([]);
+  });
 });
 
 describe('a second tap', () => {
@@ -375,6 +468,19 @@ describe('a second tap', () => {
     expect(isOff()).toBeFalsy();
   });
 
+  it('on Send Again works at once when the old comment was kept', async () => {
+    const conversationArrives = conversationTakesLong();
+    answers = [mockTooMany];
+    open([own('notSent')]);
+    await press('comment-c1-send-again');
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    await settle();
+    await press('comment-c1-send-again');
+
+    await waitFor(() => expect(sent).toHaveLength(2));
+    await conversationArrives();
+  });
+
   it('is a second comment once the first was taken, before the conversation arrives', async () => {
     const conversationArrives = conversationTakesLong();
     open();
@@ -395,6 +501,15 @@ describe('a second tap', () => {
 
     await waitFor(() => expect(mockCommentsServer.deleted).toEqual(['c1']));
     expect(sent).toEqual(['The one from this morning.']);
+  });
+
+  it('on Edit Comment leaves the box as it is when the text is already in it', async () => {
+    open([own('refused')]);
+    write('Again: The one from this morning.');
+    await press('comment-c1-edit');
+
+    expect(box().props.value).toBe('Again: The one from this morning.');
+    await waitFor(() => expect(mockCommentsServer.deleted).toEqual(['c1']));
   });
 
   it('on Edit Comment puts the text in the box once', async () => {
@@ -418,6 +533,20 @@ describe('what the server answers', () => {
     await waitFor(() => expect(box().props.value).toBe(''));
     expect(onChanged).toHaveBeenCalled();
     expect(screen.getByText(AUDIENCE)).toBeTruthy();
+  });
+
+  it.each([
+    ['taken', published, 'Comment sent'],
+    ['kept to be checked', waiting, 'Being checked. Only you can see it.'],
+  ])('is said to who does not see the screen when it is %s', async (_, answer, words) => {
+    const said = listenToAnnouncements();
+    answers = [answer];
+    open();
+    await writeAndSend();
+
+    await waitFor(() =>
+      expect(said.mock.calls.map(([message]) => message)).toEqual(['Checking your comment', words])
+    );
   });
 
   it('explains a refusal, and sends again only once the text changed', async () => {
@@ -563,6 +692,26 @@ describe('help for someone in danger', () => {
     expect(mockShowToast).not.toHaveBeenCalled();
   });
 
+  it('puts the keyboard away, which an iPhone would leave over it', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockClear();
+    await offerHelp();
+    await screen.findByText('You’re not alone');
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the number beside the box too when this device cannot call it', async () => {
+    openURL.mockRejectedValue(new Error('No app can open it'));
+    await offerHelp();
+    await screen.findByText('You’re not alone');
+    await closeSheet();
+    await press('comment-help-call-again');
+
+    expect(
+      await screen.findByText('This device can’t do that. Use a phone to reach 988.')
+    ).toBeTruthy();
+  });
+
   it('keeps the ways to get help beside the empty box after it is closed', async () => {
     await offerHelp();
     await screen.findByText('You’re not alone');
@@ -659,8 +808,16 @@ describe('an answer that came late', () => {
 
   it('goes on asking after the app was closed, and stops once the wait is over', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
-    await AsyncStorage.setItem(WAITING_SINCE, String(Date.now() - 24 * HOUR - 58 * 60_000));
     const lateHelp = countLateHelp();
+    answers = [waiting];
+    const before = open();
+    write(WORDS);
+    fireEvent.press(screen.getByTestId('comment-send'));
+    await minutesPass(0.5);
+    before.unmount();
+    lateHelp.asked = 0;
+
+    jest.setSystemTime(Date.now() + 25 * HOUR - 2.5 * 60_000);
     open();
     await minutesPass(1.5);
     expect(lateHelp.asked).toBe(2);

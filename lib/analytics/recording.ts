@@ -32,11 +32,13 @@ const stopWhileShown = () => {
   void recorder.stopSessionRecording();
 };
 
-const goOnRecording = () => {
-  if (!stoppedHere) return;
-  stoppedHere = false;
+/** It takes a moment to start. Private words that come back before that must not find it "not on" */
+const goOnRecording = async () => {
+  if (!recorder || !stoppedHere) return;
   recorderDecided = true;
-  void recorder?.startSessionRecording();
+  await recorder.startSessionRecording();
+  const isOn = await recorder?.isSessionReplayActive();
+  if (isOn && shown === 0) stoppedHere = false;
 };
 
 /**
@@ -66,6 +68,6 @@ export function pauseRecording(): () => void {
   return () => {
     shown -= 1;
     if (shown > 0) return;
-    resuming = setTimeout(goOnRecording, LEAVES_THE_SCREEN_MS);
+    resuming = setTimeout(() => void goOnRecording(), LEAVES_THE_SCREEN_MS);
   };
 }

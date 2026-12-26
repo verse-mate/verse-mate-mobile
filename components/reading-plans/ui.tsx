@@ -647,6 +647,7 @@ export function Sheet({
   title,
   onBack,
   onClose,
+  onClosing,
   masked = false,
   overOthers = false,
   children,
@@ -654,6 +655,8 @@ export function Sheet({
   title: string;
   onBack?: () => void;
   onClose: () => void;
+  /** It begins to leave the screen, and is still there until `onClose` */
+  onClosing?: () => void;
   /** Keeps the whole sheet, its title included, out of the screen recordings */
   masked?: boolean;
   /** For one that opens by itself, whatever is on the screen. It has no field to write in */
@@ -665,7 +668,7 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   // Rises on the shared spring. Its owner takes it away the moment `onClose` runs, so the close
   // button, the backdrop and a drag down animate it out first (`motion.dismiss`).
-  const motion = useDrawerMotion(true, onClose);
+  const motion = useDrawerMotion(true, onClose, onClosing);
   const close = () => motion.dismiss();
   const Content = masked ? Private : View;
   if (!motion.mounted) return null;

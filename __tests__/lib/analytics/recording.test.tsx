@@ -82,6 +82,50 @@ it('stays stopped when other private words follow at once', async () => {
   screen.unmount();
 });
 
+it('goes on after private words that came back before the recorder was on again', async () => {
+  let recording = true;
+  posthog.isSessionReplayActive.mockImplementation(async () => recording);
+  stop.mockImplementation(async () => {
+    recording = false;
+  });
+  const screen = render(<Secrets words={['one']} />);
+  await secondsPass(1);
+  screen.rerender(<Secrets />);
+  await secondsPass(1);
+  expect(start).toHaveBeenCalledTimes(1);
+
+  screen.rerender(<Secrets words={['two']} />);
+  await secondsPass(1);
+  start.mockImplementation(async () => {
+    recording = true;
+  });
+  screen.rerender(<Secrets />);
+  await secondsPass(1);
+  expect(start).toHaveBeenCalledTimes(2);
+});
+
+it('goes on after private words that came back while the recorder was starting', async () => {
+  let started = () => {};
+  start.mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        started = done;
+      })
+  );
+  const screen = render(<Secrets words={['one']} />);
+  await secondsPass(1);
+  screen.rerender(<Secrets />);
+  await secondsPass(1);
+  screen.rerender(<Secrets words={['two']} />);
+  await secondsPass(1);
+  started();
+  await secondsPass(1);
+
+  screen.rerender(<Secrets />);
+  await secondsPass(1);
+  expect(start).toHaveBeenCalledTimes(2);
+});
+
 it('stops a recorder that starts by itself while private words are shown', () => {
   const screen = render(<Secrets words={['one']} />);
   stop.mockClear();

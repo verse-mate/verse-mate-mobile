@@ -23,6 +23,7 @@ export function announce(message: string): void {
   const target = politeRegion();
   target.textContent = '';
   setTimeout(() => {
-    target.textContent = message;
+    if (target.parentElement === whereItIsHeard()) target.textContent = message;
+    else announce(message);
   }, 100);
 }

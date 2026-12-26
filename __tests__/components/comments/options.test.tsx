@@ -262,7 +262,9 @@ describe('reporting a comment', () => {
   });
 
   it('counts the note, says the count once typing pauses, and stops at 500', async () => {
-    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockClear();
     await startReport(INSULT);
     fireEvent.press(screen.getByTestId('report-reason-insult'));
     expect(screen.queryByText(/of 500/)).toBeNull();

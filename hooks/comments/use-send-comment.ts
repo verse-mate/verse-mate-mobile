@@ -24,7 +24,7 @@ export type CommentAnswer = Exclude<Refusal['kind'], 'terms' | 'help'>;
 
 type Attempt = { text: string; replaces?: string };
 
-type Question = Attempt & { version: number };
+type Question = Attempt & { version: number; turn: number };
 
 const KEEPS_THE_OLD_ONE: Refusal['kind'][] = ['stopped', 'tooMany', 'offline', 'failed'];
 
@@ -54,7 +54,7 @@ export function useSendComment({
   const [refusedText, setRefusedText] = useState<string | null>(null);
   const [asked, setAsked] = useState<Question | null>(null);
   const [agreeing, setAgreeing] = useState<'busy' | 'failed' | null>(null);
-  const agreementsClosed = useRef(0);
+  const agreementTurn = useRef(0);
   const alreadyTaken = useRef(new Set<string>());
   const { once, underWay } = useOnce();
 
@@ -83,7 +83,8 @@ export function useSendComment({
     );
     setSending(false);
     if (refusal?.kind === 'terms') {
-      setAsked({ text, replaces, version: refusal.version });
+      agreementTurn.current += 1;
+      setAsked({ text, replaces, version: refusal.version, turn: agreementTurn.current });
       return;
     }
     if (!refusal || refusal.kind === 'help') {
@@ -96,16 +97,18 @@ export function useSendComment({
       }
       setAnswer(refusal.kind);
     }
-    if (replaces && !(refusal && KEEPS_THE_OLD_ONE.includes(refusal.kind))) {
-      alreadyTaken.current.add(replaces);
-      await erase(replaces);
+    const replaced = refusal && KEEPS_THE_OLD_ONE.includes(refusal.kind) ? undefined : replaces;
+    if (replaced) {
+      alreadyTaken.current.add(replaced);
+      await erase(replaced);
     }
     const conversation = onChanged();
-    if (replaces) await conversation;
+    if (replaced) await conversation;
   };
 
+  const stillOpen = ({ turn }: Question) => turn === agreementTurn.current;
+
   const recordAgreement = async (question: Question) => {
-    const closedBefore = agreementsClosed.current;
     setAgreeing('busy');
     const refusal = await postCommentsTerms({
       body: { version: question.version },
@@ -114,7 +117,7 @@ export function useSendComment({
       () => null,
       (error: unknown) => refusalOf(error)
     );
-    if (agreementsClosed.current > closedBefore) return;
+    if (!stillOpen(question)) return;
     if (!refusal) {
       setAgreeing(null);
       setAsked(null);
@@ -126,11 +129,16 @@ export function useSendComment({
   };
 
   const agree = async () => {
-    if (asked) await once('agreement', () => recordAgreement(asked));
+    if (asked && stillOpen(asked))
+      await once(`agreement-${asked.turn}`, () => recordAgreement(asked));
+  };
+
+  /** What was on its way counts for nothing from the first moment, not once the sheet is gone */
+  const agreementClosing = () => {
+    agreementTurn.current += 1;
   };
 
   const closeAgreement = () => {
-    agreementsClosed.current += 1;
     setAsked(null);
     setAgreeing(null);
     requestAnimationFrame(() => takeFocus(box.current));
@@ -177,6 +185,7 @@ export function useSendComment({
       failed: agreeing === 'failed',
       agree,
       close: closeAgreement,
+      closing: agreementClosing,
     },
     own: {
       busy: (id: string) => sending || underWay.includes(id),
