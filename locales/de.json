@@ -469,5 +469,74 @@
     "share_failed": "Teilen konnte nicht geöffnet werden.",
     "coaching_failed": "Das Coaching-Portal konnte nicht geöffnet werden. Öffne {{url}} in deinem Browser.",
     "coaching_unavailable": "Das Coaching-Portal konnte nicht geöffnet werden."
+  },
+  "comments": {
+    "you": "Du",
+    "hiddenName": "Jemand bei VerseMate",
+    "communityRules": "Community-Regeln",
+    "opensInBrowser": "öffnet im Browser",
+    "optionsFor": "Optionen für {{name}}",
+    "optionsForComment": "Optionen für den Kommentar von {{name}}",
+    "optionsForYours": "Optionen für deinen Kommentar",
+    "box": {
+      "label": "Kommentar schreiben",
+      "audience": "Alle in diesem Plan können ihn lesen, jetzt und später.",
+      "send": "Senden",
+      "checking": "Dein Kommentar wird geprüft",
+      "sent": "Kommentar gesendet",
+      "empty": "Schreib zuerst etwas.",
+      "tooLong": "{{written}} von {{limit}} Zeichen. Kürze um {{over}}, um ihn zu senden."
+    },
+    "status": {
+      "waiting": "Wird geprüft. Nur du kannst ihn sehen.",
+      "notSent": "Nicht gesendet. Nur du kannst ihn sehen.",
+      "refused": "Kann wegen unserer Community-Regeln nicht veröffentlicht werden. Nur du kannst ihn sehen.",
+      "removed": "Wegen unserer Community-Regeln entfernt. Nur du kannst ihn sehen.",
+      "sendAgain": "Erneut senden",
+      "edit": "Kommentar bearbeiten",
+      "discard": "Verwerfen",
+      "discardFailed": "Das hat nicht geklappt. Versuche es noch einmal."
+    },
+    "answer": {
+      "offline": "Nicht gesendet. Prüfe deine Verbindung und versuche es noch einmal.",
+      "failed": "Nicht gesendet. Versuche es später noch einmal.",
+      "tooMany": "Nicht gesendet. Das sind viele Kommentare in wenigen Minuten. Versuche es später noch einmal.",
+      "refusedTitle": "Wir können diesen Kommentar wegen unserer Community-Regeln nicht veröffentlichen.",
+      "refusedBody": "Du kannst ihn ändern und noch einmal senden. Unser Team liest ihn vielleicht und veröffentlicht ihn, falls das ein Fehler war.",
+      "helpTitle": "Hilfe ist jederzeit da, Tag und Nacht.",
+      "helpBody": "Wir haben deinen Kommentar nicht veröffentlicht.",
+      "stoppedTitle": "Kommentieren ist für dein Konto deaktiviert.",
+      "stoppedBody": "Deine Pläne und alles andere funktionieren wie bisher. Fragen? Schreib uns."
+    },
+    "agreement": {
+      "title": "Vor deinem ersten Kommentar",
+      "titleAgain": "Bevor du kommentierst",
+      "kind": "Sei freundlich. Keine Beleidigungen, keine Drohungen, kein Mobbing, kein Hass.",
+      "clean": "Keine sexuellen Inhalte, keine Kraftausdrücke, keine Werbung, kein Spam.",
+      "safe": "Nichts, was Gewalt, Selbstverletzung oder Straftaten fördert.",
+      "private": "Gib keine privaten Daten anderer Menschen weiter.",
+      "scripture": "Bibelzitate sind immer willkommen, auch schwierige Stellen.",
+      "check": "Jeder Kommentar wird zur Prüfung an OpenAI gesendet, bevor er veröffentlicht wird. Jemand aus unserem Team liest vielleicht einen abgelehnten oder gemeldeten Kommentar.",
+      "terms": "Nutzungsbedingungen",
+      "privacy": "Datenschutzerklärung",
+      "agree": "Ich bin mindestens 13 und stimme zu",
+      "failed": "Das hat nicht geklappt. Prüfe deine Verbindung und versuche es noch einmal."
+    },
+    "help": {
+      "title": "Du bist nicht allein",
+      "lead": "Was du geschrieben hast, klingt sehr schwer. Du bist uns wichtig, und wir möchten, dass du sicher bist. Bitte sprich jetzt mit jemandem.",
+      "call": "{{number}} anrufen",
+      "text": "SMS an {{number}}",
+      "find": "Hilfe in deinem Land finden",
+      "about_us": "988 Suicide & Crisis Lifeline\nKostenlos, vertraulich, Tag und Nacht",
+      "about_br": "CVV, Centro de Valorização da Vida\nKostenlos, vertraulich, Tag und Nacht",
+      "about_elsewhere": "findahelpline.com\nKostenlos, per Telefon oder Chat",
+      "danger": "Wenn du in unmittelbarer Gefahr bist, ruf die <number>{{number}}</number> oder den örtlichen Notruf an.",
+      "danger_DE": "Wenn du in unmittelbarer Gefahr bist, ruf den Notruf an, in Deutschland <number>{{number}}</number>.",
+      "dangerAnywhere": "Wenn du in unmittelbarer Gefahr bist, ruf den örtlichen Notruf an.",
+      "limits": "VerseMate ist kein Notfalldienst. Wir haben deinen Kommentar nicht veröffentlicht. Vielleicht schreibt dir jemand aus unserem Team eine E-Mail.",
+      "cannotOpen": "Dieses Gerät kann das nicht. Nutze ein Telefon, um die {{number}} zu erreichen."
+    },
+    "hiddenNote": "Unser Team hat deinen Namen und dein Bild verborgen. Die anderen sehen „{{name}}“. Hältst du das für einen Fehler? Schreib uns."
   }
 }

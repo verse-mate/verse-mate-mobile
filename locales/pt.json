@@ -469,5 +469,73 @@
     "share_failed": "Não foi possível abrir o compartilhamento.",
     "coaching_failed": "Não foi possível abrir o portal de mentoria. Acesse {{url}} no seu navegador.",
     "coaching_unavailable": "Não foi possível abrir o portal de mentoria."
+  },
+  "comments": {
+    "you": "Você",
+    "hiddenName": "Alguém no VerseMate",
+    "communityRules": "Regras da comunidade",
+    "opensInBrowser": "abre no navegador",
+    "optionsFor": "Opções para {{name}}",
+    "optionsForComment": "Opções para o comentário de {{name}}",
+    "optionsForYours": "Opções para o seu comentário",
+    "box": {
+      "label": "Escreva um comentário",
+      "audience": "Todos neste plano podem ler, agora e depois.",
+      "send": "Enviar",
+      "checking": "Verificando seu comentário",
+      "sent": "Comentário enviado",
+      "empty": "Escreva algo primeiro.",
+      "tooLong": "{{written}} de {{limit}} caracteres. Tire {{over}} para enviar."
+    },
+    "status": {
+      "waiting": "Em verificação. Só você pode ver.",
+      "notSent": "Não enviado. Só você pode ver.",
+      "refused": "Não pode ser publicado por causa das regras da comunidade. Só você pode ver.",
+      "removed": "Removido por causa das regras da comunidade. Só você pode ver.",
+      "sendAgain": "Enviar de novo",
+      "edit": "Editar comentário",
+      "discard": "Descartar",
+      "discardFailed": "Não deu certo. Tente de novo."
+    },
+    "answer": {
+      "offline": "Não enviado. Confira sua conexão e tente de novo.",
+      "failed": "Não enviado. Tente de novo mais tarde.",
+      "tooMany": "Não enviado. São muitos comentários em poucos minutos. Tente de novo mais tarde.",
+      "refusedTitle": "Não podemos publicar este comentário por causa das regras da comunidade.",
+      "refusedBody": "Você pode mudar o texto e enviar de novo. Nossa equipe pode ler o comentário e vai publicá-lo se isso foi um engano.",
+      "helpTitle": "A ajuda está aqui a qualquer hora, dia e noite.",
+      "helpBody": "Não publicamos o seu comentário.",
+      "stoppedTitle": "Os comentários estão desativados na sua conta.",
+      "stoppedBody": "Seus planos e todo o resto funcionam como antes. Dúvidas? Escreva para nós."
+    },
+    "agreement": {
+      "title": "Antes do seu primeiro comentário",
+      "titleAgain": "Antes de comentar",
+      "kind": "Seja gentil. Nada de insultos, ameaças, bullying ou ódio.",
+      "clean": "Nada de conteúdo sexual, palavrões, propaganda ou spam.",
+      "safe": "Nada que incentive violência, automutilação ou crime.",
+      "private": "Não compartilhe dados pessoais de outras pessoas.",
+      "scripture": "Citar a Escritura é sempre bem-vindo, também as passagens difíceis.",
+      "check": "Cada comentário é enviado à OpenAI para ser verificado antes de ser publicado. Alguém da nossa equipe pode ler um comentário recusado ou denunciado.",
+      "terms": "Termos de Serviço",
+      "privacy": "Política de Privacidade",
+      "agree": "Tenho 13 anos ou mais e concordo",
+      "failed": "Não deu certo. Confira sua conexão e tente de novo."
+    },
+    "help": {
+      "title": "Você não está só",
+      "lead": "O que você escreveu parece muito pesado. A gente se importa com você e quer que você fique em segurança. Por favor, fale com alguém agora.",
+      "call": "Ligar para {{number}}",
+      "text": "Mandar SMS para {{number}}",
+      "find": "Encontrar ajuda no seu país",
+      "about_us": "988 Suicide & Crisis Lifeline\nGrátis, em sigilo, dia e noite",
+      "about_br": "CVV, Centro de Valorização da Vida\nGrátis, em sigilo, dia e noite",
+      "about_elsewhere": "findahelpline.com\nGrátis, por telefone ou chat",
+      "danger": "Se você está em perigo agora, ligue para <number>{{number}}</number> ou para o número de emergência da sua região.",
+      "dangerAnywhere": "Se você está em perigo agora, ligue para o número de emergência da sua região.",
+      "limits": "O VerseMate não é um serviço de emergência. Não publicamos o seu comentário, e alguém da nossa equipe pode escrever para você por e-mail.",
+      "cannotOpen": "Este aparelho não consegue fazer isso. Use um telefone para falar com o {{number}}."
+    },
+    "hiddenNote": "Nossa equipe ocultou o seu nome e a sua foto. Os outros veem “{{name}}”. Acha que foi um engano? Escreva para nós."
   }
 }

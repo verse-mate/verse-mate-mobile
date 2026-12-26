@@ -95,6 +95,13 @@ function isCoachDenial(path: string, status: number): boolean {
   return status === 403 && path === '/coach/me';
 }
 
+const COMMENT_ROUTE = /\/(comments|people)(\/|$)/;
+
+/** A refusal here says something about a person (their comment was refused, they were offered help), so it is not reported */
+function isAnswerAboutAPerson(path: string, status: number): boolean {
+  return status < 500 && COMMENT_ROUTE.test(path);
+}
+
 /**
  * Response interceptor: Handle 401 responses with token refresh and retry,
  * and track 4xx/5xx errors with PostHog
@@ -110,7 +117,14 @@ async function responseInterceptor(
 
   // Track 4xx/5xx errors (except 401) with PostHog
   if (response.status >= 400 && response.status !== 401) {
-    if (response.status >= 500 || !(isAuthEndpoint(path) || isCoachDenial(path, response.status))) {
+    if (
+      response.status >= 500 ||
+      !(
+        isAuthEndpoint(path) ||
+        isCoachDenial(path, response.status) ||
+        isAnswerAboutAPerson(path, response.status)
+      )
+    ) {
       const errorContext = {
         context: 'network-error',
         statusCode: response.status,

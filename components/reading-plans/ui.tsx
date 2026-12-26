@@ -661,7 +661,7 @@ export function Sheet({
       onRequestClose={close}
     >
       <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
-        <DialogBackdrop accessibilityLabel={t('reading_plans.common.closeSheet')} onPress={close}>
+        <DialogBackdrop accessibilityLabel={t('common.close')} onPress={close}>
           <BlurredBackdrop />
         </DialogBackdrop>
       </Animated.View>
@@ -682,7 +682,7 @@ export function Sheet({
           titleTakesFocus
           onClose={close}
           panHandlers={motion.panHandlers}
-          closeAccessibilityLabel={t('reading_plans.common.close')}
+          closeAccessibilityLabel={t('common.close')}
           closeTestID="plans-sheet-close"
         />
         <ElevatedSurface>

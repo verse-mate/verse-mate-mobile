@@ -436,7 +436,6 @@
       "openMenu": "Open menu",
       "loading": "Loading",
       "close": "Close",
-      "closeSheet": "Close sheet",
       "retry": "Retry",
       "findAPlan": "Find a plan",
       "onTrack": "On track",
@@ -728,5 +727,73 @@
     "share_failed": "Could not open share dialog.",
     "coaching_failed": "Could not open the coaching portal. Visit {{url}} in your browser.",
     "coaching_unavailable": "Could not open the coaching portal."
+  },
+  "comments": {
+    "you": "You",
+    "hiddenName": "VerseMate reader",
+    "communityRules": "Community rules",
+    "opensInBrowser": "opens in the browser",
+    "optionsFor": "Options for {{name}}",
+    "optionsForComment": "Options for {{name}}’s comment",
+    "optionsForYours": "Options for your comment",
+    "box": {
+      "label": "Write a comment",
+      "audience": "Everyone in this plan can read it, now and later.",
+      "send": "Send",
+      "checking": "Checking your comment",
+      "sent": "Comment sent",
+      "empty": "Write something first.",
+      "tooLong": "{{written}} of {{limit}} characters. Take out {{over}} to send it."
+    },
+    "status": {
+      "waiting": "Being checked. Only you can see it.",
+      "notSent": "Not sent. Only you can see it.",
+      "refused": "This can’t be published because of our community rules. Only you can see it.",
+      "removed": "Removed because of our community rules. Only you can see it.",
+      "sendAgain": "Send Again",
+      "edit": "Edit Comment",
+      "discard": "Discard",
+      "discardFailed": "That didn’t work. Try again."
+    },
+    "answer": {
+      "offline": "Not sent. Check your connection and try again.",
+      "failed": "Not sent. Try again later.",
+      "tooMany": "Not sent. That’s a lot of comments in a few minutes. Try again later.",
+      "refusedTitle": "We can’t publish this comment because of our community rules.",
+      "refusedBody": "You can change it and send it again. Our team may read it, and will publish it if this was a mistake.",
+      "helpTitle": "Help is here any time, day and night.",
+      "helpBody": "We didn’t post your comment.",
+      "stoppedTitle": "Commenting is turned off for your account.",
+      "stoppedBody": "Your plans and everything else work as before. Questions? Write to us."
+    },
+    "agreement": {
+      "title": "Before your first comment",
+      "titleAgain": "Before you comment",
+      "kind": "Be kind. No insults, threats, bullying or hatred.",
+      "clean": "No sexual content, profanity, advertising or spam.",
+      "safe": "Nothing that encourages violence, self-harm or crime.",
+      "private": "Keep other people’s private details out.",
+      "scripture": "Quoting Scripture is always welcome, hard passages too.",
+      "check": "Each comment is sent to OpenAI to be checked before it is posted. Someone from our team may read one that is refused or reported.",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy",
+      "agree": "I’m 13 or older and I agree",
+      "failed": "That didn’t work. Check your connection and try again."
+    },
+    "help": {
+      "title": "You’re not alone",
+      "lead": "What you wrote sounds really heavy. We care about you, and we want you to be safe. Please talk to someone now.",
+      "call": "Call {{number}}",
+      "text": "Text {{number}}",
+      "find": "Find help in your country",
+      "about_us": "988 Suicide & Crisis Lifeline\nFree, private, day and night",
+      "about_br": "CVV, Centro de Valorização da Vida\nFree, private, day and night",
+      "about_elsewhere": "findahelpline.com\nFree, by phone or chat",
+      "danger": "If you’re in immediate danger, call <number>{{number}}</number> or your local emergency number.",
+      "dangerAnywhere": "If you’re in immediate danger, call your local emergency number.",
+      "limits": "VerseMate is not an emergency service. We didn’t post your comment, and someone from our team may write to you by email.",
+      "cannotOpen": "This device can’t do that. Use a phone to reach {{number}}."
+    },
+    "hiddenNote": "Our team hid your name and picture. The others see “{{name}}”. Think this is a mistake? Write to us."
   }
 }

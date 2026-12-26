@@ -1,3 +1,5 @@
+import { isNoConnection } from '@/lib/api/no-connection';
+
 export type PlanErrorCode =
   | 'date_out_of_range'
   | 'plan_already_active'
@@ -45,7 +47,7 @@ function messageOf(error: unknown): string {
 
 export function toPlanStoreError(error: unknown, status?: number): PlanStoreError {
   if (error instanceof PlanStoreError) return error;
-  if (error instanceof TypeError) return new PlanStoreError('network', error.message);
+  if (isNoConnection(error)) return new PlanStoreError('network', messageOf(error));
   if (status === UNAUTHORIZED_STATUS) return new PlanStoreError('unauthorized', messageOf(error));
   if (error && typeof error === 'object' && 'error' in error) {
     const body = error as { error: unknown; message?: unknown; details?: unknown };

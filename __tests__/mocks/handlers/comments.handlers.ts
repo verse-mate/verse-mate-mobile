@@ -76,6 +76,14 @@ export const mockTermsRequired = () =>
     version: mockCommentsServer.termsVersion,
   });
 
+export const mockRefused = () =>
+  refusal(422, 'COMMENT_REFUSED', 'This comment cannot be published');
+
+export const mockHelpOffered = () => refusal(422, 'COMMENT_HELP', 'This comment was not published');
+
+export const mockStopped = () =>
+  refusal(403, 'COMMENTING_STOPPED', 'Commenting is turned off for this account');
+
 function report(keep: () => void) {
   if (mockCommentsServer.reportsLeft === 0) return mockTooMany();
   mockCommentsServer.reportsLeft -= 1;
