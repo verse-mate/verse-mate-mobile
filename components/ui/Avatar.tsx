@@ -1,10 +1,10 @@
 /**
  * Avatar Component
  *
- * Displays user profile picture with fallback to icon.
- * Automatically handles image loading and errors.
+ * Displays user profile picture, or an icon when there is none or it does not load.
  */
 
+import { type ReactElement, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -16,6 +16,8 @@ interface AvatarProps {
   size?: number;
   /** Fallback icon name */
   fallbackIcon?: IconName;
+  /** Shown in place of the icon */
+  fallback?: ReactElement;
   /** Custom border color */
   borderColor?: string;
   /** Test ID for testing */
@@ -38,16 +40,18 @@ export function Avatar({
   url,
   size = 40,
   fallbackIcon = 'person',
+  fallback,
   borderColor,
   testID,
 }: AvatarProps) {
   const { colors } = useTheme();
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const borderStyle = borderColor ? { borderWidth: 2, borderColor } : {};
   // Placeholder fill: behind the fallback icon, and behind the picture while it loads
   const fillStyle = { backgroundColor: colors.control };
 
-  // Show fallback if no URL
-  if (!url) {
+  if (!url || url === failedUrl) {
+    if (fallback) return fallback;
     return (
       <View
         style={[
@@ -66,6 +70,7 @@ export function Avatar({
   return (
     <Image
       source={{ uri: url }}
+      onError={() => setFailedUrl(url)}
       style={[fillStyle, { width: size, height: size, borderRadius: size / 2 }, borderStyle]}
       testID={testID || 'avatar-image'}
     />
