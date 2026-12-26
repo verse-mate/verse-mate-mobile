@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Button } from '@/components/Button';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogBackdrop } from '@/components/ui/DialogBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -32,6 +33,7 @@ import type { RunSchedule } from '@/lib/reading-plans/types';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
+  coverSpecs,
   drawerSpecs,
   fontSizes,
   fontWeights,
@@ -177,26 +179,26 @@ export function Tabs<T extends string>({
               accessibilityState={{ selected: on }}
               onPress={() => onChange(item.key)}
               onLayout={slide.onTabLayout(index)}
-              // The tab is 36 tall; the slop takes the tap out to the track's 44
-              hitSlop={{ top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset }}
-              style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}
+              style={styles.tabArea}
               testID={`plans-tab-${item.key}`}
             >
-              <SwitcherLabel
-                slide={slide}
-                index={index}
-                activeColor={colors.onGold}
-                inactiveColor={colors.textPrimary}
-                numberOfLines={1}
-                style={[
-                  styles.tabText,
-                  on
-                    ? { color: colors.onGold, fontWeight: fontWeights.onGold }
-                    : { color: colors.textPrimary, fontWeight: labelWeightOf(colors) },
-                ]}
-              >
-                {item.label}
-              </SwitcherLabel>
+              <View style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}>
+                <SwitcherLabel
+                  slide={slide}
+                  index={index}
+                  activeColor={colors.onGold}
+                  inactiveColor={colors.textPrimary}
+                  numberOfLines={1}
+                  style={[
+                    styles.tabText,
+                    on
+                      ? { color: colors.onGold, fontWeight: fontWeights.onGold }
+                      : { color: colors.textPrimary, fontWeight: labelWeightOf(colors) },
+                  ]}
+                >
+                  {item.label}
+                </SwitcherLabel>
+              </View>
             </Tappable>
           );
         })}
@@ -207,8 +209,6 @@ export function Tabs<T extends string>({
 
 // How dark the shadow under the banner's words gets at the bottom edge
 const COVER_SHADE = 0.6;
-// The see-through dark pill behind the number of days, so it reads on a pale sky too
-const COVER_CHIP = 'rgba(0, 0, 0, 0.35)';
 
 /** The round cover and the round button at the two ends of the plan bar: one tap target */
 export const PLAN_BAR_CIRCLE = 44;
@@ -661,13 +661,9 @@ export function Sheet({
       onRequestClose={close}
     >
       <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
-        <Pressable
-          accessibilityLabel={t('reading_plans.common.closeSheet')}
-          style={styles.backdrop}
-          onPress={close}
-        >
+        <DialogBackdrop accessibilityLabel={t('reading_plans.common.closeSheet')} onPress={close}>
           <BlurredBackdrop />
-        </Pressable>
+        </DialogBackdrop>
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
@@ -683,6 +679,7 @@ export function Sheet({
       >
         <DrawerHeader
           title={title}
+          titleTakesFocus
           onClose={close}
           panHandlers={motion.panHandlers}
           closeAccessibilityLabel={t('reading_plans.common.close')}
@@ -749,8 +746,13 @@ const styles = StyleSheet.create({
     padding: pillSpecs.switcher.inset,
     borderRadius: pillSpecs.radius,
   },
-  tab: {
+  tabArea: {
     flex: 1,
+    height: pillSpecs.switcher.height,
+    marginVertical: -pillSpecs.switcher.inset,
+    justifyContent: 'center',
+  },
+  tab: {
     height: pillSpecs.switcher.tabHeight,
     paddingHorizontal: spacing.sm,
     borderRadius: pillSpecs.radius,
@@ -783,7 +785,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.full,
-    backgroundColor: COVER_CHIP,
+    backgroundColor: coverSpecs.chip,
   },
   track: { width: '100%', overflow: 'hidden' },
   row: {
@@ -864,7 +866,6 @@ const styles = StyleSheet.create({
     maxWidth: pageSpecs.emptyActionMaxWidth,
     marginTop: spacing.lg,
   },
-  backdrop: { ...StyleSheet.absoluteFill },
   sheet: {
     position: 'absolute',
     left: 0,

@@ -9,14 +9,24 @@
 
 import type { ReactNode } from 'react';
 import { type GestureResponderHandlers, StyleSheet, Text, View } from 'react-native';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
-import { drawerSpecs, fontSizes, fontWeights, iconSizes, radii } from '@/theme/tokens';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontSizes,
+  fontWeights,
+  iconSizes,
+  radii,
+} from '@/theme/tokens';
 
 export interface DrawerHeaderProps {
   /** The drawer's name, shown as a small gold label; a node replaces the label (the word card's headword) */
   title: ReactNode;
+  /** On the web build the drawer opens with the focus on its name. For a drawer that is a dialog */
+  titleTakesFocus?: boolean;
   /** Closes the drawer. Leave it out to hide the close button. */
   onClose?: () => void;
   /** Hide the handle for drawers that cannot be dragged, or where a library draws it */
@@ -39,6 +49,7 @@ export interface DrawerHeaderProps {
 
 export function DrawerHeader({
   title,
+  titleTakesFocus = false,
   onClose,
   showHandle = true,
   belowLibraryHandle = false,
@@ -50,6 +61,7 @@ export function DrawerHeader({
   testID,
 }: DrawerHeaderProps) {
   const { colors } = useElevatedTheme();
+  const Title = titleTakesFocus ? DialogTitle : Text;
 
   return (
     <View
@@ -64,9 +76,9 @@ export function DrawerHeader({
       {showHandle && <View style={[styles.handle, { backgroundColor: colors.edge }]} />}
       <View style={[styles.row, showHandle && styles.rowBelowHandle]}>
         {typeof title === 'string' ? (
-          <Text style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>
+          <Title style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>
             {title}
-          </Text>
+          </Title>
         ) : (
           title
         )}
@@ -74,14 +86,15 @@ export function DrawerHeader({
           {accessory}
           {onClose && (
             <Tappable
-              style={[styles.closeButton, { backgroundColor: colors.control }]}
+              style={styles.closeArea}
               onPress={onClose}
-              hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={closeAccessibilityLabel}
               testID={closeTestID}
             >
-              <Icon name={closeIcon} size={iconSizes.control} color={colors.textPrimary} />
+              <View style={[styles.closeButton, { backgroundColor: colors.control }]}>
+                <Icon name={closeIcon} size={iconSizes.control} color={colors.textPrimary} />
+              </View>
             </Tappable>
           )}
         </View>
@@ -89,6 +102,8 @@ export function DrawerHeader({
     </View>
   );
 }
+
+const CLOSE_CIRCLE = 32;
 
 const styles = StyleSheet.create({
   header: {
@@ -111,7 +126,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: drawerSpecs.labelToContent,
-    minHeight: 32,
+    minHeight: CLOSE_CIRCLE,
     paddingHorizontal: drawerSpecs.sidePadding,
   },
   rowBelowHandle: {
@@ -128,9 +143,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: drawerSpecs.labelToContent,
   },
+  closeArea: {
+    width: controlSpecs.height,
+    height: controlSpecs.height,
+    margin: (CLOSE_CIRCLE - controlSpecs.height) / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   closeButton: {
-    width: 32,
-    height: 32,
+    width: CLOSE_CIRCLE,
+    height: CLOSE_CIRCLE,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',

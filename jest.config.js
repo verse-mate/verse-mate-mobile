@@ -1,4 +1,5 @@
-module.exports = {
+const app = {
+  displayName: 'app',
   preset: 'jest-expo',
 
   // Disable Expo winter runtime in tests
@@ -44,6 +45,23 @@ module.exports = {
     '<rootDir>/node_modules/jest-expo/src/preset/setup.js',
   ],
   setupFilesAfterEnv: ['<rootDir>/test-setup.ts'],
+};
+
+const DOM_TESTS = '**/*.dom.test.tsx';
+
+const web = {
+  displayName: 'web',
+  preset: 'jest-expo/web',
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/$1' },
+  testMatch: [DOM_TESTS],
+  setupFiles: ['<rootDir>/jest-web-setup.js'],
+  globals: { IS_REACT_ACT_ENVIRONMENT: true },
+  testPathIgnorePatterns: app.testPathIgnorePatterns,
+  transformIgnorePatterns: app.transformIgnorePatterns,
+};
+
+module.exports = {
+  projects: [{ ...app, testMatch: [...app.testMatch, `!${DOM_TESTS}`] }, web],
 
   // Coverage configuration
   collectCoverageFrom: [

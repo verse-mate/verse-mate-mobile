@@ -6,8 +6,10 @@
  */
 
 import * as Haptics from 'expo-haptics';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogBackdrop } from '@/components/ui/DialogBackdrop';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
@@ -63,14 +65,7 @@ export function DeleteConfirmationModal({
     >
       <View style={styles.backdrop} onAccessibilityEscape={handleCancel}>
         <BlurredBackdrop />
-        <Pressable
-          accessible={false}
-          focusable={false}
-          importantForAccessibility="no"
-          style={StyleSheet.absoluteFill}
-          onPress={handleCancel}
-          testID="delete-confirmation-backdrop"
-        />
+        <DialogBackdrop onPress={handleCancel} testID="delete-confirmation-backdrop" />
         <View style={styles.dialog}>
           <View
             style={styles.iconContainer}
@@ -80,9 +75,7 @@ export function DeleteConfirmationModal({
             <Icon name="trash-outline" size={iconSizes.dialog} color={colors.error} />
           </View>
 
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
+          <DialogTitle style={styles.title}>{title}</DialogTitle>
 
           <Text style={styles.message}>{message}</Text>
 

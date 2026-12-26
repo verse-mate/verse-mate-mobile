@@ -12,6 +12,7 @@
 
 import {
   colors,
+  coverSpecs,
   fabSpecs,
   fieldSurfaceOf,
   fontSizes,
@@ -69,6 +70,16 @@ describe('Design Tokens', () => {
       return (lighter + 0.05) / (darker + 0.05);
     }
 
+    /** The colour the eye gets from a see-through one laid over a solid one */
+    function over(seeThrough: string, solid: string): string {
+      const [red, green, blue, alpha] = (seeThrough.match(/[\d.]+/g) ?? []).map(Number);
+      const under = [1, 3, 5].map((at) => Number.parseInt(solid.slice(at, at + 2), 16));
+      return `#${[red, green, blue]
+        .map((channel, i) => Math.round(channel * alpha + under[i] * (1 - alpha)))
+        .map((channel) => channel.toString(16).padStart(2, '0'))
+        .join('')}`;
+    }
+
     it('should have gold color contrast ratio calculated correctly', () => {
       // Gold is used for accent elements, not primary text
       // Verify the actual contrast ratio is calculated
@@ -94,6 +105,7 @@ describe('Design Tokens', () => {
 
     describe.each(['light', 'dark'] as const)('%s mode text pairs', (mode) => {
       const palette = colors[mode];
+      const lifted = getElevatedColors(mode);
 
       it.each([
         ['onGold on gold', palette.onGold, palette.gold],
@@ -106,9 +118,23 @@ describe('Design Tokens', () => {
         ['goldText on grouped background', palette.goldText, palette.backgroundSecondary],
         ['onError on error', palette.onError, palette.error],
         ['error on background', palette.error, palette.background],
+        ['error on a card', palette.error, palette.card],
+        ['error on a button', palette.error, palette.control],
+        ['error on a drawer', lifted.error, lifted.backgroundElevated],
+        ['error on a button in a drawer', lifted.error, lifted.control],
+        [
+          'the number of a finished day',
+          palette.goldText,
+          over(palette.goldTile, palette.background),
+        ],
       ])('%s reaches WCAG AA (4.5:1)', (_pair, foreground, background) => {
         expect(getContrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
       });
+    });
+
+    it('the number of days reads on the brightest cover (4.5:1)', () => {
+      const chip = over(coverSpecs.chip, '#ffffff');
+      expect(getContrastRatio(colors.dark.white, chip)).toBeGreaterThanOrEqual(4.5);
     });
 
     it('dark mode floating button icon stands out from the button (3:1)', () => {

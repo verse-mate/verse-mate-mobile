@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
@@ -57,7 +58,7 @@ export function DeleteAccountFinalModal({
               color={colors.error}
               style={styles.icon}
             />
-            <Text style={styles.title}>Are You Absolutely Sure?</Text>
+            <DialogTitle style={styles.title}>Are You Absolutely Sure?</DialogTitle>
           </View>
 
           <View style={styles.warningBox}>

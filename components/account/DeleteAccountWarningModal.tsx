@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
@@ -54,7 +55,7 @@ export function DeleteAccountWarningModal({
               color={colors.error}
               style={styles.icon}
             />
-            <Text style={styles.title}>Delete Your Account?</Text>
+            <DialogTitle style={styles.title}>Delete Your Account?</DialogTitle>
           </View>
 
           <Text style={styles.warning}>This action is permanent and cannot be undone.</Text>

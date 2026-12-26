@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { type EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
@@ -421,25 +422,27 @@ export function HighlightOptionsModal({
             style={[styles.dialogCenterOverlay, { opacity: backdropOpacity }]}
             pointerEvents="auto"
           >
-            <Pressable style={styles.dialog} onPress={(e) => e?.stopPropagation?.()}>
+            <View style={styles.dialog}>
               {isConfirmDeleteVisible && (
                 <>
                   <View style={styles.dialogIconContainer}>
                     <Icon name="trash-outline" size={iconSizes.dialog} color={colors.error} />
                   </View>
-                  <Text style={styles.dialogTitle}>Delete Highlight</Text>
+                  <DialogTitle style={styles.dialogTitle}>Delete Highlight</DialogTitle>
                   <Text style={styles.dialogMessage}>
                     Are you sure you want to delete this highlight?
                   </Text>
                   <View style={styles.dialogActions}>
                     <Tappable
                       onPress={() => setIsConfirmDeleteVisible(false)}
+                      accessibilityRole="button"
                       style={[styles.dialogButton, styles.dialogCancelButton]}
                     >
                       <Text style={styles.dialogCancelButtonText}>Cancel</Text>
                     </Tappable>
                     <Tappable
                       onPress={handleDeleteConfirm}
+                      accessibilityRole="button"
                       style={[styles.dialogButton, styles.dialogDestructiveButton]}
                     >
                       <Text style={styles.dialogDestructiveButtonText}>Delete</Text>
@@ -457,11 +460,12 @@ export function HighlightOptionsModal({
                       color={colors.goldText}
                     />
                   </View>
-                  <Text style={styles.dialogTitle}>Success</Text>
+                  <DialogTitle style={styles.dialogTitle}>Success</DialogTitle>
                   <Text style={styles.dialogMessage}>{statusMessage}</Text>
                   <View style={styles.dialogActions}>
                     <Tappable
                       onPress={handleStatusModalClose}
+                      accessibilityRole="button"
                       style={[styles.dialogButton, styles.dialogSuccessButton]}
                     >
                       <Text style={styles.dialogSuccessButtonText}>OK</Text>
@@ -475,11 +479,12 @@ export function HighlightOptionsModal({
                   <View style={styles.dialogIconContainer}>
                     <Icon name="alert-circle-outline" size={iconSizes.empty} color={colors.error} />
                   </View>
-                  <Text style={styles.dialogTitle}>Error</Text>
+                  <DialogTitle style={styles.dialogTitle}>Error</DialogTitle>
                   <Text style={styles.dialogMessage}>{statusMessage}</Text>
                   <View style={styles.dialogActions}>
                     <Tappable
                       onPress={handleStatusModalClose}
+                      accessibilityRole="button"
                       style={[styles.dialogButton, styles.dialogErrorButton]}
                     >
                       <Text style={styles.dialogErrorButtonText}>OK</Text>
@@ -487,7 +492,7 @@ export function HighlightOptionsModal({
                   </View>
                 </>
               )}
-            </Pressable>
+            </View>
           </Animated.View>
         )}
       </View>

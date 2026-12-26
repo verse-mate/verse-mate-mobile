@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { Icon } from '@/components/ui/Icon';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
@@ -169,12 +170,9 @@ export function BadgeMoment({ badge, onContinue }: { badge: BadgeEarned; onConti
         <BadgeMedal kind={badge.kind} tier={tier} size={BADGE_HERO_SIZE} />
       </View>
       <View style={styles.momentHead}>
-        <Text
-          accessibilityRole="header"
-          style={[text.title, styles.center, { color: colors.textPrimary }]}
-        >
+        <DialogTitle style={[text.title, styles.center, { color: colors.textPrimary }]}>
           {name}
-        </Text>
+        </DialogTitle>
         <Text style={[text.titleSm, styles.center, { color: colors.textSecondary }]}>
           {t('reading_plans.badges.tierBadge', { tier: tierName })}
         </Text>
@@ -239,12 +237,9 @@ export function DayCompleteModal({
   return (
     <MomentCard onRequestClose={onBack} testID="plan-day-complete">
       <CompleteHead run={run} />
-      <Text
-        accessibilityRole="header"
-        style={[text.title, styles.center, { color: colors.textPrimary }]}
-      >
+      <DialogTitle style={[text.title, styles.center, { color: colors.textPrimary }]}>
         {t('reading_plans.complete.dayTitle', { day: dayNumber })}
-      </Text>
+      </DialogTitle>
       <Text style={[text.body, styles.center, { color: colors.textSecondary }]}>
         {next !== null && next < dayNumber
           ? t('reading_plans.complete.stillToRead', { day: next })
@@ -352,12 +347,9 @@ export function PlanCompleteModal({
   return (
     <MomentCard onRequestClose={onClose} testID="plan-complete">
       <CompleteHead run={run} />
-      <Text
-        accessibilityRole="header"
-        style={[text.title, styles.center, { color: colors.textPrimary }]}
-      >
+      <DialogTitle style={[text.title, styles.center, { color: colors.textPrimary }]}>
         {t('reading_plans.complete.planTitle')}
-      </Text>
+      </DialogTitle>
       <Text style={[text.body, styles.center, { color: colors.textSecondary }]}>
         {t('reading_plans.complete.planBody', { total: run.durationDays, plan: run.title })}
       </Text>
