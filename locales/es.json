@@ -637,6 +637,20 @@
       "message": "Desaparece para todos y no se puede recuperar.",
       "confirm": "Eliminar",
       "failed": "El comentario no se eliminó. Inténtalo de nuevo."
+    },
+    "blocked": {
+      "section": "Amigos",
+      "title": "Personas bloqueadas",
+      "count_one": "{{count}} persona",
+      "count_other": "{{count}} personas",
+      "about": "Tú y la persona que bloqueas no ven los comentarios del otro. No se le avisa.",
+      "unblock": "Desbloquear",
+      "unblockPerson": "Desbloquear a {{name}}",
+      "unblocked": "{{name}} ya no está en la lista de personas bloqueadas",
+      "failed": "No se pudo desbloquear a {{name}}. Inténtalo de nuevo.",
+      "none": "No has bloqueado a nadie.",
+      "loadTitle": "No se pudieron cargar las personas bloqueadas",
+      "loadBody": "Revisa tu conexión e inténtalo de nuevo."
     }
   }
 }

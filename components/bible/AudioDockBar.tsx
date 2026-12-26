@@ -61,7 +61,13 @@ export function claimsDrag(dx: number, dy: number): boolean {
  *   transfer over to settings" (Andy, build 119) — it sat over the bottom of
  *   the page, and a settings screen is not somewhere you are listening.
  */
-const HIDDEN_ROUTE_PREFIXES = ['/jesus', '/settings', '/manage-downloads', '/widget-info'];
+const HIDDEN_ROUTE_PREFIXES = [
+  '/jesus',
+  '/settings',
+  '/blocked-people',
+  '/manage-downloads',
+  '/widget-info',
+];
 
 export function dockHiddenOn(pathname: string | null | undefined): boolean {
   if (!pathname) return false;

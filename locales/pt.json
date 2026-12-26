@@ -596,6 +596,20 @@
       "message": "Ele some para todos e não pode ser recuperado.",
       "confirm": "Apagar",
       "failed": "O comentário não foi apagado. Tente de novo."
+    },
+    "blocked": {
+      "section": "Amigos",
+      "title": "Pessoas bloqueadas",
+      "count_one": "{{count}} pessoa",
+      "count_other": "{{count}} pessoas",
+      "about": "Você e a pessoa que você bloqueia não veem os comentários um do outro. Ela não fica sabendo.",
+      "unblock": "Desbloquear",
+      "unblockPerson": "Desbloquear {{name}}",
+      "unblocked": "{{name}} não está mais na lista de bloqueados",
+      "failed": "Não foi possível desbloquear {{name}}. Tente de novo.",
+      "none": "Você não bloqueou ninguém.",
+      "loadTitle": "Não foi possível carregar as pessoas bloqueadas",
+      "loadBody": "Confira sua conexão e tente de novo."
     }
   }
 }

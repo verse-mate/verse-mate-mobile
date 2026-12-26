@@ -854,6 +854,20 @@
       "message": "It disappears for everyone, and can’t be brought back.",
       "confirm": "Delete",
       "failed": "The comment wasn’t deleted. Try again."
+    },
+    "blocked": {
+      "section": "Friends",
+      "title": "Blocked People",
+      "count_one": "{{count}} person",
+      "count_other": "{{count}} people",
+      "about": "You and a person you block don’t see each other’s comments. They aren’t told.",
+      "unblock": "Unblock",
+      "unblockPerson": "Unblock {{name}}",
+      "unblocked": "{{name}} is unblocked",
+      "failed": "{{name}} wasn’t unblocked. Try again.",
+      "none": "You haven’t blocked anyone.",
+      "loadTitle": "Couldn’t load the people you blocked",
+      "loadBody": "Check your connection and try again."
     }
   }
 }

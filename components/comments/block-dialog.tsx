@@ -3,9 +3,11 @@
  * is out of its way.
  */
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { useToast } from '@/contexts/ToastContext';
+import { BLOCKED_PEOPLE } from '@/hooks/comments';
 import { firstNameOf, type Person } from '@/lib/comments/person';
 import { putPeopleByPersonIdBlock } from '@/src/api/generated/sdk.gen';
 
@@ -20,6 +22,7 @@ export function BlockDialog({
 }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const name = firstNameOf(person, t);
   const block = async () => {
     onClose();
@@ -29,6 +32,7 @@ export function BlockDialog({
       showToast(t('comments.block.failed', { name }), { kind: 'error' });
       return;
     }
+    void queryClient.invalidateQueries({ queryKey: BLOCKED_PEOPLE });
     onBlocked(person);
   };
   return (

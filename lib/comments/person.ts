@@ -10,6 +10,23 @@ export type Person = {
   you: boolean;
 };
 
+type ServerPerson = {
+  id: string;
+  first_name: string | null;
+  full_name: string | null;
+  picture: string | null;
+  hidden: boolean;
+};
+
+export const toPerson = (person: ServerPerson & { you?: boolean }): Person => ({
+  id: person.id,
+  firstName: person.first_name,
+  fullName: person.full_name,
+  picture: person.picture,
+  hidden: person.hidden,
+  you: person.you ?? false,
+});
+
 export const isHidden = (person: Person) => person.hidden && !person.you;
 
 const shown = (name: string | null, person: Person, t: TFunction) =>

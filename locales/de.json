@@ -598,6 +598,20 @@
       "message": "Er verschwindet für alle und lässt sich nicht wiederherstellen.",
       "confirm": "Löschen",
       "failed": "Der Kommentar wurde nicht gelöscht. Versuche es noch einmal."
+    },
+    "blocked": {
+      "section": "Freunde",
+      "title": "Blockierte Personen",
+      "count_one": "{{count}} Person",
+      "count_other": "{{count}} Personen",
+      "about": "Du und eine Person, die du blockierst, seht die Kommentare des anderen nicht. Sie erfährt es nicht.",
+      "unblock": "Freigeben",
+      "unblockPerson": "{{name}} freigeben",
+      "unblocked": "{{name}} ist nicht mehr blockiert",
+      "failed": "{{name}} ist weiterhin blockiert. Versuche es noch einmal.",
+      "none": "Du hast niemanden blockiert.",
+      "loadTitle": "Die blockierten Personen konnten nicht geladen werden",
+      "loadBody": "Prüfe deine Verbindung und versuche es noch einmal."
     }
   }
 }

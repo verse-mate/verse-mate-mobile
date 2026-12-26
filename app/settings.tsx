@@ -35,6 +35,7 @@ import { DeleteAccountPasswordModal } from '@/components/account/DeleteAccountPa
 import { DeleteAccountWarningModal } from '@/components/account/DeleteAccountWarningModal';
 import { Button } from '@/components/Button';
 import { ScriptureVoiceSetting } from '@/components/bible-brain/ScriptureVoiceSetting';
+import { BlockedPeopleRow } from '@/components/settings/BlockedPeopleRow';
 import { FontSizeSelector } from '@/components/settings/FontSizeSelector';
 import { LexiconUnderlineToggle } from '@/components/settings/LexiconUnderlineToggle';
 import { NativeTextToggle } from '@/components/settings/NativeTextToggle';
@@ -802,6 +803,8 @@ export default function SettingsScreen() {
             </View>
           </View>
         )}
+
+        <BlockedPeopleRow />
 
         {/* Bible Version Section */}
         <View style={styles.section}>
