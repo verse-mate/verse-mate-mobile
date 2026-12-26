@@ -1,6 +1,6 @@
 /**
- * A person's round picture: the picture, their initials when they have none, or a plain person
- * icon when the team hid who they are.
+ * A person's round picture: the picture, their initials when there is none or it does not load,
+ * or a plain person icon when the team hid who they are.
  */
 
 import { StyleSheet, Text, View } from 'react-native';
@@ -12,9 +12,14 @@ import { fontSizes, fontWeights, lineHeights, radii } from '@/theme/tokens';
 const ONE_LETTER_UNDER = 32;
 
 export function PersonPicture({ person, size }: { person: Person; size: number }) {
-  const { colors } = usePalette();
   if (isHidden(person)) return <Avatar size={size} fallbackIcon="person-outline" />;
-  if (person.picture) return <Avatar url={person.picture} size={size} />;
+  return (
+    <Avatar url={person.picture} size={size} fallback={<Initials person={person} size={size} />} />
+  );
+}
+
+function Initials({ person, size }: { person: Person; size: number }) {
+  const { colors } = usePalette();
   const small = size < ONE_LETTER_UNDER;
   const initials = initialsOf(person);
   return (
