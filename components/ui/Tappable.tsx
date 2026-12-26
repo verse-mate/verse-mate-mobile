@@ -12,10 +12,16 @@
  *    default, because many controls are disabled only for the moment a request takes and should
  *    not flicker.
  *
+ * On the web build a radio, a checkbox, a switch and a tab also answer the space bar, which
+ * react-native-web gives to buttons only.
+ *
  * A style function still works: `style={({ pressed }) => …}`; the fade is added on top.
  */
 
 import {
+  type AccessibilityRole,
+  type KeyDownEvent,
+  Platform,
   Pressable,
   type PressableProps,
   type PressableStateCallbackType,
@@ -32,6 +38,8 @@ export interface TappableProps extends PressableProps {
 const PRESSED: ViewStyle = { opacity: interaction.pressedOpacity };
 const DISABLED: ViewStyle = { opacity: interaction.disabledOpacity };
 
+const CHOICES: AccessibilityRole[] = ['radio', 'checkbox', 'switch', 'tab'];
+
 export function Tappable({
   style,
   feedback = 'fade',
@@ -39,6 +47,17 @@ export function Tappable({
   disabled,
   ...rest
 }: TappableProps) {
+  const { accessibilityRole, onPress } = rest;
+  const answersSpace =
+    Platform.OS === 'web' &&
+    !disabled &&
+    !!accessibilityRole &&
+    CHOICES.includes(accessibilityRole);
+  const pressWithSpace = (event: KeyDownEvent) => {
+    if (event.nativeEvent.key !== ' ') return;
+    event.preventDefault();
+    onPress?.(event as unknown as Parameters<NonNullable<typeof onPress>>[0]);
+  };
   const resolve = (state: PressableStateCallbackType): StyleProp<ViewStyle> => {
     const base = typeof style === 'function' ? style(state) : style;
     if (disabled && dimWhenDisabled) return [base, DISABLED];
@@ -46,5 +65,12 @@ export function Tappable({
     return base;
   };
 
-  return <Pressable disabled={disabled} style={resolve} {...rest} />;
+  return (
+    <Pressable
+      disabled={disabled}
+      style={resolve}
+      {...(answersSpace ? { onKeyDown: pressWithSpace } : null)}
+      {...rest}
+    />
+  );
 }

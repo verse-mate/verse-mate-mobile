@@ -537,6 +537,67 @@
       "limits": "VerseMate ist kein Notfalldienst. Wir haben deinen Kommentar nicht veröffentlicht. Vielleicht schreibt dir jemand aus unserem Team eine E-Mail.",
       "cannotOpen": "Dieses Gerät kann das nicht. Nutze ein Telefon, um die {{number}} zu erreichen."
     },
-    "hiddenNote": "Unser Team hat deinen Namen und dein Bild verborgen. Die anderen sehen „{{name}}“. Hältst du das für einen Fehler? Schreib uns."
+    "hiddenNote": "Unser Team hat deinen Namen und dein Bild verborgen. Die anderen sehen „{{name}}“. Hältst du das für einen Fehler? Schreib uns.",
+    "gone": "Dieser Kommentar ist nicht mehr da.",
+    "menu": {
+      "title": "Kommentar von {{name}}",
+      "ownTitle": "Dein Kommentar",
+      "report": "Melden",
+      "reportHint": "Unser Team sieht ihn sich an. Die Person erfährt es nicht.",
+      "reportPerson": "{{name}} melden",
+      "block": "{{name}} blockieren",
+      "blockHint": "Ihr seht die Kommentare des anderen nicht mehr"
+    },
+    "report": {
+      "commentTitle": "Kommentar melden",
+      "commentIntro": "Warum meldest du ihn? {{name}} erfährt es nicht.",
+      "personTitle": "{{name}} melden",
+      "personIntro": "Was meldest du? {{name}} erfährt es nicht.",
+      "reasons": {
+        "insult": "Beleidigung oder Mobbing",
+        "hatred": "Hass",
+        "sexual": "Sexueller Inhalt",
+        "violence": "Gewalt",
+        "spam": "Werbung oder Spam",
+        "worried": "Ich mache mir Sorgen um diese Person",
+        "other": "Etwas anderes",
+        "name": "Der Name",
+        "picture": "Das Bild",
+        "behavior": "Das Verhalten"
+      },
+      "note": "Notiz hinzufügen, optional",
+      "notePlaceholder": "Notiz hinzufügen (optional)",
+      "count": "{{written}} von {{limit}}",
+      "send": "Meldung senden"
+    },
+    "thanks": {
+      "title": "Danke",
+      "time": "Unser Team sieht sich Meldungen innerhalb von 24 Stunden an.",
+      "commentGone": "Du siehst diesen Kommentar nicht mehr.",
+      "personStays": "Auf deinem Bildschirm ändert sich nichts, bis das Team entschieden hat.",
+      "offer": "Du kannst {{name}} auch blockieren. Dann seht ihr die Kommentare des anderen nicht mehr.",
+      "done": "Fertig"
+    },
+    "worried": {
+      "title": "Danke, dass du es uns sagst",
+      "lead": "Du musst nicht auf uns warten: Wenn du kannst, melde dich jetzt bei {{name}}.",
+      "danger": "Wenn {{name}} in unmittelbarer Gefahr ist, ruf die <number>{{number}}</number> oder den örtlichen Notruf an.",
+      "danger_DE": "Wenn {{name}} in unmittelbarer Gefahr ist, ruf den Notruf an, in Deutschland <number>{{number}}</number>.",
+      "dangerAnywhere": "Wenn {{name}} in unmittelbarer Gefahr ist, ruf den örtlichen Notruf an.",
+      "limits": "VerseMate ist kein Notfalldienst.",
+      "limits_us": "Die 988 hilft auch Menschen, die sich um jemand anderen sorgen. VerseMate ist kein Notfalldienst."
+    },
+    "block": {
+      "title": "{{name}} blockieren?",
+      "message": "Ihr seht die Kommentare des anderen nicht mehr, in keinem Plan. {{name}} erfährt es nicht.",
+      "confirm": "Blockieren",
+      "failed": "{{name}} wurde nicht blockiert. Versuche es noch einmal."
+    },
+    "delete": {
+      "title": "Diesen Kommentar löschen?",
+      "message": "Er verschwindet für alle und lässt sich nicht wiederherstellen.",
+      "confirm": "Löschen",
+      "failed": "Der Kommentar wurde nicht gelöscht. Versuche es noch einmal."
+    }
   }
 }

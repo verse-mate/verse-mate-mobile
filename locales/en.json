@@ -794,6 +794,66 @@
       "limits": "VerseMate is not an emergency service. We didn’t post your comment, and someone from our team may write to you by email.",
       "cannotOpen": "This device can’t do that. Use a phone to reach {{number}}."
     },
-    "hiddenNote": "Our team hid your name and picture. The others see “{{name}}”. Think this is a mistake? Write to us."
+    "hiddenNote": "Our team hid your name and picture. The others see “{{name}}”. Think this is a mistake? Write to us.",
+    "gone": "This comment is no longer here.",
+    "menu": {
+      "title": "{{name}}’s comment",
+      "ownTitle": "Your comment",
+      "report": "Report",
+      "reportHint": "Our team looks at it. They aren’t told.",
+      "reportPerson": "Report {{name}}",
+      "block": "Block {{name}}",
+      "blockHint": "You stop seeing each other’s comments"
+    },
+    "report": {
+      "commentTitle": "Report comment",
+      "commentIntro": "Why are you reporting it? {{name}} isn’t told.",
+      "personTitle": "Report {{name}}",
+      "personIntro": "What are you reporting? {{name}} isn’t told.",
+      "reasons": {
+        "insult": "Insult or bullying",
+        "hatred": "Hatred",
+        "sexual": "Sexual content",
+        "violence": "Violence",
+        "spam": "Spam",
+        "worried": "I’m worried about this person",
+        "other": "Something else",
+        "name": "Their name",
+        "picture": "Their picture",
+        "behavior": "Their behavior"
+      },
+      "note": "Add a note, optional",
+      "notePlaceholder": "Add a note (optional)",
+      "count": "{{written}} of {{limit}}",
+      "send": "Send Report"
+    },
+    "thanks": {
+      "title": "Thank you",
+      "time": "Our team looks at reports within 24 hours.",
+      "commentGone": "You no longer see this comment.",
+      "personStays": "Nothing changes on your screen until they decide.",
+      "offer": "You can also block {{name}}, so you stop seeing each other’s comments.",
+      "done": "Done"
+    },
+    "worried": {
+      "title": "Thank you for telling us",
+      "lead": "You don’t have to wait for us: if you can, reach out to {{name}} now.",
+      "danger": "If {{name}} is in immediate danger, call <number>{{number}}</number> or your local emergency number.",
+      "dangerAnywhere": "If {{name}} is in immediate danger, call your local emergency number.",
+      "limits": "VerseMate is not an emergency service.",
+      "limits_us": "988 also helps people who are worried about someone else. VerseMate is not an emergency service."
+    },
+    "block": {
+      "title": "Block {{name}}?",
+      "message": "You won’t see each other’s comments any more, in any plan. {{name}} won’t be told.",
+      "confirm": "Block",
+      "failed": "{{name}} wasn’t blocked. Try again."
+    },
+    "delete": {
+      "title": "Delete this comment?",
+      "message": "It disappears for everyone, and can’t be brought back.",
+      "confirm": "Delete",
+      "failed": "The comment wasn’t deleted. Try again."
+    }
   }
 }

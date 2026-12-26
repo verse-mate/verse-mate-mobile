@@ -1,9 +1,8 @@
 /**
- * The small parts the comment screens share: the container that keeps what people write out of the
- * screen recordings, a text link, a card with a message, and a box that grows with its text.
+ * The small parts the comment screens share: a text link, a card with a message, and a box that
+ * grows with its text.
  */
 
-import { PostHogMaskView } from 'posthog-react-native';
 import {
   type ComponentRef,
   type ReactNode,
@@ -23,7 +22,7 @@ import {
   View,
   type ViewProps,
 } from 'react-native';
-import { Card, text, usePalette } from '@/components/reading-plans/ui';
+import { Card, FailureLine, text, usePalette } from '@/components/reading-plans/ui';
 import { FocusTextInput } from '@/components/ui/FocusTextInput';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
@@ -35,11 +34,9 @@ import {
   pageSpecs,
   spacing,
 } from '@/theme/tokens';
+import { announce } from '@/utils/announce';
 import { openLink } from '@/utils/open-link';
 import { takeFocus } from '@/utils/take-focus';
-
-/** Whatever shows a comment, a name, a picture or an outcome goes inside one of these */
-export const Private = Platform.OS === 'web' ? View : (PostHogMaskView as typeof View);
 
 export function TextLink({
   title,
@@ -72,6 +69,22 @@ export function PageLink({ title, url, testID }: { title: string; url: string; t
     >
       <Text style={[text.label, { color: colors.goldText }]}>{title}</Text>
     </Tappable>
+  );
+}
+
+/** The web's screen readers read an alert when it appears; on a phone it has to be said */
+export function Said({ words, children }: { words: string; children: ReactNode }) {
+  useEffect(() => {
+    if (Platform.OS !== 'web') announce(words);
+  }, [words]);
+  return children;
+}
+
+export function SaidFailure({ message }: { message: string }) {
+  return (
+    <Said words={message}>
+      <FailureLine message={message} />
+    </Said>
   );
 }
 

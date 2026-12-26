@@ -1,5 +1,5 @@
 import type React from 'react';
-import { ActivityIndicator, Text } from 'react-native';
+import { ActivityIndicator, Platform, Text } from 'react-native';
 import { Tappable } from '@/components/ui/Tappable';
 import { useSurfaceTheme } from '@/hooks/use-elevated-theme';
 import { createButtonStyles } from '@/theme/recipes';
@@ -15,7 +15,7 @@ import { createButtonStyles } from '@/theme/recipes';
  * - Pressed: fades, like every control (`Tappable`).
  * - `disabled`: fades to the disabled opacity and takes no taps.
  * - `loading`: a spinner replaces the label and the button takes no taps, at its full colour, so
- *   the screen does not jump while a request is on its way.
+ *   the screen does not jump while a request is on its way. On the web it stays focused.
  */
 export interface ButtonProps {
   title: string;
@@ -26,6 +26,8 @@ export interface ButtonProps {
   fullWidth?: boolean;
   testID?: string;
 }
+
+const DISABLING_DROPS_FOCUS = Platform.OS === 'web';
 
 export const Button: React.FC<ButtonProps> = ({
   title,
@@ -49,8 +51,9 @@ export const Button: React.FC<ButtonProps> = ({
         disabled && !loading && styles.buttonDisabled,
         fullWidth && styles.fullWidth,
       ]}
-      onPress={onPress}
-      disabled={disabled || loading}
+      onPress={loading ? undefined : onPress}
+      disabled={disabled || (loading && !DISABLING_DROPS_FOCUS)}
+      aria-busy={loading}
       testID={testID}
       accessible={true}
       accessibilityRole="button"

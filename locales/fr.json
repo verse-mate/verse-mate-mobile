@@ -536,6 +536,66 @@
       "limits": "VerseMate n’est pas un service d’urgence. Nous n’avons pas publié votre commentaire, et une personne de notre équipe vous écrira peut-être par e-mail.",
       "cannotOpen": "Cet appareil ne peut pas le faire. Utilisez un téléphone pour joindre le {{number}}."
     },
-    "hiddenNote": "Notre équipe a masqué votre nom et votre photo. Les autres voient « {{name}} ». Vous pensez que c’est une erreur ? Écrivez-nous."
+    "hiddenNote": "Notre équipe a masqué votre nom et votre photo. Les autres voient « {{name}} ». Vous pensez que c’est une erreur ? Écrivez-nous.",
+    "gone": "Ce commentaire n’est plus là.",
+    "menu": {
+      "title": "Commentaire de {{name}}",
+      "ownTitle": "Votre commentaire",
+      "report": "Signaler",
+      "reportHint": "Notre équipe l’examine. La personne n’en est pas informée.",
+      "reportPerson": "Signaler {{name}}",
+      "block": "Bloquer {{name}}",
+      "blockHint": "Vous ne voyez plus vos commentaires respectifs"
+    },
+    "report": {
+      "commentTitle": "Signaler le commentaire",
+      "commentIntro": "Pourquoi le signalez-vous ? {{name}} n’en est pas informé·e.",
+      "personTitle": "Signaler {{name}}",
+      "personIntro": "Que signalez-vous ? {{name}} n’en est pas informé·e.",
+      "reasons": {
+        "insult": "Insulte ou harcèlement",
+        "hatred": "Haine",
+        "sexual": "Contenu sexuel",
+        "violence": "Contenu violent",
+        "spam": "Publicité ou spam",
+        "worried": "Cette personne m’inquiète",
+        "other": "Autre chose",
+        "name": "Son nom",
+        "picture": "Sa photo",
+        "behavior": "Son comportement"
+      },
+      "note": "Ajouter une note, facultatif",
+      "notePlaceholder": "Ajouter une note (facultatif)",
+      "count": "{{written}} sur {{limit}}",
+      "send": "Envoyer le signalement"
+    },
+    "thanks": {
+      "title": "Merci",
+      "time": "Notre équipe examine les signalements sous 24 heures.",
+      "commentGone": "Vous ne voyez plus ce commentaire.",
+      "personStays": "Rien ne change sur votre écran jusqu’à leur décision.",
+      "offer": "Vous pouvez aussi bloquer {{name}}, pour ne plus voir vos commentaires respectifs.",
+      "done": "Terminé"
+    },
+    "worried": {
+      "title": "Merci de nous l’avoir dit",
+      "lead": "Vous n’avez pas à nous attendre : si vous le pouvez, parlez à {{name}} maintenant.",
+      "danger": "Si {{name}} est en danger immédiat, appelez le <number>{{number}}</number> ou le numéro d’urgence local.",
+      "dangerAnywhere": "Si {{name}} est en danger immédiat, appelez le numéro d’urgence local.",
+      "limits": "VerseMate n’est pas un service d’urgence.",
+      "limits_us": "Le 988 aide aussi les personnes qui s’inquiètent pour quelqu’un d’autre. VerseMate n’est pas un service d’urgence."
+    },
+    "block": {
+      "title": "Bloquer {{name}} ?",
+      "message": "Vous ne verrez plus vos commentaires respectifs, dans aucun plan. {{name}} n’en sera pas informé·e.",
+      "confirm": "Bloquer",
+      "failed": "Impossible de bloquer {{name}}. Réessayez."
+    },
+    "delete": {
+      "title": "Supprimer ce commentaire ?",
+      "message": "Il disparaît pour tout le monde et ne peut pas être récupéré.",
+      "confirm": "Supprimer",
+      "failed": "Le commentaire n’a pas été supprimé. Réessayez."
+    }
   }
 }

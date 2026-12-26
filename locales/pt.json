@@ -536,6 +536,66 @@
       "limits": "O VerseMate não é um serviço de emergência. Não publicamos o seu comentário, e alguém da nossa equipe pode escrever para você por e-mail.",
       "cannotOpen": "Este aparelho não consegue fazer isso. Use um telefone para falar com o {{number}}."
     },
-    "hiddenNote": "Nossa equipe ocultou o seu nome e a sua foto. Os outros veem “{{name}}”. Acha que foi um engano? Escreva para nós."
+    "hiddenNote": "Nossa equipe ocultou o seu nome e a sua foto. Os outros veem “{{name}}”. Acha que foi um engano? Escreva para nós.",
+    "gone": "Este comentário não está mais aqui.",
+    "menu": {
+      "title": "Comentário de {{name}}",
+      "ownTitle": "Seu comentário",
+      "report": "Denunciar",
+      "reportHint": "Nossa equipe analisa. A pessoa não fica sabendo.",
+      "reportPerson": "Denunciar {{name}}",
+      "block": "Bloquear {{name}}",
+      "blockHint": "Vocês deixam de ver os comentários um do outro"
+    },
+    "report": {
+      "commentTitle": "Denunciar comentário",
+      "commentIntro": "Por que você está denunciando? {{name}} não fica sabendo.",
+      "personTitle": "Denunciar {{name}}",
+      "personIntro": "O que você está denunciando? {{name}} não fica sabendo.",
+      "reasons": {
+        "insult": "Insulto ou bullying",
+        "hatred": "Ódio",
+        "sexual": "Conteúdo sexual",
+        "violence": "Violência",
+        "spam": "Propaganda ou spam",
+        "worried": "Esta pessoa me preocupa",
+        "other": "Outro motivo",
+        "name": "O nome",
+        "picture": "A foto",
+        "behavior": "O comportamento"
+      },
+      "note": "Escreva uma observação, opcional",
+      "notePlaceholder": "Escreva uma observação (opcional)",
+      "count": "{{written}} de {{limit}}",
+      "send": "Enviar denúncia"
+    },
+    "thanks": {
+      "title": "Agradecemos",
+      "time": "Nossa equipe analisa as denúncias em até 24 horas.",
+      "commentGone": "Você não vê mais este comentário.",
+      "personStays": "Nada muda na sua tela até a equipe decidir.",
+      "offer": "Você também pode bloquear {{name}}, para vocês deixarem de ver os comentários um do outro.",
+      "done": "Pronto"
+    },
+    "worried": {
+      "title": "Agradecemos por nos contar",
+      "lead": "Você não precisa esperar por nós: se puder, fale com {{name}} agora.",
+      "danger": "Se {{name}} está em perigo agora, ligue para <number>{{number}}</number> ou para o número de emergência da sua região.",
+      "dangerAnywhere": "Se {{name}} está em perigo agora, ligue para o número de emergência da sua região.",
+      "limits": "O VerseMate não é um serviço de emergência.",
+      "limits_us": "O 988 também ajuda quem se preocupa com outra pessoa. O VerseMate não é um serviço de emergência."
+    },
+    "block": {
+      "title": "Bloquear {{name}}?",
+      "message": "Vocês não vão mais ver os comentários um do outro, em nenhum plano. {{name}} não fica sabendo.",
+      "confirm": "Bloquear",
+      "failed": "Não foi possível bloquear {{name}}. Tente de novo."
+    },
+    "delete": {
+      "title": "Apagar este comentário?",
+      "message": "Ele some para todos e não pode ser recuperado.",
+      "confirm": "Apagar",
+      "failed": "O comentário não foi apagado. Tente de novo."
+    }
   }
 }
