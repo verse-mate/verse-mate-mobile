@@ -14,6 +14,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import * as Localization from 'expo-localization';
 
+import { watchRecorder } from '@/lib/analytics/recording';
 import { setPostHogInstance } from '@/lib/api/client-interceptors';
 
 // PostHog instance for error tracking (set after initialization)
@@ -32,7 +33,8 @@ export function getPostHogInstance() {
  */
 const posthogApiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY;
 const posthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com';
-const sessionReplayEnabled = process.env.EXPO_PUBLIC_POSTHOG_SESSION_REPLAY === 'true';
+const sessionReplayEnabled =
+  Platform.OS !== 'web' && process.env.EXPO_PUBLIC_POSTHOG_SESSION_REPLAY === 'true';
 // Explicit kill-switch (e.g. local dev without analytics). Takes precedence
 // over the API key so contributors can set it without clobbering their env.
 const posthogDisabled = process.env.EXPO_PUBLIC_POSTHOG_DISABLED === 'true';
@@ -91,6 +93,8 @@ function PostHogInitializer({ children }: { children: ReactNode }) {
       setPostHogInstance(null);
     };
   }, [posthog]);
+
+  useEffect(() => (sessionReplayEnabled ? watchRecorder(posthog) : undefined), [posthog]);
 
   // Initialize analytics properties on first mount only (Task 4.5, 4.6)
   // This runs once per session, not on every re-render
@@ -156,7 +160,7 @@ export function AppPostHogProvider({ children }: { children: ReactNode }) {
         // Session replay: enabled on native (screen recording), disabled on web
         // posthog-react-native uses native screen capture which doesn't apply to web.
         // For web session replay, consider adding posthog-js with rrweb-based DOM recording.
-        enableSessionReplay: Platform.OS !== 'web' && sessionReplayEnabled,
+        enableSessionReplay: sessionReplayEnabled,
         captureAppLifecycleEvents: Platform.OS !== 'web',
       }}
     >
