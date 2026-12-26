@@ -9,6 +9,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { text, usePalette } from '@/components/reading-plans/ui';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
 import { type Comment, type CommentStatus, commentTime } from '@/lib/comments/comment';
 import { firstNameOf } from '@/lib/comments/person';
@@ -17,7 +18,7 @@ import { controlSpecs, fontWeights, iconSizes, interaction, spacing } from '@/th
 import { announce } from '@/utils/announce';
 import { openLink } from '@/utils/open-link';
 import { PersonPicture } from './person-picture';
-import { LinkRow, PageLink, Private, TextLink } from './ui';
+import { LinkRow, PageLink, TextLink } from './ui';
 
 const FACE = 40;
 const FACE_REACH = (interaction.minTapSize - FACE) / 2;

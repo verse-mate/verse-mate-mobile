@@ -1,10 +1,12 @@
-import { act, type ReactNode } from 'react';
+import { act, type ReactNode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { CommentBlock } from '@/components/comments/comment-block';
 import { Composer } from '@/components/comments/composer';
 import { EmergencyLine } from '@/components/comments/help-sheet';
+import { CommentOptions } from '@/components/comments/options-sheet';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useSendComment } from '@/hooks/comments';
+import type { Comment } from '@/lib/comments/comment';
 import { initI18n } from '@/lib/i18n';
 import { drawerSpecs } from '@/theme/tokens';
 
@@ -22,6 +24,27 @@ jest.mock('@/contexts/HelpOfferContext', () => ({
 
 jest.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light' },
+}));
+
+const COMMENT: Comment = {
+  id: 'c1',
+  person: {
+    id: 'bruno',
+    firstName: 'Bruno',
+    fullName: 'Bruno Lima',
+    picture: null,
+    hidden: false,
+    you: false,
+  },
+  text: 'Praying for you.',
+  sentAt: '2026-12-26T08:02:00Z',
+  status: 'published',
+};
+const own = { busy: false, onSendAgain: jest.fn(), onEdit: jest.fn(), onDiscard: jest.fn() };
+
 let host: HTMLElement;
 let root: Root;
 let answer: object;
@@ -36,6 +59,14 @@ function Conversation() {
   const talk = useSendComment({ send: () => Promise.reject(answer), onChanged: () => {} });
   return <Composer talk={talk} audience="Everyone in this plan can read it." />;
 }
+
+const pressFocused = async (testID: string) => {
+  await act(async () => {
+    find(testID).focus();
+    find(testID).click();
+  });
+  await pause(20);
+};
 
 async function writeAndSend() {
   await draw(<Conversation />);
@@ -75,26 +106,7 @@ describe('comments with a keyboard', () => {
   });
 
   it('opens the options of a person from a real button', async () => {
-    await draw(
-      <CommentBlock
-        comment={{
-          id: 'c1',
-          person: {
-            id: 'bruno',
-            firstName: 'Bruno',
-            fullName: 'Bruno Lima',
-            picture: null,
-            hidden: false,
-            you: false,
-          },
-          text: 'Praying for you.',
-          sentAt: '2026-12-26T08:02:00Z',
-          status: 'published',
-        }}
-        own={{ busy: false, onSendAgain: jest.fn(), onEdit: jest.fn(), onDiscard: jest.fn() }}
-        onPerson={jest.fn()}
-      />
-    );
+    await draw(<CommentBlock comment={COMMENT} own={own} onPerson={jest.fn()} />);
 
     expect(find('comment-c1-person').tagName).toBe('BUTTON');
     expect(find('comment-c1-person').tabIndex).toBe(0);
@@ -128,5 +140,54 @@ describe('comments with a keyboard', () => {
     expect(find('comment-box')).toBeNull();
     expect(document.activeElement?.getAttribute('role')).toBe('alert');
     expect(document.activeElement?.textContent).toContain('Commenting is turned off');
+  });
+
+  describe('on the options of a comment', () => {
+    function Talk() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <CommentBlock comment={COMMENT} own={own} onOptions={() => setOpen(true)} />
+          {open ? (
+            <CommentOptions
+              comment={COMMENT}
+              onClose={() => setOpen(false)}
+              onChanged={jest.fn()}
+              onBlocked={jest.fn()}
+            />
+          ) : null}
+        </>
+      );
+    }
+    const heading = () => document.activeElement?.closest('h1,h2,[role="heading"]')?.textContent;
+    const startOptions = async () => {
+      await draw(<Talk />);
+      await pressFocused('comment-c1-options');
+      await pause(50);
+    };
+
+    it('follows the sheet from one step to the next and back', async () => {
+      await startOptions();
+      expect(heading()).toBe('Bruno’s comment');
+
+      await pressFocused('comment-options-report');
+      await pause(50);
+      expect(heading()).toBe('Report comment');
+
+      await pressFocused('plans-sheet-back');
+      await pause(50);
+      expect(heading()).toBe('Bruno’s comment');
+    });
+
+    it('goes to the question before blocking, and back to the comment when cancelled', async () => {
+      await startOptions();
+      await pressFocused('comment-options-block');
+      await pause(50);
+      expect(heading()).toBe('Block Bruno?');
+
+      await pressFocused('block-cancel');
+      await pause(400);
+      expect(document.activeElement).toBe(find('comment-c1-options'));
+    });
   });
 });

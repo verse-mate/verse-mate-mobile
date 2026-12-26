@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Animated,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +23,7 @@ import { DialogBackdrop } from '@/components/ui/DialogBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Private } from '@/components/ui/Private';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
 import { Tappable } from '@/components/ui/Tappable';
@@ -635,13 +638,22 @@ export function FailureLine({ message }: { message: string }) {
   );
 }
 
+/**
+ * A bottom sheet. One with several steps stays open while its owner changes the title, `onBack`
+ * and the content; the focus moves to the new title. It stays above the phone's keyboard.
+ */
 export function Sheet({
   title,
+  onBack,
   onClose,
+  masked = false,
   children,
 }: {
   title: string;
+  onBack?: () => void;
   onClose: () => void;
+  /** Keeps the whole sheet, its title included, out of the screen recordings */
+  masked?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -651,6 +663,7 @@ export function Sheet({
   // button, the backdrop and a drag down animate it out first (`motion.dismiss`).
   const motion = useDrawerMotion(true, onClose);
   const close = () => motion.dismiss();
+  const Content = masked ? Private : View;
   if (!motion.mounted) return null;
   return (
     <Modal
@@ -660,35 +673,45 @@ export function Sheet({
       animationType="none"
       onRequestClose={close}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
-        <DialogBackdrop accessibilityLabel={t('common.close')} onPress={close}>
-          <BlurredBackdrop />
-        </DialogBackdrop>
-      </Animated.View>
-      <Animated.View
-        accessibilityViewIsModal
-        style={[
-          styles.sheet,
-          {
-            backgroundColor: colors.backgroundElevated,
-            paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),
-          },
-          floatingEdge(colors, 'bottom'),
-          motion.sheetStyle,
-        ]}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.sheetHolder}
       >
-        <DrawerHeader
-          title={title}
-          titleTakesFocus
-          onClose={close}
-          panHandlers={motion.panHandlers}
-          closeAccessibilityLabel={t('common.close')}
-          closeTestID="plans-sheet-close"
-        />
-        <ElevatedSurface>
-          <View style={styles.sheetContent}>{children}</View>
-        </ElevatedSurface>
-      </Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
+          <DialogBackdrop accessibilityLabel={t('common.close')} onPress={close}>
+            <BlurredBackdrop />
+          </DialogBackdrop>
+        </Animated.View>
+        <Animated.View
+          accessibilityViewIsModal
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.backgroundElevated,
+              paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),
+            },
+            floatingEdge(colors, 'bottom'),
+            motion.sheetStyle,
+          ]}
+        >
+          <Content style={styles.sheetSteps}>
+            <DrawerHeader
+              title={title}
+              titleTakesFocus
+              onBack={onBack}
+              backAccessibilityLabel={t('common.back')}
+              backTestID="plans-sheet-back"
+              onClose={close}
+              panHandlers={motion.panHandlers}
+              closeAccessibilityLabel={t('common.close')}
+              closeTestID="plans-sheet-close"
+            />
+            <ElevatedSurface>
+              <View style={styles.sheetContent}>{children}</View>
+            </ElevatedSurface>
+          </Content>
+        </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -866,15 +889,13 @@ const styles = StyleSheet.create({
     maxWidth: pageSpecs.emptyActionMaxWidth,
     marginTop: spacing.lg,
   },
+  sheetHolder: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     maxHeight: '80%',
     borderTopLeftRadius: shapeSpecs.drawerRadius,
     borderTopRightRadius: shapeSpecs.drawerRadius,
   },
+  sheetSteps: { flexShrink: 1 },
   // Callers lay out their own rows; the sheet sets the gap under the header and the drawer's
   // side margin, so nothing inside adds side padding of its own
   sheetContent: {

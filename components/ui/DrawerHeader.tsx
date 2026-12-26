@@ -2,7 +2,8 @@
  * DrawerHeader
  *
  * The top of every drawer: the drag handle, then a row with the drawer's name as
- * a small gold label on the left and a round close button on the right. Spacing
+ * a small gold label on the left and a round close button on the right. A step reached from
+ * another one inside the drawer has a back button before its name. Spacing
  * comes from `drawerSpecs`, so every drawer lines up the same way: the close button
  * is as far from the drawer's top edge as from its right edge, with or without a handle.
  */
@@ -19,14 +20,20 @@ import {
   fontSizes,
   fontWeights,
   iconSizes,
+  interaction,
   radii,
+  spacing,
 } from '@/theme/tokens';
 
 export interface DrawerHeaderProps {
   /** The drawer's name, shown as a small gold label; a node replaces the label (the word card's headword) */
   title: ReactNode;
-  /** On the web build the drawer opens with the focus on its name. For a drawer that is a dialog */
+  /** The drawer opens with the focus on its name. For a drawer that is a dialog */
   titleTakesFocus?: boolean;
+  /** Goes back to the step before, inside the same drawer */
+  onBack?: () => void;
+  backAccessibilityLabel?: string;
+  backTestID?: string;
   /** Closes the drawer. Leave it out to hide the close button. */
   onClose?: () => void;
   /** Hide the handle for drawers that cannot be dragged, or where a library draws it */
@@ -50,6 +57,9 @@ export interface DrawerHeaderProps {
 export function DrawerHeader({
   title,
   titleTakesFocus = false,
+  onBack,
+  backAccessibilityLabel = 'Back',
+  backTestID,
   onClose,
   showHandle = true,
   belowLibraryHandle = false,
@@ -76,9 +86,22 @@ export function DrawerHeader({
       {showHandle && <View style={[styles.handle, { backgroundColor: colors.edge }]} />}
       <View style={[styles.row, showHandle && styles.rowBelowHandle]}>
         {typeof title === 'string' ? (
-          <Title style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>
-            {title}
-          </Title>
+          <View style={styles.leading}>
+            {onBack ? (
+              <Tappable
+                style={styles.back}
+                onPress={onBack}
+                accessibilityRole="button"
+                accessibilityLabel={backAccessibilityLabel}
+                testID={backTestID}
+              >
+                <Icon name="chevron-back" size={iconSizes.control} color={colors.textPrimary} />
+              </Tappable>
+            ) : null}
+            <Title key={title} style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>
+              {title}
+            </Title>
+          </View>
         ) : (
           title
         )}
@@ -131,6 +154,15 @@ const styles = StyleSheet.create({
   },
   rowBelowHandle: {
     marginTop: drawerSpecs.handleToTitle,
+  },
+  leading: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
+  back: {
+    width: interaction.minTapSize,
+    height: interaction.minTapSize,
+    marginLeft: -spacing.md,
+    marginVertical: -spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   // 16 semibold gold: large enough to name the drawer, one step under a 20 heading in its content
   title: {

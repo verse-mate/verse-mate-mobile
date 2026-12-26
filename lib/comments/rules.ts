@@ -1,4 +1,5 @@
 export const COMMENT_LIMIT = 1000;
+export const NOTE_LIMIT = 500;
 export const CONTACT = 'info@versemate.org';
 export const TERMS_URL = 'https://versemate.org/terms';
 export const PRIVACY_URL = 'https://versemate.org/privacy';

@@ -24,6 +24,7 @@ import { __iconData as iArrowLeft } from 'lucide-react-native/icons/arrow-left';
 import { __iconData as iArrowLeftRight } from 'lucide-react-native/icons/arrow-left-right';
 import { __iconData as iArrowRight } from 'lucide-react-native/icons/arrow-right';
 import { __iconData as iAward } from 'lucide-react-native/icons/award';
+import { __iconData as iBan } from 'lucide-react-native/icons/ban';
 import { __iconData as iBell } from 'lucide-react-native/icons/bell';
 import { __iconData as iBellOff } from 'lucide-react-native/icons/bell-off';
 import { __iconData as iBookOpen } from 'lucide-react-native/icons/book-open';
@@ -111,6 +112,7 @@ interface Entry {
 
 const ICONS = {
   add: { drawing: iPlus },
+  'ban-outline': { drawing: iBan },
   remove: { drawing: iMinus },
   'alarm-outline': { drawing: iAlarmClock },
   'alert-circle': { drawing: iCircleExclamationPoint },

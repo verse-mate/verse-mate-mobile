@@ -16,7 +16,6 @@ import { useToast } from '@/contexts/ToastContext';
 import { helpHere } from '@/lib/comments/help-lines';
 import { fontWeights, spacing } from '@/theme/tokens';
 import { openLink } from '@/utils/open-link';
-import { Private } from './ui';
 
 type Way = { title: string; url: string; number?: string; testID: string };
 
@@ -94,22 +93,26 @@ function EmergencyNumber({ number, children }: { number: string; children?: stri
   );
 }
 
-/** What to do in an emergency, with the number to call when we know it for this country */
-export function EmergencyLine() {
+/**
+ * What to do in an emergency, with the number to call when we know it for this country. Speaks
+ * to the person in danger, or about them when it is given a name.
+ */
+export function EmergencyLine({ about }: { about?: string }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const { emergency, region } = helpHere();
+  const words = about ? 'comments.worried' : 'comments.help';
   return (
     <Text style={[text.body, styles.emergency, { color: colors.textPrimary }]}>
       {emergency ? (
         <Trans
-          i18nKey="comments.help.danger"
+          i18nKey={`${words}.danger`}
           context={region ?? undefined}
-          values={{ number: emergency }}
+          values={{ number: emergency, name: about }}
           components={{ number: <EmergencyNumber number={emergency} /> }}
         />
       ) : (
-        t('comments.help.dangerAnywhere')
+        t(`${words}.dangerAnywhere`, { name: about })
       )}
     </Text>
   );
@@ -119,16 +122,14 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
-    <Sheet title={t('comments.help.title')} onClose={onClose}>
+    <Sheet title={t('comments.help.title')} onClose={onClose} masked>
       <ScrollView style={styles.scrolls} testID="comment-help">
-        <Private>
-          <Text style={[text.body, { color: colors.textPrimary }]}>{t('comments.help.lead')}</Text>
-          <HelpDetails />
-          <EmergencyLine />
-          <Text style={[text.label, styles.limits, { color: colors.textSecondary }]}>
-            {t('comments.help.limits')}
-          </Text>
-        </Private>
+        <Text style={[text.body, { color: colors.textPrimary }]}>{t('comments.help.lead')}</Text>
+        <HelpDetails />
+        <EmergencyLine />
+        <Text style={[text.label, styles.limits, { color: colors.textSecondary }]}>
+          {t('comments.help.limits')}
+        </Text>
       </ScrollView>
     </Sheet>
   );

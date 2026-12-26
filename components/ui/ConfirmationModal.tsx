@@ -11,6 +11,7 @@ import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DialogBackdrop } from '@/components/ui/DialogBackdrop';
 import { DialogTitle } from '@/components/ui/DialogTitle';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
@@ -40,6 +41,8 @@ interface ConfirmationModalProps {
   icon?: IconName;
   buttons: ConfirmationButton[];
   onClose?: () => void;
+  /** Keeps the dialog out of the screen recordings: its words name a person */
+  masked?: boolean;
 }
 
 export function ConfirmationModal({
@@ -49,9 +52,11 @@ export function ConfirmationModal({
   icon = 'help-circle-outline',
   buttons,
   onClose,
+  masked = false,
 }: ConfirmationModalProps) {
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
+  const Dialog = masked ? Private : View;
 
   const handleButtonPress = (button: ConfirmationButton) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -78,7 +83,7 @@ export function ConfirmationModal({
       <View style={styles.backdrop} onAccessibilityEscape={handleBackdropPress}>
         <BlurredBackdrop />
         <DialogBackdrop onPress={handleBackdropPress} testID="confirmation-modal-backdrop" />
-        <View style={styles.dialog}>
+        <Dialog style={styles.dialog}>
           <View
             style={styles.iconContainer}
             accessibilityElementsHidden
@@ -118,7 +123,7 @@ export function ConfirmationModal({
               </Tappable>
             ))}
           </View>
-        </View>
+        </Dialog>
       </View>
     </Modal>
   );

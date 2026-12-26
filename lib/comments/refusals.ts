@@ -13,6 +13,8 @@ const KINDS: Record<string, Exclude<Refusal['kind'], 'terms'>> = {
 
 type Body = { error?: unknown; details?: { version?: unknown } };
 
+export const isGone = (error: unknown) => (error as Body | null)?.error === 'NOT_FOUND';
+
 /** What the server's answer means for the person who sent something */
 export function refusalOf(error: unknown): Refusal {
   if (isNoConnection(error)) return { kind: 'offline' };

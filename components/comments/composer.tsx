@@ -3,12 +3,13 @@
  * will read it and, above the box, what the server answered to the last one.
  */
 
-import { type ReactNode, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
-import { FailureLine, text, usePalette } from '@/components/reading-plans/ui';
+import { text, usePalette } from '@/components/reading-plans/ui';
+import { Private } from '@/components/ui/Private';
 import type { CommentAnswer, SendComment } from '@/hooks/comments';
 import { COMMENT_LIMIT, CONTACT, type LengthProblem, TERMS_URL } from '@/lib/comments/rules';
 import { controlSpecs, pageSpecs, spacing } from '@/theme/tokens';
@@ -16,7 +17,16 @@ import { announce } from '@/utils/announce';
 import { openLink } from '@/utils/open-link';
 import { AgreementSheet } from './agreement-sheet';
 import { useWaysToGetHelp } from './help-sheet';
-import { GrowingField, LinkRow, MessageCard, PageLink, Private, TextLink, WrittenText } from './ui';
+import {
+  GrowingField,
+  LinkRow,
+  MessageCard,
+  PageLink,
+  Said,
+  SaidFailure,
+  TextLink,
+  WrittenText,
+} from './ui';
 
 export function Composer({ talk, audience }: { talk: SendComment; audience: string }) {
   const { t, i18n } = useTranslation();
@@ -110,14 +120,6 @@ function problemText(problem: LengthProblem, t: Translate, language: string): st
   });
 }
 
-/** The web's screen readers read an alert when it appears; on a phone it has to be said */
-function Said({ words, children }: { words: string; children: ReactNode }) {
-  useEffect(() => {
-    if (Platform.OS !== 'web') announce(words);
-  }, [words]);
-  return children;
-}
-
 function Answer({ answer }: { answer: CommentAnswer }) {
   const { t } = useTranslation();
   if (answer === 'refused') {
@@ -158,11 +160,7 @@ function Answer({ answer }: { answer: CommentAnswer }) {
     );
   }
   const message = t(`comments.answer.${answer}`);
-  return (
-    <Said words={message}>
-      <FailureLine message={message} />
-    </Said>
-  );
+  return <SaidFailure message={message} />;
 }
 
 /** Stays beside the box after the message with help was closed, until the person leaves */
