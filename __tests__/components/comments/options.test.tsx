@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { getLocales } from 'expo-localization';
 import { HttpResponse, http } from 'msw';
 import { useState } from 'react';
-import { AccessibilityInfo, Linking, Text } from 'react-native';
+import { AccessibilityInfo, Linking, ScrollView, Text } from 'react-native';
 import { CommentBlock } from '@/components/comments/comment-block';
 import { CommentOptions, OptionsSheet } from '@/components/comments/options-sheet';
 import { ActionRow } from '@/components/reading-plans/rows';
@@ -327,6 +327,22 @@ describe('reporting a comment', () => {
     recover();
     await press('report-send');
     expect(await screen.findByText('Thank you')).toBeTruthy();
+  });
+
+  it('keeps the note in sight while it is written, and leaves the list alone otherwise', async () => {
+    const toEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => {});
+    await startReport(INSULT);
+    const keyboardShrinksSheet = () =>
+      fireEvent(screen.getByTestId('report-reasons'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 200 } },
+      });
+    keyboardShrinksSheet();
+    expect(toEnd).not.toHaveBeenCalled();
+
+    fireEvent(screen.getByTestId('report-note'), 'focus');
+    keyboardShrinksSheet();
+    expect(toEnd).toHaveBeenCalled();
+    toEnd.mockRestore();
   });
 
   it('says so when the comment was deleted in the meantime', async () => {

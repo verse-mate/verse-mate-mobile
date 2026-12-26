@@ -49,7 +49,13 @@ export function TextLink({
 }) {
   const { colors } = usePalette();
   return (
-    <Tappable accessibilityRole="link" onPress={onPress} style={styles.link} testID={testID}>
+    <Tappable
+      accessibilityRole="link"
+      onPress={onPress}
+      style={styles.link}
+      hitSlop={TOUCH_REACH}
+      testID={testID}
+    >
       <Text style={[text.label, { color: colors.goldText }]}>{title}</Text>
     </Tappable>
   );
@@ -65,6 +71,7 @@ export function PageLink({ title, url, testID }: { title: string; url: string; t
       accessibilityLabel={`${title}, ${t('comments.opensInBrowser')}`}
       onPress={() => void openLink(url)}
       style={styles.link}
+      hitSlop={TOUCH_REACH}
       testID={testID}
     >
       <Text style={[text.label, { color: colors.goldText }]}>{title}</Text>
@@ -131,7 +138,7 @@ export function MessageCard({
             accessible
             accessibilityRole="alert"
             tabIndex={-1}
-            style={[styles.messageWords, NO_RING]}
+            style={[styles.messageText, NO_RING]}
           >
             <Text style={[text.body, { color: colors.textPrimary }]}>{title}</Text>
             <Text style={[text.label, { color: colors.textSecondary }]}>{body}</Text>
@@ -170,7 +177,7 @@ export function GrowingField({
       {...rest}
       ref={input}
       multiline
-      rows={1}
+      rows={Platform.OS === 'web' ? 1 : undefined}
       value={value}
       invalid={invalid}
       placeholderTextColor={colors.textTertiary}
@@ -206,9 +213,12 @@ export function WrittenText({ value, label }: { value: string; label: string }) 
 
 const NO_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 const LINK_REACH = (controlSpecs.height - lineHeights.bodySmall) / 2;
+const TOUCH_REACH = { top: LINK_REACH, bottom: LINK_REACH };
+const WEB_REACH =
+  Platform.OS === 'web' ? { paddingVertical: LINK_REACH, marginVertical: -LINK_REACH } : null;
 
 const styles = StyleSheet.create({
-  link: { alignSelf: 'flex-start', paddingVertical: LINK_REACH, marginVertical: -LINK_REACH },
+  link: { alignSelf: 'flex-start', ...WEB_REACH },
   linkRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xl },
   message: {
     flexDirection: 'row',
@@ -217,6 +227,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   messageWords: { flex: 1, gap: spacing.xs },
+  messageText: { gap: spacing.xs },
   field: {
     borderWidth: 1,
     borderRadius: controlSpecs.radius,
