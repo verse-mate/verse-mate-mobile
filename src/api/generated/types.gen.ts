@@ -18578,3 +18578,863 @@ export type GetFeaturesResponses = {
 };
 
 export type GetFeaturesResponse = GetFeaturesResponses[keyof GetFeaturesResponses];
+
+export type PostCommentsTermsData = {
+    body: {
+        version: string | number;
+    };
+    path?: never;
+    query?: never;
+    url: '/comments/terms';
+};
+
+export type PostCommentsTermsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostCommentsTermsError = PostCommentsTermsErrors[keyof PostCommentsTermsErrors];
+
+export type PostCommentsTermsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PostCommentsTermsResponse = PostCommentsTermsResponses[keyof PostCommentsTermsResponses];
+
+export type GetCommentsLateHelpData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/comments/late-help';
+};
+
+export type GetCommentsLateHelpErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetCommentsLateHelpError = GetCommentsLateHelpErrors[keyof GetCommentsLateHelpErrors];
+
+export type GetCommentsLateHelpResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        comments: string[];
+    };
+};
+
+export type GetCommentsLateHelpResponse = GetCommentsLateHelpResponses[keyof GetCommentsLateHelpResponses];
+
+export type PostCommentsLateHelpByCommentIdShownData = {
+    body?: never;
+    path: {
+        commentId: string;
+    };
+    query?: never;
+    url: '/comments/late-help/{commentId}/shown';
+};
+
+export type PostCommentsLateHelpByCommentIdShownErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostCommentsLateHelpByCommentIdShownError = PostCommentsLateHelpByCommentIdShownErrors[keyof PostCommentsLateHelpByCommentIdShownErrors];
+
+export type PostCommentsLateHelpByCommentIdShownResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PostCommentsLateHelpByCommentIdShownResponse = PostCommentsLateHelpByCommentIdShownResponses[keyof PostCommentsLateHelpByCommentIdShownResponses];
+
+export type DeleteCommentsByCommentIdData = {
+    body?: never;
+    path: {
+        commentId: string;
+    };
+    query?: never;
+    url: '/comments/{commentId}';
+};
+
+export type DeleteCommentsByCommentIdErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type DeleteCommentsByCommentIdError = DeleteCommentsByCommentIdErrors[keyof DeleteCommentsByCommentIdErrors];
+
+export type DeleteCommentsByCommentIdResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type DeleteCommentsByCommentIdResponse = DeleteCommentsByCommentIdResponses[keyof DeleteCommentsByCommentIdResponses];
+
+export type PostCommentsByCommentIdReportsData = {
+    body: {
+        reason: 'insult' | 'hatred' | 'sexual' | 'violence' | 'spam' | 'worried' | 'other';
+        note?: string;
+    };
+    path: {
+        commentId: string;
+    };
+    query?: never;
+    url: '/comments/{commentId}/reports';
+};
+
+export type PostCommentsByCommentIdReportsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostCommentsByCommentIdReportsError = PostCommentsByCommentIdReportsErrors[keyof PostCommentsByCommentIdReportsErrors];
+
+export type PostCommentsByCommentIdReportsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PostCommentsByCommentIdReportsResponse = PostCommentsByCommentIdReportsResponses[keyof PostCommentsByCommentIdReportsResponses];
+
+export type GetPeopleBlockedData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/people/blocked';
+};
+
+export type GetPeopleBlockedErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetPeopleBlockedError = GetPeopleBlockedErrors[keyof GetPeopleBlockedErrors];
+
+export type GetPeopleBlockedResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        people: {
+            id: string;
+            first_name: string | null;
+            full_name: string | null;
+            picture: string | null;
+            hidden: boolean;
+        }[];
+    };
+};
+
+export type GetPeopleBlockedResponse = GetPeopleBlockedResponses[keyof GetPeopleBlockedResponses];
+
+export type DeletePeopleByPersonIdBlockData = {
+    body?: never;
+    path: {
+        personId: string;
+    };
+    query?: never;
+    url: '/people/{personId}/block';
+};
+
+export type DeletePeopleByPersonIdBlockErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type DeletePeopleByPersonIdBlockError = DeletePeopleByPersonIdBlockErrors[keyof DeletePeopleByPersonIdBlockErrors];
+
+export type DeletePeopleByPersonIdBlockResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type DeletePeopleByPersonIdBlockResponse = DeletePeopleByPersonIdBlockResponses[keyof DeletePeopleByPersonIdBlockResponses];
+
+export type PutPeopleByPersonIdBlockData = {
+    body?: never;
+    path: {
+        personId: string;
+    };
+    query?: never;
+    url: '/people/{personId}/block';
+};
+
+export type PutPeopleByPersonIdBlockErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PutPeopleByPersonIdBlockError = PutPeopleByPersonIdBlockErrors[keyof PutPeopleByPersonIdBlockErrors];
+
+export type PutPeopleByPersonIdBlockResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PutPeopleByPersonIdBlockResponse = PutPeopleByPersonIdBlockResponses[keyof PutPeopleByPersonIdBlockResponses];
+
+export type PostPeopleByPersonIdReportsData = {
+    body: {
+        reason: 'name' | 'picture' | 'behavior';
+        note?: string;
+    };
+    path: {
+        personId: string;
+    };
+    query?: never;
+    url: '/people/{personId}/reports';
+};
+
+export type PostPeopleByPersonIdReportsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostPeopleByPersonIdReportsError = PostPeopleByPersonIdReportsErrors[keyof PostPeopleByPersonIdReportsErrors];
+
+export type PostPeopleByPersonIdReportsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PostPeopleByPersonIdReportsResponse = PostPeopleByPersonIdReportsResponses[keyof PostPeopleByPersonIdReportsResponses];
