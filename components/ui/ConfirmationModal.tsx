@@ -6,8 +6,10 @@
  */
 
 import * as Haptics from 'expo-haptics';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogBackdrop } from '@/components/ui/DialogBackdrop';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
@@ -75,14 +77,7 @@ export function ConfirmationModal({
     >
       <View style={styles.backdrop} onAccessibilityEscape={handleBackdropPress}>
         <BlurredBackdrop />
-        <Pressable
-          accessible={false}
-          focusable={false}
-          importantForAccessibility="no"
-          style={StyleSheet.absoluteFill}
-          onPress={handleBackdropPress}
-          testID="confirmation-modal-backdrop"
-        />
+        <DialogBackdrop onPress={handleBackdropPress} testID="confirmation-modal-backdrop" />
         <View style={styles.dialog}>
           <View
             style={styles.iconContainer}
@@ -92,9 +87,7 @@ export function ConfirmationModal({
             <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
           </View>
 
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
+          <DialogTitle style={styles.title}>{title}</DialogTitle>
 
           <Text style={styles.message}>{message}</Text>
 
