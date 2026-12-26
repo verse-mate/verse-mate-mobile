@@ -3,9 +3,16 @@
  * with the offer to block, and, for a report made out of worry, where to find help.
  */
 
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Keyboard,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Button } from '@/components/Button';
 import { PickRow } from '@/components/reading-plans/rows';
 import { SecondaryButton, text, usePalette } from '@/components/reading-plans/ui';
@@ -46,9 +53,25 @@ export function ReportForm({
 }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const writing = useRef(false);
+  const keepNoteInSight = useCallback(() => {
+    if (writing.current) scroller.current?.scrollToEnd({ animated: false });
+  }, []);
+  useEffect(() => {
+    const up = Keyboard.addListener('keyboardDidShow', keepNoteInSight);
+    return () => up.remove();
+  }, [keepNoteInSight]);
   return (
     <>
-      <ScrollView style={styles.scrolls} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scroller}
+        onLayout={keepNoteInSight}
+        onContentSizeChange={keepNoteInSight}
+        style={styles.scrolls}
+        keyboardShouldPersistTaps="handled"
+        testID="report-reasons"
+      >
         <Text style={[text.label, styles.intro, { color: colors.textSecondary }]}>
           {t(`comments.report.${about}Intro`, { name })}
         </Text>
@@ -67,6 +90,12 @@ export function ReportForm({
           <GrowingField
             value={report.note}
             onChangeText={report.setNote}
+            onFocus={() => {
+              writing.current = true;
+            }}
+            onBlur={() => {
+              writing.current = false;
+            }}
             editable={!report.sending}
             invalid={report.tooLong}
             accessibilityLabel={t('comments.report.note')}
