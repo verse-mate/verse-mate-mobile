@@ -240,12 +240,11 @@ export default function PlanDayScreen() {
   const longDate = (value: string) =>
     formatPlanDate(value, i18n.language, { month: 'long', day: 'numeric' });
 
-  const closed = (then?: () => void) =>
-    then &&
-    (() => {
-      setOverlay(null);
-      then();
-    });
+  const { invite } = inviting;
+  /** iOS opens no share sheet over one that is leaving, so the menu stays until it closes */
+  const inviteFromMenu =
+    invite &&
+    (() => void invite().finally(() => setOverlay((shown) => (shown === 'menu' ? null : shown))));
   const offerCatchUp = sharesDates ? undefined : () => setOverlay('catch-up');
 
   const more = active ? (
@@ -276,7 +275,7 @@ export default function PlanDayScreen() {
       >
         <Section>
           {group?.people.length === 1 ? (
-            <NobodyYet person={group.people[0]} day={dayNumber} onInvite={inviting.invite} />
+            <NobodyYet person={group.people[0]} day={dayNumber} onInvite={invite} />
           ) : null}
           {group && group.people.length > 1 ? (
             <PeopleRow
@@ -341,7 +340,7 @@ export default function PlanDayScreen() {
       {overlay === 'menu' ? (
         <MenuSheet
           onClose={() => setOverlay(null)}
-          onInvite={closed(inviting.invite)}
+          onInvite={inviteFromMenu}
           onSettings={() => {
             setOverlay(null);
             router.push({

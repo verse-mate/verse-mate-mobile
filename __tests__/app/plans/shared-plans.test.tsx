@@ -248,6 +248,28 @@ describe('inviting to a plan already running', () => {
     expect(share.mock.calls[0][0]).toEqual({ message: expect.stringMatching(/December 6/) });
   });
 
+  it('keeps the menu under the share sheet, which iOS does not open over one that is leaving', async () => {
+    const { run } = shared(TODAY, { Bruno: [] });
+    openDay(run);
+    await screen.findByTestId('plan-people');
+    let close = () => {};
+    share.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          close = () => resolve({ action: Share.dismissedAction, activityType: undefined });
+        })
+    );
+    await press('plan-day-menu');
+    await press('plan-menu-invite');
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('plan-menu-invite')).toBeTruthy();
+    await press('plan-menu-invite');
+    expect(share).toHaveBeenCalledTimes(1);
+
+    await act(async () => close());
+    expect(screen.queryByTestId('plan-menu-invite')).toBeNull();
+  });
+
   it('is not in the menu with the feature off, for a plan read alone', async () => {
     allow({ 'reading-plans': true, 'plan-groups': false });
     openDay(openMockRun(MOCK_ACCOUNT, SLUG, TODAY).run);

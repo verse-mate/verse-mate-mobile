@@ -37,16 +37,20 @@ export function useInviting({
     setSending(false);
   };
 
-  const invite = () => {
-    if (group) {
-      void sendTo(group);
-      return;
+  const openToFriends = async () => {
+    if (!run) return;
+    try {
+      return await sharePlan.mutateAsync(run.subscriptionId);
+    } catch (error) {
+      onFailed(error as PlanStoreError);
     }
-    if (!run || sharePlan.isPending) return;
-    sharePlan.mutate(run.subscriptionId, {
-      onSuccess: (shared) => void sendTo(shared),
-      onError: onFailed,
-    });
+  };
+
+  /** Ends when the invitation is out of the way */
+  const invite = async () => {
+    if (sending || sharePlan.isPending) return;
+    const shared = group ?? (await openToFriends());
+    if (shared) await sendTo(shared);
   };
 
   const inviteRef = useRef(invite);
@@ -54,7 +58,7 @@ export function useInviting({
   const ready = atOnce && !!group;
   useEffect(() => {
     if (!ready) return;
-    inviteRef.current();
+    void inviteRef.current();
     router.setParams({ invite: undefined });
   }, [ready]);
 
