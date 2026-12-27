@@ -118,11 +118,14 @@ export const MOCK_ACCOUNT = 'user-1';
 
 export const mockRunId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-type StoredRun = {
+export type StoredRun = {
   subscriptionId: string;
   owner: string;
   slug: string;
   startDate: string;
+  countsFrom: number;
+  groupId: string | null;
+  removedFrom: string | null;
   status: 'active' | 'completed' | 'stopped';
   ticked: Map<number, Set<number>>;
   createdSeq: number;
@@ -157,7 +160,7 @@ const tickClock = () => {
 
 const seqTime = (seq: number) => new Date(Date.UTC(2026, 0, 1) + seq * 1000).toISOString();
 
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
@@ -214,7 +217,7 @@ function isDayComplete(run: StoredRun, plan: PlanDetail, dayNumber: number): boo
   return positionsOf(plan, dayNumber).every((p) => ticked.has(p));
 }
 
-function toRun(run: StoredRun, today: string): Run {
+export function toRun(run: StoredRun, today: string): Run {
   const plan = PLANS[run.slug];
   const duration = Number(plan.duration_days);
   const active = run.status === 'active';
@@ -228,7 +231,9 @@ function toRun(run: StoredRun, today: string): Run {
       ticked: [...(run.ticked.get(dayNumber) ?? [])].sort((a, b) => a - b),
     };
   });
-  const missed = active ? days.filter((d) => !d.complete && d.date < today) : [];
+  const missed = active
+    ? days.filter((d) => !d.complete && d.date < today && d.day_number >= run.countsFrom)
+    : [];
   const ahead = days.filter((d) => d.complete && d.date > today);
   const completedDays = days.filter((d) => d.complete).length;
   const schedule: Run['schedule'] = !active
@@ -246,6 +251,7 @@ function toRun(run: StoredRun, today: string): Run {
     cover_style: plan.cover_style,
     status: active ? 'active' : 'completed',
     start_date: run.startDate,
+    starts_on: active && run.startDate > today ? run.startDate : null,
     end_date: addDays(run.startDate, duration - 1),
     today,
     day_due: active
@@ -254,13 +260,15 @@ function toRun(run: StoredRun, today: string): Run {
     completed_days: completedDays,
     progress_percent: Math.round((completedDays / duration) * 100),
     schedule,
+    group_id: run.groupId,
+    removed_from: run.groupId ? null : run.removedFrom,
     missed_days: missed.map((d) => ({ day_number: d.day_number, date: d.date, title: d.title })),
     completed_at: run.completedSeq === null ? null : seqTime(run.completedSeq),
     days,
   };
 }
 
-function apiError(
+export function apiError(
   status: number,
   error: string,
   message: string,
@@ -269,7 +277,7 @@ function apiError(
   return HttpResponse.json({ error, message, ...(details ? { details } : {}) }, { status });
 }
 
-const invalidBearer = () =>
+export const invalidBearer = () =>
   HttpResponse.json({ name: 'Error', message: 'Invalid bearer token' }, { status: 401 });
 
 const notFound = () => apiError(404, 'NOT_FOUND', 'Reading plan not found');
@@ -278,7 +286,7 @@ const finished = () =>
   apiError(409, 'RUN_COMPLETED', 'This plan is finished and can no longer change');
 const noSuchPlan = () => apiError(404, 'NOT_FOUND', 'No reading plan has that name');
 
-function ownRun(
+export function ownRun(
   owner: string,
   subscriptionId: string | readonly string[] | undefined
 ): { run: StoredRun } | { refusal: Response } {
@@ -302,6 +310,42 @@ function badgeCounts(owner: string) {
     completed: mine.filter((r) => r.status === 'completed').length,
   };
 }
+
+export function openMockRun(owner: string, slug: string, startDate: string) {
+  const { started } = badgeCounts(owner);
+  const run: StoredRun = {
+    subscriptionId: mockRunId(nextRunNumber++),
+    owner,
+    slug,
+    startDate,
+    countsFrom: 1,
+    groupId: null,
+    removedFrom: null,
+    status: 'active',
+    ticked: new Map(),
+    createdSeq: tickClock(),
+    lastReadSeq: null,
+    completedSeq: null,
+  };
+  runs.push(run);
+  return { run, badges: crossed('plan_started', started, started + 1) };
+}
+
+export const mockAccount = () => account;
+
+export const mockPlan = (slug: string): PlanDetail | undefined => PLANS[slug];
+
+export const activeMockRun = (owner: string, slug: string) =>
+  ownedBy(owner).find((r) => r.slug === slug && r.status === 'active');
+
+export const mockRunIn = (groupId: string) => runs.find((r) => r.groupId === groupId);
+
+export const mockRunRemovedFrom = (groupId: string) => runs.find((r) => r.removedFrom === groupId);
+
+export const finishedMockDays = (run: StoredRun) =>
+  PLANS[run.slug].days
+    .map((day) => Number(day.day_number))
+    .filter((day) => isDayComplete(run, PLANS[run.slug], day));
 
 export const readingPlansHandlers = [
   http.get(`${BASE}/catalog`, () => HttpResponse.json(mockCatalog)),
@@ -370,6 +414,7 @@ export const readingPlansHandlers = [
         missed_days: _missed,
         end_date: _end,
         today: _today,
+        removed_from: _removed,
         ...rest
       } = toRun(stored, today);
       return {
@@ -393,29 +438,14 @@ export const readingPlansHandlers = [
     const owner = account;
     const { slug, today } = (await request.json()) as { slug: string; today: string };
     if (!PLANS[slug]) return noSuchPlan();
-    const open = ownedBy(owner).find((r) => r.slug === slug && r.status === 'active');
+    const open = activeMockRun(owner, slug);
     if (open) {
       return apiError(409, 'PLAN_ALREADY_ACTIVE', 'You are already following this plan', {
         subscription_id: open.subscriptionId,
       });
     }
-    const { started } = badgeCounts(owner);
-    const run: StoredRun = {
-      subscriptionId: mockRunId(nextRunNumber++),
-      owner,
-      slug,
-      startDate: today,
-      status: 'active',
-      ticked: new Map(),
-      createdSeq: tickClock(),
-      lastReadSeq: null,
-      completedSeq: null,
-    };
-    runs.push(run);
-    const body: PostReadingPlansMeResponse = {
-      run: toRun(run, today),
-      badges_earned: crossed('plan_started', started, started + 1),
-    };
+    const { run, badges } = openMockRun(owner, slug, today);
+    const body: PostReadingPlansMeResponse = { run: toRun(run, today), badges_earned: badges };
     return HttpResponse.json(body);
   }),
 
@@ -433,6 +463,7 @@ export const readingPlansHandlers = [
     const { run } = found;
     if (run.status === 'completed') return finished();
     run.status = 'stopped';
+    run.groupId = null;
     run.ticked.clear();
     return HttpResponse.json(true);
   }),
