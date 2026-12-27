@@ -228,7 +228,9 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
           />
 
           <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-            <Text selectable selectionColor={colors.selection} style={styles.wordTitle}>{displayWord}</Text>
+            <Text selectable selectionColor={colors.selection} style={styles.wordTitle}>
+              {displayWord}
+            </Text>
 
             {/* Loading State */}
             {state.loading && (
@@ -260,9 +262,17 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
                       <Text style={styles.strongsBadgeText}>{state.strongsNum}</Text>
                     </View>
                   )}
-                  <Text selectable selectionColor={colors.selection} style={styles.lemmaText}>{state.strongsEntry.lemma}</Text>
+                  <Text selectable selectionColor={colors.selection} style={styles.lemmaText}>
+                    {state.strongsEntry.lemma}
+                  </Text>
                   <View style={styles.definitionBox}>
-                    <Text selectable selectionColor={colors.selection} style={styles.definitionText}>{state.strongsEntry.definition}</Text>
+                    <Text
+                      selectable
+                      selectionColor={colors.selection}
+                      style={styles.definitionText}
+                    >
+                      {state.strongsEntry.definition}
+                    </Text>
                   </View>
                 </View>
 
@@ -270,7 +280,13 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
                 {state.strongsEntry.derivation && (
                   <View>
                     <Text style={styles.sectionLabel}>Derivation</Text>
-                    <Text selectable selectionColor={colors.selection} style={styles.derivationText}>{state.strongsEntry.derivation}</Text>
+                    <Text
+                      selectable
+                      selectionColor={colors.selection}
+                      style={styles.derivationText}
+                    >
+                      {state.strongsEntry.derivation}
+                    </Text>
                   </View>
                 )}
 
@@ -278,7 +294,9 @@ export function DictionaryModal({ visible, word, strongsNumber, onClose }: Dicti
                 {state.strongsEntry.kjvTranslation && (
                   <View>
                     <Text style={styles.sectionLabel}>KJV</Text>
-                    <Text selectable selectionColor={colors.selection} style={styles.kjvText}>{state.strongsEntry.kjvTranslation}</Text>
+                    <Text selectable selectionColor={colors.selection} style={styles.kjvText}>
+                      {state.strongsEntry.kjvTranslation}
+                    </Text>
                   </View>
                 )}
               </View>

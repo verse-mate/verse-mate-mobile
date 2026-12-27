@@ -299,7 +299,8 @@ export function WordDefinitionTooltip({
    * Get verse reference
    */
   // None when the word was looked up on its own (from the search), not from a verse
-  const verseReference = bookName && verseNumber ? `${bookName} ${chapterNumber}:${verseNumber}` : null;
+  const verseReference =
+    bookName && verseNumber ? `${bookName} ${chapterNumber}:${verseNumber}` : null;
 
   /**
    * Build content for copy/share
@@ -496,7 +497,9 @@ export function WordDefinitionTooltip({
                 state.hasNative) && (
                 <View>
                   {/* Word Title */}
-                  <Text selectable selectionColor={colors.selection} style={styles.wordTitle}>{displayWord}</Text>
+                  <Text selectable selectionColor={colors.selection} style={styles.wordTitle}>
+                    {displayWord}
+                  </Text>
 
                   {/* Easton's Bible Dictionary Definition */}
                   {state.source === 'easton' && state.eastonEntry && (
@@ -504,7 +507,13 @@ export function WordDefinitionTooltip({
                       {/* Definition (scrollable) */}
                       <View style={styles.definitionScroll}>
                         <View style={styles.definitionBox}>
-                          <Text selectable selectionColor={colors.selection} style={styles.definitionText}>{state.eastonEntry.definition}</Text>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={styles.definitionText}
+                          >
+                            {state.eastonEntry.definition}
+                          </Text>
                         </View>
                       </View>
 
@@ -513,7 +522,12 @@ export function WordDefinitionTooltip({
                         state.eastonEntry.scriptureRefs.length > 0 && (
                           <View style={styles.refsContainer} testID="easton-scripture-refs">
                             <Text style={styles.refsLabel}>Scripture References</Text>
-                            <Text selectable selectionColor={colors.selection} style={styles.refsText} numberOfLines={3}>
+                            <Text
+                              selectable
+                              selectionColor={colors.selection}
+                              style={styles.refsText}
+                              numberOfLines={3}
+                            >
                               {state.eastonEntry.scriptureRefs.join(', ')}
                             </Text>
                           </View>
@@ -548,19 +562,31 @@ export function WordDefinitionTooltip({
                       )}
 
                       {/* Original Word (Lemma) */}
-                      <Text selectable selectionColor={colors.selection} style={styles.lemmaText}>{state.strongsEntry.lemma}</Text>
+                      <Text selectable selectionColor={colors.selection} style={styles.lemmaText}>
+                        {state.strongsEntry.lemma}
+                      </Text>
 
                       {/* Definition */}
                       <View style={styles.definitionScroll}>
                         <View style={styles.definitionBox}>
-                          <Text selectable selectionColor={colors.selection} style={styles.definitionText}>{state.strongsEntry.definition}</Text>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={styles.definitionText}
+                          >
+                            {state.strongsEntry.definition}
+                          </Text>
                         </View>
 
                         {/* Derivation */}
                         {state.strongsEntry.derivation && (
                           <View style={styles.derivationContainer}>
                             <Text style={styles.derivationLabel}>Derivation</Text>
-                            <Text selectable selectionColor={colors.selection} style={styles.derivationText}>
+                            <Text
+                              selectable
+                              selectionColor={colors.selection}
+                              style={styles.derivationText}
+                            >
                               {state.strongsEntry.derivation}
                             </Text>
                           </View>
@@ -570,7 +596,13 @@ export function WordDefinitionTooltip({
                         {state.strongsEntry.kjvTranslation && (
                           <View style={styles.kjvContainer}>
                             <Text style={styles.kjvLabel}>KJV</Text>
-                            <Text selectable selectionColor={colors.selection} style={styles.kjvText}>{state.strongsEntry.kjvTranslation}</Text>
+                            <Text
+                              selectable
+                              selectionColor={colors.selection}
+                              style={styles.kjvText}
+                            >
+                              {state.strongsEntry.kjvTranslation}
+                            </Text>
                           </View>
                         )}
                       </View>
@@ -581,14 +613,24 @@ export function WordDefinitionTooltip({
                   {state.source === 'webster' && state.websterEntry && (
                     <View style={styles.definitionScroll}>
                       <View style={styles.definitionBox}>
-                        <Text selectable selectionColor={colors.selection} style={styles.definitionText}>{state.websterEntry.definition}</Text>
+                        <Text
+                          selectable
+                          selectionColor={colors.selection}
+                          style={styles.definitionText}
+                        >
+                          {state.websterEntry.definition}
+                        </Text>
                       </View>
                     </View>
                   )}
 
                   {/* Verse Reference */}
                   {verseReference ? (
-                    <Text selectable selectionColor={colors.selection} style={styles.verseReference}>
+                    <Text
+                      selectable
+                      selectionColor={colors.selection}
+                      style={styles.verseReference}
+                    >
                       {verseReference}
                     </Text>
                   ) : null}

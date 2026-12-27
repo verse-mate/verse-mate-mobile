@@ -306,8 +306,16 @@ export function LexiconPopover({
                 />
               ) : null}
               <View style={styles.headerRow}>
-                <Text selectable selectionColor={colors.selection} style={styles.translit}>{entry.translit}</Text>
-                <Text selectable selectionColor={colors.selection} style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}>{entry.lemma}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.translit}>
+                  {entry.translit}
+                </Text>
+                <Text
+                  selectable
+                  selectionColor={colors.selection}
+                  style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}
+                >
+                  {entry.lemma}
+                </Text>
               </View>
               <Text selectable selectionColor={colors.selection} style={styles.metaLine}>
                 {entry.pos} • {entry.strongs}
@@ -331,7 +339,9 @@ export function LexiconPopover({
                 styles={styles}
                 testID={`${testID}-contextual`}
               >
-                <Text selectable selectionColor={colors.selection} style={styles.bodyText}>{contextual}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.bodyText}>
+                  {contextual}
+                </Text>
               </Section>
             ) : null}
 
@@ -341,7 +351,9 @@ export function LexiconPopover({
                   {entry.semanticRange.map((s) => (
                     <View key={s} style={styles.listRow}>
                       <Text style={styles.listBullet}>•</Text>
-                      <Text selectable selectionColor={colors.selection} style={styles.listText}>{s}</Text>
+                      <Text selectable selectionColor={colors.selection} style={styles.listText}>
+                        {s}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -363,12 +375,28 @@ export function LexiconPopover({
                     return (
                       <View key={`${r.lemma}-${i}`} style={styles.relatedItem}>
                         <View style={styles.relatedHeadRow}>
-                          <Text selectable selectionColor={colors.selection} style={[styles.relatedLemma, rIsHebrew && styles.lemmaRtl]}>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={[styles.relatedLemma, rIsHebrew && styles.lemmaRtl]}
+                          >
                             {r.lemma}
                           </Text>
-                          <Text selectable selectionColor={colors.selection} style={styles.relatedTranslit}>{r.translit}</Text>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={styles.relatedTranslit}
+                          >
+                            {r.translit}
+                          </Text>
                         </View>
-                        <Text selectable selectionColor={colors.selection} style={styles.relatedNote}>{r.note}</Text>
+                        <Text
+                          selectable
+                          selectionColor={colors.selection}
+                          style={styles.relatedNote}
+                        >
+                          {r.note}
+                        </Text>
                       </View>
                     );
                   })}
@@ -379,7 +407,9 @@ export function LexiconPopover({
             {/* LEXICAL NOTE */}
             {entry.notes ? (
               <Section label="Lexical note" styles={styles} testID={`${testID}-notes`}>
-                <Text selectable selectionColor={colors.selection} style={styles.notesText}>{entry.notes}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.notesText}>
+                  {entry.notes}
+                </Text>
               </Section>
             ) : null}
 
