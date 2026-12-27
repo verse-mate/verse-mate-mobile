@@ -36,6 +36,10 @@ jest.mock('@/lib/analytics/analytics', () => ({
   analytics: { track: jest.fn() },
 }));
 
+jest.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'reader' }, isAuthenticated: true }),
+}));
+
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));

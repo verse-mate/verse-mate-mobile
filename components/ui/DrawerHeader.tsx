@@ -98,7 +98,11 @@ export function DrawerHeader({
                 <Icon name="chevron-back" size={iconSizes.control} color={colors.textPrimary} />
               </Tappable>
             ) : null}
-            <Title key={title} style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>
+            <Title
+              key={onBack ? `step ${title}` : title}
+              style={[styles.title, { color: colors.goldText }]}
+              numberOfLines={1}
+            >
               {title}
             </Title>
           </View>

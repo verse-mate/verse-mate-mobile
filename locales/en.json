@@ -723,7 +723,100 @@
       "startsOn": "Starts {{date}}",
       "deleteComments": "Also delete my comments",
       "commentsStay": "If you don’t, they stay for the others",
-      "commentsGo": "They disappear for everyone, and can’t be brought back"
+      "commentsGo": "They disappear for everyone, and can’t be brought back",
+      "startWithFriends": "Start with Friends",
+      "firstDay": "First day",
+      "firstDayIntro": "Everyone reads the same days, starting on the one you pick.",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "nextInvite": "Next, you send the invitation. Up to four people can join you.",
+      "startAndInvite": "Start and Invite",
+      "invite": "Invite Friends",
+      "inviteHint": "Read these same days together, up to five people",
+      "inviteFailed": "Couldn’t share the plan. Nothing was changed, so try again.",
+      "planOver": "This plan’s last day has passed, so it can’t be shared any more.",
+      "nobodyJoined": "Nobody has joined yet.",
+      "inviteAgain": "Invite again",
+      "copied": "Invitation copied",
+      "copiedToPaste": "Invitation copied. Paste it in a message.",
+      "copyFailed": "Couldn’t copy the invitation. Try again.",
+      "peopleFailed": "Couldn’t load the people in this plan.",
+      "together": "Reading together",
+      "removeFromPlan": "Remove from This Plan",
+      "readWhenYouCan_one": "Read it when you can.",
+      "readWhenYouCan_other": "Read them when you can.",
+      "datesStay": "Your friends read on the same dates, so a shared plan’s days don’t move.",
+      "readAhead": "You can read ahead. Every day you finish counts.",
+      "openDay1": "Open Day 1",
+      "names": "{{first}} and {{last}}",
+      "seeThem": "{{names}}. See them",
+      "finishedNote": "You can read any day again and go on talking. The checks don’t change.",
+      "finishedDaysHint": "Tap a day to read it again and see its comments",
+      "invitation": "Invitation",
+      "room_one": "Room for one more",
+      "room_other": "Room for {{count}} more",
+      "copyInvitation": "Copy Invitation",
+      "full": "This plan is full.",
+      "fullHint": "Five people can read a plan together. To invite someone else, a person has to leave first.",
+      "newLink": {
+        "row": "Replace the Link",
+        "hint": "The link you sent before stops working",
+        "title": "Replace the link?",
+        "message": "The link you sent before stops working. People already in the plan stay in it.",
+        "confirm": "Replace",
+        "done": "The link was replaced",
+        "failed": "Couldn’t replace the link. The one you sent still works, so try again."
+      },
+      "leave": {
+        "row": "Leave Shared Plan",
+        "note": "You keep the plan and your progress, and read it alone.",
+        "noteFinished": "You keep the finished plan, without the people and the comments.",
+        "title": "Leave this shared plan?",
+        "message": "You keep the plan and everything you’ve read, and go on alone.",
+        "messageFinished": "You keep the finished plan, without the people and the comments.",
+        "newHost": "{{name}} becomes the host.",
+        "confirm": "Leave",
+        "confirmDeleting": "Delete and Leave",
+        "done": "You left the shared plan",
+        "failed": "Couldn’t leave. You’re still in the shared plan, so try again."
+      },
+      "stop": {
+        "message": "Your progress in {{plan}} will be lost, its reminder turned off, and you leave the shared plan. Your badges and streak stay.",
+        "confirmDeleting": "Delete and stop plan"
+      },
+      "remove": {
+        "title": "Remove {{name}}?",
+        "message": "{{name}} keeps the plan and reads it alone, and can’t join this shared plan again. Their comments stay.",
+        "confirm": "Remove",
+        "person": "Remove {{name}}",
+        "done": "{{name}} is no longer in this plan",
+        "failed": "Couldn’t remove {{name}}. Nothing was changed, so try again."
+      },
+      "blocked": {
+        "title": "{{name}} is blocked",
+        "message": "You’re both still in this shared plan, and see each other’s name and finished days.",
+        "member": "You can leave it and keep reading on your own.",
+        "memberStay": "Stay",
+        "memberEnd": "Leave",
+        "host": "If you remove {{name}}, they keep the plan, read it alone, and can’t join this one again.",
+        "hostStay": "Keep {{name}}",
+        "hostEnd": "Remove"
+      },
+      "removed": {
+        "title": "Reading {{plan}} on your own",
+        "message": "You’re no longer in the shared plan. Your days and everything you’ve read stay with you.",
+        "confirm": "Continue",
+        "confirmDeleting": "Delete and Continue",
+        "failed": "Your answer wasn’t saved. Try again."
+      },
+      "alsoFinished_one": "{{names}} has finished too",
+      "alsoFinished_other": "{{names}} have finished too",
+      "readAnother": "Read Another With Friends",
+      "startedOnly": "Starts",
+      "finishedOnly": "Finished",
+      "starts": "Starts",
+      "finished": "Finished",
+      "startsHeading": "Starts {{date}}"
     }
   },
   "menu": {
@@ -882,6 +975,12 @@
       "none": "You haven’t blocked anyone.",
       "loadTitle": "Couldn’t load the people you blocked",
       "loadBody": "Check your connection and try again."
+    }
+  },
+  "invitation": {
+    "message": {
+      "starting": "Would you read {{plan}} with me? {{days}} days, starting {{date}}.",
+      "started": "Would you read {{plan}} with me? {{days}} days, started {{date}}."
     }
   }
 }

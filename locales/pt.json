@@ -611,5 +611,11 @@
       "loadTitle": "Não foi possível carregar as pessoas bloqueadas",
       "loadBody": "Confira sua conexão e tente de novo."
     }
+  },
+  "invitation": {
+    "message": {
+      "starting": "Quer ler {{plan}} comigo? São {{days}} dias, a partir de {{date}}.",
+      "started": "Quer ler {{plan}} comigo? São {{days}} dias, desde {{date}}."
+    }
   }
 }

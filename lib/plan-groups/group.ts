@@ -3,6 +3,7 @@
 import type { TFunction } from 'i18next';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
 import { firstNameOf, fullNameOf, type Person, toPerson } from '@/lib/comments/person';
+import type { Run } from '@/lib/reading-plans/types';
 import type { GetPlanGroupsByGroupIdResponse } from '@/src/api/generated/types.gen';
 
 export type Member = Person & { host: boolean; finishedDays: number[] };
@@ -33,6 +34,28 @@ export const toPlanGroup = (group: GetPlanGroupsByGroupIdResponse): PlanGroup =>
     new Map(group.comments.map((day) => [Number(day.day_number), Number(day.count)])),
 });
 
+export const youHost = (group: PlanGroup) => group.people.some(({ you, host }) => you && host);
+
+/** Who takes over when the reader leaves a plan they host: the one who has been in it longest */
+export const nextHost = (group: PlanGroup) =>
+  youHost(group) ? group.people.find(({ you }) => !you) : undefined;
+
+/** The reader's own checks follow their own ticks, before the server is asked about the others */
+export const withOwnDays = (group: PlanGroup, run: Pick<Run, 'days'>): PlanGroup => ({
+  ...group,
+  people: group.people.map((person) =>
+    person.you
+      ? {
+          ...person,
+          finishedDays: run.days.filter(({ complete }) => complete).map((day) => day.dayNumber),
+        }
+      : person
+  ),
+});
+
+export const finishedToo = (group: PlanGroup, days: number) =>
+  group.people.filter(({ you, finishedDays }) => !you && finishedDays.length === days);
+
 export const hasRead = (person: Member, day: number) => person.finishedDays.includes(day);
 
 export const daysFinished = (person: Member, t: TFunction) =>
@@ -49,6 +72,15 @@ export const whoHasRead = (people: Member[], day: number, t: TFunction) =>
       )
       .join(' '),
   });
+
+/** "You, Bruno and Clara" */
+export function nameList(people: Member[], t: TFunction): string {
+  const names = people.map((person) =>
+    person.you ? t('reading_plans.friends.you') : firstNameOf(person, t)
+  );
+  const last = names.pop() ?? '';
+  return names.length > 0 ? t('reading_plans.friends.names', { first: names.join(', '), last }) : last;
+}
 
 /** What a list says about a person: You, Host and the days they finished */
 export const factsAbout = (person: Member, t: TFunction) => [

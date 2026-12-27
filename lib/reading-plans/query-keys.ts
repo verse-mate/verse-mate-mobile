@@ -15,6 +15,8 @@ export const planKeys = {
   list: (account: Account, today: string) => [ROOT, 'me', account, 'list', today] as const,
   run: (account: Account, subscriptionId: string, today: string) =>
     [ROOT, 'me', account, 'run', subscriptionId, today] as const,
+  group: (account: Account, groupId: string, today: string) =>
+    [ROOT, 'me', account, 'group', groupId, today] as const,
   streak: (account: Account, today: string) => [ROOT, 'me', account, 'streak', today] as const,
   badges: (account: Account, today: string) => [ROOT, 'me', account, 'badges', today] as const,
 };

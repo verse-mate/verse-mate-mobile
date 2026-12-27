@@ -1,11 +1,23 @@
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useCallback, useEffect, useId, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Animated,
+  type HostInstance,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -382,6 +394,7 @@ export function RowCard({
   last,
   bare,
   cover,
+  ref,
   testID,
 }: {
   children: ReactNode;
@@ -399,6 +412,8 @@ export function RowCard({
    * top and bottom edges, so the card's corner wraps it evenly
    */
   cover?: boolean;
+  /** To move the focus to the row, also to one that is not pressed */
+  ref?: Ref<HostInstance>;
   testID?: string;
 }) {
   const { colors } = usePalette();
@@ -415,6 +430,8 @@ export function RowCard({
   if (!onPress) {
     return (
       <View
+        ref={ref}
+        tabIndex={ref ? -1 : undefined}
         accessible={!!label}
         role={label ? 'group' : undefined}
         accessibilityLabel={label}
@@ -427,6 +444,7 @@ export function RowCard({
   }
   return (
     <Tappable
+      ref={ref}
       accessibilityRole={role}
       accessibilityLabel={label}
       onPress={onPress}
@@ -480,13 +498,24 @@ export function PrimaryButton({
 export function SecondaryButton({
   title,
   onPress,
+  disabled,
   testID,
 }: {
   title: string;
   onPress: () => void;
+  disabled?: boolean;
   testID?: string;
 }) {
-  return <Button title={title} variant="quiet" fullWidth onPress={onPress} testID={testID} />;
+  return (
+    <Button
+      title={title}
+      variant="quiet"
+      fullWidth
+      onPress={onPress}
+      disabled={disabled}
+      testID={testID}
+    />
+  );
 }
 
 export function DangerButton({
@@ -656,13 +685,29 @@ export function FailureLine({ message }: { message: string }) {
   );
 }
 
+type Heading = { title: string; onBack?: () => void };
+
+const SheetHeading = createContext<(heading: Heading | null) => void>(() => {});
+
+/** A step inside a sheet that stays open: it has its own title, and may go back to the one before */
+export function SheetStep({ title, onBack, children }: Heading & { children: ReactNode }) {
+  const show = useContext(SheetHeading);
+  const back = useRef(onBack);
+  back.current = onBack;
+  const goesBack = !!onBack;
+  useLayoutEffect(() => {
+    show({ title, onBack: goesBack ? () => back.current?.() : undefined });
+    return () => show(null);
+  }, [show, title, goesBack]);
+  return children;
+}
+
 /**
- * A bottom sheet. One with several steps stays open while its owner changes the title, `onBack`
- * and the content; the focus moves to the new title. It stays above the phone's keyboard.
+ * A bottom sheet. One with several steps stays open while a `SheetStep` inside it changes the
+ * heading; the focus moves to the new title. It stays above the phone's keyboard.
  */
 export function Sheet({
   title,
-  onBack,
   onClose,
   onClosing,
   masked = false,
@@ -670,7 +715,6 @@ export function Sheet({
   children,
 }: {
   title: string;
-  onBack?: () => void;
   onClose: () => void;
   /** It begins to leave the screen, and is still there until `onClose` */
   onClosing?: () => void;
@@ -687,6 +731,7 @@ export function Sheet({
   // button, the backdrop and a drag down animate it out first (`motion.dismiss`).
   const motion = useDrawerMotion(true, onClose, onClosing);
   const close = () => motion.dismiss();
+  const [step, setStep] = useState<Heading | null>(null);
   const Content = masked ? Private : View;
   if (!motion.mounted) return null;
   const Layer = overOthers ? LayerOverOthers : DialogLayer;
@@ -715,9 +760,9 @@ export function Sheet({
         >
           <Content style={styles.sheetSteps}>
             <DrawerHeader
-              title={title}
+              title={step?.title ?? title}
               titleTakesFocus
-              onBack={onBack}
+              onBack={step?.onBack}
               backAccessibilityLabel={t('common.back')}
               backTestID="plans-sheet-back"
               onClose={close}
@@ -726,7 +771,9 @@ export function Sheet({
               closeTestID="plans-sheet-close"
             />
             <ElevatedSurface>
-              <View style={styles.sheetContent}>{children}</View>
+              <SheetHeading.Provider value={setStep}>
+                <View style={styles.sheetContent}>{children}</View>
+              </SheetHeading.Provider>
             </ElevatedSurface>
           </Content>
         </Animated.View>

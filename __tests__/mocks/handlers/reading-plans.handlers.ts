@@ -141,7 +141,11 @@ let clock = 0;
 let readingDays: ReadingDay[] = [];
 let account: string | null = MOCK_ACCOUNT;
 
+/** The runs whose reader took their comments along when they stopped the plan */
+export const mockStoppedWithoutComments: string[] = [];
+
 export function resetMockReadingPlans(): void {
+  mockStoppedWithoutComments.length = 0;
   runs = [];
   nextRunNumber = 1;
   clock = 0;
@@ -456,13 +460,15 @@ export const readingPlansHandlers = [
     return HttpResponse.json(toRun(found.run, todayParam(request)));
   }),
 
-  http.delete(`${BASE}/me/:subscriptionId`, ({ params }) => {
+  http.delete(`${BASE}/me/:subscriptionId`, ({ params, request }) => {
     if (!account) return invalidBearer();
     const found = ownRun(account, params.subscriptionId);
     if ('refusal' in found) return found.refusal;
     const { run } = found;
     if (run.status === 'completed') return finished();
     run.status = 'stopped';
+    if (new URL(request.url).searchParams.get('delete_comments') === 'true')
+      mockStoppedWithoutComments.push(run.subscriptionId);
     run.groupId = null;
     run.ticked.clear();
     return HttpResponse.json(true);

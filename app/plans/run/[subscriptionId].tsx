@@ -3,7 +3,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScrollViewInstance } from 'react-native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  FinishedToo,
+  NobodyYet,
+  PeopleFailure,
+  PeopleRow,
+  PeopleSpace,
+} from '@/components/plan-groups/people';
+import { type PeopleStep, PeopleSteps } from '@/components/plan-groups/people-steps';
+import { RemovedDialog } from '@/components/plan-groups/removed-dialog';
 import { planTierAt } from '@/components/reading-plans/badge-tiers';
+import { MenuSheet, MissedSheet } from '@/components/reading-plans/day-sheets';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
 import {
   BadgeMoment,
@@ -21,19 +31,18 @@ import {
   Page,
   PrimaryButton,
   RowCard,
-  SecondaryButton,
   Section,
-  Sheet,
   StatusChip,
+  Tag,
   text,
   usePalette,
   WrongDate,
 } from '@/components/reading-plans/ui';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
-import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { Toast } from '@/components/ui/Toast';
+import { useInviting, usePlanGroup } from '@/hooks/plan-groups';
 import {
   planActionFailureMessage,
   planLoadFailure,
@@ -47,16 +56,9 @@ import {
   trackReadingPlanCaughtUp,
   trackReadingPlanTick,
 } from '@/lib/analytics/reading-plan-events';
+import { finishedToo, startsLabel, withOwnDays } from '@/lib/plan-groups/group';
 import type { BadgeEarned, PlanDay, PlanSegment, Run, RunDay } from '@/lib/reading-plans/types';
-import {
-  drawerSpecs,
-  fontSizes,
-  fontWeights,
-  iconSizes,
-  pageSpecs,
-  radii,
-  spacing,
-} from '@/theme/tokens';
+import { fontSizes, fontWeights, iconSizes, pageSpecs, radii, spacing } from '@/theme/tokens';
 
 type Overlay = 'missed' | 'menu' | 'catch-up' | 'finish' | null;
 
@@ -93,6 +95,7 @@ export default function PlanDayScreen() {
     day?: string;
     done?: string;
     earned?: string;
+    invite?: string;
   }>();
   const subscriptionId = params.subscriptionId ?? '';
   const runQuery = usePlanRun(subscriptionId);
@@ -107,6 +110,14 @@ export default function PlanDayScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
   const gone = useLeaveGoneRun(subscriptionId, runQuery.error);
+  const groupQuery = usePlanGroup(run?.groupId ?? null);
+  const [people, setPeople] = useState<PeopleStep | null>(null);
+  const inviting = useInviting({
+    run,
+    group: groupQuery.data,
+    atOnce: params.invite === '1',
+    onFailed: (error) => setToast(t(planActionFailureMessage('invite', error))),
+  });
 
   const runFailed = runQuery.isError && !run;
   const planFailed = planQuery.isError && !plan;
@@ -146,6 +157,8 @@ export default function PlanDayScreen() {
 
   const active = run.status === 'active';
   const behind = run.schedule?.kind === 'behind';
+  const group = groupQuery.data && withOwnDays(groupQuery.data, run);
+  const sharesDates = !!run.groupId && group?.people.length !== 1;
   const nextSegment = day.segments.find((s) => !progress.ticked.includes(s.position));
   const actionTitle = progress.complete
     ? t('reading_plans.day.readAgain')
@@ -218,9 +231,22 @@ export default function PlanDayScreen() {
     router.setParams({ done: undefined, earned: undefined });
   };
 
+  const openPlans = (tab: string) => {
+    setFinishedByHand(null);
+    router.dismissTo({ pathname: '/plans', params: { tab } });
+  };
+
   const dates = catchUpEndDates(run);
   const longDate = (value: string) =>
     formatPlanDate(value, i18n.language, { month: 'long', day: 'numeric' });
+
+  const closed = (then?: () => void) =>
+    then &&
+    (() => {
+      setOverlay(null);
+      then();
+    });
+  const offerCatchUp = sharesDates ? undefined : () => setOverlay('catch-up');
 
   const more = active ? (
     <Tappable
@@ -249,6 +275,23 @@ export default function PlanDayScreen() {
         }
       >
         <Section>
+          {group?.people.length === 1 ? (
+            <NobodyYet person={group.people[0]} day={dayNumber} onInvite={inviting.invite} />
+          ) : null}
+          {group && group.people.length > 1 ? (
+            <PeopleRow
+              people={group.people}
+              day={dayNumber}
+              onPress={() => setPeople({ kind: 'people' })}
+            />
+          ) : null}
+          {run.groupId && !group ? (
+            groupQuery.isError ? (
+              <PeopleFailure onRetry={() => void groupQuery.refetch()} />
+            ) : (
+              <PeopleSpace />
+            )
+          ) : null}
           <View style={styles.titleBlock}>
             <Text style={[text.label, { color: colors.textSecondary }]}>
               {t('reading_plans.day.dayHeading', {
@@ -265,11 +308,7 @@ export default function PlanDayScreen() {
               {progress.title}
             </Text>
           </View>
-          {run.schedule?.kind === 'behind' ? (
-            <MissedRow count={run.schedule.count} onPress={() => setOverlay('missed')} />
-          ) : run.schedule ? (
-            <StatusChip schedule={run.schedule} />
-          ) : null}
+          <Status run={run} sharesDates={sharesDates} onMissed={() => setOverlay('missed')} />
           <Checklist
             day={day}
             progress={progress}
@@ -296,13 +335,13 @@ export default function PlanDayScreen() {
           run={run}
           onClose={() => setOverlay(null)}
           onSelect={selectDay}
-          onCatchUp={() => setOverlay('catch-up')}
+          onCatchUp={offerCatchUp}
         />
       ) : null}
       {overlay === 'menu' ? (
         <MenuSheet
-          behind={behind}
           onClose={() => setOverlay(null)}
+          onInvite={closed(inviting.invite)}
           onSettings={() => {
             setOverlay(null);
             router.push({
@@ -310,7 +349,7 @@ export default function PlanDayScreen() {
               params: { subscriptionId },
             });
           }}
-          onCatchUp={() => setOverlay('catch-up')}
+          onCatchUp={behind ? offerCatchUp : undefined}
           onStop={() => {
             setOverlay(null);
             router.push({
@@ -382,14 +421,15 @@ export default function PlanDayScreen() {
         <PlanCompleteModal
           run={run}
           badges={finishedByHand ?? earned}
-          onSeeCompleted={() => {
-            setFinishedByHand(null);
-            router.dismissTo({ pathname: '/plans', params: { tab: 'completed' } });
-          }}
+          friends={group ? <FinishedToo people={finishedToo(group, run.durationDays)} /> : null}
+          onReadAnother={run.groupId ? () => openPlans('find') : undefined}
+          onSeeCompleted={() => openPlans('completed')}
           onClose={clearMoment}
         />
       ) : null}
-      {startedBadge ? (
+      {group ? <PeopleSteps step={people} onStep={setPeople} group={group} run={run} /> : null}
+      <RemovedDialog run={run} />
+      {startedBadge && !inviting.busy ? (
         <BadgeMoment
           badge={startedBadge}
           onContinue={() => router.setParams({ earned: undefined })}
@@ -414,6 +454,8 @@ function DayStrip({
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = Math.max(0, (selected - 3) * (CELL + spacing.sm));
   const laidOut = useRef(false);
+  const missed = (d: RunDay) =>
+    !d.complete && run.missedDays.some((day) => day.dayNumber === d.dayNumber);
   useEffect(() => {
     if (laidOut.current) scroller.current?.scrollTo({ x: offset, animated: true });
   }, [offset]);
@@ -442,7 +484,7 @@ function DayStrip({
             day={d}
             on={d.dayNumber === selected}
             today={d.date === run.today}
-            missed={!d.complete && d.date < run.today}
+            missed={missed(d)}
             label={`${t('reading_plans.day.stripDay', {
               day: d.dayNumber,
               date: formatPlanDate(d.date, i18n.language, {
@@ -451,7 +493,7 @@ function DayStrip({
                 day: 'numeric',
               }),
             })}${d.complete ? t('reading_plans.day.stripFinished') : ''}${
-              !d.complete && d.date < run.today ? t('reading_plans.day.stripMissed') : ''
+              missed(d) ? t('reading_plans.day.stripMissed') : ''
             }${d.date === run.today ? t('reading_plans.day.stripToday') : ''}`}
             shortDate={formatPlanDate(d.date, i18n.language, { month: 'short', day: 'numeric' })}
             colors={colors}
@@ -547,7 +589,43 @@ function StripCell({
   );
 }
 
-function MissedRow({ count, onPress }: { count: number; onPress: () => void }) {
+function Status({
+  run,
+  sharesDates,
+  onMissed,
+}: {
+  run: Run;
+  sharesDates: boolean;
+  onMissed: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  if (run.startsOn) {
+    return (
+      <Tag
+        icon="calendar-outline"
+        label={startsLabel(run.startsOn, run.today, i18n.language, t)}
+        testID="plan-starts"
+      />
+    );
+  }
+  if (run.schedule?.kind === 'behind') {
+    const { count } = run.schedule;
+    return (
+      <MissedRow
+        count={count}
+        hint={
+          sharesDates
+            ? t('reading_plans.friends.readWhenYouCan', { count })
+            : t('reading_plans.day.missedRowHint')
+        }
+        onPress={onMissed}
+      />
+    );
+  }
+  return run.schedule ? <StatusChip schedule={run.schedule} /> : null;
+}
+
+function MissedRow({ count, hint, onPress }: { count: number; hint: string; onPress: () => void }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
@@ -563,9 +641,7 @@ function MissedRow({ count, onPress }: { count: number; onPress: () => void }) {
           <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
             {t('reading_plans.day.missedDays', { count })}
           </Text>
-          <Text style={[text.label, { color: colors.textSecondary }]}>
-            {t('reading_plans.day.missedRowHint')}
-          </Text>
+          <Text style={[text.label, { color: colors.textSecondary }]}>{hint}</Text>
         </View>
         <Chevron />
       </RowCard>
@@ -663,132 +739,6 @@ function Checklist({
   );
 }
 
-function MissedSheet({
-  run,
-  onClose,
-  onSelect,
-  onCatchUp,
-}: {
-  run: Run;
-  onClose: () => void;
-  onSelect: (day: number) => void;
-  onCatchUp: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const { colors } = usePalette();
-  return (
-    <Sheet
-      title={t('reading_plans.day.missedDays', { count: run.missedDays.length })}
-      onClose={onClose}
-    >
-      <Text style={[text.label, styles.sheetIntro, { color: colors.textSecondary }]}>
-        {t('reading_plans.day.missedSheetIntro')}
-      </Text>
-      <ScrollView style={styles.missedList}>
-        {run.missedDays.map((d) => (
-          <RowCard
-            key={d.dayNumber}
-            bare
-            label={t('reading_plans.day.missedDayLabel', {
-              day: d.dayNumber,
-              date: formatPlanDate(d.date, i18n.language),
-              title: d.title,
-            })}
-            onPress={() => onSelect(d.dayNumber)}
-            testID={`plan-missed-day-${d.dayNumber}`}
-          >
-            <View style={[styles.flex, styles.rowText]}>
-              <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
-                {t('reading_plans.day.missedDayHeading', {
-                  day: d.dayNumber,
-                  date: formatPlanDate(d.date, i18n.language, {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                  }),
-                })}
-              </Text>
-              <Text numberOfLines={1} style={[text.label, { color: colors.textSecondary }]}>
-                {d.title}
-              </Text>
-            </View>
-            <Chevron />
-          </RowCard>
-        ))}
-      </ScrollView>
-      <View style={styles.sheetAction}>
-        <SecondaryButton
-          title={t('reading_plans.menu.catchUp')}
-          onPress={onCatchUp}
-          testID="plan-missed-catch-up"
-        />
-      </View>
-    </Sheet>
-  );
-}
-
-function MenuSheet({
-  behind,
-  onClose,
-  onSettings,
-  onCatchUp,
-  onStop,
-}: {
-  behind: boolean;
-  onClose: () => void;
-  onSettings: () => void;
-  onCatchUp: () => void;
-  onStop: () => void;
-}) {
-  const { t } = useTranslation();
-  const { colors } = usePalette();
-  return (
-    <Sheet title={t('reading_plans.menu.title')} onClose={onClose}>
-      <RowCard
-        bare
-        label={t('reading_plans.menu.settings')}
-        onPress={onSettings}
-        testID="plan-menu-settings"
-      >
-        <Icon name="settings-outline" size={pageSpecs.rowIconSize} color={colors.textSecondary} />
-        <Text style={[text.rowTitle, styles.flex, { color: colors.textPrimary }]}>
-          {t('reading_plans.menu.settings')}
-        </Text>
-        <Chevron />
-      </RowCard>
-      {behind ? (
-        <RowCard
-          bare
-          label={t('reading_plans.menu.catchUp')}
-          onPress={onCatchUp}
-          testID="plan-menu-catch-up"
-        >
-          <Icon name="calendar-outline" size={pageSpecs.rowIconSize} color={colors.textSecondary} />
-          <View style={[styles.flex, styles.rowText]}>
-            <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
-              {t('reading_plans.menu.catchUp')}
-            </Text>
-            <Text style={[text.label, { color: colors.textSecondary }]}>
-              {t('reading_plans.menu.catchUpHint')}
-            </Text>
-          </View>
-          <Chevron />
-        </RowCard>
-      ) : null}
-      {/* Ends the plan: the app's delete pattern, red icon and label on the grey button, last */}
-      <View style={styles.sheetAction}>
-        <DrawerWideButton
-          icon="stop-circle-outline"
-          label={t('reading_plans.menu.stop')}
-          destructive
-          onPress={onStop}
-          testID="plan-menu-stop"
-        />
-      </View>
-    </Sheet>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -828,8 +778,4 @@ const styles = StyleSheet.create({
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 52 },
   // A row with a supporting line under its title
   rowText: { paddingVertical: spacing.sm },
-  // Inside a drawer the drawer sets the side margin
-  sheetIntro: { paddingBottom: drawerSpecs.labelToContent },
-  missedList: { maxHeight: 420 },
-  sheetAction: { paddingTop: drawerSpecs.contentToActions },
 });

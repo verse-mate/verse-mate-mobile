@@ -1,0 +1,135 @@
+/** The people a plan is read with, and what the reader does to have them */
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect } from 'react';
+import { PLAN_NETWORK, useKeepRun, usePlanReader } from '@/hooks/reading-plans/use-plan-progress';
+import type { PlanGroup } from '@/lib/plan-groups/group';
+import {
+  closeRemoval,
+  fetchPlanGroup,
+  leavePlanGroup,
+  removeMember,
+  replaceInvitation,
+  type SharedStart,
+  sharePlan,
+  startWithFriends,
+} from '@/lib/plan-groups/store';
+import type { PlanStoreError } from '@/lib/reading-plans/errors';
+import { planKeys } from '@/lib/reading-plans/query-keys';
+import type { Run } from '@/lib/reading-plans/types';
+
+/** Asked again every time a screen shows them: the others read, join and leave on their own */
+export function usePlanGroup(groupId: string | null) {
+  const { date, account } = usePlanReader();
+  const queryClient = useQueryClient();
+  const query = useQuery<PlanGroup, PlanStoreError>({
+    ...PLAN_NETWORK,
+    queryKey: planKeys.group(account, groupId ?? '', date),
+    queryFn: () => fetchPlanGroup(groupId ?? '', date),
+    enabled: groupId !== null,
+    staleTime: 0,
+  });
+  const noLongerIn = query.error?.code === 'run_not_found';
+  useEffect(() => {
+    if (noLongerIn) void queryClient.invalidateQueries({ queryKey: planKeys.me });
+  }, [noLongerIn, queryClient]);
+  return query;
+}
+
+function useKeepGroup() {
+  const { date, account } = usePlanReader();
+  const queryClient = useQueryClient();
+  return useCallback(
+    (group: PlanGroup) => queryClient.setQueryData(planKeys.group(account, group.id, date), group),
+    [queryClient, account, date]
+  );
+}
+
+export function useStartWithFriends() {
+  const { date } = usePlanReader();
+  const queryClient = useQueryClient();
+  const keepGroup = useKeepGroup();
+  const keepRun = useKeepRun();
+  return useMutation<SharedStart, PlanStoreError, { slug: string; startDate: string }>({
+    ...PLAN_NETWORK,
+    mutationFn: ({ slug, startDate }) => startWithFriends(slug, startDate, date),
+    onSuccess: (result) => {
+      if (result.kind === 'started') {
+        keepGroup(result.group);
+        keepRun(result.run);
+      } else {
+        void queryClient.invalidateQueries({ queryKey: planKeys.me });
+      }
+    },
+  });
+}
+
+/** Changes what is known of a run at once, and then asks the server for the rest */
+function useChangeRun() {
+  const { date, account } = usePlanReader();
+  const queryClient = useQueryClient();
+  return useCallback(
+    (subscriptionId: string, change: Partial<Run>) => {
+      queryClient.setQueryData<Run>(
+        planKeys.run(account, subscriptionId, date),
+        (run) => run && { ...run, ...change }
+      );
+      void queryClient.invalidateQueries({ queryKey: planKeys.me });
+    },
+    [queryClient, account, date]
+  );
+}
+
+export function useSharePlan() {
+  const { date } = usePlanReader();
+  const keepGroup = useKeepGroup();
+  const changeRun = useChangeRun();
+  return useMutation<PlanGroup, PlanStoreError, string>({
+    ...PLAN_NETWORK,
+    mutationFn: (subscriptionId) => sharePlan(subscriptionId, date),
+    onSuccess: (group, subscriptionId) => {
+      keepGroup(group);
+      changeRun(subscriptionId, { groupId: group.id });
+    },
+  });
+}
+
+type Goodbye = { groupId: string; subscriptionId: string; deleteComments: boolean };
+
+export function useLeavePlanGroup() {
+  const changeRun = useChangeRun();
+  return useMutation<void, PlanStoreError, Goodbye>({
+    ...PLAN_NETWORK,
+    mutationFn: ({ groupId, deleteComments }) => leavePlanGroup(groupId, deleteComments),
+    onSuccess: (_left, { subscriptionId }) => changeRun(subscriptionId, { groupId: null }),
+  });
+}
+
+export function useCloseRemoval() {
+  const changeRun = useChangeRun();
+  return useMutation<void, PlanStoreError, Goodbye>({
+    ...PLAN_NETWORK,
+    mutationFn: ({ groupId, deleteComments }) => closeRemoval(groupId, deleteComments),
+    onSuccess: (_told, { subscriptionId }) => changeRun(subscriptionId, { removedFrom: null }),
+  });
+}
+
+export function useRemoveMember() {
+  const { date } = usePlanReader();
+  const keepGroup = useKeepGroup();
+  return useMutation<PlanGroup, PlanStoreError, { groupId: string; personId: string }>({
+    ...PLAN_NETWORK,
+    mutationFn: ({ groupId, personId }) => removeMember(groupId, personId, date),
+    onSuccess: keepGroup,
+  });
+}
+
+export function useReplaceInvitation() {
+  const { date } = usePlanReader();
+  const keepGroup = useKeepGroup();
+  return useMutation<PlanGroup, PlanStoreError, string>({
+    ...PLAN_NETWORK,
+    mutationFn: (groupId) => replaceInvitation(groupId, date),
+    onSuccess: keepGroup,
+  });
+}

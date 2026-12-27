@@ -30,8 +30,10 @@ import {
   planLoadFailure,
   usePlanCatalog,
   usePlanList,
+  usePlanReader,
   usePlanSearch,
 } from '@/hooks/reading-plans/use-plan-progress';
+import { startsLabel } from '@/lib/plan-groups/group';
 import type { PlanCard, PlanList, RunSummary } from '@/lib/reading-plans/types';
 import { fontWeights, pageSpecs, pillSpecs, spacing } from '@/theme/tokens';
 
@@ -195,9 +197,13 @@ function NoLongerFollowed() {
 }
 
 function ActiveRow({ run, last }: { run: RunSummary; last: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = usePalette();
-  const day = t('reading_plans.common.dayOf', { day: run.dayDue, total: run.durationDays });
+  const { date: today } = usePlanReader();
+  const day = run.startsOn
+    ? startsLabel(run.startsOn, today, i18n.language, t)
+    : t('reading_plans.common.dayOf', { day: run.dayDue, total: run.durationDays });
+  const hasProgress = !run.startsOn || run.completedDays > 0;
   return (
     <RowCard
       cover
@@ -212,7 +218,7 @@ function ActiveRow({ run, last }: { run: RunSummary; last: boolean }) {
           {run.title}
         </Text>
         <Text style={[text.label, { color: colors.textSecondary }]}>{day}</Text>
-        <PlanProgress percent={run.progressPercent} />
+        {hasProgress ? <PlanProgress percent={run.progressPercent} /> : null}
       </View>
       <Chevron />
     </RowCard>

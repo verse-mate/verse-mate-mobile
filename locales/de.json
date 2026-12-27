@@ -613,5 +613,11 @@
       "loadTitle": "Die blockierten Personen konnten nicht geladen werden",
       "loadBody": "Prüfe deine Verbindung und versuche es noch einmal."
     }
+  },
+  "invitation": {
+    "message": {
+      "starting": "Möchtest du {{plan}} mit mir lesen? {{days}} Tage, ab dem {{date}}.",
+      "started": "Möchtest du {{plan}} mit mir lesen? {{days}} Tage, seit dem {{date}}."
+    }
   }
 }

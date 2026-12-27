@@ -2,6 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { CommentsChoiceDialog } from '@/components/plan-groups/comments-choice';
+import { PeopleFailure } from '@/components/plan-groups/people';
+import { type PeopleStep, PeopleSteps } from '@/components/plan-groups/people-steps';
+import { InvitationSection, PeopleSection } from '@/components/plan-groups/settings-sections';
 import { formatPlanDate } from '@/components/reading-plans/format';
 import { ReminderCard } from '@/components/reading-plans/reminder-card';
 import {
@@ -21,6 +25,7 @@ import {
 } from '@/components/reading-plans/ui';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { Toast } from '@/components/ui/Toast';
+import { useInviting, usePlanGroup } from '@/hooks/plan-groups';
 import {
   planActionFailureMessage,
   planLoadFailure,
@@ -29,6 +34,8 @@ import {
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
 import { trackReadingPlanStopped } from '@/lib/analytics/reading-plan-events';
+import type { Person } from '@/lib/comments/person';
+import { youHost } from '@/lib/plan-groups/group';
 import { spacing } from '@/theme/tokens';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
@@ -38,6 +45,12 @@ const FULL_DATE: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
   year: 'numeric',
+};
+
+const LONG_DATE: Intl.DateTimeFormatOptions = {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
 };
 
 export default function PlanSettingsScreen() {
@@ -52,6 +65,16 @@ export default function PlanSettingsScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const hideFailure = useCallback(() => setFailure(null), []);
   const gone = useLeaveGoneRun(subscriptionId, runQuery.error);
+  const groupQuery = usePlanGroup(run?.groupId ?? null);
+  const group = run?.groupId ? groupQuery.data : undefined;
+  const [people, setPeople] = useState<PeopleStep | null>(null);
+  const [focused, setFocused] = useState<string>();
+  const inviting = useInviting({
+    run,
+    group,
+    atOnce: false,
+    onFailed: (error) => setFailure(t(planActionFailureMessage('invite', error))),
+  });
 
   useEffect(() => {
     if (params.stop !== '1') return;
@@ -59,17 +82,26 @@ export default function PlanSettingsScreen() {
     router.setParams({ stop: undefined });
   }, [params.stop]);
 
-  const stop = () => {
+  const stop = (deleteComments = false) => {
     if (!run) return;
     setConfirming(false);
     setFailure(null);
-    stopPlan.mutate(subscriptionId, {
-      onSuccess: () => {
-        trackReadingPlanStopped({ slug: run.slug, day: run.dayDue });
-        router.dismissTo('/plans');
-      },
-      onError: (error) => setFailure(t(planActionFailureMessage('stop', error))),
-    });
+    stopPlan.mutate(
+      { subscriptionId, deleteComments },
+      {
+        onSuccess: () => {
+          trackReadingPlanStopped({ slug: run.slug, day: run.dayDue });
+          router.dismissTo('/plans');
+        },
+        onError: (error) => setFailure(t(planActionFailureMessage('stop', error))),
+      }
+    );
+  };
+
+  const focusAfter = ({ id }: Person) => {
+    if (!group) return;
+    const at = group.people.findIndex((person) => person.id === id);
+    setFocused((group.people[at + 1] ?? group.people[at - 1])?.id);
   };
 
   let body: ReactNode = <Loading />;
@@ -92,24 +124,37 @@ export default function PlanSettingsScreen() {
           <Card>
             <Row label={t('reading_plans.settings.plan')} value={run.title} />
             <Row
-              label={t('reading_plans.settings.started')}
+              label={t(
+                run.startsOn ? 'reading_plans.friends.starts' : 'reading_plans.settings.started'
+              )}
               value={formatPlanDate(run.startDate, i18n.language, FULL_DATE)}
             />
             <Row
               label={t('reading_plans.settings.ends')}
               value={formatPlanDate(run.endDate, i18n.language, FULL_DATE)}
-              last
+              last={!run.completedAt}
             />
+            {run.completedAt ? (
+              <Row
+                label={t('reading_plans.friends.finished')}
+                value={formatPlanDate(run.completedAt, i18n.language, FULL_DATE)}
+                last
+              />
+            ) : null}
           </Card>
         </Section>
         <Section title={t('reading_plans.settings.progressSection')}>
           <Card style={styles.progress}>
             <Text style={[text.titleSm, { color: colors.textPrimary }]}>
-              {t('reading_plans.settings.progressHeading', {
-                day: run.dayDue,
-                total: run.durationDays,
-                percent: run.progressPercent,
-              })}
+              {run.startsOn
+                ? t('reading_plans.friends.startsHeading', {
+                    date: formatPlanDate(run.startsOn, i18n.language, LONG_DATE),
+                  })
+                : t('reading_plans.settings.progressHeading', {
+                    day: run.dayDue,
+                    total: run.durationDays,
+                    percent: run.progressPercent,
+                  })}
             </Text>
             <PlanProgress percent={run.progressPercent} />
             <Text style={[text.label, { color: colors.textSecondary }]}>
@@ -118,15 +163,45 @@ export default function PlanSettingsScreen() {
                 total: run.durationDays,
               })}
             </Text>
-            {run.schedule && run.schedule.kind !== 'behind' ? (
+            {!run.startsOn && run.schedule && run.schedule.kind !== 'behind' ? (
               <StatusChip schedule={run.schedule} />
             ) : null}
           </Card>
         </Section>
+        {group ? (
+          <PeopleSection
+            group={group}
+            focused={focused}
+            onOpen={(only) => setPeople({ kind: 'people', only })}
+          />
+        ) : null}
+        {run.groupId && !group && groupQuery.isError ? (
+          <Section title={t('reading_plans.friends.together')}>
+            <PeopleFailure onRetry={() => void groupQuery.refetch()} />
+          </Section>
+        ) : null}
+        {group && youHost(group) && run.status === 'active' ? (
+          <InvitationSection group={group} onInvite={inviting.invite} onCopy={inviting.copy} />
+        ) : null}
         {run.status === 'active' ? (
           <Section title={t('reading_plans.settings.reminderSection')}>
             <ReminderCard run={run} />
           </Section>
+        ) : null}
+        {group ? (
+          <View style={styles.stop}>
+            <DangerButton
+              title={t('reading_plans.friends.leave.row')}
+              icon="log-out-outline"
+              onPress={() => setPeople({ kind: 'leave' })}
+              testID="plan-leave"
+            />
+            <Text style={[text.caption, styles.center, { color: colors.textSecondary }]}>
+              {t(
+                `reading_plans.friends.leave.${run.status === 'active' ? 'note' : 'noteFinished'}`
+              )}
+            </Text>
+          </View>
         ) : null}
         {run.status === 'active' ? (
           <View style={styles.stop}>
@@ -151,8 +226,32 @@ export default function PlanSettingsScreen() {
       <Header title={t('reading_plans.settings.title')} onBack={goBack} />
       {body}
       <Toast visible={failure !== null} message={failure ?? ''} kind="error" onHide={hideFailure} />
+      {group && run ? (
+        <PeopleSteps
+          step={people}
+          onStep={setPeople}
+          group={group}
+          run={run}
+          onLeft={goBack}
+          onRemoved={focusAfter}
+        />
+      ) : null}
+      {confirming && run?.groupId ? (
+        <CommentsChoiceDialog
+          icon="alert-circle-outline"
+          words={{
+            title: t('reading_plans.stop.title'),
+            message: t('reading_plans.friends.stop.message', { plan: run.title }),
+            confirm: t('reading_plans.stop.confirm'),
+            confirmDeleting: t('reading_plans.friends.stop.confirmDeleting'),
+            cancel: t('reading_plans.stop.cancel'),
+          }}
+          onConfirm={stop}
+          onClose={() => setConfirming(false)}
+        />
+      ) : null}
       <ConfirmationModal
-        visible={confirming && !!run}
+        visible={confirming && !!run && !run.groupId}
         title={t('reading_plans.stop.title')}
         icon="alert-circle-outline"
         message={t('reading_plans.stop.message', { plan: run?.title ?? '' })}
@@ -165,7 +264,7 @@ export default function PlanSettingsScreen() {
           {
             text: t('reading_plans.stop.confirm'),
             style: 'destructive',
-            onPress: stop,
+            onPress: () => stop(),
             testID: 'plan-stop-confirm',
           },
         ]}

@@ -7,7 +7,7 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 import { ActionRow } from '@/components/reading-plans/rows';
-import { Sheet, text, usePalette } from '@/components/reading-plans/ui';
+import { Sheet, SheetStep, text, usePalette } from '@/components/reading-plans/ui';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import { useToast } from '@/contexts/ToastContext';
@@ -20,30 +20,37 @@ import { drawerSpecs } from '@/theme/tokens';
 import { BlockDialog } from './block-dialog';
 import { ReportForm, ReportThanks, WorriedHelp } from './report';
 
-type Step = 'options' | 'report' | 'thanks' | 'worried' | 'block';
+type Step = 'options' | 'report' | 'thanks' | 'worried';
 
-export function OptionsSheet({
-  about,
-  title,
-  onClose,
-  onChanged,
-  onBlocked,
-  children,
-}: {
+type OptionsProps = {
   about: Reported;
   title: string;
+  /** To the step before the options, for a sheet that has one */
+  onBack?: () => void;
   onClose: () => void;
   /** The conversation is worth reading again: a comment left it */
   onChanged?: () => void;
-  onBlocked: (person: Person) => void;
   /** The options themselves */
   children: (go: { report: () => void; block: () => void }) => ReactNode;
-}) {
+};
+
+const personIn = (about: Reported) =>
+  about.kind === 'comment' ? about.comment.person : about.person;
+
+/** The steps from the options to the thanks, inside a sheet that is already open */
+export function OptionSteps({
+  about,
+  title,
+  onBack,
+  onClose,
+  onChanged,
+  onBlock,
+  children,
+}: OptionsProps & { onBlock: () => void }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const [step, setStep] = useState<Step>('options');
-  const person = about.kind === 'comment' ? about.comment.person : about.person;
-  const name = firstNameOf(person, t);
+  const name = firstNameOf(personIn(about), t);
   const report = useReport({
     about,
     onSent: (reason) => {
@@ -57,31 +64,40 @@ export function OptionsSheet({
       onChanged?.();
     },
   });
-  const block = () => setStep('block');
 
-  if (step === 'block') {
-    return <BlockDialog person={person} onClose={onClose} onBlocked={onBlocked} />;
-  }
-  const steps: Record<typeof step, { title: string; content: ReactNode }> = {
-    options: { title, content: children({ report: () => setStep('report'), block }) },
+  const steps: Record<Step, { title: string; onBack?: () => void; content: ReactNode }> = {
+    options: {
+      title,
+      onBack,
+      content: children({ report: () => setStep('report'), block: onBlock }),
+    },
     report: {
       title: t(`comments.report.${about.kind}Title`, { name }),
+      onBack: () => setStep('options'),
       content: <ReportForm about={about.kind} name={name} report={report} />,
     },
     thanks: {
       title: t('comments.thanks.title'),
-      content: <ReportThanks about={about.kind} name={name} onBlock={block} onDone={onClose} />,
+      content: <ReportThanks about={about.kind} name={name} onBlock={onBlock} onDone={onClose} />,
     },
     worried: { title: t('comments.worried.title'), content: <WorriedHelp name={name} /> },
   };
+  const { content, ...heading } = steps[step];
+  return <SheetStep {...heading}>{content}</SheetStep>;
+}
+
+export function OptionsSheet({
+  onBlocked,
+  ...options
+}: Omit<OptionsProps, 'onBack'> & { onBlocked: (person: Person) => void }) {
+  const [blocking, setBlocking] = useState(false);
+  const { about, title, onClose } = options;
+  if (blocking) {
+    return <BlockDialog person={personIn(about)} onClose={onClose} onBlocked={onBlocked} />;
+  }
   return (
-    <Sheet
-      masked
-      title={steps[step].title}
-      onBack={step === 'report' ? () => setStep('options') : undefined}
-      onClose={onClose}
-    >
-      {steps[step].content}
+    <Sheet masked title={title} onClose={onClose}>
+      <OptionSteps {...options} onBlock={() => setBlocking(true)} />
     </Sheet>
   );
 }

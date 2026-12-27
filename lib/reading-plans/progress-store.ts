@@ -41,7 +41,8 @@ export interface PlanProgressStore {
   start(slug: string, today: string): Promise<StartResult>;
   setSegment(change: SegmentChange, today: string): Promise<SegmentResult>;
   catchUp(subscriptionId: string, today: string): Promise<Run>;
-  stop(subscriptionId: string, today: string): Promise<void>;
+  /** In a shared plan it also leaves the others, with or without what the reader wrote */
+  stop(subscriptionId: string, today: string, deleteComments?: boolean): Promise<void>;
   streak(today: string): Promise<Streak>;
   badges(today: string): Promise<Badge[]>;
 }
@@ -84,6 +85,8 @@ function toSummary(run: ApiSummary): RunSummary {
     subscriptionId: run.subscription_id,
     status: run.status,
     startDate: run.start_date,
+    startsOn: run.starts_on,
+    groupId: run.group_id,
     dayDue: num(run.day_due),
     completedDays: num(run.completed_days),
     progressPercent: num(run.progress_percent),
@@ -93,14 +96,17 @@ function toSummary(run: ApiSummary): RunSummary {
   };
 }
 
-function toRun(run: ApiRun): Run {
+export function toRun(run: ApiRun): Run {
   return {
     ...toCard(run),
     subscriptionId: run.subscription_id,
     status: run.status,
     startDate: run.start_date,
+    startsOn: run.starts_on,
+    groupId: run.group_id,
     endDate: run.end_date,
     today: run.today,
+    removedFrom: run.removed_from,
     dayDue: num(run.day_due),
     completedDays: num(run.completed_days),
     progressPercent: num(run.progress_percent),
@@ -151,12 +157,12 @@ function toPlanDetail(plan: GetReadingPlansPlansBySlugResponse): PlanDetail {
   };
 }
 
-const toBadgesEarned = (earned: ApiBadgeEarned[]): BadgeEarned[] =>
+export const toBadgesEarned = (earned: ApiBadgeEarned[]): BadgeEarned[] =>
   earned.map((b) => ({ kind: b.kind, level: num(b.level) }));
 
 type Answer<T> = { data?: T; error?: unknown; response?: Response };
 
-async function call<T>(request: () => Promise<Answer<T>>): Promise<T> {
+export async function call<T>(request: () => Promise<Answer<T>>): Promise<T> {
   let answer: Answer<T>;
   try {
     answer = await request();
@@ -263,11 +269,11 @@ export const apiPlanProgressStore: PlanProgressStore = {
     return toRun(data);
   },
 
-  async stop(subscriptionId, today) {
+  async stop(subscriptionId, today, deleteComments) {
     await call(() =>
       deleteReadingPlansMeBySubscriptionId({
         path: { subscriptionId },
-        query: { today }
+        query: { today, ...(deleteComments ? { delete_comments: true } : {}) }
       })
     );
   },

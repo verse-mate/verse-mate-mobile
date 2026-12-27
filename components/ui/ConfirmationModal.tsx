@@ -30,6 +30,8 @@ import {
 
 interface ConfirmationButton {
   text: string;
+  /** The whole name for a screen reader, when the text leaves out whom it is about */
+  label?: string;
   onPress: () => void;
   style?: 'default' | 'cancel' | 'destructive';
   testID?: string;
@@ -118,6 +120,7 @@ export function ConfirmationModal({
                 onPress={() => handleButtonPress(button)}
                 testID={button.testID}
                 accessibilityRole="button"
+                accessibilityLabel={button.label}
                 style={[
                   styles.button,
                   button.style === 'destructive' && styles.destructiveButton,

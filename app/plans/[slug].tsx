@@ -2,6 +2,9 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { FirstDaySheet } from '@/components/plan-groups/first-day-sheet';
+import { type PeopleStep, PeopleSteps } from '@/components/plan-groups/people-steps';
+import { ReadTogether } from '@/components/plan-groups/read-together';
 import { formatPlanDate } from '@/components/reading-plans/format';
 import { badgesParam } from '@/components/reading-plans/plan-flow';
 import {
@@ -15,6 +18,7 @@ import {
   PlanProgress,
   PrimaryButton,
   RowCard,
+  SecondaryButton,
   Section,
   Sheet,
   text,
@@ -23,10 +27,12 @@ import {
 import { Icon } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCanShare, usePlanGroup, useStartWithFriends } from '@/hooks/plan-groups';
 import {
   planActionFailureMessage,
   usePlanDetail,
   usePlanList,
+  usePlanReader,
   useStartPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
 import {
@@ -34,9 +40,17 @@ import {
   trackReadingPlanViewed,
 } from '@/lib/analytics/reading-plan-events';
 import type { ReadingPlanViewedProperties } from '@/lib/analytics/types';
+import { startsLabel } from '@/lib/plan-groups/group';
 import { dropPlanStart, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
-import type { PlanDetail, PlanSegment } from '@/lib/reading-plans/types';
-import { drawerSpecs, fontWeights, iconSpecs, pageSpecs, spacing } from '@/theme/tokens';
+import type { PlanDetail, PlanSegment, StartResult } from '@/lib/reading-plans/types';
+import {
+  controlSpecs,
+  drawerSpecs,
+  fontWeights,
+  iconSpecs,
+  pageSpecs,
+  spacing,
+} from '@/theme/tokens';
 
 const PREVIEW_DAYS = 10;
 const SOURCES: ReadingPlanViewedProperties['source'][] = [
@@ -50,10 +64,14 @@ type Params = { slug: string; source?: string; run?: string };
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
 
-const openRun = (subscriptionId: string, replace: boolean, earned?: string) => {
+const openRun = (
+  subscriptionId: string,
+  replace: boolean,
+  opens: { earned?: string; invite?: string; day?: string } = {}
+) => {
   const href = {
     pathname: '/plans/run/[subscriptionId]' as const,
-    params: { subscriptionId, ...(earned ? { earned } : {}) },
+    params: { subscriptionId, ...opens },
   };
   if (replace) router.replace(href);
   else router.push(href);
@@ -96,12 +114,23 @@ export default function PlanPage() {
   const planQuery = usePlanDetail(slug);
   const list = usePlanList({ enabled: isAuthenticated });
   const startPlan = useStartPlan();
+  const startWithFriends = useStartWithFriends();
+  const canShare = useCanShare();
+  const { date: today } = usePlanReader();
+  const [pickingFirstDay, setPickingFirstDay] = useState(false);
+  const [people, setPeople] = useState<PeopleStep | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const hideFailure = useCallback(() => setFailure(null), []);
   const [sampleDay, setSampleDay] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
   const viewed = useRef<string | null>(null);
   const plan = planQuery.data;
+  const mine = isAuthenticated ? list.data : undefined;
+  const running = mine?.active.find((r) => r.slug === slug);
+  const finished = params.run
+    ? mine?.completed.find((r) => r.subscriptionId === params.run)
+    : undefined;
+  const groupQuery = usePlanGroup(finished?.groupId ?? null);
 
   useEffect(() => {
     if (!plan || viewed.current === plan.slug) return;
@@ -109,6 +138,24 @@ export default function PlanPage() {
     const source = SOURCES.find((s) => s === params.source) ?? 'catalog';
     trackReadingPlanViewed({ slug: plan.slug, source });
   }, [plan, params.source]);
+
+  const openStarted = (
+    result: StartResult,
+    duration: number,
+    replace: boolean,
+    invite?: string
+  ) => {
+    if (result.kind === 'already-active') {
+      openRun(result.subscriptionId, replace);
+      return;
+    }
+    trackReadingPlanStarted({ slug, duration });
+    const earned = badgesParam(result.badgesEarned);
+    openRun(result.run.subscriptionId, replace, {
+      ...(earned ? { earned } : {}),
+      ...(invite ? { invite } : {}),
+    });
+  };
 
   const start = (replace: boolean) => {
     if (!plan) return;
@@ -119,16 +166,22 @@ export default function PlanPage() {
     }
     setFailure(null);
     startPlan.mutate(plan.slug, {
-      onSuccess: (result) => {
-        if (result.kind === 'started') {
-          trackReadingPlanStarted({ slug: plan.slug, duration: plan.durationDays });
-          openRun(result.run.subscriptionId, replace, badgesParam(result.badgesEarned));
-        } else {
-          openRun(result.subscriptionId, replace);
-        }
-      },
+      onSuccess: (result) => openStarted(result, plan.durationDays, replace),
       onError: (error) => setFailure(t(planActionFailureMessage('start', error))),
     });
+  };
+
+  const startTogether = (startDate: string) => {
+    if (!plan) return;
+    setPickingFirstDay(false);
+    setFailure(null);
+    startWithFriends.mutate(
+      { slug: plan.slug, startDate },
+      {
+        onSuccess: (result) => openStarted(result, plan.durationDays, false, '1'),
+        onError: (error) => setFailure(t(planActionFailureMessage('start', error))),
+      }
+    );
   };
 
   const startRef = useRef(start);
@@ -168,12 +221,26 @@ export default function PlanPage() {
     );
   }
 
-  const mine = isAuthenticated ? list.data : undefined;
-  const running = mine?.active.find((r) => r.slug === plan.slug);
-  const finished = params.run
-    ? mine?.completed.find((r) => r.subscriptionId === params.run)
-    : undefined;
-  const busy = startPlan.isPending;
+  const busy = startPlan.isPending || startWithFriends.isPending;
+  const together = !!finished?.groupId;
+  const startButtons = (title: string) => (
+    <View style={styles.buttons}>
+      <PrimaryButton
+        title={title}
+        onPress={() => start(false)}
+        disabled={busy}
+        testID="plan-start"
+      />
+      {canShare ? (
+        <SecondaryButton
+          title={t('reading_plans.friends.startWithFriends')}
+          onPress={() => setPickingFirstDay(true)}
+          disabled={busy}
+          testID="plan-start-with-friends"
+        />
+      ) : null}
+    </View>
+  );
   let footer: ReactNode;
   if (finished && running) {
     footer = (
@@ -184,33 +251,25 @@ export default function PlanPage() {
       />
     );
   } else if (finished) {
-    footer = (
-      <PrimaryButton
-        title={t('reading_plans.plan.startPlanAgain')}
-        onPress={() => start(false)}
-        disabled={busy}
-        testID="plan-start"
-      />
-    );
+    footer = startButtons(t('reading_plans.plan.startPlanAgain'));
   } else if (running) {
     footer = (
       <PrimaryButton
-        title={t('reading_plans.plan.goToToday')}
+        title={t(
+          running.startsOn ? 'reading_plans.friends.openDay1' : 'reading_plans.plan.goToToday'
+        )}
         onPress={() => openRun(running.subscriptionId, false)}
         testID="plan-go-to-run"
       />
     );
   } else {
-    footer = (
-      <PrimaryButton
-        title={t('reading_plans.plan.startPlan')}
-        onPress={() => start(false)}
-        disabled={busy}
-        testID="plan-start"
-      />
-    );
+    footer = startButtons(t('reading_plans.plan.startPlan'));
   }
 
+  const openDay = (day: number) =>
+    finished?.groupId
+      ? openRun(finished.subscriptionId, false, { day: String(day) })
+      : setSampleDay(day);
   const shownDays = showAll ? plan.days : plan.days.slice(0, PREVIEW_DAYS);
   const hasMore = !showAll && plan.days.length > PREVIEW_DAYS;
 
@@ -242,16 +301,35 @@ export default function PlanPage() {
                 </Text>
               </View>
               <Text style={[text.label, { color: colors.textSecondary }]}>
-                {running
-                  ? t('reading_plans.plan.earlierRun', {
-                      day: running.dayDue,
-                      total: running.durationDays,
-                    })
-                  : t('reading_plans.plan.finishedRun')}
+                {together
+                  ? t('reading_plans.friends.finishedNote')
+                  : running
+                    ? t('reading_plans.plan.earlierRun', {
+                        day: running.dayDue,
+                        total: running.durationDays,
+                      })
+                    : t('reading_plans.plan.finishedRun')}
               </Text>
             </Card>
           ) : null}
-          {!finished && running ? (
+          {!finished && running?.startsOn ? (
+            <Card style={styles.statusCard}>
+              <View style={styles.statusLine}>
+                <Icon
+                  name="calendar-outline"
+                  size={pageSpecs.rowIconSize}
+                  color={colors.textSecondary}
+                />
+                <Text style={[text.titleSm, { color: colors.textPrimary }]}>
+                  {startsLabel(running.startsOn, today, i18n.language, t)}
+                </Text>
+              </View>
+              <Text style={[text.label, { color: colors.textSecondary }]}>
+                {t('reading_plans.friends.readAhead')}
+              </Text>
+            </Card>
+          ) : null}
+          {!finished && running && !running.startsOn ? (
             <Card style={styles.statusCard}>
               <Text style={[text.titleSm, { color: colors.textPrimary }]}>
                 {t('reading_plans.common.dayOf', {
@@ -272,9 +350,23 @@ export default function PlanPage() {
             </Text>
           ) : null}
         </Section>
+        {finished?.groupId ? (
+          <ReadTogether
+            group={groupQuery.data}
+            failed={groupQuery.isError}
+            onRetry={() => void groupQuery.refetch()}
+            onSeePeople={() => setPeople({ kind: 'people' })}
+            onSettings={() =>
+              router.push({
+                pathname: '/plans/run/[subscriptionId]/settings',
+                params: { subscriptionId: finished.subscriptionId },
+              })
+            }
+          />
+        ) : null}
         <Section title={t('reading_plans.plan.days')}>
           <Text style={[text.label, { color: colors.textSecondary }]}>
-            {t('reading_plans.plan.daysHint')}
+            {t(together ? 'reading_plans.friends.finishedDaysHint' : 'reading_plans.plan.daysHint')}
           </Text>
           <Card>
             {shownDays.map((d, i) => (
@@ -282,7 +374,7 @@ export default function PlanPage() {
                 key={d.dayNumber}
                 last={i === shownDays.length - 1 && !hasMore}
                 label={t('reading_plans.plan.dayLabel', { day: d.dayNumber, title: d.title })}
-                onPress={() => setSampleDay(d.dayNumber)}
+                onPress={() => openDay(d.dayNumber)}
                 testID={`plan-day-${d.dayNumber}`}
               >
                 <Text style={[text.label, styles.dayNumber, { color: colors.textSecondary }]}>
@@ -323,6 +415,12 @@ export default function PlanPage() {
         </Section>
       </Page>
       <Toast visible={failure !== null} message={failure ?? ''} kind="error" onHide={hideFailure} />
+      {pickingFirstDay ? (
+        <FirstDaySheet onPick={startTogether} onClose={() => setPickingFirstDay(false)} />
+      ) : null}
+      {finished && groupQuery.data ? (
+        <PeopleSteps step={people} onStep={setPeople} group={groupQuery.data} run={finished} />
+      ) : null}
       {sampleDay !== null ? (
         <SampleSheet
           plan={plan}
@@ -405,6 +503,7 @@ function SampleSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  buttons: { gap: controlSpecs.gap },
   statusCard: { padding: spacing.lg, gap: spacing.sm },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dayNumber: { width: 64, fontVariant: ['tabular-nums'] },

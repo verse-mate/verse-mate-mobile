@@ -7,6 +7,7 @@ import { getFeatures } from '@/src/api/generated/sdk.gen';
 
 export const FEATURES = {
   readingPlans: 'reading-plans',
+  planGroups: 'plan-groups',
 } as const;
 
 export type FeatureKey = (typeof FEATURES)[keyof typeof FEATURES];

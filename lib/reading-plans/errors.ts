@@ -11,6 +11,11 @@ export type PlanErrorCode =
   | 'unauthorized'
   | 'feature_disabled'
   | 'too_many_requests'
+  | 'already_shared'
+  | 'plan_over'
+  | 'invite_unavailable'
+  | 'group_full'
+  | 'in_another_group'
   | 'network'
   | 'unknown';
 
@@ -25,6 +30,11 @@ const SERVER_CODES: Record<string, PlanErrorCode> = {
   UNAUTHORIZED: 'unauthorized',
   FEATURE_DISABLED: 'feature_disabled',
   TOO_MANY_REQUESTS: 'too_many_requests',
+  ALREADY_SHARED: 'already_shared',
+  PLAN_OVER: 'plan_over',
+  INVITE_UNAVAILABLE: 'invite_unavailable',
+  GROUP_FULL: 'group_full',
+  IN_ANOTHER_GROUP: 'in_another_group',
 };
 
 const UNAUTHORIZED_STATUS = 401;
@@ -73,13 +83,18 @@ export function planLoadFailure(error: unknown): PlanLoadFailure {
   return toPlanStoreError(error).code === 'date_out_of_range' ? 'wrong-date' : 'retry';
 }
 
-export type PlanAction = 'start' | 'tick' | 'catchUp' | 'stop';
+export type PlanAction = 'start' | 'tick' | 'catchUp' | 'stop' | 'invite' | 'leave' | 'remove' | 'newLink' | 'closeRemoval';
 
 const ACTION_FAILED: Record<PlanAction, string> = {
   start: 'reading_plans.errors.startFailed',
   tick: 'reading_plans.errors.tickFailed',
   catchUp: 'reading_plans.errors.catchUpFailed',
   stop: 'reading_plans.errors.stopFailed',
+  invite: 'reading_plans.friends.inviteFailed',
+  leave: 'reading_plans.friends.leave.failed',
+  remove: 'reading_plans.friends.remove.failed',
+  newLink: 'reading_plans.friends.newLink.failed',
+  closeRemoval: 'reading_plans.friends.removed.failed',
 };
 
 /**
@@ -92,6 +107,7 @@ const CAUSE_MESSAGE: Partial<Record<PlanErrorCode, string>> = {
   unauthorized: 'reading_plans.errors.signedOutAction',
   feature_disabled: 'reading_plans.errors.notAvailableYet',
   too_many_requests: 'reading_plans.errors.tooManyRequests',
+  plan_over: 'reading_plans.friends.planOver',
 };
 
 export function planActionFailureMessage(action: PlanAction, error: unknown): string {
