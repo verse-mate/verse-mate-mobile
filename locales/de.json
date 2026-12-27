@@ -468,6 +468,137 @@
     "share_message": "Entdecke VerseMate! Lies die Bibel ganz einfach.",
     "share_failed": "Teilen konnte nicht geöffnet werden.",
     "coaching_failed": "Das Coaching-Portal konnte nicht geöffnet werden. Öffne {{url}} in deinem Browser.",
-    "coaching_unavailable": "Das Coaching-Portal konnte nicht geöffnet werden."
+    "coaching_unavailable": "Das Coaching-Portal konnte nicht geöffnet werden.",
+    "memorize": "Auswendig lernen"
+  },
+  "memorize": {
+    "title": "Auswendig lernen",
+    "unavailable": "Auswendig lernen ist gerade nicht verfügbar.",
+    "tabs": {
+      "add": "Vers hinzufügen",
+      "mine": "Meine Verse"
+    },
+    "empty": {
+      "title": "Lerne einen Vers auswendig",
+      "body": "Wähle einen Vers und lerne ihn in vier kurzen Schritten – vom Lesen bis zum Aufschreiben aus dem Gedächtnis."
+    },
+    "add": {
+      "verse_of_the_day": "Vers des Tages",
+      "pick_title": "Aus der Bibel wählen",
+      "pick_subtitle": "Wähle beim Lesen einen beliebigen Vers",
+      "pick_hint": "Tippe auf einen Vers und wähle dann „Auswendig lernen“.",
+      "top_100": "Die 100 beliebtesten Verse",
+      "popular": "Beliebte Verse",
+      "on_list": "{{count}} auf deiner Liste",
+      "show_more": "Mehr anzeigen",
+      "not_loaded": "Dieser Vers konnte nicht geladen werden.",
+      "load_failed": "Der Vers konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+      "add_label": "{{reference}} auswendig lernen",
+      "listed_label": "{{reference}} ist auf deiner Liste. Jetzt üben"
+    },
+    "mine": {
+      "none": "Noch keine Verse. Wähle deinen ersten unter „Vers hinzufügen“.",
+      "up_next": "Als Nächstes",
+      "due": "Zum Auffrischen fällig",
+      "refresh": "Auffrischen",
+      "continue": "Weiter",
+      "start": "Starten",
+      "learning": "Am Lernen",
+      "memorized": "Auswendig gelernt",
+      "show_all": "Alle {{count}} anzeigen",
+      "status_memorized": "{{times}} richtig · Auffrischen {{day}}",
+      "status_step": "Schritt {{step}} von {{total}} · {{progress}}",
+      "not_started": "Noch nicht begonnen",
+      "right": "{{times}} richtig",
+      "saved_account": "Deine Verse sind in deinem Konto gespeichert, in der App und im Web.",
+      "saved_device": "Deine Verse sind nur auf diesem Telefon gespeichert. Melde dich an, um sie in deinem Konto zu behalten."
+    },
+    "times_one": "{{count}}-mal",
+    "times_other": "{{count}}-mal",
+    "day": {
+      "today": "heute",
+      "tomorrow": "morgen",
+      "on": "am {{date}}"
+    },
+    "step_of": "Schritt {{step}} von {{total}}",
+    "step_named": "Schritt {{step}} von {{total}}: {{name}}",
+    "methods": {
+      "blanks": "Lücken füllen",
+      "rebuild": "Neu zusammensetzen",
+      "letters": "Anfangsbuchstaben",
+      "write": "Aufschreiben"
+    },
+    "instructions": {
+      "blanks": "Tippe auf die Wörter, die die Lücken füllen.",
+      "rebuild": "Tippe die Wörter der Reihe nach an, um den Vers zusammenzusetzen.",
+      "letters": "Tippe jedes Wort anhand seines Anfangsbuchstabens.",
+      "write": "Schreibe den Vers aus dem Gedächtnis auf."
+    },
+    "verse": {
+      "remove": "Von meiner Liste entfernen",
+      "remove_title": "{{reference}} entfernen?",
+      "remove_body": "Fortschritt und Übungszähler werden gelöscht.",
+      "remove_confirm": "Entfernen",
+      "cancel": "Abbrechen",
+      "explanation": "Erklärung lesen",
+      "add_next": "Vers {{verse}} hinzufügen",
+      "add_next_mid": "Hier endet der Satz nicht. Vers {{verse}} hinzufügen",
+      "add_next_failed": "Vers {{verse}} konnte nicht hinzugefügt werden. Vielleicht ist es der letzte Vers des Kapitels.",
+      "memorized_due": "Auswendig gelernt · Zum Auffrischen fällig",
+      "memorized_on": "Auswendig gelernt · Auffrischen {{day}}",
+      "go": "{{action}}: {{name}}",
+      "practice": "Üben",
+      "opens_after": "Wird nach dem vorigen Schritt freigeschaltet",
+      "done": "Erledigt",
+      "loading": "{{reference}} wird geladen …",
+      "not_found": "Dieser Vers ist nicht mehr auf deiner Liste."
+    },
+    "result": {
+      "memorized_first": "Du hast diesen Vers auswendig gelernt",
+      "every_word": "Jedes Wort richtig",
+      "well_done": "Gut gemacht",
+      "not_yet": "Noch nicht ganz",
+      "count": "Du hast diesen Schritt {{times}} richtig gemacht.",
+      "refresh_on": "Er kommt {{day}} zum Auffrischen wieder.",
+      "words_right": "{{right}} von {{total}} Wörtern beim ersten Versuch richtig.",
+      "needed": "Zum Bestehen braucht es {{count}}.",
+      "done": "Fertig",
+      "again": "Noch einmal üben",
+      "try_again": "Noch einmal versuchen",
+      "next": "Nächster Schritt: {{name}}",
+      "move_on": "Trotzdem weiter: {{name}}"
+    },
+    "tiles": {
+      "wrong": "„{{word}}“ passt hier nicht. Versuche ein anderes Wort.",
+      "part": "Teil {{part}} von {{total}}",
+      "blank": "Lücke",
+      "next_blank": "nächste Lücke"
+    },
+    "letters": {
+      "intro": "Lies den Vers zuerst laut vor. Dann verbirg ihn und sprich ihn aus dem Gedächtnis.",
+      "say": "Sprich ihn aus dem Gedächtnis.",
+      "hide": "Vers verbergen",
+      "show": "Vers zeigen",
+      "ready": "Ich bin bereit",
+      "was": "Das Wort war „{{word}}“.",
+      "not_quite": "Nicht ganz. Versuche dieses Wort noch einmal.",
+      "starts_with": "Dieses Wort beginnt mit „{{letter}}“.",
+      "placeholder": "Nächstes Wort eingeben",
+      "enter": "Eingabe",
+      "hint": "{{letter}}, {{count}} Buchstaben"
+    },
+    "write": {
+      "placeholder": "Schreibe den ganzen Vers",
+      "check": "Prüfen",
+      "not_quite": "Nicht ganz",
+      "missed": "Die fehlenden Wörter sind unterstrichen.",
+      "extra": "Nicht im Vers: {{words}}.",
+      "try_again": "Noch einmal versuchen"
+    },
+    "action": {
+      "memorize": "Auswendig",
+      "practice": "Üben",
+      "added": "Zu „Auswendig lernen“ hinzugefügt"
+    }
   }
 }

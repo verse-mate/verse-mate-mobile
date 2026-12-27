@@ -4,7 +4,7 @@ import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
-import { FEATURES, useFeature } from '@/hooks/features/use-feature';
+import { FEATURES, forgetSeenFeaturesForTests, useFeature } from '@/hooks/features/use-feature';
 import { featuresHandler } from '../../mocks/handlers/features.handlers';
 import { server } from '../../mocks/server';
 
@@ -25,22 +25,39 @@ function setup() {
 }
 
 describe('useFeature', () => {
-  it('is off for a signed-out reader and never asks the server', async () => {
+  beforeEach(() => forgetSeenFeaturesForTests());
+
+  // Signed out, the flags on for everyone come from GET /features/public (it used to be off with
+  // no request at all, so a flag turned on for everyone never reached signed-out readers).
+  it("asks the public flags for a signed-out reader, never the account's", async () => {
     signedInAs(null);
-    let asked = 0;
+    let askedAccount = 0;
     server.use(
       http.get(URL, () => {
-        asked += 1;
-        return HttpResponse.json({ 'reading-plans': true });
-      })
+        askedAccount += 1;
+        return HttpResponse.json({ 'reading-plans': false });
+      }),
+      http.get(`${URL}/public`, () => HttpResponse.json({ 'reading-plans': true }))
     );
     const { wrapper } = setup();
     const { result } = renderHook(() => useFeature(FEATURES.readingPlans), { wrapper });
+    await waitFor(() => expect(result.current).toBe(true));
+    expect(askedAccount).toBe(0);
+  });
+
+  it('gives a live feature its default before the server answers and when it can not', async () => {
+    signedInAs('u-live');
+    server.use(http.get(URL, () => HttpResponse.json({ message: 'down' }, { status: 503 })));
+    const { wrapper } = setup();
+    const live = renderHook(() => useFeature(FEATURES.memorize, { whenUnknown: true }), { wrapper });
+    const tried = renderHook(() => useFeature(FEATURES.memorize), { wrapper });
+    expect(live.result.current).toBe(true);
+    expect(tried.result.current).toBe(false);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
     });
-    expect(result.current).toBe(false);
-    expect(asked).toBe(0);
+    expect(live.result.current).toBe(true);
+    expect(tried.result.current).toBe(false);
   });
 
   it('is off while loading, then on when the server says on', async () => {

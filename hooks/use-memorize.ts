@@ -1,0 +1,218 @@
+/**
+ * Memorize: the list of verses on this phone (./lib/memorize/store.ts, kept in step with the
+ * account by ./lib/memorize/sync.ts) and what can be done with it. The same actions as the web's
+ * useMemorize.
+ */
+import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useOfflineContext } from '@/contexts/OfflineContext';
+import { useToast } from '@/contexts/ToastContext';
+import { useMemorizeEnabled } from '@/hooks/features/use-feature';
+import { analytics, AnalyticsEvent } from '@/lib/analytics';
+import {
+  covers,
+  type Draft,
+  isDue,
+  isMemorized,
+  MAX_VERSES,
+  METHODS,
+  type MemorizeItem,
+  type Method,
+  moveOn,
+  newItem,
+  recordTry,
+  sameVerses,
+  type VerseRef,
+} from '@/lib/memorize/progress';
+import { changeItems, readItems, useMemorizeItems } from '@/lib/memorize/store';
+import { withoutVerseMarkers } from '@/lib/memorize/words';
+import { bibleChapterQuery, chapterFromQueryData } from '@/src/api/hooks';
+
+export type AddedFrom = 'reader' | 'verse_of_the_day' | 'top_100';
+
+/**
+ * The text of verses `verseStart` to `verseEnd` in their Bible version: from the phone when that
+ * book is downloaded, else the API. Null when the chapter lacks any of them or can't be loaded.
+ */
+export function usePassageText() {
+  const queryClient = useQueryClient();
+  const { downloadedBibleBooks } = useOfflineContext();
+  const books = useRef(downloadedBibleBooks);
+  books.current = downloadedBibleBooks;
+
+  return useCallback(
+    async (ref: VerseRef): Promise<string | null> => {
+      const isLocal = (books.current?.[ref.version] ?? []).includes(ref.bookId);
+      try {
+        const data = await queryClient.fetchQuery({
+          ...bibleChapterQuery(ref.bookId, ref.chapter, ref.version, isLocal),
+          staleTime: Number.POSITIVE_INFINITY,
+          networkMode: 'always',
+        });
+        const chapter = chapterFromQueryData(data);
+        const verses = (chapter?.sections ?? [])
+          .flatMap((section) => section.verses)
+          .filter((v) => v.number >= ref.verseStart && v.number <= ref.verseEnd && v.text.trim());
+        if (verses.length !== ref.verseEnd - ref.verseStart + 1) return null;
+        return verses.map((v) => withoutVerseMarkers(v.text)).join(' ');
+      } catch {
+        return null;
+      }
+    },
+    [queryClient]
+  );
+}
+
+export function useMemorize({ fetchMissingText = true } = {}) {
+  const items = useMemorizeItems();
+  const loadText = usePassageText();
+
+  // A verse added on another device arrives without its text: fetch it in its own version.
+  const missing = fetchMissingText
+    ? items
+        .filter((item) => !item.text)
+        .map((item) => item.id)
+        .join(',')
+    : '';
+  useEffect(() => {
+    if (!missing) return;
+    let cancelled = false;
+    (async () => {
+      for (const item of readItems().filter((i) => !i.text)) {
+        const text = await loadText(item);
+        if (cancelled) return;
+        if (text)
+          changeItems((list) => list.map((i) => (i.id === item.id && !i.text ? { ...i, text } : i)));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [missing, loadText]);
+
+  const actions = useMemo(() => {
+    const change = (id: string, fn: (item: MemorizeItem) => MemorizeItem) =>
+      changeItems((list) => list.map((item) => (item.id === id ? fn(item) : item)));
+
+    return {
+      /** Adds a verse, or returns the one already on the list. */
+      add(ref: VerseRef, text: string, from: AddedFrom): MemorizeItem {
+        const existing = readItems().find((item) => sameVerses(item, ref));
+        if (existing) return existing;
+        const item = newItem(ref, text);
+        changeItems((list) => [item, ...list]);
+        analytics.track(AnalyticsEvent.MEMORIZE_VERSE_ADDED, { from, version: ref.version });
+        return item;
+      },
+      /** Grows a verse nobody has practiced yet into a passage. */
+      extend(id: string, verseEnd: number, text: string) {
+        change(id, (item) => ({
+          ...item,
+          verseEnd,
+          text,
+          drafts: {},
+          updatedAt: new Date().toISOString(),
+        }));
+      },
+      remove(id: string) {
+        changeItems((list) => list.filter((item) => item.id !== id));
+      },
+      saveDraft(id: string, method: Method, draft: Draft | undefined) {
+        change(id, (item) => ({
+          ...item,
+          drafts: { ...item.drafts, [method]: draft },
+          updatedAt: new Date().toISOString(),
+        }));
+      },
+      moveOn(id: string, method: Method) {
+        change(id, (item) => moveOn(item, method));
+      },
+      stepStarted(method: Method) {
+        analytics.track(AnalyticsEvent.MEMORIZE_STEP_STARTED, {
+          step: METHODS.indexOf(method) + 1,
+          method,
+        });
+      },
+      record(id: string, method: Method, passed: boolean, score: number) {
+        const before = readItems().find((item) => item.id === id);
+        if (!before) return;
+        change(id, (item) => recordTry(item, method, passed));
+        analytics.track(AnalyticsEvent.MEMORIZE_STEP_FINISHED, {
+          step: METHODS.indexOf(method) + 1,
+          method,
+          passed,
+          score: Math.round(score * 100),
+        });
+        if (method !== 'write') return;
+        if (!isMemorized(before) && passed)
+          analytics.track(AnalyticsEvent.MEMORIZE_VERSE_MEMORIZED, {});
+        if (isMemorized(before) && isDue(before))
+          analytics.track(AnalyticsEvent.MEMORIZE_REFRESH_FINISHED, {
+            recalled: passed,
+            stage: before.refreshStage,
+          });
+      },
+    };
+  }, []);
+
+  return { items, loadText, ...actions };
+}
+
+export type Memorize = ReturnType<typeof useMemorize>;
+
+/**
+ * The Memorize action on a verse in the reader. It puts the verse (or a passage of up to three)
+ * on the list; once it is there, the same button opens it for practice.
+ */
+export function useMemorizeVerse({
+  bookId,
+  book,
+  chapter,
+  verseStart,
+  verseEnd,
+  version,
+  onOpen,
+}: Omit<VerseRef, 'version'> & {
+  version: string;
+  /** Called as the verse's Memorize page opens, so the sheet can close */
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  const { showToast } = useToast();
+  const enabled = useMemorizeEnabled();
+  const { items, add, loadText } = useMemorize({ fetchMissingText: false });
+  // A longer highlight is more than a passage to learn: its first verse is memorized
+  const end = verseEnd - verseStart + 1 > MAX_VERSES ? verseStart : verseEnd;
+  const ref: VerseRef = { version, bookId, book, chapter, verseStart, verseEnd: end };
+  const listed = items.find((item) => covers(item, ref));
+  const [busy, setBusy] = useState(false);
+
+  const onPress = async () => {
+    if (listed) {
+      onOpen();
+      router.push(`/memorize/${listed.id}`);
+      return;
+    }
+    if (busy) return;
+    setBusy(true);
+    const text = await loadText(ref);
+    setBusy(false);
+    if (!text) {
+      showToast(t('memorize.add.load_failed'), { kind: 'error' });
+      return;
+    }
+    add(ref, text, 'reader');
+    showToast(t('memorize.action.added'));
+  };
+
+  return {
+    /** False when the memorize flag is off: the action is not shown */
+    enabled: enabled && verseStart > 0,
+    listed: !!listed,
+    busy,
+    label: listed ? t('memorize.action.practice') : t('memorize.action.memorize'),
+    onPress,
+  };
+}

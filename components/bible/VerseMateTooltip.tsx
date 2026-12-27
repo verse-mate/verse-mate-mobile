@@ -54,9 +54,11 @@ import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { VerseQuote } from '@/components/ui/VerseQuote';
 import { getHighlightColor } from '@/constants/highlight-colors';
+import { getBookById } from '@/constants/bible-books';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
+import { useMemorizeVerse } from '@/hooks/use-memorize';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
@@ -180,6 +182,16 @@ export function VerseMateTooltip({
   const startVerse = highlightGroup?.startVerse ?? verseNumber ?? 0;
   const endVerse = highlightGroup?.endVerse ?? verseNumber ?? 0;
   const isMultiVerse = startVerse !== endVerse;
+  // Memorize this verse (or this short passage); once it is on the list, practice it
+  const memorizeVerse = useMemorizeVerse({
+    bookId,
+    book: getBookById(bookId)?.name ?? bookName,
+    chapter: chapterNumber,
+    verseStart: startVerse,
+    verseEnd: endVerse,
+    version: bibleVersion,
+    onOpen: onClose,
+  });
 
   // Internal visibility state to keep Modal mounted during exit animation
   const [internalVisible, setInternalVisible] = useState(visible);
@@ -759,6 +771,16 @@ export function VerseMateTooltip({
                   label="Save"
                   onPress={handleSave}
                   disabled={!isLoggedIn}
+                />
+              )}
+
+              {memorizeVerse.enabled && (
+                <DrawerActionButton
+                  icon={memorizeVerse.listed ? 'checkmark' : 'brain-outline'}
+                  label={memorizeVerse.label}
+                  onPress={memorizeVerse.onPress}
+                  disabled={memorizeVerse.busy}
+                  testID="tooltip-memorize"
                 />
               )}
             </View>
