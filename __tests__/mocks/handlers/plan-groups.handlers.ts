@@ -6,6 +6,7 @@ import type {
   PostPlanGroupsInvitationsByCodeJoinResponse,
   PostPlanGroupsResponse,
 } from '../../../src/api/generated/types.gen';
+import { mockCommentsServer } from './comments.handlers';
 import {
   activeMockRun,
   addDays,
@@ -142,10 +143,19 @@ export function writeMockComment(
 const lastDate = (group: StoredGroup) =>
   addDays(group.startDate, Number(mockPlan(group.slug)?.duration_days) - 1);
 
+/** What this reader sees: nothing deleted, reported by them, or by someone they blocked */
+const visibleIn = (group: StoredGroup) =>
+  group.comments.filter(
+    ({ comment: { id, person } }) =>
+      !mockCommentsServer.deleted.includes(id) &&
+      !(id in mockCommentsServer.commentReports) &&
+      !mockCommentsServer.blocked.some((blocked) => blocked.id === person.id)
+  );
+
 function view(group: StoredGroup, account: string, today: string): SharedPlan {
   const room = group.people.length < MOST_PEOPLE && today <= lastDate(group);
   const run = mockRunIn(group.id);
-  const counts = Map.groupBy(group.comments, ({ day }) => day);
+  const counts = Map.groupBy(visibleIn(group), ({ day }) => day);
   return {
     id: group.id,
     slug: group.slug,
@@ -286,7 +296,7 @@ export const planGroupsHandlers = [
     if (!found || !mockGroupsServer.commentsOn)
       return apiError(404, 'NOT_FOUND', 'There is no such conversation');
     const body: GetPlanGroupsByGroupIdDaysByDayCommentsResponse = {
-      comments: found.group.comments
+      comments: visibleIn(found.group)
         .filter(({ day }) => day === Number(params.day))
         .map(({ comment }) => comment),
     };

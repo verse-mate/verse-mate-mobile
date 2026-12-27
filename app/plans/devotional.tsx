@@ -22,6 +22,7 @@ import {
 } from '@/hooks/reading-plans/use-plan-progress';
 import { type PlanReadingParams, usePlanReading } from '@/hooks/reading-plans/use-plan-reading';
 import { Markdown } from '@/lib/markdown/Markdown';
+import { splitMeditation } from '@/lib/reading-plans/day';
 import { quoteRuleInsets } from '@/lib/text/quote-rule';
 import { pageSpecs, readingSpecs, spacing, typography } from '@/theme/tokens';
 
@@ -35,18 +36,6 @@ const backTo = (sample: string | undefined) => () => {
 };
 
 type DevotionalParams = PlanReadingParams & { sample?: string };
-
-function splitMeditation(markdown: string): { body: string; meditation: string | null } {
-  const blocks = markdown.trim().split(/\n\s*\n/);
-  const last = blocks.at(-1) ?? '';
-  if (blocks.length < 2 || !last.startsWith('>')) return { body: markdown, meditation: null };
-  const meditation = last
-    .split('\n')
-    .map((line) => line.replace(/^>\s?/, '').trim())
-    .filter(Boolean)
-    .join(' ');
-  return { body: blocks.slice(0, -1).join('\n\n'), meditation: meditation || null };
-}
 
 export default function PlanDevotional() {
   const { t } = useTranslation();

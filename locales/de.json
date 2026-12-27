@@ -612,6 +612,15 @@
       "none": "Du hast niemanden blockiert.",
       "loadTitle": "Die blockierten Personen konnten nicht geladen werden",
       "loadBody": "Prüfe deine Verbindung und versuche es noch einmal."
+    },
+    "talk": {
+      "title": "Darüber reden",
+      "day": "Tag {{day}} · {{title}}",
+      "question": "Was ist dir aufgefallen?",
+      "nobody": "Noch keine Kommentare. Deiner kann der erste sein.",
+      "none": "Noch keine Kommentare",
+      "count_one": "1 Kommentar",
+      "count_other": "{{count}} Kommentare"
     }
   },
   "invitation": {

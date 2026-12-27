@@ -12,6 +12,7 @@ import {
 } from '@/components/plan-groups/people';
 import { type PeopleStep, PeopleSteps } from '@/components/plan-groups/people-steps';
 import { RemovedDialog } from '@/components/plan-groups/removed-dialog';
+import { TalkDoor } from '@/components/plan-groups/talk-door';
 import { planTierAt } from '@/components/reading-plans/badge-tiers';
 import { MenuSheet, MissedSheet } from '@/components/reading-plans/day-sheets';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
@@ -42,7 +43,7 @@ import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { Toast } from '@/components/ui/Toast';
-import { useInviting, usePlanGroup } from '@/hooks/plan-groups';
+import { useDayTalk, useInviting, usePlanGroup } from '@/hooks/plan-groups';
 import {
   planActionFailureMessage,
   planLoadFailure,
@@ -57,6 +58,7 @@ import {
   trackReadingPlanTick,
 } from '@/lib/analytics/reading-plan-events';
 import { finishedToo, startsLabel, withOwnDays } from '@/lib/plan-groups/group';
+import { dayAsked, meditationOf } from '@/lib/reading-plans/day';
 import type { BadgeEarned, PlanDay, PlanSegment, Run, RunDay } from '@/lib/reading-plans/types';
 import { fontSizes, fontWeights, iconSizes, pageSpecs, radii, spacing } from '@/theme/tokens';
 
@@ -112,6 +114,11 @@ export default function PlanDayScreen() {
   const hideToast = useCallback(() => setToast(null), []);
   const gone = useLeaveGoneRun(subscriptionId, runQuery.error);
   const groupQuery = usePlanGroup(run?.groupId ?? null);
+  const dayNumber = run ? dayAsked(run, params.day) : 0;
+  const commentCount = (run?.groupId && groupQuery.data?.comments?.get(dayNumber)) || 0;
+  const talkQuery = useDayTalk(commentCount > 0 ? (run?.groupId ?? null) : null, dayNumber, {
+    live: false,
+  });
   const [people, setPeople] = useState<PeopleStep | null>(null);
   const inviting = useInviting({
     run,
@@ -147,11 +154,6 @@ export default function PlanDayScreen() {
     );
   }
 
-  const requested = Number(params.day);
-  const dayNumber =
-    Number.isInteger(requested) && requested >= 1 && requested <= run.durationDays
-      ? requested
-      : run.dayDue;
   const day = plan.days.find((d) => d.dayNumber === dayNumber);
   const progress = run.days.find((d) => d.dayNumber === dayNumber);
   if (!day || !progress) return null;
@@ -329,6 +331,19 @@ export default function PlanDayScreen() {
             </View>
           ) : null}
         </Section>
+        {run.groupId && group?.comments ? (
+          <TalkDoor
+            question={meditationOf(day) ?? t('comments.talk.question')}
+            count={commentCount}
+            comments={talkQuery.data}
+            onPress={() =>
+              router.push({
+                pathname: '/plans/run/[subscriptionId]/talk',
+                params: { subscriptionId, day: String(dayNumber) },
+              })
+            }
+          />
+        ) : null}
       </Page>
       {overlay === 'missed' ? (
         <MissedSheet

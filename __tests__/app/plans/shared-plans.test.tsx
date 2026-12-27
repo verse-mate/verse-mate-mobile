@@ -1,81 +1,40 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { HttpResponse, http } from 'msw';
-import { type ReactNode, useSyncExternalStore } from 'react';
 import { AppState, Share } from 'react-native';
-import PlanPage from '@/app/plans/[slug]';
-import PlansHome from '@/app/plans/index';
-import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
-import PlanSettingsScreen from '@/app/plans/run/[subscriptionId]/settings';
-import { ToastProvider } from '@/contexts/ToastContext';
-import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { initI18n } from '@/lib/i18n';
 import { takeFocus } from '@/utils/take-focus';
-import { featuresHandler } from '../../mocks/handlers/features.handlers';
 import {
   mockFriend,
   mockGroupsServer,
   openMockGroup,
   resetMockPlanGroups,
-  shareMockRun,
 } from '../../mocks/handlers/plan-groups.handlers';
 import {
   addDays,
   MOCK_ACCOUNT,
-  mockGospelsPlan,
   mockStoppedWithoutComments,
   openMockRun,
   resetMockReadingPlans,
   type StoredRun,
 } from '../../mocks/handlers/reading-plans.handlers';
+import {
+  allow,
+  LAST_DAY,
+  open,
+  openDay,
+  openPage,
+  openSettings,
+  PLAN,
+  press,
+  read,
+  SLUG,
+  shared,
+  TODAY,
+} from '../../mocks/plan-app';
 import { server } from '../../mocks/server';
+import { mockTrip } from '../../mocks/trip';
 
-type Params = Record<string, string | undefined>;
-type Place = { path: string; params: Params };
-type Href = string | { pathname: string; params?: Params };
-
-const mockTrip = {
-  places: [] as Place[],
-  listeners: new Set<() => void>(),
-  here: () => mockTrip.places[mockTrip.places.length - 1],
-  go(places: Place[]) {
-    mockTrip.places = places;
-    for (const listener of mockTrip.listeners) listener();
-  },
-};
-const mockListen = (listener: () => void) => {
-  mockTrip.listeners.add(listener);
-  return () => void mockTrip.listeners.delete(listener);
-};
-const mockPlaceOf = (href: Href): Place => {
-  if (typeof href !== 'string') return { path: href.pathname, params: href.params ?? {} };
-  const run = href.match(/^\/plans\/run\/([^/]+)$/)?.[1];
-  return run
-    ? { path: '/plans/run/[subscriptionId]', params: { subscriptionId: run } }
-    : { path: href, params: {} };
-};
-
-jest.mock('expo-router', () => {
-  const { useEffect, useSyncExternalStore: useStore } =
-    jest.requireActual<typeof import('react')>('react');
-  return {
-    useFocusEffect: (effect: () => undefined | (() => void)) => useEffect(effect, [effect]),
-    useLocalSearchParams: () => useStore(mockListen, () => mockTrip.here().params),
-    router: {
-      push: (href: Href) => mockTrip.go([...mockTrip.places, mockPlaceOf(href)]),
-      replace: (href: Href) => mockTrip.go([...mockTrip.places.slice(0, -1), mockPlaceOf(href)]),
-      dismissTo: (href: Href) => mockTrip.go([mockPlaceOf(href)]),
-      back: () => mockTrip.go(mockTrip.places.slice(0, -1)),
-      canGoBack: () => mockTrip.places.length > 1,
-      setParams: (params: Params) =>
-        mockTrip.go([
-          ...mockTrip.places.slice(0, -1),
-          { ...mockTrip.here(), params: { ...mockTrip.here().params, ...params } },
-        ]),
-    },
-  };
-});
-
+jest.mock('expo-router', () => jest.requireActual('../../mocks/trip').mockExpoRouter);
 jest.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'user-1' }, isAuthenticated: true }),
 }));
@@ -87,81 +46,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
-const SCREENS: Record<string, () => ReactNode> = {
-  '/plans': PlansHome,
-  '/plans/[slug]': PlanPage,
-  '/plans/run/[subscriptionId]': PlanDayScreen,
-  '/plans/run/[subscriptionId]/settings': PlanSettingsScreen,
-};
-
-function App() {
-  const { path } = useSyncExternalStore(mockListen, mockTrip.here);
-  const Screen = SCREENS[path];
-  return <Screen />;
-}
-
-const TODAY = '2026-12-08';
-const SLUG = 'gospels-in-30-days';
-const PLAN = 'The Gospels in 30 Days';
-const LAST_DAY = 30;
 const GROUPS = 'http://localhost:4000/plan-groups';
 
 const share = jest.spyOn(Share, 'share');
-
-function open(href: Href) {
-  mockTrip.go([{ path: '/plans', params: {} }, mockPlaceOf(href)]);
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false, gcTime: Infinity },
-      mutations: { retry: false, gcTime: Infinity },
-    },
-  });
-  render(
-    <QueryClientProvider client={client}>
-      <PlanProgressProvider today={() => TODAY}>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </PlanProgressProvider>
-    </QueryClientProvider>
-  );
-}
-
-const openPage = () => open({ pathname: '/plans/[slug]', params: { slug: SLUG } });
-const openDay = (run: StoredRun, params: Params = {}) =>
-  open({
-    pathname: '/plans/run/[subscriptionId]',
-    params: { subscriptionId: run.subscriptionId, ...params },
-  });
-const openSettings = (run: StoredRun, params: Params = {}) => {
-  openDay(run);
-  act(() =>
-    mockTrip.go([
-      ...mockTrip.places,
-      {
-        path: '/plans/run/[subscriptionId]/settings',
-        params: { subscriptionId: run.subscriptionId, ...params },
-      },
-    ])
-  );
-};
-
-const press = async (testID: string) => fireEvent.press(await screen.findByTestId(testID));
-const allow = (features: Record<string, boolean>) => server.use(featuresHandler(features));
-const everyone = () => allow({ 'reading-plans': true, 'plan-groups': true });
-
-function read(run: StoredRun, ...days: number[]) {
-  for (const day of days) {
-    const { segments } = mockGospelsPlan.days[day - 1];
-    run.ticked.set(day, new Set(segments.map(({ position }) => Number(position))));
-  }
-}
-
-const friendsWhoRead = (days: Record<string, number[]>) =>
-  Object.entries(days).map(([name, finished_days]) => mockFriend(name, { finished_days }));
-
-const shared = (startDate: string, days: Record<string, number[]> = {}, hostId?: string) =>
-  shareMockRun(MOCK_ACCOUNT, SLUG, startDate, friendsWhoRead(days), hostId);
 
 beforeAll(async () => {
   await initI18n();
@@ -171,7 +58,7 @@ beforeEach(() => {
   resetMockReadingPlans();
   resetMockPlanGroups();
   share.mockReset().mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
-  everyone();
+  allow({ 'reading-plans': true, 'plan-groups': true });
 });
 
 describe('starting a plan with friends', () => {

@@ -69,6 +69,7 @@ import {
   spacing,
   typography,
 } from '@/theme/tokens';
+import { announce } from '@/utils/announce';
 import { planCovers } from './covers';
 
 // Inside a `Sheet` the colours are the ones for a floating surface (`useSurfaceTheme`)
@@ -643,12 +644,15 @@ export function Loading() {
   );
 }
 
+/** Takes the place of what was loading, so a screen reader is told */
 export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
   const { t } = useTranslation();
+  const title = t('reading_plans.errors.loadTitle', { what });
+  useEffect(() => announce(title), [title]);
   return (
     <Notice
       icon="cloud-offline-outline"
-      title={t('reading_plans.errors.loadTitle', { what })}
+      title={title}
       body={t('reading_plans.errors.loadBody')}
       action={
         <SecondaryButton

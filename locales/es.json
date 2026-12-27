@@ -651,6 +651,15 @@
       "none": "No has bloqueado a nadie.",
       "loadTitle": "No se pudieron cargar las personas bloqueadas",
       "loadBody": "Revisa tu conexión e inténtalo de nuevo."
+    },
+    "talk": {
+      "title": "Para conversar",
+      "day": "Día {{day}} · {{title}}",
+      "question": "¿Qué te llamó la atención?",
+      "nobody": "Todavía no hay comentarios. El tuyo puede ser el primero.",
+      "none": "Todavía no hay comentarios",
+      "count_one": "1 comentario",
+      "count_other": "{{count}} comentarios"
     }
   },
   "invitation": {

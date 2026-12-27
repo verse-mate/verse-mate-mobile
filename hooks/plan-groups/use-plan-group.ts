@@ -19,7 +19,12 @@ import type { PlanStoreError } from '@/lib/reading-plans/errors';
 import { planKeys } from '@/lib/reading-plans/query-keys';
 import type { Run } from '@/lib/reading-plans/types';
 
-/** Asked again every time the reader comes back: the others read, join and leave on their own */
+const ASK_EVERY_MS = 60_000;
+
+/**
+ * Asked again when the reader comes back, and every minute while they stay: the others read, join
+ * and leave on their own, and comments can be turned off for everyone.
+ */
 export function usePlanGroup(groupId: string | null) {
   const { date, account } = usePlanReader();
   const queryClient = useQueryClient();
@@ -29,6 +34,7 @@ export function usePlanGroup(groupId: string | null) {
     queryFn: () => fetchPlanGroup(groupId ?? '', date),
     enabled: groupId !== null,
     staleTime: 0,
+    refetchInterval: ASK_EVERY_MS,
   });
   const { refetch } = query;
   useComingBack(() => {

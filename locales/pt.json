@@ -610,6 +610,15 @@
       "none": "Você não bloqueou ninguém.",
       "loadTitle": "Não foi possível carregar as pessoas bloqueadas",
       "loadBody": "Confira sua conexão e tente de novo."
+    },
+    "talk": {
+      "title": "Conversa do dia",
+      "day": "Dia {{day}} · {{title}}",
+      "question": "O que mais chamou sua atenção?",
+      "nobody": "Ainda não há comentários. O seu pode ser o primeiro.",
+      "none": "Nenhum comentário ainda",
+      "count_one": "1 comentário",
+      "count_other": "{{count}} comentários"
     }
   },
   "invitation": {

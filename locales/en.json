@@ -816,7 +816,8 @@
       "finishedOnly": "Finished",
       "starts": "Starts",
       "finished": "Finished",
-      "startsHeading": "Starts {{date}}"
+      "startsHeading": "Starts {{date}}",
+      "whatComments": "the comments"
     }
   },
   "menu": {
@@ -975,6 +976,15 @@
       "none": "You haven’t blocked anyone.",
       "loadTitle": "Couldn’t load the people you blocked",
       "loadBody": "Check your connection and try again."
+    },
+    "talk": {
+      "title": "Talk It Over",
+      "day": "Day {{day}} · {{title}}",
+      "question": "What stood out to you?",
+      "nobody": "No comments yet. Yours can be the first.",
+      "none": "No comments yet",
+      "count_one": "1 comment",
+      "count_other": "{{count}} comments"
     }
   },
   "invitation": {

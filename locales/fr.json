@@ -610,6 +610,15 @@
       "none": "Vous n’avez bloqué personne.",
       "loadTitle": "Impossible de charger les personnes bloquées",
       "loadBody": "Vérifiez votre connexion et réessayez."
+    },
+    "talk": {
+      "title": "Parlons-en",
+      "day": "Jour {{day}} · {{title}}",
+      "question": "Qu’est-ce qui vous a marqué ?",
+      "nobody": "Pas encore de commentaire. Le vôtre peut être le premier.",
+      "none": "Pas encore de commentaire",
+      "count_one": "1 commentaire",
+      "count_other": "{{count}} commentaires"
     }
   },
   "invitation": {
