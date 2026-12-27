@@ -15,8 +15,13 @@ describe('a link to an invitation', () => {
     ['the app’s scheme, typed', `versemate://join/${CODE}`],
     ['one with what a messaging app adds', `${invitationUrl(CODE)}/?utm_source=chat`],
     ['one that took the full stop after it', `${invitationUrl(CODE)}.`],
+    ['one that took the word after it', `${invitationUrl(CODE)}Look`],
   ])('opens the invitation from %s', (_what, url) => {
     expect(invitationRoute(url)).toBe(`/join/${CODE}`);
+  });
+
+  it('takes a link that was cut short to the invitation screen, which says it does not work', () => {
+    expect(invitationRoute(invitationUrl('k7m2q9'))).toBe('/join/k7m2q9');
   });
 
   it.each([

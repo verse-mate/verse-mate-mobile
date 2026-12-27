@@ -2,8 +2,8 @@
 
 import { ownPath } from '@/utils/own-links';
 
-/** Whatever a messaging app puts after the code is left out */
-const INVITATION = /^\/join\/([A-Za-z0-9]+)/;
+/** A code has 16 characters: whatever a message puts after it is left out */
+const INVITATION = /^\/join\/([a-z0-9]{16}|[A-Za-z0-9]+)/;
 
 export const invitationPath = (code: string) => `/join/${code}`;
 
