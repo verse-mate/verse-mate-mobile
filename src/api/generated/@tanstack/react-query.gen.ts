@@ -5436,7 +5436,7 @@ export const getReadingPlansMeBadgesOptions = (options: Options<GetReadingPlansM
 
 /**
  * Stop a plan
- * Removes the run and its progress. Badges and reading days stay. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
+ * Removes the run and its progress. Badges and reading days stay. In a shared plan it also takes the reader out, and their comments stay for the others unless delete_comments is true. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
  */
 export const deleteReadingPlansMeBySubscriptionIdMutation = (options?: Partial<Options<DeleteReadingPlansMeBySubscriptionIdData>>): UseMutationOptions<DeleteReadingPlansMeBySubscriptionIdResponse, DeleteReadingPlansMeBySubscriptionIdError, Options<DeleteReadingPlansMeBySubscriptionIdData>> => {
     const mutationOptions: UseMutationOptions<DeleteReadingPlansMeBySubscriptionIdResponse, DeleteReadingPlansMeBySubscriptionIdError, Options<DeleteReadingPlansMeBySubscriptionIdData>> = {

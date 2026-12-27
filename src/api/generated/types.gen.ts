@@ -17790,7 +17790,7 @@ export type PostReadingPlansMeResponses = {
              */
             group_id: string | null;
             /**
-             * The shared plan whose host removed the reader, until the app says it was shown.
+             * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
              */
             removed_from: string | null;
             missed_days: {
@@ -18011,6 +18011,7 @@ export type DeleteReadingPlansMeBySubscriptionIdData = {
     };
     query: {
         today: string;
+        delete_comments?: boolean;
     };
     url: '/reading-plans/me/{subscriptionId}';
 };
@@ -18242,7 +18243,7 @@ export type GetReadingPlansMeBySubscriptionIdResponses = {
          */
         group_id: string | null;
         /**
-         * The shared plan whose host removed the reader, until the app says it was shown.
+         * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
          */
         removed_from: string | null;
         missed_days: {
@@ -18526,7 +18527,7 @@ export type PostReadingPlansMeBySubscriptionIdCatchUpResponses = {
          */
         group_id: string | null;
         /**
-         * The shared plan whose host removed the reader, until the app says it was shown.
+         * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
          */
         removed_from: string | null;
         missed_days: {
@@ -19762,7 +19763,7 @@ export type PostPlanGroupsResponses = {
              */
             group_id: string | null;
             /**
-             * The shared plan whose host removed the reader, until the app says it was shown.
+             * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
              */
             removed_from: string | null;
             missed_days: {
@@ -20098,7 +20099,7 @@ export type PostPlanGroupsInvitationsByCodeJoinResponses = {
              */
             group_id: string | null;
             /**
-             * The shared plan whose host removed the reader, until the app says it was shown.
+             * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
              */
             removed_from: string | null;
             missed_days: {

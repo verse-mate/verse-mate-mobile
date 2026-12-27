@@ -2884,7 +2884,7 @@ export const getReadingPlansMeBadges = <ThrowOnError extends boolean = false>(op
 
 /**
  * Stop a plan
- * Removes the run and its progress. Badges and reading days stay. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
+ * Removes the run and its progress. Badges and reading days stay. In a shared plan it also takes the reader out, and their comments stay for the others unless delete_comments is true. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
  */
 export const deleteReadingPlansMeBySubscriptionId = <ThrowOnError extends boolean = false>(options: Options<DeleteReadingPlansMeBySubscriptionIdData, ThrowOnError>) => {
     return (options.client ?? client).delete<DeleteReadingPlansMeBySubscriptionIdResponses, DeleteReadingPlansMeBySubscriptionIdErrors, ThrowOnError>({
