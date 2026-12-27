@@ -41,7 +41,7 @@ import {
 } from '@/lib/analytics/reading-plan-events';
 import type { ReadingPlanViewedProperties } from '@/lib/analytics/types';
 import { startsLabel } from '@/lib/plan-groups/group';
-import { dropPlanStart, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
+import { dropHeld, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
 import type { PlanDetail, PlanSegment, StartResult } from '@/lib/reading-plans/types';
 import {
   controlSpecs,
@@ -194,11 +194,11 @@ export default function PlanPage() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!isAuthenticated) dropPlanStart();
+      if (!isAuthenticated) dropHeld();
     }, [isAuthenticated])
   );
 
-  useEffect(() => dropPlanStart, []);
+  useEffect(() => dropHeld, []);
 
   const waitingForList = isAuthenticated && list.isPending;
   if (planQuery.isPending || (plan && waitingForList)) {

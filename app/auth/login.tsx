@@ -12,14 +12,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 import { AuthError, AuthScreen, AuthSubmit, AuthSwitchLink } from '@/components/auth/AuthScreen';
 import { PlanSignInTop } from '@/components/auth/PlanSignInTop';
 import { SSOButtons } from '@/components/auth/SSOButtons';
 import { Button } from '@/components/Button';
 import { TextInput } from '@/components/ui/TextInput';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
+import { useInvitation } from '@/hooks/plan-groups';
 import { useLogin } from '@/hooks/useLogin';
-import { safeReturnTo } from '@/lib/auth/return-to';
+import { invitationCodeOf, safeReturnTo } from '@/lib/auth/return-to';
+import type { Invitation } from '@/lib/plan-groups/invitation';
+import { controlSpecs } from '@/theme/tokens';
 
 /**
  * Login Screen Component
@@ -34,12 +38,28 @@ import { safeReturnTo } from '@/lib/auth/return-to';
  * - "Continue without account" option
  */
 export default function Login() {
+  const returnTo = safeReturnTo(useLocalSearchParams<{ returnTo?: string }>().returnTo);
+  const code = invitationCodeOf(returnTo);
+  return code ? (
+    <InvitedLogin code={code} returnTo={returnTo} />
+  ) : (
+    <LoginForm returnTo={returnTo} />
+  );
+}
+
+function InvitedLogin({ code, returnTo }: { code: string; returnTo: string | undefined }) {
+  return <LoginForm returnTo={returnTo} invitation={useInvitation(code).data} />;
+}
+
+function LoginForm({
+  returnTo,
+  invitation,
+}: {
+  returnTo: string | undefined;
+  invitation?: Invitation;
+}) {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{
-    fromOnboarding?: string;
-    returnTo?: string;
-  }>();
-  const returnTo = safeReturnTo(params.returnTo);
+  const params = useLocalSearchParams<{ fromOnboarding?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -143,10 +163,17 @@ export default function Login() {
     }
   };
 
+  const title = (() => {
+    if (!invitation) return t('auth.login.welcome_back');
+    return invitation.host
+      ? t('invitation.signIn.title', { name: invitation.host })
+      : t('invitation.signIn.titleNoName');
+  })();
+
   return (
     <AuthScreen
-      title={t('auth.login.welcome_back')}
-      subtitle={t('auth.login.subtitle')}
+      title={title}
+      subtitle={t(invitation ? 'invitation.signIn.subtitle' : 'auth.login.subtitle')}
       top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
       standalone={params.fromOnboarding === 'true'}
       dismissible={!(isPending || isGoogleLoading || isAppleLoading)}
@@ -220,12 +247,28 @@ export default function Login() {
       </AuthSubmit>
 
       {/* Signup Link */}
-      <AuthSwitchLink
-        prompt={t('auth.login.no_account')}
-        action={t('auth.login.create_account')}
-        onPress={handleSignupPress}
-        testID="login-signup-link"
-      />
+      {invitation ? (
+        <View style={styles.createAccount}>
+          <Button
+            title={t('auth.login.create_account')}
+            variant="quiet"
+            fullWidth
+            onPress={handleSignupPress}
+            testID="login-signup-link"
+          />
+        </View>
+      ) : (
+        <AuthSwitchLink
+          prompt={t('auth.login.no_account')}
+          action={t('auth.login.create_account')}
+          onPress={handleSignupPress}
+          testID="login-signup-link"
+        />
+      )}
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  createAccount: { marginTop: controlSpecs.gap },
+});

@@ -625,6 +625,45 @@
     "message": {
       "starting": "Tu veux lire {{plan}} avec moi ? {{days}} jours, à partir du {{date}}.",
       "started": "Tu veux lire {{plan}} avec moi ? {{days}} jours, depuis le {{date}}."
+    },
+    "screen": {
+      "header": "Invitation à lire",
+      "title": "{{name}} vous invite à lire {{plan}}",
+      "titleNoName": "Une personne sur VerseMate vous invite à lire {{plan}}",
+      "starting": "{{days}} jours, à partir du {{date}}",
+      "started": "{{days}} jours, depuis le {{date}}",
+      "today": "C’est aujourd’hui le jour {{day}}.",
+      "todayNothingMissed": "C’est aujourd’hui le jour {{day}}. Les jours d’avant ne comptent pas comme manqués.",
+      "hostIn": "{{name}} participe déjà",
+      "hostAndOthersIn_one": "{{name}} et {{count}} autre personne participent déjà",
+      "hostAndOthersIn_other": "{{name}} et {{count}} autres personnes participent déjà",
+      "peopleIn_one": "{{count}} personne participe déjà",
+      "peopleIn_other": "{{count}} personnes participent déjà",
+      "whatOthersSee": "Ce que les autres verront",
+      "seen": "Votre nom et votre photo, les jours que vous terminez et vos commentaires",
+      "neverSeen": "Jamais vos notes, vos surlignages ni vos autres plans",
+      "needAccount": "Il faut un compte VerseMate pour participer. C’est gratuit.",
+      "join": "Participer",
+      "alreadyReading": "Vous lisez déjà {{plan}}.",
+      "datesMove": "Si vous participez, votre plan passe à ces dates et garde tout ce que vous avez lu.",
+      "inAnother": "Vous lisez déjà {{plan}} avec d’autres amis.",
+      "leaveFirst": "Pour lire avec {{name}}, quittez cet autre plan dans ses réglages, puis ouvrez à nouveau cette invitation. Vous gardez ce que vous avez lu.",
+      "leaveFirstNoName": "Pour participer à celui-ci, quittez l’autre plan dans ses réglages, puis ouvrez à nouveau cette invitation. Vous gardez ce que vous avez lu.",
+      "goToMine": "Voir mon plan entre amis",
+      "full": "Ce groupe est complet.",
+      "readAlone": "Cinq personnes peuvent lire un plan ensemble. Vous pouvez lire {{plan}} de votre côté.",
+      "readOnMyOwn": "Le lire de mon côté",
+      "unavailable": "Cette invitation n’est plus disponible",
+      "stillPick": "Vous pouvez quand même choisir un plan et commencer à lire aujourd’hui.",
+      "findPlans": "Voir les plans",
+      "failed": "La participation a échoué. Rien n’a changé, réessayez."
+    },
+    "signIn": {
+      "title": "Rejoignez le plan de {{name}}",
+      "titleNoName": "Rejoignez le plan",
+      "subtitle": "Connectez-vous ou créez un compte gratuit",
+      "note": "Dès votre connexion, vous lirez {{plan}} avec {{name}}.",
+      "noteNoName": "Dès votre connexion, vous serez dans le plan {{plan}} avec le groupe."
     }
   }
 }

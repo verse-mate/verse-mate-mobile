@@ -14,7 +14,15 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClientProvider } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import * as NavigationBar from 'expo-navigation-bar';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  usePathname,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -58,6 +66,7 @@ import { recordChapterHeard } from '@/lib/badges/activity';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { resolveJesusDeepLink } from '@/lib/jesus/deep-link';
 import { installPerfSession, perfSpan } from '@/lib/perf';
+import { interruptByIntroduction, invitationRoute } from '@/lib/plan-groups/invitation-link';
 import { queryClient } from '@/lib/query-client';
 import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
@@ -105,6 +114,7 @@ function RootLayoutInner() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const segments = useSegments();
+  const pathname = usePathname();
   const hasInitialized = useRef(false);
   // On a tablet-sized window the sign-in screens are a dialog over the app, not the page sheet
   // that stretches across most of a landscape screen: they draw their own card and blurred
@@ -192,6 +202,7 @@ function RootLayoutInner() {
       try {
         const hasSeenOnboarding = await AsyncStorage.getItem(ONBOARDING_KEY);
         if (hasSeenOnboarding !== 'true') {
+          interruptByIntroduction(pathname);
           router.replace('/onboarding');
         }
       } catch (error) {
@@ -241,6 +252,12 @@ function RootLayoutInner() {
         const jesusRoute = resolveJesusDeepLink(url);
         if (jesusRoute) {
           router.replace(jesusRoute as never);
+          return;
+        }
+
+        const invitation = invitationRoute(url);
+        if (invitation) {
+          router.replace(invitation as never);
           return;
         }
 
@@ -625,6 +642,12 @@ function RootLayoutInner() {
             />
             <Stack.Screen
               name="plans"
+              options={{
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="join/[code]"
               options={{
                 headerShown: false,
               }}

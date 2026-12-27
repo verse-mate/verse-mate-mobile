@@ -625,6 +625,45 @@
     "message": {
       "starting": "Quer ler {{plan}} comigo? São {{days}} dias, a partir de {{date}}.",
       "started": "Quer ler {{plan}} comigo? São {{days}} dias, desde {{date}}."
+    },
+    "screen": {
+      "header": "Convite",
+      "title": "{{name}} convidou você para ler {{plan}}",
+      "titleNoName": "Alguém no VerseMate convidou você para ler {{plan}}",
+      "starting": "{{days}} dias, a partir de {{date}}",
+      "started": "{{days}} dias, desde {{date}}",
+      "today": "Hoje é o dia {{day}}.",
+      "todayNothingMissed": "Hoje é o dia {{day}}. Os dias anteriores não contam como perdidos.",
+      "hostIn": "{{name}} já está no plano",
+      "hostAndOthersIn_one": "{{name}} e mais {{count}} pessoa já estão no plano",
+      "hostAndOthersIn_other": "{{name}} e mais {{count}} pessoas já estão no plano",
+      "peopleIn_one": "{{count}} pessoa já está no plano",
+      "peopleIn_other": "{{count}} pessoas já estão no plano",
+      "whatOthersSee": "O que os outros vão ver",
+      "seen": "Seu nome e sua foto, os dias que você concluir e seus comentários",
+      "neverSeen": "Nunca suas notas, seus destaques nem outros planos",
+      "needAccount": "Você precisa de uma conta do VerseMate para participar. É grátis.",
+      "join": "Participar",
+      "alreadyReading": "Você já está lendo {{plan}}.",
+      "datesMove": "Se você participar, seu plano passa para estas datas e mantém tudo o que você já leu.",
+      "inAnother": "Você já está lendo {{plan}} com outros amigos.",
+      "leaveFirst": "Para ler com {{name}}, saia daquele plano nas configurações dele e abra este convite de novo. O que você já leu continua com você.",
+      "leaveFirstNoName": "Para participar deste, saia daquele plano nas configurações dele e abra este convite de novo. O que você já leu continua com você.",
+      "goToMine": "Ir para meu plano com amigos",
+      "full": "Este grupo está completo.",
+      "readAlone": "Até cinco pessoas podem ler um plano juntas. Você pode ler {{plan}} por conta própria.",
+      "readOnMyOwn": "Ler por conta própria",
+      "unavailable": "Este convite não está mais disponível",
+      "stillPick": "Você ainda pode escolher um plano e começar a ler hoje.",
+      "findPlans": "Ver planos",
+      "failed": "Não foi possível participar. Nada mudou, então tente de novo."
+    },
+    "signIn": {
+      "title": "Participe do plano de {{name}}",
+      "titleNoName": "Participe do plano",
+      "subtitle": "Entre ou crie uma conta grátis",
+      "note": "Assim que você entrar na sua conta, já estará lendo {{plan}} com {{name}}.",
+      "noteNoName": "Assim que você entrar na sua conta, já estará no plano {{plan}} com o grupo."
     }
   }
 }

@@ -818,6 +818,7 @@
       "finished": "Finished",
       "startsHeading": "Starts {{date}}",
       "whatComments": "the comments",
+      "whatInvitation": "this invitation",
       "someReader": "A VerseMate reader",
       "activity": {
         "section": "Notifications",
@@ -1008,6 +1009,45 @@
     "message": {
       "starting": "Would you read {{plan}} with me? {{days}} days, starting {{date}}.",
       "started": "Would you read {{plan}} with me? {{days}} days, started {{date}}."
+    },
+    "screen": {
+      "header": "Invitation",
+      "title": "{{name}} invited you to read {{plan}}",
+      "titleNoName": "A VerseMate reader invited you to read {{plan}}",
+      "starting": "{{days}} days, starting {{date}}",
+      "started": "{{days}} days, started {{date}}",
+      "today": "Today is day {{day}}.",
+      "todayNothingMissed": "Today is day {{day}}. The days before it aren’t missed.",
+      "hostIn": "{{name}} is in",
+      "hostAndOthersIn_one": "{{name}} and {{count}} other are in",
+      "hostAndOthersIn_other": "{{name}} and {{count}} others are in",
+      "peopleIn_one": "{{count}} person is in",
+      "peopleIn_other": "{{count}} people are in",
+      "whatOthersSee": "What the others will see",
+      "seen": "Your name and picture, the days you finish and your comments",
+      "neverSeen": "Never your notes, highlights or other plans",
+      "needAccount": "You need a VerseMate account to join. It’s free.",
+      "join": "Join",
+      "alreadyReading": "You’re already reading {{plan}}.",
+      "datesMove": "If you join, your plan moves to these dates and keeps everything you’ve read.",
+      "inAnother": "You’re already reading {{plan}} with other friends.",
+      "leaveFirst": "To join {{name}}, leave that plan in its settings, then open this invitation again. You keep what you’ve read.",
+      "leaveFirstNoName": "To join this one, leave that plan in its settings, then open this invitation again. You keep what you’ve read.",
+      "goToMine": "Go to My Shared Plan",
+      "full": "This group is full.",
+      "readAlone": "Five people can read a plan together. You can read {{plan}} on your own.",
+      "readOnMyOwn": "Read It on My Own",
+      "unavailable": "This invitation is no longer available",
+      "stillPick": "You can still pick a plan and start reading today.",
+      "findPlans": "Find Plans",
+      "failed": "Couldn’t join. Nothing was changed, so try again."
+    },
+    "signIn": {
+      "title": "Join {{name}}’s plan",
+      "titleNoName": "Join the plan",
+      "subtitle": "Log in, or create a free account",
+      "note": "You’re in {{name}}’s plan of {{plan}} as soon as you’re signed in.",
+      "noteNoName": "You’re in the shared plan of {{plan}} as soon as you’re signed in."
     }
   }
 }

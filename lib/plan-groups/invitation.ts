@@ -2,11 +2,35 @@
 
 import type { TFunction } from 'i18next';
 import { formatPlanDate } from '@/components/reading-plans/format';
+import type { GetPlanGroupsInvitationsByCodeResponse } from '@/src/api/generated/types.gen';
 import { webOrigin } from '@/utils/own-links';
+import { invitationPath } from './invitation-link';
 
 export const PEOPLE_LIMIT = 5;
 
-export const invitationUrl = (code: string) => `${webOrigin()}/join/${code}`;
+/** What an invitation tells before anyone joins */
+export type Invitation = {
+  /** Null when the team hid the name */
+  host: string | null;
+  slug: string;
+  plan: string;
+  durationDays: number;
+  startDate: string;
+  people: number;
+  full: boolean;
+};
+
+export const toInvitation = (answer: GetPlanGroupsInvitationsByCodeResponse): Invitation => ({
+  host: answer.host_first_name,
+  slug: answer.plan.slug,
+  plan: answer.plan.title,
+  durationDays: Number(answer.plan.duration_days),
+  startDate: answer.start_date,
+  people: Number(answer.people),
+  full: answer.state === 'full',
+});
+
+export const invitationUrl = (code: string) => `${webOrigin()}${invitationPath(code)}`;
 
 export function invitationMessage(
   plan: { title: string; durationDays: number; startDate: string; code: string },

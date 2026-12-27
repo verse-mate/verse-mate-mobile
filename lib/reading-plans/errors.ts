@@ -83,7 +83,7 @@ export function planLoadFailure(error: unknown): PlanLoadFailure {
   return toPlanStoreError(error).code === 'date_out_of_range' ? 'wrong-date' : 'retry';
 }
 
-export type PlanAction = 'start' | 'tick' | 'catchUp' | 'stop' | 'invite' | 'leave' | 'remove' | 'newLink' | 'closeRemoval';
+export type PlanAction = 'start' | 'tick' | 'catchUp' | 'stop' | 'invite' | 'leave' | 'remove' | 'newLink' | 'closeRemoval' | 'join';
 
 const ACTION_FAILED: Record<PlanAction, string> = {
   start: 'reading_plans.errors.startFailed',
@@ -95,6 +95,7 @@ const ACTION_FAILED: Record<PlanAction, string> = {
   remove: 'reading_plans.friends.remove.failed',
   newLink: 'reading_plans.friends.newLink.failed',
   closeRemoval: 'reading_plans.friends.removed.failed',
+  join: 'invitation.screen.failed',
 };
 
 /**

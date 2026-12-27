@@ -4,18 +4,31 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useInvitation } from '@/hooks/plan-groups';
 import { usePlanDetail } from '@/hooks/reading-plans/use-plan-progress';
-import { planSlugOf } from '@/lib/auth/return-to';
-import { dropPlanStart } from '@/lib/reading-plans/pending-start';
+import { invitationCodeOf, planSlugOf } from '@/lib/auth/return-to';
+import { dropHeld } from '@/lib/reading-plans/pending-start';
 import { fontSizes, iconSizes, lineHeights, radii } from '@/theme/tokens';
+
+/** What the person gets by signing in: the plan they were starting, or the one they were invited to */
+function useSignInNote(returnTo: string): string | null {
+  const { t } = useTranslation();
+  const plan = usePlanDetail(planSlugOf(returnTo) ?? '').data;
+  const invitation = useInvitation(invitationCodeOf(returnTo)).data;
+  if (plan) return t('reading_plans.plan.signInToStart', { plan: plan.title });
+  if (!invitation) return null;
+  return invitation.host
+    ? t('invitation.signIn.note', { name: invitation.host, plan: invitation.plan })
+    : t('invitation.signIn.noteNoName', { plan: invitation.plan });
+}
 
 export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: string }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const plan = usePlanDetail(planSlugOf(returnTo) ?? '').data;
+  const note = useSignInNote(returnTo);
 
   const close = () => {
-    dropPlanStart();
+    dropHeld();
     if (router.canGoBack()) router.back();
     else router.replace(returnTo as never);
   };
@@ -31,7 +44,7 @@ export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: 
       >
         <Icon name="close" size={iconSizes.header} color={colors.textPrimary} />
       </Tappable>
-      {plan ? (
+      {note ? (
         <View
           style={[
             styles.note,
@@ -39,9 +52,7 @@ export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: 
           ]}
         >
           <Icon name="calendar-outline" size={iconSizes.control} color={colors.textSecondary} />
-          <Text style={[styles.noteText, { color: colors.textPrimary }]}>
-            {t('reading_plans.plan.signInToStart', { plan: plan.title })}
-          </Text>
+          <Text style={[styles.noteText, { color: colors.textPrimary }]}>{note}</Text>
         </View>
       ) : null}
     </View>

@@ -5,9 +5,13 @@ import { useCallback, useEffect } from 'react';
 import { PLAN_NETWORK, useKeepRun, usePlanReader } from '@/hooks/reading-plans/use-plan-progress';
 import { useComingBack } from '@/hooks/use-coming-back';
 import type { PlanGroup } from '@/lib/plan-groups/group';
+import type { Invitation } from '@/lib/plan-groups/invitation';
 import {
   closeRemoval,
+  fetchInvitation,
   fetchPlanGroup,
+  type Joined,
+  joinPlanGroup,
   leavePlanGroup,
   removeMember,
   replaceInvitation,
@@ -71,6 +75,36 @@ export function useStartWithFriends() {
       } else {
         void queryClient.invalidateQueries({ queryKey: planKeys.me });
       }
+    },
+  });
+}
+
+/** What the link shows, to anyone who has it */
+export function useInvitation(code: string | undefined) {
+  return useQuery<Invitation, PlanStoreError>({
+    ...PLAN_NETWORK,
+    queryKey: planKeys.invitation(code ?? ''),
+    queryFn: () => fetchInvitation(code ?? ''),
+    enabled: !!code,
+    staleTime: 0,
+  });
+}
+
+export function useJoinPlanGroup() {
+  const { date } = usePlanReader();
+  const queryClient = useQueryClient();
+  const keepGroup = useKeepGroup();
+  const keepRun = useKeepRun();
+  return useMutation<Joined, PlanStoreError, string>({
+    ...PLAN_NETWORK,
+    mutationFn: (code) => joinPlanGroup(code, date),
+    onSuccess: ({ group, run }) => {
+      keepGroup(group);
+      keepRun(run);
+    },
+    onError: ({ code }) => {
+      if (code === 'in_another_group')
+        void queryClient.invalidateQueries({ queryKey: planKeys.me });
     },
   });
 }

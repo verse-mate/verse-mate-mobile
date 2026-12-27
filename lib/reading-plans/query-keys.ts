@@ -11,6 +11,7 @@ export const planKeys = {
   catalog: (lang?: string) => [ROOT, 'catalog', lang ?? null] as const,
   search: (q: string, lang?: string) => [ROOT, 'search', q, lang ?? null] as const,
   plan: (slug: string) => [ROOT, 'plan', slug] as const,
+  invitation: (code: string) => [ROOT, 'invitation', code] as const,
   me: [ROOT, 'me'] as const,
   list: (account: Account, today: string) => [ROOT, 'me', account, 'list', today] as const,
   run: (account: Account, subscriptionId: string, today: string) =>

@@ -2,17 +2,20 @@
 
 import { type PlanStoreError, toPlanStoreError } from '@/lib/reading-plans/errors';
 import { call, toBadgesEarned, toRun } from '@/lib/reading-plans/progress-store';
-import type { StartResult } from '@/lib/reading-plans/types';
+import type { BadgeEarned, Run, StartResult } from '@/lib/reading-plans/types';
 import {
   deletePlanGroupsByGroupIdMembersByUserId,
   getPlanGroupsByGroupId,
+  getPlanGroupsInvitationsByCode,
   postPlanGroups,
   postPlanGroupsByGroupIdInvitation,
   postPlanGroupsByGroupIdLeave,
+  postPlanGroupsInvitationsByCodeJoin,
   postPlanGroupsRemovalsByGroupId,
   postPlanGroupsRunsBySubscriptionId,
 } from '@/src/api/generated/sdk.gen';
 import { type PlanGroup, toPlanGroup } from './group';
+import { type Invitation, toInvitation } from './invitation';
 
 export type SharedStart =
   | (Extract<StartResult, { kind: 'started' }> & { group: PlanGroup })
@@ -50,6 +53,32 @@ export async function startWithFriends(
     }
     throw failure;
   }
+}
+
+export async function fetchInvitation(code: string): Promise<Invitation> {
+  return toInvitation(await call(() => getPlanGroupsInvitationsByCode({ path: { code } })));
+}
+
+export type Joined = {
+  group: PlanGroup;
+  run: Run;
+  badgesEarned: BadgeEarned[];
+  /** False for a person who was already in it */
+  joined: boolean;
+  newAccount: boolean;
+};
+
+export async function joinPlanGroup(code: string, today: string): Promise<Joined> {
+  const answer = await call(() =>
+    postPlanGroupsInvitationsByCodeJoin({ path: { code }, body: { today } })
+  );
+  return {
+    group: toPlanGroup(answer.group),
+    run: toRun(answer.run),
+    badgesEarned: toBadgesEarned(answer.badges_earned),
+    joined: answer.joined,
+    newAccount: answer.new_account,
+  };
 }
 
 /** Opens a plan the reader already follows to friends, or answers with the people it has */

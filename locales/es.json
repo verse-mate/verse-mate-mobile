@@ -666,6 +666,45 @@
     "message": {
       "starting": "¿Quieres leer {{plan}} conmigo? Son {{days}} días, a partir del {{date}}.",
       "started": "¿Quieres leer {{plan}} conmigo? Son {{days}} días, desde el {{date}}."
+    },
+    "screen": {
+      "header": "Invitación",
+      "title": "{{name}} te invitó a leer {{plan}}",
+      "titleNoName": "Alguien en VerseMate te invitó a leer {{plan}}",
+      "starting": "{{days}} días, a partir del {{date}}",
+      "started": "{{days}} días, desde el {{date}}",
+      "today": "Hoy es el día {{day}}.",
+      "todayNothingMissed": "Hoy es el día {{day}}. Los días anteriores no cuentan como perdidos.",
+      "hostIn": "{{name}} ya está en el plan",
+      "hostAndOthersIn_one": "{{name}} y {{count}} persona más ya están en el plan",
+      "hostAndOthersIn_other": "{{name}} y {{count}} personas más ya están en el plan",
+      "peopleIn_one": "{{count}} persona ya está en el plan",
+      "peopleIn_other": "{{count}} personas ya están en el plan",
+      "whatOthersSee": "Lo que verán los demás",
+      "seen": "Tu nombre y tu foto, los días que termines y tus comentarios",
+      "neverSeen": "Nunca tus notas, tus resaltados ni otros planes",
+      "needAccount": "Necesitas una cuenta de VerseMate para unirte. Es gratis.",
+      "join": "Unirme",
+      "alreadyReading": "Ya estás leyendo {{plan}}.",
+      "datesMove": "Si te unes, tu plan pasa a estas fechas y conserva todo lo que has leído.",
+      "inAnother": "Ya estás leyendo {{plan}} con otros amigos.",
+      "leaveFirst": "Para leer con {{name}}, sal de ese plan en su configuración y abre esta invitación otra vez. Conservas lo que has leído.",
+      "leaveFirstNoName": "Para unirte a este, sal del otro plan en su configuración y abre esta invitación otra vez. Conservas lo que has leído.",
+      "goToMine": "Ir a mi plan con amigos",
+      "full": "Este grupo está completo.",
+      "readAlone": "Hasta cinco personas pueden leer un plan juntas. Puedes leer {{plan}} por tu cuenta.",
+      "readOnMyOwn": "Leerlo por mi cuenta",
+      "unavailable": "Esta invitación ya no está disponible",
+      "stillPick": "Aún puedes elegir un plan y empezar a leer hoy.",
+      "findPlans": "Ver planes",
+      "failed": "No se pudo completar. No cambió nada, así que inténtalo de nuevo."
+    },
+    "signIn": {
+      "title": "Únete al plan de {{name}}",
+      "titleNoName": "Únete al plan",
+      "subtitle": "Inicia sesión o crea una cuenta gratis",
+      "note": "En cuanto inicies sesión, estarás leyendo {{plan}} con {{name}}.",
+      "noteNoName": "En cuanto inicies sesión, estarás en el plan {{plan}} con el grupo."
     }
   }
 }

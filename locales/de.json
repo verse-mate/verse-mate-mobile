@@ -627,6 +627,45 @@
     "message": {
       "starting": "Möchtest du {{plan}} mit mir lesen? {{days}} Tage, ab dem {{date}}.",
       "started": "Möchtest du {{plan}} mit mir lesen? {{days}} Tage, seit dem {{date}}."
+    },
+    "screen": {
+      "header": "Einladung",
+      "title": "{{name}} lädt dich ein, {{plan}} zu lesen",
+      "titleNoName": "Jemand bei VerseMate lädt dich ein, {{plan}} zu lesen",
+      "starting": "{{days}} Tage, ab {{date}}",
+      "started": "{{days}} Tage, seit {{date}}",
+      "today": "Heute ist Tag {{day}}.",
+      "todayNothingMissed": "Heute ist Tag {{day}}. Die Tage davor gelten nicht als verpasst.",
+      "hostIn": "{{name}} ist dabei",
+      "hostAndOthersIn_one": "{{name}} und {{count}} weitere Person sind dabei",
+      "hostAndOthersIn_other": "{{name}} und {{count}} weitere Personen sind dabei",
+      "peopleIn_one": "{{count}} Person ist dabei",
+      "peopleIn_other": "{{count}} Personen sind dabei",
+      "whatOthersSee": "Was die anderen sehen",
+      "seen": "Deinen Namen und dein Bild, die Tage, die du abschließt, und deine Kommentare",
+      "neverSeen": "Nie deine Notizen, Markierungen oder anderen Pläne",
+      "needAccount": "Zum Mitlesen brauchst du ein VerseMate-Konto. Es ist kostenlos.",
+      "join": "Mitlesen",
+      "alreadyReading": "Du liest {{plan}} bereits.",
+      "datesMove": "Wenn du mitliest, wechselt dein Plan auf diese Daten und behält alles, was du gelesen hast.",
+      "inAnother": "Du liest {{plan}} bereits mit anderen Freunden.",
+      "leaveFirst": "Um mit {{name}} zu lesen, verlasse den anderen Plan in seinen Einstellungen und öffne diese Einladung dann noch einmal. Was du gelesen hast, bleibt dir.",
+      "leaveFirstNoName": "Um hier mitzulesen, verlasse den anderen Plan in seinen Einstellungen und öffne diese Einladung dann noch einmal. Was du gelesen hast, bleibt dir.",
+      "goToMine": "Zu meinem gemeinsamen Plan",
+      "full": "Diese Gruppe ist voll.",
+      "readAlone": "Fünf Personen können einen Plan zusammen lesen. Du kannst {{plan}} für dich lesen.",
+      "readOnMyOwn": "Für mich lesen",
+      "unavailable": "Diese Einladung ist nicht mehr verfügbar",
+      "stillPick": "Du kannst trotzdem einen Plan aussuchen und heute anfangen.",
+      "findPlans": "Pläne ansehen",
+      "failed": "Das hat nicht geklappt. Es wurde nichts geändert, versuch es noch einmal."
+    },
+    "signIn": {
+      "title": "Lies den Plan mit {{name}}",
+      "titleNoName": "Lies den Plan mit",
+      "subtitle": "Melde dich an oder erstelle ein kostenloses Konto",
+      "note": "Sobald du angemeldet bist, liest du {{plan}} mit {{name}}.",
+      "noteNoName": "Sobald du angemeldet bist, liest du {{plan}} mit der Gruppe."
     }
   }
 }

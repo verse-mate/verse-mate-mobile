@@ -8,7 +8,18 @@ import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useLogin } from '@/hooks/useLogin';
 import { useSignup } from '@/hooks/useSignup';
 import { safeReturnTo } from '@/lib/auth/return-to';
-import { holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
+import { initI18n } from '@/lib/i18n';
+import {
+  holdJoin,
+  holdPlanStart,
+  takeJoin,
+  takePlanStart,
+} from '@/lib/reading-plans/pending-start';
+import {
+  mockFriend,
+  openMockGroup,
+  resetMockPlanGroups,
+} from '../../mocks/handlers/plan-groups.handlers';
 
 let mockParams: Record<string, string | undefined> = {};
 
@@ -143,6 +154,83 @@ describe('sign-in with returnTo', () => {
 
     expect(router.dismiss).toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('sign-in from an invitation', () => {
+  const HOPE = 'The Gospels in 30 Days';
+
+  const invitedBy = (firstName: string | null) => {
+    resetMockPlanGroups();
+    const host = mockFriend('Bruno', { first_name: firstName });
+    const { code } = openMockGroup('gospels-in-30-days', '2026-12-08', [host]);
+    mockParams = { returnTo: `/join/${code}` };
+    return code;
+  };
+
+  beforeAll(async () => {
+    await initI18n();
+  });
+
+  it('names whose plan it is, with creating an account as its own button', async () => {
+    invitedBy('Bruno');
+    signIn();
+    renderScreen(<Login />);
+
+    expect(await screen.findByText('Join Bruno’s plan')).toBeTruthy();
+    expect(screen.getByText('Log in, or create a free account')).toBeTruthy();
+    expect(
+      screen.getByText(`You’re in Bruno’s plan of ${HOPE} as soon as you’re signed in.`)
+    ).toBeTruthy();
+    expect(screen.queryByTestId('login-continue-without-account')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Create New Account' }));
+    expect(router.replace).toHaveBeenCalledWith({
+      pathname: '/auth/signup',
+      params: { returnTo: mockParams.returnTo },
+    });
+  });
+
+  it('says the same while the account is created', async () => {
+    invitedBy('Bruno');
+    signIn();
+    renderScreen(<Signup />);
+
+    expect(
+      await screen.findByText(`You’re in Bruno’s plan of ${HOPE} as soon as you’re signed in.`)
+    ).toBeTruthy();
+  });
+
+  it('names nobody when the host’s name is hidden', async () => {
+    invitedBy(null);
+    signIn();
+    renderScreen(<Login />);
+
+    expect(await screen.findByText('Join the plan')).toBeTruthy();
+    expect(
+      screen.getByText(`You’re in the shared plan of ${HOPE} as soon as you’re signed in.`)
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ['signing in', Login],
+    ['creating an account', Signup],
+  ])('returns to the invitation after %s', (_how, Screen) => {
+    const code = invitedBy('Bruno');
+    signIn({ email: true });
+    renderScreen(<Screen />);
+
+    expect(router.dismissTo).toHaveBeenCalledWith(`/join/${code}`);
+  });
+
+  it('joins nothing once it is closed', () => {
+    const code = invitedBy('Bruno');
+    holdJoin(code);
+    signIn();
+    renderScreen(<Login />);
+    fireEvent.press(screen.getByTestId('login-close'));
+
+    expect(router.back).toHaveBeenCalled();
+    expect(takeJoin(code)).toBe(false);
   });
 });
 
