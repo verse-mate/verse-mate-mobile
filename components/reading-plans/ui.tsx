@@ -346,21 +346,27 @@ export function StatusChip({
   schedule: Exclude<NonNullable<RunSchedule>, { kind: 'behind' }>;
 }) {
   const { t } = useTranslation();
+  return schedule.kind === 'on_track' ? (
+    <Tag
+      icon="checkmark-circle-outline"
+      label={t('reading_plans.common.onTrack')}
+      testID="plan-status"
+    />
+  ) : (
+    <Tag
+      icon="arrow-forward-circle-outline"
+      label={t('reading_plans.common.daysAhead', { count: schedule.count })}
+      testID="plan-status"
+    />
+  );
+}
+
+/** A label, not a choice: the quiet tag */
+export function Tag({ icon, label, testID }: { icon: IconName; label: string; testID: string }) {
   const { colors } = usePalette();
-  const label =
-    schedule.kind === 'on_track'
-      ? t('reading_plans.common.onTrack')
-      : t('reading_plans.common.daysAhead', { count: schedule.count });
   return (
-    // A label, not a choice: the quiet tag
-    <View style={[styles.chip, { backgroundColor: colors.control }]} testID="plan-status">
-      <Icon
-        name={
-          schedule.kind === 'on_track' ? 'checkmark-circle-outline' : 'arrow-forward-circle-outline'
-        }
-        size={iconSizes.caption}
-        color={colors.textSecondary}
-      />
+    <View style={[styles.chip, { backgroundColor: colors.control }]} testID={testID}>
+      <Icon name={icon} size={iconSizes.caption} color={colors.textSecondary} />
       <Text numberOfLines={1} style={[styles.chipText, { color: colors.textSecondary }]}>
         {label}
       </Text>
@@ -396,28 +402,39 @@ export function RowCard({
   testID?: string;
 }) {
   const { colors } = usePalette();
+  const row = [
+    styles.row,
+    bare && styles.rowBare,
+    cover && styles.rowCover,
+    // A line inside a card is `border`, one step lighter than the page's hairline
+    {
+      borderBottomColor: colors.border,
+      borderBottomWidth: last || bare ? 0 : StyleSheet.hairlineWidth,
+    },
+  ];
+  if (!onPress) {
+    return (
+      <View
+        accessible={!!label}
+        role={label ? 'group' : undefined}
+        accessibilityLabel={label}
+        testID={testID}
+        style={row}
+      >
+        {children}
+      </View>
+    );
+  }
   return (
-    <Pressable
-      accessible={!!onPress}
-      accessibilityRole={onPress ? role : undefined}
+    <Tappable
+      accessibilityRole={role}
       accessibilityLabel={label}
       onPress={onPress}
-      disabled={!onPress}
       testID={testID}
-      style={({ pressed }) => [
-        styles.row,
-        bare && styles.rowBare,
-        cover && styles.rowCover,
-        {
-          // A line inside a card is `border`, one step lighter than the page's hairline
-          borderBottomColor: colors.border,
-          borderBottomWidth: last || bare ? 0 : StyleSheet.hairlineWidth,
-          opacity: pressed ? interaction.pressedOpacity : 1,
-        },
-      ]}
+      style={row}
     >
       {children}
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -856,7 +873,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: spacing.xs,
-    height: pillSpecs.tag.height,
+    minHeight: pillSpecs.tag.height,
     paddingHorizontal: pillSpecs.tag.paddingHorizontal,
     borderRadius: pillSpecs.radius,
   },

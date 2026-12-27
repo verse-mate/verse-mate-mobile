@@ -12,21 +12,13 @@
  *   info     a grey "i"           a notice, or work that is still going on
  *
  * Use it through `useToast().showToast(message, { kind })` (`contexts/ToastContext.tsx`). It is
- * read out to screen readers when it appears, and on iOS it is drawn above open drawers and
+ * read out to screen readers when they finish what they are saying, and on iOS it is drawn above open drawers and
  * dialogs, so a message is not lost behind them.
  */
 
 import * as Haptics from 'expo-haptics';
 import { Fragment, useEffect } from 'react';
-import {
-  AccessibilityInfo,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
@@ -42,6 +34,7 @@ import {
   spacing,
   typography,
 } from '@/theme/tokens';
+import { announce } from '@/utils/announce';
 
 export type ToastKind = 'success' | 'error' | 'info';
 
@@ -63,6 +56,9 @@ const MAX_WIDTH = 480;
 
 // Above open drawers and dialogs on iOS; elsewhere the root view is already on top of the screen
 const Layer = Platform.OS === 'ios' ? FullWindowOverlay : Fragment;
+
+// A page of the web build scrolls inside itself, so the layer stays with the window
+const OVER_THE_PAGE = Platform.OS === 'web' ? ({ position: 'fixed' } as object) : null;
 
 interface ToastProps {
   visible: boolean;
@@ -92,7 +88,7 @@ export function Toast({ visible, message, kind = 'success', duration, onHide, id
   // biome-ignore lint/correctness/useExhaustiveDependencies: `id` announces a repeated message again
   useEffect(() => {
     if (!visible || !message) return;
-    AccessibilityInfo.announceForAccessibility(message);
+    announce(message);
     if (kind === 'error') {
       // A device without haptics (or a test) must not turn a message into a crash
       Promise.resolve()
@@ -112,7 +108,7 @@ export function Toast({ visible, message, kind = 'success', duration, onHide, id
 
   return (
     <Layer>
-      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, OVER_THE_PAGE]}>
         <Animated.View
           key={id}
           entering={FadeInUp.duration(220)}
@@ -132,9 +128,8 @@ export function Toast({ visible, message, kind = 'success', duration, onHide, id
           <Pressable
             onPress={onHide}
             style={styles.row}
-            accessibilityRole="alert"
+            accessibilityRole={Platform.OS === 'web' ? undefined : 'alert'}
             accessibilityLabel={message}
-            accessibilityLiveRegion="polite"
             testID="toast"
           >
             <Icon

@@ -710,6 +710,20 @@
       "tickFailed": "Couldn't save your check. It has been undone, so try again.",
       "catchUpFailed": "Couldn't catch up. Your plan's dates haven't changed, so try again.",
       "stopFailed": "Couldn't stop the plan. It's still in My Plans, so try again."
+    },
+    "friends": {
+      "peopleInPlan": "People in this plan. {{people}}",
+      "hasRead": "{{name}} has read this day.",
+      "hasNotRead": "{{name}} has not read this day yet.",
+      "you": "You",
+      "host": "Host",
+      "daysFinished_one": "{{count}} day finished",
+      "daysFinished_other": "{{count}} days finished",
+      "startsTomorrow": "Starts tomorrow",
+      "startsOn": "Starts {{date}}",
+      "deleteComments": "Also delete my comments",
+      "commentsStay": "If you don’t, they stay for the others",
+      "commentsGo": "They disappear for everyone, and can’t be brought back"
     }
   },
   "menu": {
