@@ -73,7 +73,7 @@ export default function AboutScreen() {
                 understand, study, and love - for everyone, everywhere.{'\n\n'}We are developers,
                 translators, and believers from around the world, united by one calling: to help
                 more people connect with God through His Word.{'\n\n'}To make the Word of God easy
-                to understand, deeply accessible, and f to everyone - so more people around the
+                to understand, deeply accessible, and free to everyone - so more people around the
                 world can encounter Scripture, grow in faith, and walk closer with Christ.
               </Text>
             </View>
