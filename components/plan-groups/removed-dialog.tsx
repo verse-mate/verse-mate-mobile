@@ -1,6 +1,7 @@
 /**
  * Says once that the host took the reader out of a shared plan: the plan goes on, and their
- * comments stay unless they say otherwise. Closed without an answer, it asks again next time.
+ * comments stay unless they say otherwise. Closed without an answer, it asks again next time. It
+ * waits for anything else that is open on the screen.
  */
 
 import { useState } from 'react';
@@ -11,13 +12,13 @@ import { planActionFailureMessage } from '@/lib/reading-plans/errors';
 import type { Run } from '@/lib/reading-plans/types';
 import { CommentsChoiceDialog } from './comments-choice';
 
-export function RemovedDialog({ run }: { run: Run }) {
+export function RemovedDialog({ run, waits }: { run: Run; waits: boolean }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
   const closeRemoval = useCloseRemoval();
   const [closed, setClosed] = useState(false);
   const groupId = run.removedFrom;
-  if (!groupId || closed) return null;
+  if (!groupId || closed || waits) return null;
 
   const answer = (deleteComments: boolean) => {
     setClosed(true);

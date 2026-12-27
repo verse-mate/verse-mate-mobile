@@ -23,7 +23,7 @@ export function PeopleSection({
 }: {
   group: PlanGroup;
   /** Whose row takes the focus, after the one it was on is gone */
-  focused: string | undefined;
+  focused: { id: string } | undefined;
   onOpen: (personId: string) => void;
 }) {
   const { t } = useTranslation();
@@ -41,7 +41,7 @@ export function PeopleSection({
               inCard
               last={i === group.people.length - 1}
               person={person}
-              ref={person.id === focused ? row : undefined}
+              ref={person.id === focused?.id ? row : undefined}
               onPress={() => onOpen(person.id)}
             />
           ))}

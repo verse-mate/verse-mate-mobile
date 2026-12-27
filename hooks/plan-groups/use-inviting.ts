@@ -40,7 +40,7 @@ export function useInviting({
   const openToFriends = async () => {
     if (!run) return;
     try {
-      return await sharePlan.mutateAsync(run.subscriptionId);
+      return (await sharePlan.mutateAsync(run.subscriptionId)).group;
     } catch (error) {
       onFailed(error as PlanStoreError);
     }

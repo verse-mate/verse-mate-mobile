@@ -16,6 +16,8 @@ export type PlanErrorCode =
   | 'invite_unavailable'
   | 'group_full'
   | 'in_another_group'
+  | 'not_a_member'
+  | 'shared_dates'
   | 'network'
   | 'unknown';
 
@@ -35,6 +37,8 @@ const SERVER_CODES: Record<string, PlanErrorCode> = {
   INVITE_UNAVAILABLE: 'invite_unavailable',
   GROUP_FULL: 'group_full',
   IN_ANOTHER_GROUP: 'in_another_group',
+  NOT_A_MEMBER: 'not_a_member',
+  SHARED_DATES: 'shared_dates',
 };
 
 const UNAUTHORIZED_STATUS = 401;
@@ -109,6 +113,7 @@ const CAUSE_MESSAGE: Partial<Record<PlanErrorCode, string>> = {
   feature_disabled: 'reading_plans.errors.notAvailableYet',
   too_many_requests: 'reading_plans.errors.tooManyRequests',
   plan_over: 'reading_plans.friends.planOver',
+  shared_dates: 'reading_plans.friends.datesStay',
 };
 
 export function planActionFailureMessage(action: PlanAction, error: unknown): string {

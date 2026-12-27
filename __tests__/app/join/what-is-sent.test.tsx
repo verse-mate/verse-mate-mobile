@@ -32,6 +32,7 @@ let mockCode = '';
 
 jest.unmock('posthog-react-native');
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: jest.fn(),
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
   useLocalSearchParams: () => ({ code: mockCode }),

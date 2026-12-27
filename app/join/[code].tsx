@@ -20,6 +20,7 @@ import {
   Section,
   text,
   usePalette,
+  WrongDate,
 } from '@/components/reading-plans/ui';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Private } from '@/components/ui/Private';
@@ -186,6 +187,7 @@ export default function InvitationScreen() {
     running,
     gone,
     failed,
+    wrongDate,
     loading,
     busy,
     answered,
@@ -233,6 +235,7 @@ export default function InvitationScreen() {
 
   const content = () => {
     if (gone) return <NoLongerAvailable />;
+    if (wrongDate) return <WrongDate />;
     if (failed)
       return <LoadError what={t('reading_plans.friends.whatInvitation')} onRetry={retry} />;
     if (loading || !invitation) return <Loading />;

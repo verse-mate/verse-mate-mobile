@@ -198,6 +198,17 @@ export async function fetchPlanDetail(slug: string): Promise<PlanDetail> {
   return toPlanDetail(data);
 }
 
+/**
+ * The server can report a failure after it has started the plan, or say the plan is already active
+ * without naming the run. So before the reader is told that the start failed, look at their plans:
+ * if this one is running, open it instead.
+ */
+export async function alreadyRunning(slug: string, today: string) {
+  const plans = await apiPlanProgressStore.list(today).catch(() => undefined);
+  const running = plans?.active.find((run) => run.slug === slug);
+  return running && { kind: 'already-active' as const, subscriptionId: running.subscriptionId };
+}
+
 export const apiPlanProgressStore: PlanProgressStore = {
   async list(today) {
     const data = await call(() => getReadingPlansMe({ query: { today }}));
@@ -228,16 +239,8 @@ export const apiPlanProgressStore: PlanProgressStore = {
       if (failure.code === 'plan_already_active' && typeof open === 'string') {
         return { kind: 'already-active', subscriptionId: open };
       }
-      // The server can report a failure after it has started the plan, or say the plan is already
-      // active without naming the run. So before the reader is told the start failed, look at
-      // their plans: if this one is running, open it instead.
-      if (startMayHaveHappened(failure)) {
-        const running = await apiPlanProgressStore
-          .list(today)
-          .then((plans) => plans.active.find((run) => run.slug === slug))
-          .catch(() => undefined);
-        if (running) return { kind: 'already-active', subscriptionId: running.subscriptionId };
-      }
+      const running = startMayHaveHappened(failure) ? await alreadyRunning(slug, today) : undefined;
+      if (running) return running;
       throw failure;
     }
   },

@@ -20,6 +20,7 @@ let mockParams: Record<string, string | undefined> = {};
 const mockFocused = new Set<() => void>();
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: (effect: () => void) => {
     const { useEffect, useRef } = jest.requireActual<typeof import('react')>('react');
     const latest = useRef(effect);

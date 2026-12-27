@@ -19939,6 +19939,10 @@ export type PostPlanGroupsRunsBySubscriptionIdResponse = PostPlanGroupsRunsBySub
 export type PostPlanGroupsInvitationsByCodeJoinData = {
     body: {
         today: string;
+        /**
+         * Asks whether the caller is already in the shared plan, and never puts them in it.
+         */
+        only_if_member?: boolean;
     };
     path: {
         code: string;

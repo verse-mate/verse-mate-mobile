@@ -7,6 +7,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { initI18n } from '@/lib/i18n';
 import { dropHeld } from '@/lib/reading-plans/pending-start';
+import { apiPlanProgressStore } from '@/lib/reading-plans/progress-store';
+import { planKeys } from '@/lib/reading-plans/query-keys';
 import {
   mockFriend,
   mockGroupsServer,
@@ -26,10 +28,14 @@ import { server } from '../../mocks/server';
 const JOIN = 'http://localhost:4000/plan-groups/invitations/:code/join';
 const INVITATION = 'http://localhost:4000/plan-groups/invitations/:code';
 
+const LIST = 'http://localhost:4000/reading-plans/me';
+
 let mockCode = '';
+let mockIsHere = true;
 const mockFocused = new Set<() => void>();
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockIsHere,
   useFocusEffect: (effect: () => void) => {
     const { useEffect, useRef } = jest.requireActual<typeof import('react')>('react');
     const latest = useRef(effect);
@@ -73,13 +79,25 @@ const openedRun = (subscriptionId: string, params = {}) => ({
   params: { subscriptionId, ...params },
 });
 
-function page() {
-  const client = new QueryClient({
+const newClient = () =>
+  new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity, staleTime: 5 * 60 * 1000 },
       mutations: { retry: false, gcTime: Infinity },
     },
   });
+
+/** The app as it is after My Plans was open, before something changed without it */
+async function knowingMyPlans() {
+  const client = newClient();
+  await client.prefetchQuery({
+    queryKey: planKeys.list(null, TODAY),
+    queryFn: () => apiPlanProgressStore.list(TODAY),
+  });
+  return client;
+}
+
+function page(client: QueryClient) {
   const App = ({ visit = 1 }: { visit?: number }) => (
     <QueryClientProvider client={client}>
       <PlanProgressProvider today={() => TODAY}>
@@ -91,13 +109,14 @@ function page() {
   return {
     ...view,
     again: () => view.rerender(<App />),
+    askForMyPlans: () => act(() => client.invalidateQueries({ queryKey: planKeys.me })),
     comeBack: () => view.rerender(<App visit={2} />),
   };
 }
 
-function open(group: { code: string }) {
+function open(group: { code: string }, client = newClient()) {
   mockCode = group.code;
-  return page();
+  return page(client);
 }
 
 /** People who read together without the reader */
@@ -114,6 +133,7 @@ beforeAll(async () => {
 beforeEach(() => {
   jest.clearAllMocks();
   dropHeld();
+  mockIsHere = true;
   resetMockReadingPlans();
   resetMockPlanGroups();
   signedIn(true);
@@ -210,6 +230,52 @@ it('tells a person who started the plan on another phone a moment ago', async ()
   expect(await screen.findByText(`You’re already reading ${PLAN}.`)).toBeTruthy();
 });
 
+describe('what the app knew of their plans is out of date', () => {
+  it('lets a person who is no longer with their friends decide whether to join these', async () => {
+    const { run } = shareMockRun(MOCK_ACCOUNT, SLUG, '2026-12-01', [mockFriend('Clara')]);
+    const client = await knowingMyPlans();
+    run.groupId = null;
+    const group = theirs('2026-12-09');
+    server.use(http.get(LIST, () => new Promise<undefined>((late) => setTimeout(late, 100))));
+    open(group, client);
+
+    expect(await screen.findByText(`You’re already reading ${PLAN}.`)).toBeTruthy();
+    await settle();
+    expect(isIn(group)).toBe(false);
+    expect(run.startDate).toBe('2026-12-01');
+    await joinIt();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(openedRun(run.subscriptionId)));
+    expect(isIn(group)).toBe(true);
+  });
+
+  it('asks a person who signed in to join again, when they started the plan meanwhile', async () => {
+    const client = await knowingMyPlans();
+    const { run } = openMockRun(MOCK_ACCOUNT, SLUG, '2026-12-01');
+    const group = theirs('2026-12-09');
+    signedIn(false);
+    const view = open(group, client);
+    await joinIt();
+    signedIn(true);
+    view.again();
+    await settle();
+
+    expect(screen.getByText(`You’re already reading ${PLAN}.`)).toBeTruthy();
+    expect(run.groupId).toBeNull();
+  });
+});
+
+it('stays where it is when the person joins from somewhere else with it still open behind', async () => {
+  const view = open(theirs(TODAY));
+  await screen.findByTestId('invitation-join');
+  mockIsHere = false;
+  view.again();
+  shareMockRun(MOCK_ACCOUNT, SLUG, TODAY, [bruno()], 'friend-bruno');
+  await view.askForMyPlans();
+  await settle();
+
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
 it('tells a person who joined other friends on another phone a moment ago', async () => {
   const group = theirs(TODAY);
   open(group);
@@ -269,6 +335,35 @@ describe('an invitation that lets nobody in', () => {
   });
 });
 
+describe('a phone with a wrong date', () => {
+  const wrongDate = () =>
+    HttpResponse.json({ error: 'DATE_OUT_OF_RANGE', message: '' }, { status: 400 });
+
+  it('is told so instead of the invitation', async () => {
+    server.use(http.get(LIST, wrongDate));
+    open(theirs(TODAY));
+    expect(await screen.findByText("Check your device's date")).toBeTruthy();
+  });
+
+  it('is told so when their plan is shared already', async () => {
+    const { group } = shareMockRun(MOCK_ACCOUNT, SLUG, TODAY, [bruno()], 'friend-bruno');
+    server.use(http.post(JOIN, wrongDate));
+    open(group);
+    expect(await screen.findByText("Check your device's date")).toBeTruthy();
+  });
+
+  it('is told so when they tap Join, and joins nothing', async () => {
+    const group = theirs(TODAY);
+    server.use(http.post(JOIN, wrongDate));
+    open(group);
+    await joinIt();
+    expect(
+      await screen.findByText(/^Check your device's date\. It doesn't match today/)
+    ).toBeTruthy();
+    expect(isIn(group)).toBe(false);
+  });
+});
+
 describe('without the server', () => {
   it('says that joining failed and lets the person try again', async () => {
     const group = theirs(TODAY);
@@ -293,6 +388,21 @@ describe('without the server', () => {
     fireEvent.press(screen.getByTestId('plans-retry'));
     expect(await screen.findByText(`Bruno invited you to read ${PLAN}`)).toBeTruthy();
   });
+});
+
+it('sends a person whose session is over to sign in', async () => {
+  server.use(
+    http.get(LIST, () => HttpResponse.json({ error: 'UNAUTHORIZED', message: '' }, { status: 401 }))
+  );
+  const group = theirs(TODAY);
+  open(group);
+  expect(await screen.findByText('You need a VerseMate account to join. It’s free.')).toBeTruthy();
+  await joinIt();
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/auth/login',
+    params: { returnTo: `/join/${group.code}` },
+  });
+  expect(isIn(group)).toBe(false);
 });
 
 describe('a person without an account', () => {

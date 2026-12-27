@@ -23,6 +23,7 @@ let mockParams: Record<string, string | undefined> = {};
 let mockPickedTime = new Date(2026, 11, 8, 7, 30);
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: jest.fn(),
   router: {
     push: jest.fn(),

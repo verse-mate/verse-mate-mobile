@@ -1,7 +1,16 @@
 /** What the app asks the server about plans read together */
 
-import { type PlanStoreError, toPlanStoreError } from '@/lib/reading-plans/errors';
-import { call, toBadgesEarned, toRun } from '@/lib/reading-plans/progress-store';
+import {
+  type PlanStoreError,
+  startMayHaveHappened,
+  toPlanStoreError,
+} from '@/lib/reading-plans/errors';
+import {
+  alreadyRunning,
+  call,
+  toBadgesEarned,
+  toRun,
+} from '@/lib/reading-plans/progress-store';
 import type { BadgeEarned, Run, StartResult } from '@/lib/reading-plans/types';
 import {
   deletePlanGroupsByGroupIdMembersByUserId,
@@ -51,6 +60,8 @@ export async function startWithFriends(
     if (failure.code === 'plan_already_active' && open) {
       return { kind: 'already-active', subscriptionId: open };
     }
+    const running = startMayHaveHappened(failure) ? await alreadyRunning(slug, today) : undefined;
+    if (running) return running;
     throw failure;
   }
 }
@@ -68,9 +79,17 @@ export type Joined = {
   newAccount: boolean;
 };
 
-export async function joinPlanGroup(code: string, today: string): Promise<Joined> {
+/** `onlyIfMember` asks whether the reader is in it already, and never puts them in */
+export async function joinPlanGroup(
+  code: string,
+  today: string,
+  { onlyIfMember }: { onlyIfMember?: boolean } = {}
+): Promise<Joined> {
   const answer = await call(() =>
-    postPlanGroupsInvitationsByCodeJoin({ path: { code }, body: { today } })
+    postPlanGroupsInvitationsByCodeJoin({
+      path: { code },
+      body: { today, ...(onlyIfMember ? { only_if_member: true } : {}) },
+    })
   );
   return {
     group: toPlanGroup(answer.group),
@@ -81,18 +100,21 @@ export async function joinPlanGroup(code: string, today: string): Promise<Joined
   };
 }
 
+/** `already` is for a plan that was shared before, on another phone */
+export type Shared = { group: PlanGroup; already: boolean };
+
 /** Opens a plan the reader already follows to friends, or answers with the people it has */
-export async function sharePlan(subscriptionId: string, today: string): Promise<PlanGroup> {
+export async function sharePlan(subscriptionId: string, today: string): Promise<Shared> {
   try {
-    return toPlanGroup(
-      await call(() =>
-        postPlanGroupsRunsBySubscriptionId({ path: { subscriptionId }, body: { today } })
-      )
+    const group = await call(() =>
+      postPlanGroupsRunsBySubscriptionId({ path: { subscriptionId }, body: { today } })
     );
+    return { group: toPlanGroup(group), already: false };
   } catch (error) {
     const failure = toPlanStoreError(error);
     const groupId = detail(failure, 'group_id');
-    if (failure.code === 'already_shared' && groupId) return fetchPlanGroup(groupId, today);
+    if (failure.code === 'already_shared' && groupId)
+      return { group: await fetchPlanGroup(groupId, today), already: true };
     throw failure;
   }
 }

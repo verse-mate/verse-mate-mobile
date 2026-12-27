@@ -35,6 +35,7 @@ export const mockPlaceOf = (href: Href): Place => {
 /** What `expo-router` answers in these tests */
 export const mockExpoRouter = {
   useFocusEffect: (effect: () => undefined | (() => void)) => useEffect(effect, [effect]),
+  useIsFocused: () => true,
   useLocalSearchParams: () => useMockPlace().params,
   router: {
     push: (href: Href) => mockTrip.go([...mockTrip.places, mockPlaceOf(href)]),

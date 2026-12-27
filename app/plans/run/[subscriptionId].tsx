@@ -221,7 +221,10 @@ export default function PlanDayScreen() {
         trackReadingPlanCaughtUp({ slug: run.slug, missed_days: missed });
         router.setParams({ day: undefined });
       },
-      onError: (error) => setToast(t(planActionFailureMessage('catchUp', error))),
+      onError: (error) => {
+        setToast(t(planActionFailureMessage('catchUp', error)));
+        if (error.code === 'shared_dates') void groupQuery.refetch();
+      },
     });
   };
 
@@ -446,7 +449,7 @@ export default function PlanDayScreen() {
         />
       ) : null}
       {group ? <PeopleSteps step={people} onStep={setPeople} group={group} run={run} /> : null}
-      <RemovedDialog run={run} />
+      <RemovedDialog run={run} waits={!nothingOpen} />
       {group && nothingOpen ? <FriendsActivityOffer group={group} plan={run.title} /> : null}
       {startedBadge && !inviting.busy ? (
         <BadgeMoment

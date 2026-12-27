@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { CommentsChoiceDialog } from '@/components/plan-groups/comments-choice';
@@ -71,7 +71,16 @@ export default function PlanSettingsScreen() {
   const groupQuery = usePlanGroup(run?.groupId ?? null);
   const group = run?.groupId ? groupQuery.data : undefined;
   const [people, setPeople] = useState<PeopleStep | null>(null);
-  const [focused, setFocused] = useState<string>();
+  const [focused, setFocused] = useState<{ id: string }>();
+  const here = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      here.current = true;
+      return () => {
+        here.current = false;
+      };
+    }, [])
+  );
   const inviting = useInviting({
     run,
     group,
@@ -105,7 +114,8 @@ export default function PlanSettingsScreen() {
   const focusAfter = ({ id }: Person) => {
     if (!group) return;
     const at = group.people.findIndex((person) => person.id === id);
-    setFocused((group.people[at + 1] ?? group.people[at - 1])?.id);
+    const next = group.people[at + 1] ?? group.people[at - 1];
+    setFocused(next && { id: next.id });
   };
 
   let body: ReactNode = <Loading />;
@@ -201,6 +211,7 @@ export default function PlanSettingsScreen() {
                   title={t('reading_plans.friends.leave.row')}
                   icon="log-out-outline"
                   onPress={() => setPeople({ kind: 'leave' })}
+                  disabled={people?.kind === 'leaving'}
                   testID="plan-leave"
                 />
                 <Text style={[text.caption, styles.center, { color: colors.textSecondary }]}>
@@ -241,7 +252,9 @@ export default function PlanSettingsScreen() {
           onStep={setPeople}
           group={group}
           run={run}
-          onLeft={goBack}
+          onLeft={() => {
+            if (here.current) goBack();
+          }}
           onRemoved={focusAfter}
         />
       ) : null}

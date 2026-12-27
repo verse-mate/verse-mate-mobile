@@ -37,6 +37,8 @@ type StoredGroup = {
   hostId: string;
   code: string;
   people: Reader[];
+  /** Who was in it and is not any more */
+  past: string[];
   comments: { day: number; comment: Comment }[];
 };
 
@@ -98,6 +100,7 @@ export function openMockGroup(
     hostId,
     code: `CODE${String(n).padStart(4, '2')}`,
     people,
+    past: [],
     comments: [],
   };
   mockGroupsServer.groups.push(group);
@@ -175,7 +178,13 @@ function view(group: StoredGroup, account: string, today: string): SharedPlan {
   };
 }
 
+/** What the server would answer now, for a test that hands it over later */
+export const mockGroupNow = (group: StoredGroup, today: string) =>
+  view(group, mockAccount() ?? '', today);
+
 const noSuchGroup = () => apiError(404, 'NOT_FOUND', 'Shared plan not found');
+const refuseSharing = () =>
+  apiError(403, 'FEATURE_DISABLED', 'Reading with friends is not available yet');
 const unavailable = () =>
   apiError(404, 'INVITE_UNAVAILABLE', 'This invitation is no longer available');
 const full = () => apiError(409, 'GROUP_FULL', 'This group is full');
@@ -189,10 +198,22 @@ function current(groupId: unknown) {
   return account && group?.people.some(({ id }) => id === account) ? { account, group } : null;
 }
 
+const newCode = () => `NEWC${String(nextNumber++).padStart(4, '2')}`;
+
 const leaveGroup = (group: StoredGroup, person: string) => {
   group.people = group.people.filter(({ id }) => id !== person);
-  if (group.hostId === person && group.people[0]) group.hostId = group.people[0].id;
+  group.past.push(person);
+  if (group.hostId === person && group.people[0]) {
+    group.hostId = group.people[0].id;
+    group.code = newCode();
+  }
 };
+
+/** The words of a person who is out of it go when they ask, also a second time */
+const deletedAfterwards = (groupId: unknown, account: string | null) =>
+  mockGroupsServer.groups.some(
+    ({ id, past }) => id === groupId && account !== null && past.includes(account)
+  );
 
 export const planGroupsHandlers = [
   http.post(BASE, async ({ request }) => {
@@ -203,8 +224,7 @@ export const planGroupsHandlers = [
       start_date: string;
       today: string;
     };
-    if (!mockGroupsServer.sharingAllowed)
-      return apiError(403, 'FEATURE_DISABLED', 'Reading with friends is not available yet');
+    if (!mockGroupsServer.sharingAllowed) return refuseSharing();
     if (start_date < today || start_date > addDays(today, FURTHEST_FIRST_DAY))
       return apiError(400, 'START_DATE_OUT_OF_RANGE', 'Pick a first day up to 14 days ahead');
     if (!mockPlan(slug)) return apiError(404, 'NOT_FOUND', 'No reading plan has that name');
@@ -229,8 +249,11 @@ export const planGroupsHandlers = [
     const found = ownRun(account, params.subscriptionId);
     if ('refusal' in found) return found.refusal;
     const { run } = found;
+    if (!mockGroupsServer.sharingAllowed) return refuseSharing();
     if (run.groupId)
-      return apiError(409, 'ALREADY_SHARED', 'You are already reading this plan with friends');
+      return apiError(409, 'ALREADY_SHARED', 'You are already reading this plan with friends', {
+        group_id: run.groupId,
+      });
     const group = openMockGroup(run.slug, run.startDate, [youAs(account)]);
     run.groupId = group.id;
     return HttpResponse.json(view(group, account, today));
@@ -258,7 +281,10 @@ export const planGroupsHandlers = [
   http.post(`${BASE}/invitations/:code/join`, async ({ params, request }) => {
     const account = mockAccount();
     if (!account) return invalidBearer();
-    const { today } = (await request.json()) as { today: string };
+    const { today, only_if_member } = (await request.json()) as {
+      today: string;
+      only_if_member?: boolean;
+    };
     const group = byCode(params.code);
     if (!group) return unavailable();
     const answer = (body: Pick<PostPlanGroupsInvitationsByCodeJoinResponse, 'run' | 'joined'>) => {
@@ -278,6 +304,7 @@ export const planGroupsHandlers = [
       return apiError(409, 'IN_ANOTHER_GROUP', 'You are reading this plan with other friends', {
         group_id: own.groupId,
       });
+    if (only_if_member) return apiError(409, 'NOT_A_MEMBER', 'You are not in this shared plan');
     const run = own ?? openMockRun(account, group.slug, group.startDate).run;
     run.startDate = group.startDate;
     run.groupId = group.id;
@@ -316,9 +343,11 @@ export const planGroupsHandlers = [
 
   http.post(`${BASE}/:groupId/leave`, async ({ params, request }) => {
     const found = current(params.groupId);
-    if (!found) return noSuchGroup();
     const { delete_comments } = (await request.json()) as { delete_comments: boolean };
-    if (delete_comments) mockGroupsServer.deletedCommentsIn.push(found.group.id);
+    const late = delete_comments && deletedAfterwards(params.groupId, mockAccount());
+    if (!found && !late) return noSuchGroup();
+    if (delete_comments) mockGroupsServer.deletedCommentsIn.push(String(params.groupId));
+    if (!found) return done();
     leaveGroup(found.group, found.account);
     const run = mockRunIn(found.group.id);
     if (run) run.groupId = null;
@@ -330,7 +359,10 @@ export const planGroupsHandlers = [
     if (!found) return noSuchGroup();
     if (found.group.hostId !== found.account)
       return apiError(403, 'NOT_THE_HOST', 'Only the person who started this plan can do that');
-    leaveGroup(found.group, String(params.userId));
+    const person = String(params.userId);
+    if (person === found.account || !found.group.people.some(({ id }) => id === person))
+      return apiError(404, 'NOT_FOUND', 'There is no such person in this plan');
+    leaveGroup(found.group, person);
     mockGroupsServer.removedByYou.push(String(params.userId));
     const today = new URL(request.url).searchParams.get('today') ?? '';
     return HttpResponse.json(view(found.group, found.account, today));
@@ -339,10 +371,11 @@ export const planGroupsHandlers = [
   http.post(`${BASE}/removals/:groupId`, async ({ params, request }) => {
     const { delete_comments } = (await request.json()) as { delete_comments: boolean };
     const groupId = String(params.groupId);
-    if (delete_comments) mockGroupsServer.deletedCommentsIn.push(groupId);
     const run = mockRunRemovedFrom(groupId);
-    if (!run) return noSuchGroup();
-    run.removedFrom = null;
+    if (!run && !(delete_comments && deletedAfterwards(groupId, mockAccount())))
+      return noSuchGroup();
+    if (delete_comments) mockGroupsServer.deletedCommentsIn.push(groupId);
+    if (run) run.removedFrom = null;
     return done();
   }),
 
@@ -352,7 +385,7 @@ export const planGroupsHandlers = [
     if (found.group.hostId !== found.account)
       return apiError(403, 'NOT_THE_HOST', 'Only the person who started this plan can do that');
     const { today } = (await request.json()) as { today: string };
-    found.group.code = `NEWC${String(nextNumber++).padStart(4, '2')}`;
+    found.group.code = newCode();
     return HttpResponse.json(view(found.group, found.account, today));
   }),
 ];

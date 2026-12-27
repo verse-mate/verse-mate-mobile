@@ -1,6 +1,7 @@
 /** The comments on a day of a shared plan, and sending one */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
 import { useSendComment } from '@/hooks/comments';
 import { PLAN_NETWORK, usePlanReader } from '@/hooks/reading-plans/use-plan-progress';
 import { useComingBack } from '@/hooks/use-coming-back';
@@ -14,13 +15,14 @@ const ASK_EVERY_MS = 30_000;
 /** `live` is for an open conversation: what the others write appears on its own */
 export function useDayTalk(groupId: string | null, day: number, { live }: { live: boolean }) {
   const { account } = usePlanReader();
+  const here = useIsFocused();
   const query = useQuery<Comment[], PlanStoreError>({
     ...PLAN_NETWORK,
     queryKey: planKeys.talk(account, groupId ?? '', day),
     queryFn: () => fetchDayTalk(groupId ?? '', day),
     enabled: groupId !== null,
     staleTime: 0,
-    refetchInterval: live && ASK_EVERY_MS,
+    refetchInterval: live && here && ASK_EVERY_MS,
   });
   const { refetch } = query;
   useComingBack(() => {

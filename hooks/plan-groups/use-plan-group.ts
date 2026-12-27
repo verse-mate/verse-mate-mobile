@@ -1,6 +1,7 @@
 /** The people a plan is read with, and what the reader does to have them */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 import { PLAN_NETWORK, useKeepRun, usePlanReader } from '@/hooks/reading-plans/use-plan-progress';
 import { useComingBack } from '@/hooks/use-coming-back';
@@ -21,6 +22,7 @@ import {
   leavePlanGroup,
   removeMember,
   replaceInvitation,
+  type Shared,
   type SharedStart,
   sharePlan,
   startWithFriends,
@@ -37,6 +39,7 @@ const ASK_EVERY_MS = 60_000;
  */
 export function usePlanGroup(groupId: string | null) {
   const { date, account } = usePlanReader();
+  const here = useIsFocused();
   const queryClient = useQueryClient();
   const query = useQuery<PlanGroup, PlanStoreError>({
     ...PLAN_NETWORK,
@@ -44,7 +47,7 @@ export function usePlanGroup(groupId: string | null) {
     queryFn: () => fetchPlanGroup(groupId ?? '', date),
     enabled: groupId !== null,
     staleTime: 0,
-    refetchInterval: ASK_EVERY_MS,
+    refetchInterval: here && ASK_EVERY_MS,
   });
   const { refetch } = query;
   useComingBack(() => {
@@ -52,16 +55,36 @@ export function usePlanGroup(groupId: string | null) {
   });
   const noLongerIn = query.error?.code === 'run_not_found';
   useEffect(() => {
-    if (noLongerIn) void queryClient.invalidateQueries({ queryKey: planKeys.me });
+    if (!noLongerIn) return;
+    void queryClient.invalidateQueries({
+      queryKey: planKeys.me,
+      predicate: ({ queryKey }) => !planKeys.isGroup(queryKey),
+    });
   }, [noLongerIn, queryClient]);
   return query;
 }
 
+/** An answer asked for before the change would bring back what was changed, so it is dropped */
 function useKeepGroup() {
   const { date, account } = usePlanReader();
   const queryClient = useQueryClient();
   return useCallback(
-    (group: PlanGroup) => queryClient.setQueryData(planKeys.group(account, group.id, date), group),
+    (group: PlanGroup) => {
+      const queryKey = planKeys.group(account, group.id, date);
+      void queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, group);
+    },
+    [queryClient, account, date]
+  );
+}
+
+/** After a change that failed, which the server may have made without its answer arriving */
+function useAskForGroup() {
+  const { date, account } = usePlanReader();
+  const queryClient = useQueryClient();
+  return useCallback(
+    (groupId: string) =>
+      queryClient.invalidateQueries({ queryKey: planKeys.group(account, groupId, date) }),
     [queryClient, account, date]
   );
 }
@@ -102,9 +125,13 @@ export function useJoinPlanGroup() {
   const queryClient = useQueryClient();
   const keepGroup = useKeepGroup();
   const keepRun = useKeepRun();
-  return useMutation<Joined, PlanStoreError, { code: string; alreadyReading: boolean }>({
+  return useMutation<
+    Joined,
+    PlanStoreError,
+    { code: string; alreadyReading: boolean; onlyIfMember?: boolean }
+  >({
     ...PLAN_NETWORK,
-    mutationFn: ({ code }) => joinPlanGroup(code, date),
+    mutationFn: ({ code, onlyIfMember }) => joinPlanGroup(code, date, { onlyIfMember }),
     onSuccess: ({ group, run, joined, newAccount }, { alreadyReading }) => {
       if (joined) {
         const { slug, durationDays: duration } = run;
@@ -115,7 +142,7 @@ export function useJoinPlanGroup() {
       keepRun(run);
     },
     onError: ({ code }) => {
-      if (code === 'in_another_group')
+      if (code === 'in_another_group' || code === 'not_a_member')
         void queryClient.invalidateQueries({ queryKey: planKeys.me });
     },
   });
@@ -141,11 +168,11 @@ export function useSharePlan() {
   const { date } = usePlanReader();
   const keepGroup = useKeepGroup();
   const changeRun = useChangeRun();
-  return useMutation<PlanGroup, PlanStoreError, string>({
+  return useMutation<Shared, PlanStoreError, string>({
     ...PLAN_NETWORK,
     mutationFn: (subscriptionId) => sharePlan(subscriptionId, date),
-    onSuccess: (group, subscriptionId) => {
-      trackPlanGroupStarted({ slug: group.slug, from: 'running_plan' });
+    onSuccess: ({ group, already }, subscriptionId) => {
+      if (!already) trackPlanGroupStarted({ slug: group.slug, from: 'running_plan' });
       keepGroup(group);
       changeRun(subscriptionId, { groupId: group.id });
     },
@@ -178,19 +205,23 @@ export function useCloseRemoval() {
 export function useRemoveMember() {
   const { date } = usePlanReader();
   const keepGroup = useKeepGroup();
+  const askForGroup = useAskForGroup();
   return useMutation<PlanGroup, PlanStoreError, { groupId: string; personId: string }>({
     ...PLAN_NETWORK,
     mutationFn: ({ groupId, personId }) => removeMember(groupId, personId, date),
     onSuccess: keepGroup,
+    onError: (_error, { groupId }) => void askForGroup(groupId),
   });
 }
 
 export function useReplaceInvitation() {
   const { date } = usePlanReader();
   const keepGroup = useKeepGroup();
+  const askForGroup = useAskForGroup();
   return useMutation<PlanGroup, PlanStoreError, string>({
     ...PLAN_NETWORK,
     mutationFn: (groupId) => replaceInvitation(groupId, date),
     onSuccess: keepGroup,
+    onError: (_error, groupId) => void askForGroup(groupId),
   });
 }

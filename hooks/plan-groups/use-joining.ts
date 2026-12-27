@@ -3,7 +3,7 @@
  * plan, and a person who signs in to join is in it without asking again.
  */
 
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { badgesParam } from '@/components/reading-plans/plan-flow';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,17 +11,19 @@ import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
 import { trackPlanInvitationOpened } from '@/lib/analytics/plan-group-events';
 import { invitationPath } from '@/lib/plan-groups/invitation-link';
 import { openedForTheFirstTime } from '@/lib/plan-groups/opened-invitations';
-import type { PlanStoreError } from '@/lib/reading-plans/errors';
+import { type PlanStoreError, planLoadFailure } from '@/lib/reading-plans/errors';
 import { dropHeld, holdJoin, takeJoin } from '@/lib/reading-plans/pending-start';
 import { useInvitation, useJoinPlanGroup } from './use-plan-group';
 
 export type Standing = 'open' | 'already-reading' | 'in-another' | 'full';
 
 export function useJoining(code: string, onFailed: (error: PlanStoreError) => void) {
+  const here = useIsFocused();
   const { isAuthenticated, isLoading } = useAuth();
   const invitation = useInvitation(code);
   const list = usePlanList({ enabled: isAuthenticated, staleTime: 0 });
   const joining = useJoinPlanGroup();
+  const signedIn = isAuthenticated && list.error?.code !== 'unauthorized';
 
   const slug = invitation.data?.slug;
   useEffect(() => {
@@ -30,10 +32,10 @@ export function useJoining(code: string, onFailed: (error: PlanStoreError) => vo
       if (first) trackPlanInvitationOpened({ slug, where: 'app' });
     });
   }, [code, slug]);
-  const running = isAuthenticated ? list.data?.active.find((run) => run.slug === slug) : undefined;
+  const running = signedIn ? list.data?.active.find((run) => run.slug === slug) : undefined;
   const refusal = joining.error?.code;
-  /** Their plan is shared, with these people or with others: joining opens it or says which */
-  const inAGroup = !!running?.groupId;
+  /** Their plan is shared, with these people or with others: the server says which */
+  const inAGroup = !!running?.groupId && refusal !== 'not_a_member';
   const inAnother = inAGroup && refusal === 'in_another_group';
 
   let standing: Standing = 'open';
@@ -41,9 +43,9 @@ export function useJoining(code: string, onFailed: (error: PlanStoreError) => vo
   else if (invitation.data?.full || refusal === 'group_full') standing = 'full';
   else if (running) standing = 'already-reading';
 
-  const enter = (onError?: (error: PlanStoreError) => void) =>
+  const enter = (how: { onlyIfMember?: boolean; onError?: (error: PlanStoreError) => void } = {}) =>
     joining.mutate(
-      { code, alreadyReading: !!running },
+      { code, alreadyReading: !!running, onlyIfMember: how.onlyIfMember },
       {
         onSuccess: ({ run, badgesEarned }) => {
           const earned = badgesParam(badgesEarned);
@@ -52,59 +54,63 @@ export function useJoining(code: string, onFailed: (error: PlanStoreError) => vo
             params: { subscriptionId: run.subscriptionId, ...(earned ? { earned } : {}) },
           });
         },
-        onError,
+        onError: how.onError,
       }
     );
+  const openIfMember = () => enter({ onlyIfMember: true });
 
   const tapped = useRef(false);
   const join = () => {
     if (joining.isPending) return;
     tapped.current = true;
-    if (!isAuthenticated) {
+    if (!signedIn) {
       holdJoin(code);
       router.push({ pathname: '/auth/login', params: { returnTo: invitationPath(code) } });
       return;
     }
-    enter(onFailed);
+    enter({ onError: onFailed });
   };
 
-  const latest = useRef({ join, enter, standing });
-  latest.current = { join, enter, standing };
+  const latest = useRef({ join, openIfMember, standing });
+  latest.current = { join, openIfMember, standing };
 
-  const asksTheServer = inAGroup && joining.isIdle;
+  const asksTheServer = here && inAGroup && joining.isIdle;
   useEffect(() => {
-    if (asksTheServer) latest.current.enter();
+    if (asksTheServer) latest.current.openIfMember();
   }, [asksTheServer]);
 
-  const known = isAuthenticated && !!invitation.data && !!list.data;
+  const upToDate = list.isSuccess && !list.isFetching;
+  const known = here && signedIn && !!invitation.data && upToDate;
   useEffect(() => {
     if (known && takeJoin(code) && latest.current.standing === 'open') latest.current.join();
   }, [known, code]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!isAuthenticated) dropHeld();
-    }, [isAuthenticated])
+      if (!signedIn) dropHeld();
+    }, [signedIn])
   );
   useEffect(() => dropHeld, []);
 
   const gone = [invitation.error?.code, refusal].includes('invite_unavailable');
   const wasNotTold = inAGroup && joining.isError && !inAnother && standing !== 'full';
+  const failures = [
+    invitation.data ? null : invitation.error,
+    signedIn && !list.data ? list.error : null,
+    wasNotTold ? joining.error : null,
+  ].filter((error) => error !== null);
   return {
     invitation: invitation.data,
     standing,
-    signedOut: !isAuthenticated,
+    signedOut: !signedIn,
     running,
     gone,
-    failed:
-      !gone &&
-      ((invitation.isError && !invitation.data) ||
-        (isAuthenticated && list.isError && !list.data) ||
-        wasNotTold),
+    failed: !gone && failures.length > 0,
+    wrongDate: failures.some((error) => planLoadFailure(error) === 'wrong-date'),
     loading:
       isLoading ||
       invitation.isPending ||
-      (isAuthenticated && list.isPending) ||
+      (signedIn && list.isPending) ||
       (inAGroup && !joining.isError),
     busy: joining.isPending,
     /** The answer to a tap on Join was something else to read */
@@ -113,7 +119,7 @@ export function useJoining(code: string, onFailed: (error: PlanStoreError) => vo
     retry: () => {
       if (invitation.isError) void invitation.refetch();
       if (list.isError) void list.refetch();
-      if (wasNotTold) enter();
+      if (wasNotTold) openIfMember();
     },
   };
 }

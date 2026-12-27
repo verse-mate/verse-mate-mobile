@@ -20,7 +20,8 @@ export type PeopleStep =
   | { kind: 'people'; only?: string }
   | { kind: 'remove'; person: Member }
   | { kind: 'blocked'; person: Person }
-  | { kind: 'leave' };
+  | { kind: 'leave' }
+  | { kind: 'leaving' };
 
 export function PeopleSteps({
   step,
@@ -65,7 +66,7 @@ export function PeopleSteps({
 
   /** Waits for the answer itself: this is gone from the screen as soon as the group is */
   const leave = (deleteComments: boolean) => {
-    close();
+    onStep({ kind: 'leaving' });
     leaveGroup
       .mutateAsync({
         groupId: group.id,
@@ -79,7 +80,8 @@ export function PeopleSteps({
           onLeft?.();
         },
         (error) => showToast(t(planActionFailureMessage('leave', error)), { kind: 'error' })
-      );
+      )
+      .finally(close);
   };
 
   if (step?.kind === 'people') {

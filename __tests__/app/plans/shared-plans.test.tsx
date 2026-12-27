@@ -7,6 +7,7 @@ import { setFriendsActivityChoice } from '@/lib/notifications/push-token-storage
 import { takeFocus } from '@/utils/take-focus';
 import {
   mockFriend,
+  mockGroupNow,
   mockGroupsServer,
   openMockGroup,
   resetMockPlanGroups,
@@ -59,6 +60,30 @@ const isMasked = (text: ReturnType<typeof screen.getByText>) => {
   return above !== null;
 };
 
+/** The reader comes back to the app with the screen still open */
+const comeBack = () => {
+  const { calls } = jest.mocked(AppState.addEventListener).mock;
+  return act(async () => {
+    for (const [, changed] of calls) changed('active');
+  });
+};
+
+const goBack = () => act(() => mockTrip.go(mockTrip.places.slice(0, -1)));
+
+/** The server does not answer until it is let go */
+function hold() {
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  return { held, letGo: () => act(async () => letGo()) };
+}
+
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+const fails = (status = 500, error = 'INTERNAL') =>
+  HttpResponse.json({ error, message: '' }, { status });
+
 /** What analytics was told of one kind, in order */
 const told = (event: string) =>
   jest
@@ -71,6 +96,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   jest.mocked(analytics.track).mockClear();
+  jest.spyOn(AppState, 'addEventListener').mockClear();
   await setFriendsActivityChoice('user-1', 'off');
   resetMockReadingPlans();
   resetMockPlanGroups();
@@ -142,7 +168,68 @@ describe('starting a plan with friends', () => {
   });
 });
 
+describe('starting with friends a plan that is already there', () => {
+  it('opens the one started on another phone', async () => {
+    openPage();
+    await press('plan-start-with-friends');
+    const { run } = openMockRun(MOCK_ACCOUNT, SLUG, TODAY);
+    await press('first-day-start');
+
+    await waitFor(() => expect(mockTrip.here().params.subscriptionId).toBe(run.subscriptionId));
+    expect(told('PLAN_GROUP_STARTED')).toEqual([]);
+  });
+
+  it('opens the one it started, when the answer was lost on the way', async () => {
+    server.use(
+      http.post(GROUPS, () => {
+        shared('2026-12-09');
+        return fails();
+      })
+    );
+    openPage();
+    await press('plan-start-with-friends');
+    await press('first-day-start');
+
+    expect(await screen.findByText('Nobody has joined yet.')).toBeTruthy();
+  });
+});
+
 describe('inviting to a plan already running', () => {
+  it('sends the invitation of the one opened to friends on another phone', async () => {
+    const { run } = openMockRun(MOCK_ACCOUNT, SLUG, '2026-12-06');
+    openDay(run);
+    await press('plan-day-menu');
+    await screen.findByTestId('plan-menu-invite');
+    const group = openMockGroup(SLUG, '2026-12-06', [
+      mockFriend('Ana', { id: MOCK_ACCOUNT, you: true }),
+      mockFriend('Bruno'),
+    ]);
+    run.groupId = group.id;
+    await press('plan-menu-invite');
+
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share.mock.calls[0][0]).toEqual({
+      message: expect.stringMatching(new RegExp(`/join/${group.code}$`)),
+    });
+    expect(await screen.findByTestId('plan-people')).toBeTruthy();
+    expect(told('PLAN_GROUP_STARTED')).toEqual([]);
+  });
+
+  it('is not in the menu of a plan read alone once its last day has passed', async () => {
+    openDay(openMockRun(MOCK_ACCOUNT, SLUG, addDays(TODAY, -LAST_DAY)).run);
+    await press('plan-day-menu');
+    await settle();
+    expect(screen.queryByTestId('plan-menu-invite')).toBeNull();
+  });
+
+  it('is not in the menu while Reading Plans is off, for a plan read alone', async () => {
+    allow({ 'reading-plans': false, 'plan-groups': true });
+    openDay(openMockRun(MOCK_ACCOUNT, SLUG, TODAY).run);
+    await press('plan-day-menu');
+    await settle();
+    expect(screen.queryByTestId('plan-menu-invite')).toBeNull();
+  });
+
   it('opens a plan read alone to friends from its menu, with its own dates', async () => {
     const { run } = openMockRun(MOCK_ACCOUNT, SLUG, '2026-12-06');
     read(run, 1, 2);
@@ -224,13 +311,10 @@ describe('the day of a shared plan', () => {
 
   it('shows who joined meanwhile when the reader comes back to it', async () => {
     const { run, group } = shared('2026-12-06');
-    const listening = jest.spyOn(AppState, 'addEventListener');
     openDay(run);
     await screen.findByText('Nobody has joined yet.');
     group.people.push(mockFriend('Bruno'));
-    act(() => {
-      for (const [, changed] of listening.mock.calls) changed('active');
-    });
+    await comeBack();
     expect(await screen.findByTestId('plan-people')).toBeTruthy();
   });
 
@@ -284,6 +368,39 @@ describe('the day of a shared plan', () => {
     fireEvent.press(await screen.findByText('2 missed days'));
     expect(await screen.findByText(/a shared plan’s days don’t move/)).toBeTruthy();
     expect(screen.queryByTestId('plan-missed-catch-up')).toBeNull();
+  });
+
+  it('says that the dates stay when a friend joins just before Catch Me Up', async () => {
+    const { run, group } = shared('2026-12-06');
+    server.use(
+      http.post('http://localhost:4000/reading-plans/me/:id/catch-up', () => {
+        group.people.push(mockFriend('Bruno'));
+        return fails(409, 'SHARED_DATES');
+      })
+    );
+    openDay(run);
+    await screen.findByText('Nobody has joined yet.');
+    await press('plan-day-menu');
+    await press('plan-menu-catch-up');
+    fireEvent.press(await screen.findByText('Shift dates'));
+
+    expect(await screen.findByText(/a shared plan’s days don’t move/)).toBeTruthy();
+    expect(await screen.findByTestId('plan-people')).toBeTruthy();
+  });
+
+  it('asks once for people it cannot have, however often its plans are asked for', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [] });
+    let asked = 0;
+    server.use(
+      http.get(`${GROUPS}/${group.id}`, () => {
+        asked += 1;
+        return fails(404, 'NOT_FOUND');
+      })
+    );
+    openDay(run);
+    await screen.findByTestId('plan-people-retry');
+    await settle();
+    expect(asked).toBe(1);
   });
 
   it('keeps Catch Me Up for a host nobody has joined', async () => {
@@ -367,6 +484,36 @@ describe('the settings of a shared plan', () => {
     expect(group.code).not.toBe(before);
   });
 
+  it('keep the new link when an answer from before it arrives late', async () => {
+    const { run, group } = shared('2026-12-06');
+    openSettings(run);
+    await screen.findByTestId('invitation-replace');
+    const late = hold();
+    server.use(
+      http.get(
+        `${GROUPS}/${group.id}`,
+        async () => {
+          const before = mockGroupNow(group, TODAY);
+          await late.held;
+          return HttpResponse.json(before);
+        },
+        { once: true }
+      )
+    );
+    await comeBack();
+    await press('invitation-replace');
+    await press('invitation-replace-confirm');
+    await screen.findByText('The link was replaced');
+    await late.letGo();
+    await settle();
+
+    await press('invitation-send');
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0][0]).toEqual({
+      message: expect.stringMatching(new RegExp(`/join/${group.code}$`)),
+    });
+  });
+
   it('count one invitation when the share sheet is closed and the link is copied after', async () => {
     share.mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
     openSettings(shared('2026-12-06').run);
@@ -390,6 +537,130 @@ describe('the settings of a shared plan', () => {
     expect(screen.queryByTestId('plan-person-friend-bruno')).toBeNull();
     expect(screen.getByTestId('plan-person-friend-clara')).toBeTruthy();
     expect(takeFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it('move the focus again when the next one removed leaves it on the same person', async () => {
+    openSettings(shared('2026-12-06', { Bruno: [], Clara: [], Davi: [] }).run);
+    for (const name of ['Bruno', 'Davi']) {
+      await press(`plan-person-friend-${name.toLowerCase()}`);
+      await press('person-remove');
+      await screen.findByText(`Remove ${name}?`);
+      await settle();
+      jest.mocked(takeFocus).mockClear();
+      await press('remove-confirm');
+      await screen.findByText(`${name} is no longer in this plan`);
+      expect(takeFocus).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('take a person who had just left as removed', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [], Clara: [] });
+    openSettings(run);
+    await press('plan-person-friend-bruno');
+    await press('person-remove');
+    group.people = group.people.filter(({ id }) => id !== 'friend-bruno');
+    await press('remove-confirm');
+    expect(await screen.findByText('Bruno is no longer in this plan')).toBeTruthy();
+    expect(screen.queryByTestId('plan-person-friend-bruno')).toBeNull();
+  });
+});
+
+describe('when the server fails, the reader is told and nothing has changed', () => {
+  it('on removing a person', async () => {
+    const { run } = shared('2026-12-06', { Bruno: [] });
+    server.use(http.delete(`${GROUPS}/:id/members/:person`, () => fails()));
+    openSettings(run);
+    await press('plan-person-friend-bruno');
+    await press('person-remove');
+    await press('remove-confirm');
+    expect(
+      await screen.findByText('Couldn’t remove Bruno. Nothing was changed, so try again.')
+    ).toBeTruthy();
+    expect(screen.getByTestId('plan-person-friend-bruno')).toBeTruthy();
+  });
+
+  it('on replacing the link', async () => {
+    const { run, group } = shared('2026-12-06');
+    server.use(http.post(`${GROUPS}/:id/invitation`, () => fails()));
+    openSettings(run);
+    await press('invitation-replace');
+    await press('invitation-replace-confirm');
+    expect(await screen.findByText(/^Couldn’t replace the link/)).toBeTruthy();
+    await press('invitation-send');
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0][0]).toEqual({
+      message: expect.stringMatching(new RegExp(`/join/${group.code}$`)),
+    });
+  });
+
+  it('on opening a running plan to friends', async () => {
+    const { run } = openMockRun(MOCK_ACCOUNT, SLUG, '2026-12-06');
+    server.use(http.post(`${GROUPS}/runs/:id`, () => fails()));
+    openDay(run);
+    await press('plan-day-menu');
+    await press('plan-menu-invite');
+    expect(await screen.findByText(/^Couldn’t share the plan/)).toBeTruthy();
+    expect(share).not.toHaveBeenCalled();
+    expect(told('PLAN_GROUP_STARTED')).toEqual([]);
+  });
+
+  it('on answering the message about being removed, which asks again', async () => {
+    const { run } = openMockRun(MOCK_ACCOUNT, SLUG, '2026-12-06');
+    run.removedFrom = openMockGroup(SLUG, '2026-12-06', [mockFriend('Bruno')]).id;
+    server.use(http.post(`${GROUPS}/removals/:id`, () => fails()));
+    openDay(run);
+    await press('comments-choice-confirm');
+    expect(await screen.findByText('Your answer wasn’t saved. Try again.')).toBeTruthy();
+    expect(screen.getByText(`Reading ${PLAN} on your own`)).toBeTruthy();
+  });
+});
+
+describe('a person whom the host removes', () => {
+  const removeYou = (run: StoredRun, group: ReturnType<typeof shared>['group']) => {
+    group.people = group.people.filter(({ id }) => id !== MOCK_ACCOUNT);
+    run.groupId = null;
+    run.removedFrom = group.id;
+  };
+
+  it('is told when they come back to the plan they had open', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [] }, 'friend-bruno');
+    openDay(run);
+    await screen.findByTestId('plan-people');
+    removeYou(run, group);
+    await comeBack();
+
+    expect(await screen.findByText(`Reading ${PLAN} on your own`)).toBeTruthy();
+    expect(screen.queryByTestId('plan-people')).toBeNull();
+  });
+
+  it('is told once what they have open is closed', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [] }, 'friend-bruno');
+    openDay(run);
+    await screen.findByTestId('plan-people');
+    await press('plan-day-menu');
+    removeYou(run, group);
+    await comeBack();
+    await settle();
+    expect(screen.queryByTestId('plan-people')).toBeNull();
+    expect(screen.queryByText(`Reading ${PLAN} on your own`)).toBeNull();
+
+    await press('plans-sheet-close');
+    expect(await screen.findByText(`Reading ${PLAN} on your own`)).toBeTruthy();
+  });
+
+  it('is told once, also when they keep their comments', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [] }, 'friend-bruno');
+    removeYou(run, group);
+    openDay(run);
+    await press('comments-choice-confirm');
+    await waitFor(() => expect(run.removedFrom).toBeNull());
+    expect(mockGroupsServer.deletedCommentsIn).toEqual([]);
+    screen.unmount();
+
+    openDay(run);
+    await screen.findByTestId('plan-day-read');
+    await settle();
+    expect(screen.queryByText(`Reading ${PLAN} on your own`)).toBeNull();
   });
 });
 
@@ -422,6 +693,32 @@ describe('leaving a shared plan', () => {
     await waitFor(() => expect(mockGroupsServer.deletedCommentsIn).toEqual([group.id]));
   });
 
+  it('goes well for a person who had left on another phone', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [] });
+    openSettings(run);
+    await press('plan-leave');
+    group.people = group.people.filter(({ id }) => id !== MOCK_ACCOUNT);
+    run.groupId = null;
+    await press('comments-choice-confirm');
+    expect(await screen.findByText('You left the shared plan')).toBeTruthy();
+    expect(mockTrip.here().path).toBe('/plans/run/[subscriptionId]');
+  });
+
+  it('leaves a person who went back meanwhile where they are', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [] });
+    const late = hold();
+    server.use(http.post(`${GROUPS}/${group.id}/leave`, () => late.held as Promise<undefined>));
+    openSettings(run);
+    await press('plan-leave');
+    await press('comments-choice-confirm');
+    expect(screen.getByTestId('plan-leave')).toBeDisabled();
+    goBack();
+    await late.letGo();
+
+    expect(await screen.findByText('You left the shared plan')).toBeTruthy();
+    expect(mockTrip.here().path).toBe('/plans/run/[subscriptionId]');
+  });
+
   it('changes nothing when it fails, and says so', async () => {
     const { run, group } = shared('2026-12-06', { Bruno: [] });
     server.use(http.post(`${GROUPS}/${group.id}/leave`, () => HttpResponse.error()));
@@ -432,6 +729,7 @@ describe('leaving a shared plan', () => {
       await screen.findByText('Couldn’t leave. You’re still in the shared plan, so try again.')
     ).toBeTruthy();
     expect(screen.getByTestId('plan-person-friend-bruno')).toBeTruthy();
+    expect(screen.getByTestId('plan-leave')).toBeEnabled();
     expect(told('PLAN_GROUP_LEFT')).toEqual([]);
   });
 
