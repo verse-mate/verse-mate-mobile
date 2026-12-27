@@ -76,19 +76,23 @@ const openedRun = (subscriptionId: string, params = {}) => ({
 function page() {
   const client = new QueryClient({
     defaultOptions: {
-      queries: { retry: false, gcTime: Infinity },
+      queries: { retry: false, gcTime: Infinity, staleTime: 5 * 60 * 1000 },
       mutations: { retry: false, gcTime: Infinity },
     },
   });
-  const App = () => (
+  const App = ({ visit = 1 }: { visit?: number }) => (
     <QueryClientProvider client={client}>
       <PlanProgressProvider today={() => TODAY}>
-        <InvitationScreen />
+        <InvitationScreen key={visit} />
       </PlanProgressProvider>
     </QueryClientProvider>
   );
   const view = render(<App />);
-  return { ...view, again: () => view.rerender(<App />) };
+  return {
+    ...view,
+    again: () => view.rerender(<App />),
+    comeBack: () => view.rerender(<App visit={2} />),
+  };
 }
 
 function open(group: { code: string }) {
@@ -195,6 +199,15 @@ describe('a person who already reads the plan', () => {
     expect(isIn(group)).toBe(false);
     expect(run.groupId).toBe(mine.id);
   });
+});
+
+it('tells a person who started the plan on another phone a moment ago', async () => {
+  const { comeBack } = open(theirs(TODAY));
+  await screen.findByTestId('invitation-join');
+  openMockRun(MOCK_ACCOUNT, SLUG, TODAY);
+  comeBack();
+
+  expect(await screen.findByText(`You’re already reading ${PLAN}.`)).toBeTruthy();
 });
 
 it('tells a person who joined other friends on another phone a moment ago', async () => {

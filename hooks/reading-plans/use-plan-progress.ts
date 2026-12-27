@@ -155,13 +155,14 @@ export function usePlanDetail(slug: string) {
   });
 }
 
-export function usePlanList({ enabled = true }: Enabled = {}) {
+export function usePlanList({ enabled = true, staleTime }: Enabled & { staleTime?: number } = {}) {
   const { store, date, account } = useContext(PlanProgressContext);
   return useQuery<Awaited<ReturnType<PlanProgressStore['list']>>, PlanStoreError>({
     ...PLAN_NETWORK,
     queryKey: planKeys.list(account, date),
     queryFn: () => store.list(date),
     enabled,
+    ...(staleTime === undefined ? {} : { staleTime }),
   });
 }
 

@@ -20,7 +20,7 @@ export type Standing = 'open' | 'already-reading' | 'in-another' | 'full';
 export function useJoining(code: string, onFailed: (error: PlanStoreError) => void) {
   const { isAuthenticated, isLoading } = useAuth();
   const invitation = useInvitation(code);
-  const list = usePlanList({ enabled: isAuthenticated });
+  const list = usePlanList({ enabled: isAuthenticated, staleTime: 0 });
   const joining = useJoinPlanGroup();
 
   const slug = invitation.data?.slug;
