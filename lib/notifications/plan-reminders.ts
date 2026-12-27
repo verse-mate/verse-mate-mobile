@@ -73,28 +73,25 @@ export function nextQuarterHour(now: Date): ReminderTime {
   return { hour: Math.floor(minutes / 60) % 24, minute: minutes % 60 };
 }
 
+/** Seven days from now, or the first seven of a plan that has not started */
 export function reminderWindow(run: ReminderRun, time: ReminderTime, now: Date) {
   if (run.status !== 'active') return [];
-  const end = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + PLAN_REMINDER_DAYS,
-    now.getHours(),
-    now.getMinutes(),
-    now.getSeconds(),
-    now.getMilliseconds()
-  ).getTime();
+  const justBeforeDay1 = new Date(`${run.days[0]?.date}T00:00:00`);
+  justBeforeDay1.setMilliseconds(-1);
+  const from = justBeforeDay1 > now ? justBeforeDay1 : now;
+  const end = new Date(from);
+  end.setDate(end.getDate() + PLAN_REMINDER_DAYS);
   const days = new Map(run.days.map((day) => [day.date, day]));
   const reminders = [];
   for (let offset = 0; offset <= PLAN_REMINDER_DAYS; offset++) {
     const date = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + offset,
+      from.getFullYear(),
+      from.getMonth(),
+      from.getDate() + offset,
       time.hour,
       time.minute
     );
-    if (date.getTime() <= now.getTime() || date.getTime() > end) continue;
+    if (date <= from || date > end) continue;
     const key = localToday(date);
     const day = days.get(key);
     if (!day || day.complete) continue;
