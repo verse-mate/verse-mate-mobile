@@ -162,7 +162,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     minHeight: 64,
     paddingHorizontal: pageSpecs.boxPadding,
-    paddingVertical: spacing.md,
   },
   switchWords: { flex: 1, paddingVertical: spacing.md, gap: 2 },
   inCard: { paddingHorizontal: pageSpecs.boxPadding },

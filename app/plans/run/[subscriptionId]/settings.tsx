@@ -193,33 +193,37 @@ export default function PlanSettingsScreen() {
             <ReminderCard run={run} />
           </Section>
         ) : null}
-        {group ? (
-          <View style={styles.stop}>
-            <DangerButton
-              title={t('reading_plans.friends.leave.row')}
-              icon="log-out-outline"
-              onPress={() => setPeople({ kind: 'leave' })}
-              testID="plan-leave"
-            />
-            <Text style={[text.caption, styles.center, { color: colors.textSecondary }]}>
-              {t(
-                `reading_plans.friends.leave.${run.status === 'active' ? 'note' : 'noteFinished'}`
-              )}
-            </Text>
-          </View>
-        ) : null}
-        {run.status === 'active' ? (
-          <View style={styles.stop}>
-            <DangerButton
-              title={t('reading_plans.menu.stop')}
-              icon="stop-circle-outline"
-              onPress={() => setConfirming(true)}
-              disabled={stopPlan.isPending}
-              testID="plan-stop"
-            />
-            <Text style={[text.caption, styles.center, { color: colors.textSecondary }]}>
-              {t('reading_plans.settings.stopNote')}
-            </Text>
+        {group || run.status === 'active' ? (
+          <View style={styles.ends}>
+            {group ? (
+              <View style={styles.stop}>
+                <DangerButton
+                  title={t('reading_plans.friends.leave.row')}
+                  icon="log-out-outline"
+                  onPress={() => setPeople({ kind: 'leave' })}
+                  testID="plan-leave"
+                />
+                <Text style={[text.caption, styles.center, { color: colors.textSecondary }]}>
+                  {t(
+                    `reading_plans.friends.leave.${run.status === 'active' ? 'note' : 'noteFinished'}`
+                  )}
+                </Text>
+              </View>
+            ) : null}
+            {run.status === 'active' ? (
+              <View style={styles.stop}>
+                <DangerButton
+                  title={t('reading_plans.menu.stop')}
+                  icon="stop-circle-outline"
+                  onPress={() => setConfirming(true)}
+                  disabled={stopPlan.isPending}
+                  testID="plan-stop"
+                />
+                <Text style={[text.caption, styles.center, { color: colors.textSecondary }]}>
+                  {t('reading_plans.settings.stopNote')}
+                </Text>
+              </View>
+            ) : null}
           </View>
         ) : null}
       </Page>
@@ -301,6 +305,6 @@ const styles = StyleSheet.create({
   sideBySide: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   oneBelowTheOther: { flex: 1, paddingVertical: spacing.md },
   value: { flex: 1, textAlign: 'right', paddingVertical: spacing.md },
-  // The page puts a section's gap above it
+  ends: { gap: spacing.xxl },
   stop: { gap: spacing.sm },
 });

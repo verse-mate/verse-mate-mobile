@@ -242,7 +242,13 @@ const styles = StyleSheet.create({
   },
   finishedWords: { flexShrink: 1 },
   wholeWidth: { minWidth: '100%' },
-  waiting: { flex: 1, justifyContent: 'center', gap: spacing.xs, minHeight: FACE },
+  waiting: {
+    flex: 1,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: FACE,
+  },
   tick: {
     position: 'absolute',
     right: -TICK_RING * 2,

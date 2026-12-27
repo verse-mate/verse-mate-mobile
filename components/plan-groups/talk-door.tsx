@@ -46,7 +46,7 @@ export function TalkDoor({
           <QuoteBlock fontSize={fontSizes.body} lineHeight={lineHeights.body}>
             <Text style={[text.body, { color: colors.textPrimary }]}>{question}</Text>
           </QuoteBlock>
-          <View style={styles.foot}>
+          <View style={[styles.foot, count > 0 ? styles.withFaces : null]}>
             {writers.length > 0 ? (
               <Private style={styles.writers}>
                 {writers.map((person) => (
@@ -67,7 +67,8 @@ export function TalkDoor({
 
 const styles = StyleSheet.create({
   door: { padding: pageSpecs.boxPadding, gap: spacing.lg },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: FACE },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  withFaces: { minHeight: FACE },
   writers: { flexDirection: 'row', gap: spacing.xs },
   howMany: { flex: 1 },
 });
