@@ -22,6 +22,7 @@ import {
   resetBadgeActivity,
 } from '@/lib/badges/activity';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
+import { stopFriendsNoticesOf } from '@/lib/notifications/push-registration';
 import { planKeys } from '@/lib/reading-plans/query-keys';
 import {
   adoptKeptSyncQueue,
@@ -45,6 +46,10 @@ jest.mock('@/lib/api/client-interceptors', () => ({
 jest.mock('@/src/api/generated/sdk.gen');
 jest.mock('@/lib/notifications/plan-reminders', () => ({
   clearPlanReminders: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('@/lib/notifications/push-registration', () => ({
+  unregisterPushOnLogout: jest.fn().mockResolvedValue(undefined),
+  stopFriendsNoticesOf: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('@/services/offline/forget-user-data', () => ({
   forgetOfflineUserData: jest.fn().mockResolvedValue(undefined),
@@ -549,6 +554,7 @@ describe('AuthContext', () => {
       await result.current.restoreSession();
     });
     expect(result.current.isAuthenticated).toBe(false);
+    expect(stopFriendsNoticesOf).toHaveBeenCalledWith('1');
     await recordWordLookup('G0026');
     const pending = JSON.parse((await AsyncStorage.getItem(`${BADGE_ACTIVITY_KEY}:1`)) ?? '{}');
     const accountWords = [

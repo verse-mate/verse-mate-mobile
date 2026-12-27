@@ -7,24 +7,34 @@
  * friends-activity.test.ts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { waitFor } from '@testing-library/react-native';
 import { mockNotifications, mockPhone, phoneHandlers, resetMockPhone } from '@/__tests__/mocks/phone';
 import { server } from '@/__tests__/mocks/server';
 import {
   disableDailyVerseNotifications,
   maybeRegisterOnLogin,
+  registerThisPhone,
+  stopFriendsNoticesOf,
+  TOKEN_LIMIT_MS,
   unregisterPushOnLogout,
 } from './push-registration';
+import { setFriendsActivityChoice } from './push-token-storage';
 
 jest.mock('expo-notifications', () => jest.requireActual('@/__tests__/mocks/phone').mockNotifications);
 jest.mock('@/lib/analytics/analytics', () => ({ analytics: { track: jest.fn() } }));
 
 const READER = 'reader';
 const stopTakingPushes = jest.spyOn(mockNotifications, 'unregisterForNotificationsAsync');
+const registerAtEveryStart = jest.spyOn(mockNotifications, 'setAutoServerRegistrationEnabledAsync');
+const askForToken = jest.spyOn(mockNotifications, 'getExpoPushTokenAsync');
+const appleNeverAnswers = () => askForToken.mockReturnValueOnce(new Promise(() => {}));
 
 beforeEach(async () => {
   await AsyncStorage.clear();
   resetMockPhone();
   stopTakingPushes.mockClear();
+  registerAtEveryStart.mockClear();
+  askForToken.mockClear();
   server.use(...phoneHandlers);
 });
 
@@ -70,10 +80,53 @@ describe('unregisterPushOnLogout (D-15)', () => {
     mockPhone.serverDown = true;
     await unregisterPushOnLogout();
     expect(stopTakingPushes).toHaveBeenCalledTimes(1);
+    expect(registerAtEveryStart).toHaveBeenCalledWith(false);
+    expect(registerAtEveryStart.mock.invocationCallOrder[0]).toBeLessThan(
+      stopTakingPushes.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('does not wait for a token the phone is still asking for', async () => {
+    resetMockPhone({ permission: 'granted' });
+    appleNeverAnswers();
+    const registering = [registerThisPhone(READER), registerThisPhone(READER)];
+    await waitFor(() => expect(askForToken).toHaveBeenCalled());
+    await unregisterPushOnLogout();
+    expect(await Promise.all(registering)).toEqual([false, false]);
+    expect(mockPhone.sends).toBeNull();
+
+    expect(await registerThisPhone(READER)).toBe(true);
+    expect(mockPhone.sends).toMatchObject({ dailyVerse: true });
   });
 
   it('no-ops when there is no stored token', async () => {
     await unregisterPushOnLogout();
+    expect(stopTakingPushes).not.toHaveBeenCalled();
+  });
+});
+
+it('gives up on a token that never comes, so that what is chosen next is not held up', async () => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  resetMockPhone({ permission: 'granted' });
+  appleNeverAnswers();
+  const registering = registerThisPhone(READER);
+  const next = registerThisPhone(READER);
+  await jest.advanceTimersByTimeAsync(TOKEN_LIMIT_MS);
+  jest.useRealTimers();
+  expect(await registering).toBe(false);
+  expect(await next).toBe(true);
+});
+
+describe('a session that ended on its own', () => {
+  it('stops the pushes of a phone that told of friends', async () => {
+    await setFriendsActivityChoice(READER, 'on');
+    await stopFriendsNoticesOf(READER);
+    expect(stopTakingPushes).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the verse of the day to a phone that did not', async () => {
+    await setFriendsActivityChoice(READER, 'off');
+    await stopFriendsNoticesOf(READER);
     expect(stopTakingPushes).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { mockPhone, phoneHandlers, resetMockPhone } from '@/__tests__/mocks/phone';
+import { Platform } from 'react-native';
+import { mockNotifications, mockPhone, phoneHandlers, resetMockPhone } from '@/__tests__/mocks/phone';
 import { server } from '@/__tests__/mocks/server';
 import {
   loadFriendsActivity,
@@ -140,4 +141,31 @@ describe('Friends’ Activity of one reader on one phone', () => {
     mockPhone.permission = 'granted';
     expect(await loadFriendsActivity(ANA)).toEqual({ on: true, notAllowed: false });
   });
+});
+
+it('keeps what the reader chose when a turn-on from before it fails late', async () => {
+  let fail = () => {};
+  jest.spyOn(mockNotifications, 'getExpoPushTokenAsync').mockReturnValueOnce(
+    new Promise((_, reject) => {
+      fail = () => reject(new Error('no token'));
+    }),
+  );
+  const meeting = meetFriendsActivity(ANA, { withOthers: true });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const turningOff = turnFriendsActivityOff(ANA);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  fail();
+  await meeting;
+
+  expect(await turningOff).toBe('off');
+  await meetFriendsActivity(ANA, { withOthers: true });
+  expect(await shownTo(ANA)).toBe(false);
+});
+
+it('has an Android channel of its own, with the name the server sends to', async () => {
+  const android = jest.replaceProperty(Platform, 'OS', 'android');
+  const channel = jest.spyOn(mockNotifications, 'setNotificationChannelAsync');
+  await turnFriendsActivityOn(ANA);
+  android.restore();
+  expect(channel).toHaveBeenCalledWith('friends-activity', expect.anything());
 });

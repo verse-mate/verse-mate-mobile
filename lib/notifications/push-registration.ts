@@ -9,6 +9,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { analytics } from '@/lib/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
+import { oneAtATime } from '@/utils/one-at-a-time';
 import {
   ensureFriendsActivityChannel,
   isGranted,
@@ -47,17 +48,32 @@ async function wishesOf(account: Account): Promise<DeviceWishes> {
   };
 }
 
+export const TOKEN_LIMIT_MS = 15_000;
+
+let signingOut = false;
+let stopWaiting = () => {};
+
+/** iOS never answers when it cannot reach Apple's push service, so this wait has an end */
+async function tokenInTime(): Promise<string | null> {
+  const projectId = getProjectId();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const end = new Promise<null>((resolve) => {
+    stopWaiting = () => resolve(null);
+    timer = setTimeout(stopWaiting, TOKEN_LIMIT_MS);
+  });
+  const asked = Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+  return Promise.race([asked.then(({ data }) => data), end]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Acquire the Expo push token, register it with the backend, and persist it
  * (so logout can unregister it). Returns whether the backend has it.
  */
 async function register(wishes: DeviceWishes): Promise<boolean> {
+  if (signingOut) return false;
   try {
     if (wishes.friendsActivity) await ensureFriendsActivityChannel();
-    const projectId = getProjectId();
-    const { data: token } = await Notifications.getExpoPushTokenAsync(
-      projectId ? { projectId } : undefined,
-    );
+    const token = await tokenInTime();
     if (!token) return false;
     await setStoredPushToken(token);
     return await registerDeviceToken(token, currentPlatform(), wishes);
@@ -75,14 +91,15 @@ async function giveUpToken(): Promise<boolean> {
   return true;
 }
 
-let queue: Promise<unknown> = Promise.resolve();
-
-/** One at a time, so that what the backend hears last is what was chosen last */
-function inTurn<T>(task: () => Promise<T>): Promise<T> {
-  const turn = queue.then(task);
-  queue = turn.catch(() => {});
-  return turn;
+/** `expo-notifications` registers the phone again at every start, unless it is told not to */
+async function stopTakingPushes(): Promise<void> {
+  await clearStoredPushToken();
+  await Notifications.setAutoServerRegistrationEnabledAsync(false);
+  await Notifications.unregisterForNotificationsAsync();
 }
+
+/** So that what the backend hears last is what was chosen last */
+const inTurn = oneAtATime();
 
 /**
  * Tell the backend what this phone wants now, or take the phone off its list when it wants
@@ -157,9 +174,19 @@ export async function disableDailyVerseNotifications(account: Account): Promise<
  * cannot be told, the phone stops taking pushes itself, until the next registration.
  */
 export async function unregisterPushOnLogout(): Promise<void> {
+  signingOut = true;
+  stopWaiting();
   await inTurn(async () => {
+    signingOut = false;
     if (await giveUpToken()) return;
-    await clearStoredPushToken();
-    await Notifications.unregisterForNotificationsAsync();
+    await stopTakingPushes();
   });
+}
+
+/**
+ * For a session that ended on its own, when the backend can no longer be told: the next person to
+ * use this phone does not read what this one's friends do.
+ */
+export async function stopFriendsNoticesOf(account: string): Promise<void> {
+  if ((await friendsActivityChoiceOf(account)) === 'on') await inTurn(stopTakingPushes);
 }

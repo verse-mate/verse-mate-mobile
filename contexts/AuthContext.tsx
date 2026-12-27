@@ -23,7 +23,7 @@ import { syncWidgetStrings, syncWidgetUserId } from '@/hooks/use-shared-widget-p
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
 import { forgetCoachCaches } from '@/lib/coach/query-keys';
 import { forgetPlanCaches } from '@/lib/reading-plans/query-keys';
-import { unregisterPushOnLogout } from '@/lib/notifications/push-registration';
+import { stopFriendsNoticesOf, unregisterPushOnLogout } from '@/lib/notifications/push-registration';
 import {
   getAuthSession,
   postAuthLogin,
@@ -502,6 +502,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
    */
   const forgetSession = async () => {
     const expiredAccount = await getCachedUser<User>();
+    if (expiredAccount) void stopFriendsNoticesOf(expiredAccount.id).catch(() => {});
     await AsyncStorage.removeItem(CACHED_USER_KEY).catch(warnForgetFailure);
     clearTokenCache();
     await clearTokens();

@@ -47,6 +47,7 @@ export const mockNotifications = {
   },
   getExpoPushTokenAsync: async () => ({ data: 'ExponentPushToken[phone]' }),
   unregisterForNotificationsAsync: async () => {},
+  setAutoServerRegistrationEnabledAsync: async (_enabled: boolean) => {},
   getAllScheduledNotificationsAsync: async () => [],
   getPresentedNotificationsAsync: async () => [],
   cancelScheduledNotificationAsync: async () => {},
