@@ -33,6 +33,7 @@ import {
   usePlanRun,
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
+import { useLargeText } from '@/hooks/use-large-text';
 import { trackReadingPlanStopped } from '@/lib/analytics/reading-plan-events';
 import type { Person } from '@/lib/comments/person';
 import { youHost } from '@/lib/plan-groups/group';
@@ -276,12 +277,15 @@ export default function PlanSettingsScreen() {
 
 function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   const { colors } = usePalette();
+  const large = useLargeText();
   return (
     <RowCard last={last}>
-      <Text style={[text.body, { color: colors.textSecondary }]}>{label}</Text>
-      <Text numberOfLines={2} style={[text.body, styles.value, { color: colors.textPrimary }]}>
-        {value}
-      </Text>
+      <View style={large ? styles.oneBelowTheOther : styles.sideBySide}>
+        <Text style={[text.body, { color: colors.textSecondary }]}>{label}</Text>
+        <Text style={[text.body, large ? null : styles.value, { color: colors.textPrimary }]}>
+          {value}
+        </Text>
+      </View>
     </RowCard>
   );
 }
@@ -290,6 +294,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   progress: { padding: spacing.lg, gap: spacing.sm },
+  sideBySide: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  oneBelowTheOther: { flex: 1, paddingVertical: spacing.md },
   value: { flex: 1, textAlign: 'right', paddingVertical: spacing.md },
   // The page puts a section's gap above it
   stop: { gap: spacing.sm },

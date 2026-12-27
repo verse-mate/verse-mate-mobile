@@ -20,6 +20,7 @@ import { Chevron, RowCard, text, usePalette } from '@/components/reading-plans/u
 import { Icon } from '@/components/ui/Icon';
 import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
+import { useLargeText } from '@/hooks/use-large-text';
 import { firstNameOf, fullNameOf } from '@/lib/comments/person';
 import {
   describePerson,
@@ -37,7 +38,6 @@ export const LIST_FACE = 40;
 const FINISHED_FACE = 32;
 const TICK = 18;
 const TICK_RING = 2;
-const LARGE_TEXT = 1.35;
 
 export function Face({ person, day, column }: { person: Member; day: number; column?: number }) {
   const { t } = useTranslation();
@@ -77,7 +77,7 @@ export function PeopleRow({
 }) {
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
-  const column = fontScale > LARGE_TEXT ? FACE_COLUMN * fontScale : undefined;
+  const column = useLargeText() ? FACE_COLUMN * fontScale : undefined;
   const row = (
     <Tappable
       accessibilityRole="button"

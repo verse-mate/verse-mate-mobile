@@ -63,6 +63,7 @@ import { fontSizes, fontWeights, iconSizes, pageSpecs, radii, spacing } from '@/
 type Overlay = 'missed' | 'menu' | 'catch-up' | 'finish' | null;
 
 const CELL = 52;
+const CELL_MAX_FONT_SCALE = 1.8;
 /** A missed day's tile: dimmed, so the days that were read and the days to come stand out */
 const MISSED_OPACITY = 0.45;
 
@@ -548,6 +549,7 @@ function StripCell({
         ]}
       >
         <Text
+          maxFontSizeMultiplier={CELL_MAX_FONT_SCALE}
           style={[
             styles.cellNumber,
             {

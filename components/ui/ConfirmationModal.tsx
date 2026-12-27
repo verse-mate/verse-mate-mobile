@@ -16,6 +16,7 @@ import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useLargeText } from '@/hooks/use-large-text';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -63,6 +64,7 @@ export function ConfirmationModal({
   children,
   stacked = buttons.length > 2,
 }: ConfirmationModalProps) {
+  const oneBelowTheOther = useLargeText() || stacked;
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
   const Dialog = masked ? Private : View;
@@ -113,7 +115,7 @@ export function ConfirmationModal({
             {children ? <View style={styles.extra}>{children}</View> : null}
           </ScrollView>
 
-          <View style={stacked ? styles.actionsVertical : styles.actionsHorizontal}>
+          <View style={oneBelowTheOther ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
               <Tappable
                 key={button.text}
@@ -123,6 +125,7 @@ export function ConfirmationModal({
                 accessibilityLabel={button.label}
                 style={[
                   styles.button,
+                  !oneBelowTheOther && styles.sideBySide,
                   button.style === 'destructive' && styles.destructiveButton,
                   button.style === 'cancel' && styles.cancelButton,
                   button.style === 'default' && styles.defaultButton,
@@ -194,9 +197,10 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       width: '100%',
       gap: controlSpecs.gap,
     },
+    sideBySide: { flex: 1 },
     button: {
-      flex: 1,
       paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
       borderRadius: controlSpecs.radius,
       minHeight: controlSpecs.height,
       alignItems: 'center',
