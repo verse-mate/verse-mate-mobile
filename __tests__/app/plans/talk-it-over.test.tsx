@@ -3,7 +3,13 @@ import { HttpResponse, http } from 'msw';
 import { AccessibilityInfo, ScrollView } from 'react-native';
 import { initI18n } from '@/lib/i18n';
 import { setFriendsActivityChoice } from '@/lib/notifications/push-token-storage';
-import { mockCommentsServer, resetMockComments } from '../../mocks/handlers/comments.handlers';
+import {
+  mockCommentsServer,
+  mockHelpOffered,
+  mockRefused,
+  mockTermsRequired,
+  resetMockComments,
+} from '../../mocks/handlers/comments.handlers';
 import {
   mockFriend,
   mockGroupsServer,
@@ -245,6 +251,59 @@ describe('the conversation', () => {
     expect(await screen.findByText(/Not sent\. Check your connection/)).toBeTruthy();
     expect(box()).toHaveProp('value', 'In the car.');
     connection.mockRestore();
+  });
+
+  it('asks for the agreement before the first comment, and sends it once it is given', async () => {
+    server.use(
+      http.post(TALKS, () =>
+        mockCommentsServer.agreedTo.includes(mockCommentsServer.termsVersion)
+          ? undefined
+          : mockTermsRequired()
+      )
+    );
+    mockCommentsServer.termsVersion = 3;
+    openTalk(shared(TODAY, { Bruno: [] }).run, 1);
+    await write('In the car.');
+    await press('comment-send');
+    await press('comment-agreement-agree');
+
+    expect(await screen.findByText('In the car.')).toBeTruthy();
+    expect(mockCommentsServer.agreedTo).toEqual([3]);
+    await waitFor(() => expect(box()).toHaveProp('value', ''));
+  });
+
+  it('keeps the text in the box when the community rules refuse it', async () => {
+    server.use(http.post(TALKS, mockRefused));
+    openTalk(shared(TODAY, { Bruno: [] }).run, 1);
+    await write('In the car.');
+    await press('comment-send');
+
+    expect(await screen.findByTestId('comment-refused')).toBeTruthy();
+    expect(box()).toHaveProp('value', 'In the car.');
+    expect(screen.getByText(/^No comments yet/)).toBeTruthy();
+  });
+
+  it('offers help to a person whose words say they need it', async () => {
+    server.use(http.post(TALKS, mockHelpOffered));
+    openTalk(shared(TODAY, { Bruno: [] }).run, 1);
+    await write('I can’t go on.');
+    await press('comment-send');
+
+    expect(await screen.findByTestId('comment-help')).toBeTruthy();
+    expect(box()).toHaveProp('value', '');
+  });
+
+  it('sends again a comment of yours that was not sent, in the place of the old one', async () => {
+    const { run, group } = shared(TODAY, { Bruno: [] });
+    const { id } = writeMockComment(group, 1, you, 'In the car.', { status: 'unsent' });
+    openTalk(run, 1);
+    expect(await screen.findByText('Not sent. Only you can see it.')).toBeTruthy();
+    await press(`comment-${id}-send-again`);
+
+    await waitFor(() => expect(!!screen.queryByText(/^Not sent/)).toBe(false));
+    expect(comments()).toHaveLength(1);
+    expect(screen.getByText('In the car.')).toBeTruthy();
+    expect(mockCommentsServer.deleted).toEqual([id]);
   });
 
   it('says that the comments did not load, and tries again', async () => {

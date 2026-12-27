@@ -3,7 +3,7 @@ import { useWindowDimensions } from 'react-native';
 import { PeopleRow, PersonRow } from '@/components/plan-groups/people';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { initI18n } from '@/lib/i18n';
-import { type Member, startsLabel } from '@/lib/plan-groups/group';
+import type { Member } from '@/lib/plan-groups/group';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -93,17 +93,5 @@ describe('a person in the list', () => {
     expect(screen.getByLabelText('Ana Lima. You. Host. 3 days finished')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('You · Host · 3 days finished')).toBeTruthy();
-  });
-});
-
-describe('when a plan starts', () => {
-  const t = ((key: string, values?: { date?: string }) =>
-    values?.date ? `Starts ${values.date}` : key) as never;
-
-  it.each([
-    ['2027-01-08', 'reading_plans.friends.startsTomorrow'],
-    ['2027-01-11', 'Starts January 11'],
-  ])('on %s reads "%s" on January 7', (start, words) => {
-    expect(startsLabel(start, '2027-01-07', 'en-US', t)).toBe(words);
   });
 });

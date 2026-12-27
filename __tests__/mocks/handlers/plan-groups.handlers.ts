@@ -145,8 +145,8 @@ export function writeMockComment(
   return comment;
 }
 
-const lastDate = (group: StoredGroup) =>
-  addDays(group.startDate, Number(mockPlan(group.slug)?.duration_days) - 1);
+const lastDate = ({ slug, startDate }: Pick<StoredGroup, 'slug' | 'startDate'>) =>
+  addDays(startDate, Number(mockPlan(slug)?.duration_days) - 1);
 
 /** What this reader sees: nothing deleted, reported by them, or by someone they blocked */
 const visibleIn = (group: StoredGroup) =>
@@ -188,6 +188,7 @@ const refuseSharing = () =>
 const unavailable = () =>
   apiError(404, 'INVITE_UNAVAILABLE', 'This invitation is no longer available');
 const full = () => apiError(409, 'GROUP_FULL', 'This group is full');
+const over = () => apiError(409, 'PLAN_OVER', 'The last day of this plan has passed');
 const done = () => HttpResponse.json({ success: true });
 
 const byCode = (code: unknown) => mockGroupsServer.groups.find((group) => group.code === code);
@@ -254,6 +255,7 @@ export const planGroupsHandlers = [
       return apiError(409, 'ALREADY_SHARED', 'You are already reading this plan with friends', {
         group_id: run.groupId,
       });
+    if (today > lastDate(run)) return over();
     const group = openMockGroup(run.slug, run.startDate, [youAs(account)]);
     run.groupId = group.id;
     return HttpResponse.json(view(group, account, today));
@@ -385,6 +387,7 @@ export const planGroupsHandlers = [
     if (found.group.hostId !== found.account)
       return apiError(403, 'NOT_THE_HOST', 'Only the person who started this plan can do that');
     const { today } = (await request.json()) as { today: string };
+    if (today > lastDate(found.group)) return over();
     found.group.code = newCode();
     return HttpResponse.json(view(found.group, found.account, today));
   }),

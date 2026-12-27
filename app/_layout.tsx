@@ -64,11 +64,11 @@ import { ExpoAudioEngine } from '@/lib/audio/expoAudioEngine';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
 import { recordChapterHeard } from '@/lib/badges/activity';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
-import { resolveJesusDeepLink } from '@/lib/jesus/deep-link';
 import { installPerfSession, perfSpan } from '@/lib/perf';
-import { interruptByIntroduction, invitationRoute } from '@/lib/plan-groups/invitation-link';
+import { interruptByIntroduction } from '@/lib/plan-groups/invitation-link';
 import { noteReadOnThePage } from '@/lib/plan-groups/opened-invitations';
 import { queryClient } from '@/lib/query-client';
+import { screenRoute } from '@/lib/screen-route';
 import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
@@ -237,29 +237,10 @@ function RootLayoutInner() {
       if (!url) return;
 
       try {
-        // Handle names-of-god deep links: versemate://names-of-god/:nameId
-        const namesOfGodMatch = url.match(
-          /(?:versemate:\/\/\/?|https?:\/\/[^/]+\/)names-of-god\/([^/?#]+)/
-        );
-        if (namesOfGodMatch) {
-          const nameId = namesOfGodMatch[1];
-          router.replace(`/names-of-god/${nameId}`);
-          return;
-        }
-
-        // Handle Jesus deep links: the hub, /jesus/life, and the slug-bearing
-        // sections (event, browse, theme, study, entry). The matching lives in lib/jesus/deep-link so
-        // the routing table can be tested without mounting the root layout.
-        const jesusRoute = resolveJesusDeepLink(url);
-        if (jesusRoute) {
-          router.replace(jesusRoute as never);
-          return;
-        }
-
-        const invitation = invitationRoute(url);
-        if (invitation) {
+        const screen = screenRoute(url);
+        if (screen) {
           noteReadOnThePage(url);
-          router.replace(invitation as never);
+          router.replace(screen as never);
           return;
         }
 
