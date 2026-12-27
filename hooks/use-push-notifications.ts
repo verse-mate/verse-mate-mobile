@@ -3,17 +3,19 @@
  *
  * - Sets the foreground presentation handler.
  * - Registers the device token on login (no prompt — only when opted-in +
- *   permission already granted; the prompt lives in Settings).
+ *   permission already granted; the prompt lives in Settings), and again on the
+ *   way back to the app when the backend could not be told.
  * - Routes notification taps to the reader, covering the cold-start case via
  *   `useLastNotificationResponse()` (fires for the launch tap too).
  */
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { analytics } from '@/lib/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
+import { friendNoticeRoute, isFriendNotice } from '@/lib/notifications/friend-notices';
 import {
   NOTIFICATION_FALLBACK_ROUTE,
   resolveNotificationRoute,
@@ -41,19 +43,21 @@ export function usePushNotifications(): void {
   const userId = user?.id ?? null;
   const lastResponse = Notifications.useLastNotificationResponse();
   const handledIdRef = useRef<string | null>(null);
-  const registeredForUserRef = useRef<string | null>(null);
 
   // Register once per login (see maybeRegisterOnLogin for the opt-in gate).
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    if (userId) {
-      if (registeredForUserRef.current !== userId) {
-        registeredForUserRef.current = userId;
-        void maybeRegisterOnLogin();
-      }
-    } else {
-      registeredForUserRef.current = null;
-    }
+    if (Platform.OS === 'web' || !userId) return;
+    let settled = false;
+    const register = async () => {
+      if (settled) return;
+      settled = true;
+      settled = await maybeRegisterOnLogin(userId);
+    };
+    void register();
+    const comingBack = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void register();
+    });
+    return () => comingBack.remove();
   }, [userId]);
 
   // Route a notification tap (also fires for the app-was-killed launch tap).
@@ -66,7 +70,14 @@ export function usePushNotifications(): void {
     if (handledIdRef.current === id) return;
     handledIdRef.current = id;
 
-    const reminder = planReminderData(lastResponse.notification.request.content.data);
+    const content = lastResponse.notification.request.content.data;
+    if (isFriendNotice(content)) {
+      Notifications.clearLastNotificationResponse();
+      void friendNoticeRoute(content).then((route) => router.push(route));
+      return;
+    }
+
+    const reminder = planReminderData(content);
     if (reminder) {
       Notifications.clearLastNotificationResponse();
       void routeForPlanReminder(reminder)
@@ -75,7 +86,7 @@ export function usePushNotifications(): void {
       return;
     }
 
-    const data = lastResponse.notification.request.content.data as {
+    const data = content as {
       deepLink?: unknown;
       type?: unknown;
     };

@@ -2,10 +2,11 @@ import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
-import * as Notifications from 'expo-notifications';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { NotificationsOff } from '@/components/reading-plans/notifications-off';
+import { SwitchRow } from '@/components/reading-plans/rows';
 import {
   Card,
   Chevron,
@@ -15,16 +16,12 @@ import {
   usePalette,
 } from '@/components/reading-plans/ui';
 import { Icon } from '@/components/ui/Icon';
-import { Switch } from '@/components/ui/Switch';
-import { Tappable } from '@/components/ui/Tappable';
+import { useOnceAllowed } from '@/hooks/use-once-allowed';
 import {
   trackReadingPlanReminderPermissionDenied,
   trackReadingPlanReminderSet,
 } from '@/lib/analytics/reading-plan-events';
-import {
-  isGranted,
-  requestNotificationPermission,
-} from '@/lib/notifications/notification-permission';
+import { requestNotificationPermission } from '@/lib/notifications/notification-permission';
 import {
   canAddPlanReminder,
   loadPlanReminder,
@@ -74,14 +71,7 @@ export function ReminderCard({ run }: { run: Run }) {
     };
   }, [id]);
 
-  useEffect(() => {
-    if (notice !== 'refused') return;
-    const subscription = AppState.addEventListener('change', async (state) => {
-      if (state !== 'active') return;
-      if (isGranted(await Notifications.getPermissionsAsync())) setNotice(null);
-    });
-    return () => subscription.remove();
-  }, [notice]);
+  useOnceAllowed(notice === 'refused', () => setNotice(null));
 
   const needsExact = time !== null && !exact;
 
@@ -181,41 +171,15 @@ export function ReminderCard({ run }: { run: Run }) {
   return (
     <View style={styles.section}>
       <Card>
-        <Tappable
-          accessibilityRole="switch"
-          accessibilityLabel={t('reading_plans.reminder.dailyReminder')}
-          accessibilityState={{ checked: on, busy }}
-          onPress={toggle}
+        <SwitchRow
+          last={!on}
+          title={t('reading_plans.reminder.dailyReminder')}
+          hint={t('reading_plans.reminder.dailyReminderHint')}
+          on={on}
+          busy={busy}
+          onPress={() => void toggle()}
           testID="plan-reminder-row"
-          style={[
-            styles.switchRow,
-            {
-              // The same line as between the card's other rows
-              borderBottomColor: colors.border,
-              borderBottomWidth: on ? StyleSheet.hairlineWidth : 0,
-            },
-          ]}
-        >
-          <View style={[styles.flex, styles.switchText]}>
-            <Text style={[text.body, { color: colors.textPrimary }]}>
-              {t('reading_plans.reminder.dailyReminder')}
-            </Text>
-            <Text style={[text.label, { color: colors.textSecondary }]}>
-              {t('reading_plans.reminder.dailyReminderHint')}
-            </Text>
-          </View>
-          {/*
-            The same switch as in Settings. The whole row is the switch (it carries the role, the
-            label and the tap), so this one only shows the state.
-          */}
-          <View
-            pointerEvents="none"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Switch value={on} />
-          </View>
-        </Tappable>
+        />
         {on ? (
           <RowCard
             last={!picking}
@@ -258,25 +222,10 @@ export function ReminderCard({ run }: { run: Run }) {
         </Card>
       ) : null}
       {notice === 'refused' ? (
-        <Card style={styles.messageBlock}>
-          <View style={styles.message}>
-            <Icon
-              name="notifications-off-outline"
-              size={pageSpecs.rowIconSize}
-              color={colors.textSecondary}
-            />
-            <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
-              {t('reading_plans.reminder.refused')}
-            </Text>
-          </View>
-          <View style={styles.messageAction}>
-            <SecondaryButton
-              title={t('reading_plans.reminder.openSettings')}
-              onPress={() => void Linking.openSettings()}
-              testID="plan-reminder-open-settings"
-            />
-          </View>
-        </Card>
+        <NotificationsOff
+          message={t('reading_plans.reminder.refused')}
+          testID="plan-reminder-open-settings"
+        />
       ) : null}
       {notice === 'time-failed' && time ? (
         <Card style={styles.message}>
@@ -314,15 +263,6 @@ export function ReminderCard({ run }: { run: Run }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { gap: pageSpecs.itemGap },
-  switchText: { paddingVertical: spacing.md, gap: 2 },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 64,
-    paddingHorizontal: pageSpecs.boxPadding,
-    paddingVertical: spacing.md,
-  },
   message: {
     flexDirection: 'row',
     gap: spacing.md,

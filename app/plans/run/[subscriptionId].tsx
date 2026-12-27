@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScrollViewInstance } from 'react-native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FriendsActivityOffer } from '@/components/plan-groups/friends-activity';
 import {
   FinishedToo,
   NobodyYet,
@@ -229,6 +230,8 @@ export default function PlanDayScreen() {
   const startedBadge = params.done
     ? undefined
     : earned.find((b) => b.kind === 'plan_started' && planTierAt(b.level) !== null);
+  const showsMoment = !!params.done || !!finishedByHand || (!!startedBadge && !inviting.busy);
+  const nothingOpen = !overlay && !people && !showsMoment && !inviting.busy;
   const clearMoment = () => {
     setFinishedByHand(null);
     router.setParams({ done: undefined, earned: undefined });
@@ -444,6 +447,7 @@ export default function PlanDayScreen() {
       ) : null}
       {group ? <PeopleSteps step={people} onStep={setPeople} group={group} run={run} /> : null}
       <RemovedDialog run={run} />
+      {group && nothingOpen ? <FriendsActivityOffer group={group} plan={run.title} /> : null}
       {startedBadge && !inviting.busy ? (
         <BadgeMoment
           badge={startedBadge}

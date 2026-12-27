@@ -10,17 +10,23 @@ import { Platform } from 'react-native';
 import { analytics } from '@/lib/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
 import {
+  ensureFriendsActivityChannel,
   isGranted,
   requestNotificationPermission,
 } from './notification-permission';
-import { registerDeviceToken, unregisterDeviceToken } from './push-api';
+import { type DeviceWishes, registerDeviceToken, unregisterDeviceToken } from './push-api';
 import {
   clearStoredPushToken,
+  friendsActivityChoiceOf,
   getStoredPushToken,
   isDailyVerseNotificationEnabled,
   setDailyVerseNotificationEnabled,
   setStoredPushToken,
+  wasDailyVerseChosen,
 } from './push-token-storage';
+
+/** Who is signed in, or null */
+type Account = string | null;
 
 function getProjectId(): string | undefined {
   return (
@@ -34,89 +40,126 @@ function currentPlatform(): 'ios' | 'android' {
   return Platform.OS === 'ios' ? 'ios' : 'android';
 }
 
+async function wishesOf(account: Account): Promise<DeviceWishes> {
+  return {
+    dailyVerse: await isDailyVerseNotificationEnabled(),
+    friendsActivity: account !== null && (await friendsActivityChoiceOf(account)) === 'on',
+  };
+}
+
 /**
  * Acquire the Expo push token, register it with the backend, and persist it
- * (so logout can unregister it). Returns the token, or null on any failure /
- * unsupported platform.
+ * (so logout can unregister it). Returns whether the backend has it.
  */
-export async function acquireAndRegisterPushToken(): Promise<string | null> {
-  if (Platform.OS === 'web') return null;
+async function register(wishes: DeviceWishes): Promise<boolean> {
   try {
+    if (wishes.friendsActivity) await ensureFriendsActivityChannel();
     const projectId = getProjectId();
     const { data: token } = await Notifications.getExpoPushTokenAsync(
       projectId ? { projectId } : undefined,
     );
-    if (!token) return null;
+    if (!token) return false;
     await setStoredPushToken(token);
-    await registerDeviceToken(token, currentPlatform());
-    return token;
+    return await registerDeviceToken(token, currentPlatform(), wishes);
   } catch (error) {
     console.warn('[notifications] token registration failed:', error);
-    return null;
+    return false;
   }
 }
 
+async function giveUpToken(): Promise<boolean> {
+  const token = await getStoredPushToken();
+  if (!token) return true;
+  if (!(await unregisterDeviceToken(token))) return false;
+  await clearStoredPushToken();
+  return true;
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/** One at a time, so that what the backend hears last is what was chosen last */
+function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const turn = queue.then(task);
+  queue = turn.catch(() => {});
+  return turn;
+}
+
 /**
- * On login/app-entry, for an opted-in user (D-5):
+ * Tell the backend what this phone wants now, or take the phone off its list when it wants
+ * nothing. Returns whether the backend was told.
+ */
+export async function registerThisPhone(account: Account): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  return inTurn(async () => {
+    const wishes = await wishesOf(account);
+    return wishes.dailyVerse || wishes.friendsActivity ? register(wishes) : giveUpToken();
+  });
+}
+
+/**
+ * The daily verse is on by default and waits for the phone to allow notifications. When they are
+ * allowed for something else, a verse that was not coming goes on not coming.
+ */
+export async function keepDailyVerseAsItIs(): Promise<void> {
+  const coming = (await getStoredPushToken()) !== null;
+  if (!coming && !(await wasDailyVerseChosen())) await setDailyVerseNotificationEnabled(false);
+}
+
+/**
+ * On login/app-entry, for a user who wants the daily verse (D-5) or friends' activity:
  *  - permission already granted → register;
- *  - never asked (UNDETERMINED) → prompt once (spec: "request once after
+ *  - never asked (UNDETERMINED), daily verse only → prompt once (spec: "request once after
  *    login/onboarding, not a cold-launch nag"), then register if granted;
  *  - previously denied → do nothing (respect the choice; re-enabling goes
  *    through Settings, which deep-links to OS settings).
  * Without this, the default-ON opt-in would never activate for users who
  * never open Settings (R-001).
+ *
+ * Returns false when the backend should know something and could not be told.
  */
-export async function maybeRegisterOnLogin(): Promise<void> {
-  if (Platform.OS === 'web') return;
-  if (!(await isDailyVerseNotificationEnabled())) return;
+export async function maybeRegisterOnLogin(account: Account): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
+  const { dailyVerse, friendsActivity } = await wishesOf(account);
+  if (!dailyVerse && !friendsActivity) return registerThisPhone(account);
 
   const perms = await Notifications.getPermissionsAsync();
-  if (isGranted(perms)) {
-    await acquireAndRegisterPushToken();
-    return;
+  if (isGranted(perms)) return registerThisPhone(account);
+  if (dailyVerse && perms.status === Notifications.PermissionStatus.UNDETERMINED) {
+    if (await requestNotificationPermission()) return registerThisPhone(account);
+    analytics.track(AnalyticsEvent.NOTIFICATION_PERMISSION_DENIED, {});
   }
-  if (perms.status === Notifications.PermissionStatus.UNDETERMINED) {
-    const granted = await requestNotificationPermission();
-    if (granted) {
-      await acquireAndRegisterPushToken();
-    } else {
-      analytics.track(AnalyticsEvent.NOTIFICATION_PERMISSION_DENIED, {});
-    }
-  }
+  return true;
 }
 
 /** Settings toggle ON: prompt if needed, register, persist. Returns whether granted. */
-export async function enableDailyVerseNotifications(): Promise<boolean> {
+export async function enableDailyVerseNotifications(account: Account): Promise<boolean> {
   const granted = await requestNotificationPermission();
   if (!granted) {
     analytics.track(AnalyticsEvent.NOTIFICATION_PERMISSION_DENIED, {});
     return false;
   }
   await setDailyVerseNotificationEnabled(true);
-  await acquireAndRegisterPushToken();
+  await registerThisPhone(account);
   analytics.track(AnalyticsEvent.NOTIFICATION_ENABLED, {});
   return true;
 }
 
-/** Settings toggle OFF: unregister the token + persist the opt-out. */
-export async function disableDailyVerseNotifications(): Promise<void> {
+/** Settings toggle OFF: persist the opt-out and tell the backend. */
+export async function disableDailyVerseNotifications(account: Account): Promise<void> {
   await setDailyVerseNotificationEnabled(false);
-  const token = await getStoredPushToken();
-  if (token) {
-    await unregisterDeviceToken(token);
-    await clearStoredPushToken();
-  }
+  await registerThisPhone(account);
   analytics.track(AnalyticsEvent.NOTIFICATION_DISABLED, {});
 }
 
 /**
  * Logout: unregister the stored token while the session (access token) is still
- * valid. Must be called BEFORE the auth tokens are cleared (D-15).
+ * valid. Must be called BEFORE the auth tokens are cleared (D-15). When the backend
+ * cannot be told, the phone stops taking pushes itself, until the next registration.
  */
 export async function unregisterPushOnLogout(): Promise<void> {
-  const token = await getStoredPushToken();
-  if (token) {
-    await unregisterDeviceToken(token);
+  await inTurn(async () => {
+    if (await giveUpToken()) return;
     await clearStoredPushToken();
-  }
+    await Notifications.unregisterForNotificationsAsync();
+  });
 }

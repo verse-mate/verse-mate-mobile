@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { HttpResponse, http } from 'msw';
 import { AccessibilityInfo, ScrollView } from 'react-native';
 import { initI18n } from '@/lib/i18n';
+import { setFriendsActivityChoice } from '@/lib/notifications/push-token-storage';
 import { mockCommentsServer, resetMockComments } from '../../mocks/handlers/comments.handlers';
 import {
   mockFriend,
@@ -61,7 +62,8 @@ beforeAll(async () => {
   await initI18n();
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await setFriendsActivityChoice('user-1', 'off');
   resetMockReadingPlans();
   resetMockPlanGroups();
   resetMockComments();

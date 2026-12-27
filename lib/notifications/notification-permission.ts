@@ -22,6 +22,14 @@ export async function ensurePlanReminderChannel(): Promise<void> {
   });
 }
 
+export async function ensureFriendsActivityChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('friends-activity', {
+    name: 'Friends’ activity',
+    importance: AndroidImportance.DEFAULT,
+  });
+}
+
 /** Treats iOS provisional/ephemeral authorization as granted (like the OS does). */
 export function isGranted(
   status: Notifications.NotificationPermissionsStatus,

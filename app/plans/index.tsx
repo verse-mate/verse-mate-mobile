@@ -43,6 +43,10 @@ type ListQuery = ReturnType<typeof usePlanList>;
 
 const TABS: HomeTab[] = ['my', 'find', 'completed'];
 
+/** Why the reader is here and not in the plan they tapped: only the first is about a reminder */
+type WhyHere = 'no-longer-followed' | 'not-followed';
+const NOTICES: WhyHere[] = ['no-longer-followed', 'not-followed'];
+
 const openPlan = (slug: string, source: ViewSource, run?: string) =>
   router.push({ pathname: '/plans/[slug]', params: { slug, source, ...(run ? { run } : {}) } });
 
@@ -86,7 +90,7 @@ export default function PlansHome() {
         <MyPlans
           list={list}
           signedIn={signedIn}
-          noLongerFollowed={params.notice === 'no-longer-followed'}
+          notice={NOTICES.find((key) => key === params.notice)}
           onFind={() => setTab('find')}
         />
       ) : null}
@@ -107,12 +111,12 @@ function ListFailure({ list }: { list: ListQuery }) {
 function MyPlans({
   list,
   signedIn,
-  noLongerFollowed,
+  notice,
   onFind,
 }: {
   list: ListQuery;
   signedIn: boolean;
-  noLongerFollowed: boolean;
+  notice: WhyHere | undefined;
   onFind: () => void;
 }) {
   const { t } = useTranslation();
@@ -143,9 +147,9 @@ function MyPlans({
   if (active.length === 0)
     return (
       <View style={styles.empty}>
-        {noLongerFollowed ? (
+        {notice ? (
           <View style={styles.emptyBanner}>
-            <NoLongerFollowed />
+            <NoLongerFollowed notice={notice} />
           </View>
         ) : null}
         <Notice
@@ -164,7 +168,7 @@ function MyPlans({
     );
   return (
     <ScrollView contentContainerStyle={styles.list}>
-      {noLongerFollowed ? <NoLongerFollowed /> : null}
+      {notice ? <NoLongerFollowed notice={notice} /> : null}
       <Card>
         {active.map((run, i) => (
           <ActiveRow key={run.subscriptionId} run={run} last={i === active.length - 1} />
@@ -174,7 +178,7 @@ function MyPlans({
   );
 }
 
-function NoLongerFollowed() {
+function NoLongerFollowed({ notice }: { notice: WhyHere }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
@@ -188,9 +192,11 @@ function NoLongerFollowed() {
         <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
           {t('reading_plans.home.noLongerFollowedTitle')}
         </Text>
-        <Text style={[text.label, { color: colors.textSecondary }]}>
-          {t('reading_plans.home.noLongerFollowedBody')}
-        </Text>
+        {notice === 'no-longer-followed' ? (
+          <Text style={[text.label, { color: colors.textSecondary }]}>
+            {t('reading_plans.home.noLongerFollowedBody')}
+          </Text>
+        ) : null}
       </View>
     </Card>
   );

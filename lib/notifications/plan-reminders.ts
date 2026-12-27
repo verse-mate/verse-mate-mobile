@@ -248,12 +248,21 @@ function withinTapLimit<T>(answer: Promise<T>): Promise<T | typeof TIMED_OUT> {
 export const planReminderFallbackRoute = (subscriptionId: string) =>
   `/plans/run/${encodeURIComponent(subscriptionId)}`;
 
-export async function routeForPlanReminder(
+export function routeForPlanReminder(
   { subscriptionId, slug }: PlanReminderData,
-  { store = apiPlanProgressStore, now = new Date() }: Context = {}
+  context?: Context
 ): Promise<string> {
   if (slug) trackReadingPlanReminderOpened({ slug });
-  const route = planReminderFallbackRoute(subscriptionId);
+  return routeForRun(subscriptionId, planReminderFallbackRoute(subscriptionId), context);
+}
+
+/** `route` while this account still has the plan, and otherwise where the reader learns it does not */
+export async function routeForRun(
+  subscriptionId: string,
+  route: string,
+  { store = apiPlanProgressStore, now = new Date() }: Context = {},
+  gone = '/plans?notice=no-longer-followed'
+): Promise<string> {
   try {
     const run = await withinTapLimit(store.get(subscriptionId, localToday(now)));
     if (run === TIMED_OUT) return route;
@@ -262,7 +271,7 @@ export async function routeForPlanReminder(
   } catch (error) {
     if (isRunGone(error)) {
       await removePlanReminder(subscriptionId);
-      return '/plans?notice=no-longer-followed';
+      return gone;
     }
     if (toPlanStoreError(error).code === 'unauthorized') {
       await clearPlanReminders();

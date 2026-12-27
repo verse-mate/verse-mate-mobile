@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { HttpResponse, http } from 'msw';
 import { AppState, Share } from 'react-native';
 import { initI18n } from '@/lib/i18n';
+import { setFriendsActivityChoice } from '@/lib/notifications/push-token-storage';
 import { takeFocus } from '@/utils/take-focus';
 import {
   mockFriend,
@@ -54,7 +55,8 @@ beforeAll(async () => {
   await initI18n();
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await setFriendsActivityChoice('user-1', 'off');
   resetMockReadingPlans();
   resetMockPlanGroups();
   share.mockReset().mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
@@ -374,7 +376,7 @@ describe('leaving a shared plan', () => {
     expect(await screen.findByText('You left the shared plan')).toBeTruthy();
     expect(mockTrip.here().path).toBe('/plans/run/[subscriptionId]');
     expect(screen.queryByTestId('plan-people')).toBeNull();
-    expect(screen.getByText('2 missed days')).toBeTruthy();
+    expect(await screen.findByText('2 missed days')).toBeTruthy();
     expect(mockGroupsServer.deletedCommentsIn).toEqual([]);
     await press('plan-day-menu');
     expect(screen.getByTestId('plan-menu-catch-up')).toBeTruthy();
@@ -463,7 +465,7 @@ describe('after blocking a person of the plan', () => {
     const { run } = shared('2026-12-06', { Bruno: [], Clara: [] }, 'friend-bruno');
     await blockBruno(run);
     await press('blocked-stay');
-    expect(await screen.findByLabelText(/Ana .* Bruno .* Clara /)).toBeTruthy();
+    expect(await screen.findByLabelText(/Bruno .* Clara .* Ana /)).toBeTruthy();
   });
 });
 

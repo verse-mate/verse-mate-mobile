@@ -114,7 +114,9 @@ export function shareMockRun(
   hostId = owner
 ) {
   const { run, badges } = openMockRun(owner, slug, startDate);
-  const group = openMockGroup(slug, startDate, [youAs(owner), ...friends], hostId);
+  const you = youAs(owner);
+  const people = hostId === owner ? [you, ...friends] : [...friends, you];
+  const group = openMockGroup(slug, startDate, people, hostId);
   run.groupId = group.id;
   return { run, badges, group };
 }

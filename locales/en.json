@@ -817,7 +817,24 @@
       "starts": "Starts",
       "finished": "Finished",
       "startsHeading": "Starts {{date}}",
-      "whatComments": "the comments"
+      "whatComments": "the comments",
+      "someReader": "A VerseMate reader",
+      "activity": {
+        "section": "Notifications",
+        "title": "Friends’ Activity",
+        "hint": "When a friend joins, reads or writes in the plans you share. At most one a day.",
+        "notAllowed": "Notifications are off for VerseMate, so we can’t tell you. Turn them on in your phone’s settings.",
+        "joined": "{{name}} joined you",
+        "together": "You’re reading {{plan}} together",
+        "offer": "Want to know when friends join, read or write in the plans you share? At most one notification a day.",
+        "notNow": "Not Now",
+        "turnOn": "Turn On",
+        "notAllowedTitle": "Notifications are off for VerseMate",
+        "allowThem": "Turn them on in your phone’s settings to know when friends join, read or write.",
+        "onFailed": "Couldn’t turn on Friends’ Activity. Check your connection and try again.",
+        "offFailed": "Couldn’t turn off Friends’ Activity. Check your connection and try again.",
+        "offerFailed": "Couldn’t turn on Friends’ Activity. Try again in the plan’s settings."
+      }
     }
   },
   "menu": {

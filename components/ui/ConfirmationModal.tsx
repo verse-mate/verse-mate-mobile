@@ -108,7 +108,9 @@ export function ConfirmationModal({
               <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
             </View>
 
-            <DialogTitle style={styles.title}>{title}</DialogTitle>
+            <DialogTitle key={title} style={styles.title}>
+              {title}
+            </DialogTitle>
 
             <Text style={styles.message}>{message}</Text>
 

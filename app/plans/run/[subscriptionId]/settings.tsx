@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { CommentsChoiceDialog } from '@/components/plan-groups/comments-choice';
+import { FriendsActivitySection } from '@/components/plan-groups/friends-activity';
 import { PeopleFailure } from '@/components/plan-groups/people';
 import { type PeopleStep, PeopleSteps } from '@/components/plan-groups/people-steps';
 import { InvitationSection, PeopleSection } from '@/components/plan-groups/settings-sections';
@@ -184,6 +185,7 @@ export default function PlanSettingsScreen() {
         {group && youHost(group) && run.status === 'active' ? (
           <InvitationSection group={group} onInvite={inviting.invite} onCopy={inviting.copy} />
         ) : null}
+        {group ? <FriendsActivitySection /> : null}
         {run.status === 'active' ? (
           <Section title={t('reading_plans.settings.reminderSection')}>
             <ReminderCard run={run} />
