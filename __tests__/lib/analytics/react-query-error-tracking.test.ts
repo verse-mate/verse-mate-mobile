@@ -3,6 +3,7 @@ import { fetchLemma } from '@/hooks/use-lemma';
 import { onMutationError, onQueryError } from '@/lib/analytics/react-query-error-tracking';
 import { setPostHogInstance, setupClientInterceptors } from '@/lib/api/client-interceptors';
 import { queryClient } from '@/lib/query-client';
+import { PlanStoreError } from '@/lib/reading-plans/errors';
 import { postBibleBookChapterLastReadMutation } from '@/src/api/generated/@tanstack/react-query.gen';
 import { client } from '@/src/api/generated/client.gen';
 import { mockPostHog } from '../../mocks/posthog-mock';
@@ -92,6 +93,19 @@ describe('react-query error reports', () => {
       expect.anything(),
       expect.objectContaining({ source: 'react-query', mutation_key: 'notes/sync' })
     );
+  });
+
+  it('reports what breaks in a shared plan, and none of the answers it gives in normal use', async () => {
+    await failQuery(['reading-plans'], () =>
+      Promise.reject(
+        new PlanStoreError('invite_unavailable', 'This invitation is no longer available')
+      )
+    );
+    expect(mockPostHog.captureException).not.toHaveBeenCalled();
+    await failQuery(['reading-plans'], () =>
+      Promise.reject(new PlanStoreError('unknown', 'broken'))
+    );
+    expect(mockPostHog.captureException).toHaveBeenCalledTimes(1);
   });
 
   it('reports no network failure while the device is offline', async () => {

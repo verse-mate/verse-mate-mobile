@@ -2,9 +2,11 @@ import { HttpResponse, http } from 'msw';
 import { setPostHogInstance, setupClientInterceptors } from '@/lib/api/client-interceptors';
 import {
   deleteCommentsByCommentId,
+  getPlanGroupsInvitationsByCode,
   getReadingPlansPlansBySlug,
   postCommentsTerms,
   postPeopleByPersonIdReports,
+  postPlanGroupsInvitationsByCodeJoin,
   putPeopleByPersonIdBlock,
 } from '@/src/api/generated/sdk.gen';
 import { mockTooMany } from '../../mocks/handlers/comments.handlers';
@@ -33,6 +35,23 @@ describe('refusals about a person and the error reports', () => {
     expect(terms.response?.status).toBe(403);
     expect(report.response?.status).toBe(429);
     expect(mockPostHog.captureException).not.toHaveBeenCalled();
+  });
+
+  it('says nothing about an answer the shared plans give in normal use, only about one that breaks', async () => {
+    const invitation = `${API}/plan-groups/invitations/:code`;
+    server.use(
+      http.get(invitation, () => HttpResponse.json({}, { status: 404 })),
+      http.post(`${invitation}/join`, () => HttpResponse.json({}, { status: 409 }))
+    );
+    const path = { code: 'k7m2q9x4w8n3p5r6' };
+
+    await getPlanGroupsInvitationsByCode({ path });
+    await postPlanGroupsInvitationsByCodeJoin({ path, body: { today: '2027-01-08' } });
+    expect(mockPostHog.captureException).not.toHaveBeenCalled();
+
+    server.use(http.get(invitation, () => HttpResponse.json({}, { status: 500 })));
+    await getPlanGroupsInvitationsByCode({ path });
+    expect(mockPostHog.captureException).toHaveBeenCalledTimes(1);
   });
 
   it('still reports a comment route that breaks, and refusals elsewhere', async () => {

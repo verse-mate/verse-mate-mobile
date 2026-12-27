@@ -41,6 +41,17 @@ const SERVER_CODES: Record<string, PlanErrorCode> = {
   SHARED_DATES: 'shared_dates',
 };
 
+/** What a shared plan answers in normal use. The screens say each of them, so none is a failure */
+const ANSWERS: PlanErrorCode[] = [
+  'already_shared',
+  'plan_over',
+  'invite_unavailable',
+  'group_full',
+  'in_another_group',
+  'not_a_member',
+  'shared_dates',
+];
+
 const UNAUTHORIZED_STATUS = 401;
 
 export class PlanStoreError extends Error {
@@ -53,6 +64,9 @@ export class PlanStoreError extends Error {
     this.name = 'PlanStoreError';
   }
 }
+
+export const isAnswer = (error: unknown) =>
+  error instanceof PlanStoreError && ANSWERS.includes(error.code);
 
 function messageOf(error: unknown): string {
   if (error && typeof error === 'object' && 'message' in error) return String(error.message);
