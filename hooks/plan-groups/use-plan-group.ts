@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 import { PLAN_NETWORK, useKeepRun, usePlanReader } from '@/hooks/reading-plans/use-plan-progress';
+import { useComingBack } from '@/hooks/use-coming-back';
 import type { PlanGroup } from '@/lib/plan-groups/group';
 import {
   closeRemoval,
@@ -18,7 +19,7 @@ import type { PlanStoreError } from '@/lib/reading-plans/errors';
 import { planKeys } from '@/lib/reading-plans/query-keys';
 import type { Run } from '@/lib/reading-plans/types';
 
-/** Asked again every time a screen shows them: the others read, join and leave on their own */
+/** Asked again every time the reader comes back: the others read, join and leave on their own */
 export function usePlanGroup(groupId: string | null) {
   const { date, account } = usePlanReader();
   const queryClient = useQueryClient();
@@ -28,6 +29,10 @@ export function usePlanGroup(groupId: string | null) {
     queryFn: () => fetchPlanGroup(groupId ?? '', date),
     enabled: groupId !== null,
     staleTime: 0,
+  });
+  const { refetch } = query;
+  useComingBack(() => {
+    if (groupId) void refetch({ cancelRefetch: false });
   });
   const noLongerIn = query.error?.code === 'run_not_found';
   useEffect(() => {

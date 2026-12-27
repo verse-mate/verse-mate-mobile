@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { HttpResponse, http } from 'msw';
 import { type ReactNode, useSyncExternalStore } from 'react';
-import { Share } from 'react-native';
+import { AppState, Share } from 'react-native';
 import PlanPage from '@/app/plans/[slug]';
 import PlansHome from '@/app/plans/index';
 import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
@@ -111,7 +111,10 @@ const share = jest.spyOn(Share, 'share');
 function open(href: Href) {
   mockTrip.go([{ path: '/plans', params: {} }, mockPlaceOf(href)]);
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
   });
   render(
     <QueryClientProvider client={client}>
@@ -287,6 +290,18 @@ describe('the day of a shared plan', () => {
     expect(screen.getByText('Bruno Lima')).toBeTruthy();
     expect(screen.getByText('3 days finished')).toBeTruthy();
     expect(screen.getByTestId('person-remove')).toBeTruthy();
+  });
+
+  it('shows who joined meanwhile when the reader comes back to it', async () => {
+    const { run, group } = shared('2026-12-06');
+    const listening = jest.spyOn(AppState, 'addEventListener');
+    openDay(run);
+    await screen.findByText('Nobody has joined yet.');
+    group.people.push(mockFriend('Bruno'));
+    act(() => {
+      for (const [, changed] of listening.mock.calls) changed('active');
+    });
+    expect(await screen.findByTestId('plan-people')).toBeTruthy();
   });
 
   it('has no people when the plan is read alone', async () => {
