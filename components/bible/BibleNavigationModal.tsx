@@ -59,8 +59,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusNavTab } from '@/components/bible/JesusNavTab';
-import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
+import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
 import { SwitcherLabel, stretchTo } from '@/components/ui/SwitcherSlide';
