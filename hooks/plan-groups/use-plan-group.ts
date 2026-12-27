@@ -4,6 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 import { PLAN_NETWORK, useKeepRun, usePlanReader } from '@/hooks/reading-plans/use-plan-progress';
 import { useComingBack } from '@/hooks/use-coming-back';
+import {
+  trackPlanGroupJoined,
+  trackPlanGroupLeft,
+  trackPlanGroupStarted,
+} from '@/lib/analytics/plan-group-events';
+import { trackReadingPlanStarted } from '@/lib/analytics/reading-plan-events';
 import type { PlanGroup } from '@/lib/plan-groups/group';
 import type { Invitation } from '@/lib/plan-groups/invitation';
 import {
@@ -70,6 +76,7 @@ export function useStartWithFriends() {
     mutationFn: ({ slug, startDate }) => startWithFriends(slug, startDate, date),
     onSuccess: (result) => {
       if (result.kind === 'started') {
+        trackPlanGroupStarted({ slug: result.group.slug, from: 'new_plan' });
         keepGroup(result.group);
         keepRun(result.run);
       } else {
@@ -95,10 +102,15 @@ export function useJoinPlanGroup() {
   const queryClient = useQueryClient();
   const keepGroup = useKeepGroup();
   const keepRun = useKeepRun();
-  return useMutation<Joined, PlanStoreError, string>({
+  return useMutation<Joined, PlanStoreError, { code: string; alreadyReading: boolean }>({
     ...PLAN_NETWORK,
-    mutationFn: (code) => joinPlanGroup(code, date),
-    onSuccess: ({ group, run }) => {
+    mutationFn: ({ code }) => joinPlanGroup(code, date),
+    onSuccess: ({ group, run, joined, newAccount }, { alreadyReading }) => {
+      if (joined) {
+        const { slug, durationDays: duration } = run;
+        if (!alreadyReading) trackReadingPlanStarted({ slug, duration });
+        trackPlanGroupJoined({ slug, new_account: newAccount });
+      }
       keepGroup(group);
       keepRun(run);
     },
@@ -133,6 +145,7 @@ export function useSharePlan() {
     ...PLAN_NETWORK,
     mutationFn: (subscriptionId) => sharePlan(subscriptionId, date),
     onSuccess: (group, subscriptionId) => {
+      trackPlanGroupStarted({ slug: group.slug, from: 'running_plan' });
       keepGroup(group);
       changeRun(subscriptionId, { groupId: group.id });
     },
@@ -143,10 +156,13 @@ type Goodbye = { groupId: string; subscriptionId: string; deleteComments: boolea
 
 export function useLeavePlanGroup() {
   const changeRun = useChangeRun();
-  return useMutation<void, PlanStoreError, Goodbye>({
+  return useMutation<void, PlanStoreError, Goodbye & { slug: string }>({
     ...PLAN_NETWORK,
     mutationFn: ({ groupId, deleteComments }) => leavePlanGroup(groupId, deleteComments),
-    onSuccess: (_left, { subscriptionId }) => changeRun(subscriptionId, { groupId: null }),
+    onSuccess: (_left, { subscriptionId, slug }) => {
+      trackPlanGroupLeft({ slug, how: 'left' });
+      changeRun(subscriptionId, { groupId: null });
+    },
   });
 }
 

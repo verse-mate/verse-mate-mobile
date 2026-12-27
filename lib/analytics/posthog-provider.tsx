@@ -14,6 +14,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import * as Localization from 'expo-localization';
 
+import { withoutInvitationCodes } from '@/lib/analytics/invitation-codes';
 import { watchRecorder } from '@/lib/analytics/recording';
 import { setPostHogInstance } from '@/lib/api/client-interceptors';
 
@@ -162,6 +163,7 @@ export function AppPostHogProvider({ children }: { children: ReactNode }) {
         // For web session replay, consider adding posthog-js with rrweb-based DOM recording.
         enableSessionReplay: sessionReplayEnabled,
         captureAppLifecycleEvents: Platform.OS !== 'web',
+        before_send: withoutInvitationCodes,
       }}
     >
       <PostHogInitializer>{children}</PostHogInitializer>

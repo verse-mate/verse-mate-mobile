@@ -524,6 +524,7 @@ describe('blocking', () => {
     await waitFor(() =>
       expect(mockShowToast).toHaveBeenCalledWith('Bruno wasn’t blocked. Try again.', {
         kind: 'error',
+        masked: true,
       })
     );
     expect(blocked).not.toHaveBeenCalled();

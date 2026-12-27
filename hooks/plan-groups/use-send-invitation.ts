@@ -9,20 +9,25 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Share } from 'react-native';
 import { useToast } from '@/contexts/ToastContext';
 import { usePlanReader } from '@/hooks/reading-plans/use-plan-progress';
+import { trackPlanInvitationSent } from '@/lib/analytics/plan-group-events';
 import { invitationMessage } from '@/lib/plan-groups/invitation';
 
-type Invited = { title: string; durationDays: number; startDate: string };
+type Invited = { slug: string; title: string; durationDays: number; startDate: string };
 
 const closedByReader = (error: unknown) => (error as Error | null)?.name === 'AbortError';
 
-/** Answers whether there was a share sheet to open */
-async function openShareSheet(message: string): Promise<boolean> {
+type Outcome = 'sent' | 'closed' | 'no-sheet';
+
+async function openShareSheet(message: string): Promise<Outcome> {
   if (Platform.OS !== 'web') {
-    await Share.share({ message });
-    return true;
+    const { action } = await Share.share({ message });
+    return action === Share.dismissedAction ? 'closed' : 'sent';
   }
-  if (!navigator.share) return false;
-  return navigator.share({ text: message }).then(() => true, closedByReader);
+  if (!navigator.share) return 'no-sheet';
+  return navigator.share({ text: message }).then(
+    () => 'sent',
+    (error) => (closedByReader(error) ? 'closed' : 'no-sheet')
+  );
 }
 
 export function useSendInvitation() {
@@ -31,10 +36,14 @@ export function useSendInvitation() {
   const { date } = usePlanReader();
 
   const copyMessage = useCallback(
-    async (message: string, copied: string) => {
+    async ({ slug }: Invited, message: string, copied: string) => {
       const done = await Clipboard.setStringAsync(message).catch(() => false);
-      if (done) showToast(copied);
-      else showToast(t('reading_plans.friends.copyFailed'), { kind: 'error' });
+      if (!done) {
+        showToast(t('reading_plans.friends.copyFailed'), { kind: 'error' });
+        return;
+      }
+      trackPlanInvitationSent({ slug, how: 'copied' });
+      showToast(copied);
     },
     [showToast, t]
   );
@@ -47,15 +56,18 @@ export function useSendInvitation() {
   const send = useCallback(
     async (plan: Invited, code: string) => {
       const message = messageFor(plan, code);
-      const opened = await openShareSheet(message).catch(() => false);
-      if (!opened) await copyMessage(message, t('reading_plans.friends.copiedToPaste'));
+      const outcome = await openShareSheet(message).catch((): Outcome => 'no-sheet');
+      if (outcome === 'sent') trackPlanInvitationSent({ slug: plan.slug, how: 'share_sheet' });
+      if (outcome === 'no-sheet') {
+        await copyMessage(plan, message, t('reading_plans.friends.copiedToPaste'));
+      }
     },
     [messageFor, copyMessage, t]
   );
 
   const copy = useCallback(
     (plan: Invited, code: string) =>
-      copyMessage(messageFor(plan, code), t('reading_plans.friends.copied')),
+      copyMessage(plan, messageFor(plan, code), t('reading_plans.friends.copied')),
     [messageFor, copyMessage, t]
   );
 

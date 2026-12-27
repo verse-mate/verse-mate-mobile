@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { HttpResponse, http } from 'msw';
 import { AppState, Share } from 'react-native';
+import { analytics } from '@/lib/analytics/analytics';
 import { initI18n } from '@/lib/i18n';
 import { setFriendsActivityChoice } from '@/lib/notifications/push-token-storage';
 import { takeFocus } from '@/utils/take-focus';
@@ -39,6 +40,7 @@ jest.mock('expo-router', () => jest.requireActual('../../mocks/trip').mockExpoRo
 jest.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'user-1' }, isAuthenticated: true }),
 }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock('@/utils/take-focus', () => ({ takeFocus: jest.fn() }));
 jest.unmock('@/contexts/ToastContext');
 jest.mock('@/components/bible/HamburgerMenu', () => ({ HamburgerMenu: () => null }));
@@ -51,11 +53,24 @@ const GROUPS = 'http://localhost:4000/plan-groups';
 
 const share = jest.spyOn(Share, 'share');
 
+const isMasked = (text: ReturnType<typeof screen.getByText>) => {
+  let above = text.parent;
+  while (above && above.type !== ('PostHogMaskView' as unknown)) above = above.parent;
+  return above !== null;
+};
+
+/** What analytics was told of one kind, in order */
+const told = (event: string) =>
+  jest
+    .mocked(analytics.track)
+    .mock.calls.flatMap(([name, properties]) => (name === event ? [properties] : []));
+
 beforeAll(async () => {
   await initI18n();
 });
 
 beforeEach(async () => {
+  jest.mocked(analytics.track).mockClear();
   await setFriendsActivityChoice('user-1', 'off');
   resetMockReadingPlans();
   resetMockPlanGroups();
@@ -78,6 +93,8 @@ describe('starting a plan with friends', () => {
       message: expect.stringMatching(/December 9(.|\n)*\/join\/CODE2221$/),
     });
     expect(mockTrip.here().params.invite).toBeUndefined();
+    expect(told('PLAN_GROUP_STARTED')).toEqual([{ slug: SLUG, from: 'new_plan' }]);
+    expect(told('PLAN_INVITATION_SENT')).toEqual([{ slug: SLUG, how: 'share_sheet' }]);
   });
 
   it('offers today to two weeks ahead, and starts on the day picked', async () => {
@@ -100,6 +117,7 @@ describe('starting a plan with friends', () => {
     await press('plan-invite-again');
     await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
     expect(share.mock.calls[1]).toEqual(share.mock.calls[0]);
+    expect(told('PLAN_INVITATION_SENT')).toEqual([]);
   });
 
   it('is not offered with the feature off, and Start Plan stays', async () => {
@@ -135,6 +153,7 @@ describe('inviting to a plan already running', () => {
     expect(await screen.findByText('Nobody has joined yet.')).toBeTruthy();
     expect(share).toHaveBeenCalledTimes(1);
     expect(share.mock.calls[0][0]).toEqual({ message: expect.stringMatching(/December 6/) });
+    expect(told('PLAN_GROUP_STARTED')).toEqual([{ slug: SLUG, from: 'running_plan' }]);
   });
 
   it('keeps the menu under the share sheet, which iOS does not open over one that is leaving', async () => {
@@ -348,6 +367,16 @@ describe('the settings of a shared plan', () => {
     expect(group.code).not.toBe(before);
   });
 
+  it('count one invitation when the share sheet is closed and the link is copied after', async () => {
+    share.mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
+    openSettings(shared('2026-12-06').run);
+    await press('invitation-send');
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    await press('invitation-copy');
+    expect(await screen.findByText('Invitation copied')).toBeTruthy();
+    expect(told('PLAN_INVITATION_SENT')).toEqual([{ slug: SLUG, how: 'copied' }]);
+  });
+
   it('remove a person after asking, and move the focus to the next one', async () => {
     const { run } = shared('2026-12-06', { Bruno: [], Clara: [] });
     openSettings(run);
@@ -356,7 +385,7 @@ describe('the settings of a shared plan', () => {
     expect(await screen.findByText('Remove Bruno?')).toBeTruthy();
     jest.mocked(takeFocus).mockClear();
     fireEvent.press(screen.getByRole('button', { name: 'Remove Bruno' }));
-    expect(await screen.findByText('Bruno is no longer in this plan')).toBeTruthy();
+    expect(isMasked(await screen.findByText('Bruno is no longer in this plan'))).toBe(true);
     expect(mockGroupsServer.removedByYou).toEqual(['friend-bruno']);
     expect(screen.queryByTestId('plan-person-friend-bruno')).toBeNull();
     expect(screen.getByTestId('plan-person-friend-clara')).toBeTruthy();
@@ -378,6 +407,7 @@ describe('leaving a shared plan', () => {
     expect(screen.queryByTestId('plan-people')).toBeNull();
     expect(await screen.findByText('2 missed days')).toBeTruthy();
     expect(mockGroupsServer.deletedCommentsIn).toEqual([]);
+    expect(told('PLAN_GROUP_LEFT')).toEqual([{ slug: SLUG, how: 'left' }]);
     await press('plan-day-menu');
     expect(screen.getByTestId('plan-menu-catch-up')).toBeTruthy();
   });
@@ -402,6 +432,7 @@ describe('leaving a shared plan', () => {
       await screen.findByText('Couldn’t leave. You’re still in the shared plan, so try again.')
     ).toBeTruthy();
     expect(screen.getByTestId('plan-person-friend-bruno')).toBeTruthy();
+    expect(told('PLAN_GROUP_LEFT')).toEqual([]);
   });
 
   it('happens too when the plan is stopped, with the same choice about the comments', async () => {
@@ -412,6 +443,7 @@ describe('leaving a shared plan', () => {
     await press('comments-choice-confirm');
     await waitFor(() => expect(mockTrip.here().path).toBe('/plans'));
     expect(mockStoppedWithoutComments).toEqual([run.subscriptionId]);
+    expect(told('PLAN_GROUP_LEFT')).toEqual([{ slug: SLUG, how: 'stopped' }]);
   });
 
   it('is told once to a person the host removed, with the same choice', async () => {

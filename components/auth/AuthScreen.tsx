@@ -34,6 +34,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTabletWindow } from '@/hooks/use-page-margin';
@@ -53,6 +54,8 @@ const LOGO = { width: 132, height: 36 };
 export interface AuthScreenProps {
   title: string;
   subtitle: string;
+  /** The title names a person: it stays out of the screen recordings */
+  masked?: boolean;
   /** Shown above the logo (the close button and plan note when signing in to start a plan) */
   top?: ReactNode;
   /** The form: fields, the gold button and the link to the other screen */
@@ -78,6 +81,7 @@ export interface AuthScreenProps {
 export function AuthScreen({
   title,
   subtitle,
+  masked = false,
   top,
   children,
   footer,
@@ -111,6 +115,8 @@ export function AuthScreen({
       for (const subscription of subscriptions) subscription.remove();
     };
   }, [keepEndAboveKeyboard]);
+
+  const Heading = masked ? Private : View;
 
   const scroll = (
     <ScrollView
@@ -148,10 +154,10 @@ export function AuthScreen({
         accessibilityLabel="VerseMate"
         testID="auth-logo"
       />
-      <View style={[styles.header, compact && styles.headerCompact]}>
+      <Heading style={[styles.header, compact && styles.headerCompact]}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
-      </View>
+      </Heading>
       {children}
       {footer ? (
         <View style={[styles.footer, compact && styles.footerCompact]}>{footer}</View>

@@ -35,6 +35,7 @@ import {
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
 import { useLargeText } from '@/hooks/use-large-text';
+import { trackPlanGroupLeft } from '@/lib/analytics/plan-group-events';
 import { trackReadingPlanStopped } from '@/lib/analytics/reading-plan-events';
 import type { Person } from '@/lib/comments/person';
 import { youHost } from '@/lib/plan-groups/group';
@@ -93,6 +94,7 @@ export default function PlanSettingsScreen() {
       {
         onSuccess: () => {
           trackReadingPlanStopped({ slug: run.slug, day: run.dayDue });
+          if (run.groupId) trackPlanGroupLeft({ slug: run.slug, how: 'stopped' });
           router.dismissTo('/plans');
         },
         onError: (error) => setFailure(t(planActionFailureMessage('stop', error))),

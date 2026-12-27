@@ -51,11 +51,14 @@ export function PeopleSteps({
       { groupId: group.id, personId: person.id },
       {
         onSuccess: () => {
-          showToast(t('reading_plans.friends.remove.done', { name }));
+          showToast(t('reading_plans.friends.remove.done', { name }), { masked: true });
           onRemoved?.(person);
         },
         onError: (error) =>
-          showToast(t(planActionFailureMessage('remove', error), { name }), { kind: 'error' }),
+          showToast(t(planActionFailureMessage('remove', error), { name }), {
+            kind: 'error',
+            masked: true,
+          }),
       }
     );
   };
@@ -64,7 +67,12 @@ export function PeopleSteps({
   const leave = (deleteComments: boolean) => {
     close();
     leaveGroup
-      .mutateAsync({ groupId: group.id, subscriptionId: run.subscriptionId, deleteComments })
+      .mutateAsync({
+        groupId: group.id,
+        slug: group.slug,
+        subscriptionId: run.subscriptionId,
+        deleteComments,
+      })
       .then(
         () => {
           showToast(t('reading_plans.friends.leave.done'));

@@ -7,6 +7,7 @@ import Signup from '@/app/auth/signup';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useLogin } from '@/hooks/useLogin';
 import { useSignup } from '@/hooks/useSignup';
+import { watchRecorder } from '@/lib/analytics/recording';
 import { safeReturnTo } from '@/lib/auth/return-to';
 import { initI18n } from '@/lib/i18n';
 import {
@@ -198,6 +199,27 @@ describe('sign-in from an invitation', () => {
     expect(
       await screen.findByText(`You’re in Bruno’s plan of ${HOPE} as soon as you’re signed in.`)
     ).toBeTruthy();
+  });
+
+  it.each<[string, () => ReactNode, string | null, boolean]>([
+    ['shows the host’s name', Login, 'Bruno', true],
+    ['creates an account and shows the host’s name', Signup, 'Bruno', true],
+    ['has no name to show', Login, null, false],
+  ])('stops the screen recording only while it %s', async (_what, Screen, name, stops) => {
+    const recorder = {
+      isSessionReplayActive: async () => true,
+      onFeatureFlags: () => () => {},
+      startSessionRecording: jest.fn(async () => {}),
+      stopSessionRecording: jest.fn(async () => {}),
+    };
+    const forget = watchRecorder(recorder);
+    invitedBy(name);
+    signIn();
+    renderScreen(<Screen />);
+
+    await screen.findByText(/as soon as you’re signed in/);
+    expect(recorder.stopSessionRecording.mock.calls.length > 0).toBe(stops);
+    forget();
   });
 
   it('names nobody when the host’s name is hidden', async () => {

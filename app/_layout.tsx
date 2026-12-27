@@ -67,6 +67,7 @@ import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { resolveJesusDeepLink } from '@/lib/jesus/deep-link';
 import { installPerfSession, perfSpan } from '@/lib/perf';
 import { interruptByIntroduction, invitationRoute } from '@/lib/plan-groups/invitation-link';
+import { noteReadOnThePage } from '@/lib/plan-groups/opened-invitations';
 import { queryClient } from '@/lib/query-client';
 import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
@@ -257,6 +258,7 @@ function RootLayoutInner() {
 
         const invitation = invitationRoute(url);
         if (invitation) {
+          noteReadOnThePage(url);
           router.replace(invitation as never);
           return;
         }
@@ -368,7 +370,10 @@ function RootLayoutInner() {
 
     // On web, Expo Router handles URL routing natively — skip deep link handling
     // to avoid parsing localhost URLs as deep links and causing redirect loops.
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === 'web') {
+      noteReadOnThePage(window.location.href);
+      return;
+    }
 
     // Handle initial URL (app opened from link)
     const getInitialURL = async () => {

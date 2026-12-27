@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
+import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useInvitation } from '@/hooks/plan-groups';
@@ -11,21 +12,23 @@ import { dropHeld } from '@/lib/reading-plans/pending-start';
 import { fontSizes, iconSizes, lineHeights, radii } from '@/theme/tokens';
 
 /** What the person gets by signing in: the plan they were starting, or the one they were invited to */
-function useSignInNote(returnTo: string): string | null {
+function useSignInNote(returnTo: string): { text: string; names?: boolean } | null {
   const { t } = useTranslation();
   const plan = usePlanDetail(planSlugOf(returnTo) ?? '').data;
   const invitation = useInvitation(invitationCodeOf(returnTo)).data;
-  if (plan) return t('reading_plans.plan.signInToStart', { plan: plan.title });
+  if (plan) return { text: t('reading_plans.plan.signInToStart', { plan: plan.title }) };
   if (!invitation) return null;
-  return invitation.host
-    ? t('invitation.signIn.note', { name: invitation.host, plan: invitation.plan })
-    : t('invitation.signIn.noteNoName', { plan: invitation.plan });
+  const { host, plan: title } = invitation;
+  return host
+    ? { text: t('invitation.signIn.note', { name: host, plan: title }), names: true }
+    : { text: t('invitation.signIn.noteNoName', { plan: title }) };
 }
 
 export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: string }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const note = useSignInNote(returnTo);
+  const Note = note?.names ? Private : View;
 
   const close = () => {
     dropHeld();
@@ -45,15 +48,15 @@ export function PlanSignInTop({ returnTo, testID }: { returnTo: string; testID: 
         <Icon name="close" size={iconSizes.header} color={colors.textPrimary} />
       </Tappable>
       {note ? (
-        <View
+        <Note
           style={[
             styles.note,
             { borderColor: colors.borderSecondary, backgroundColor: colors.backgroundElevated },
           ]}
         >
           <Icon name="calendar-outline" size={iconSizes.control} color={colors.textSecondary} />
-          <Text style={[styles.noteText, { color: colors.textPrimary }]}>{note}</Text>
-        </View>
+          <Text style={[styles.noteText, { color: colors.textPrimary }]}>{note.text}</Text>
+        </Note>
       ) : null}
     </View>
   );

@@ -4,7 +4,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useSendInvitation } from '@/hooks/plan-groups/use-send-invitation';
 import { initI18n } from '@/lib/i18n';
 
+const mockTrack = jest.fn();
 const mockShowToast = jest.fn();
+jest.mock('@/lib/analytics/analytics', () => ({
+  analytics: { track: (...told: unknown[]) => mockTrack(...told) },
+}));
 jest.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 jest.mock('@/hooks/reading-plans/use-plan-progress', () => ({
   usePlanReader: () => ({ date: '2027-01-07' }),
@@ -14,7 +18,7 @@ jest.mock('expo-localization', () => ({
 }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 
-const PLAN = { title: 'Hope', durationDays: 7, startDate: '2027-01-08' };
+const PLAN = { slug: 'hope', title: 'Hope', durationDays: 7, startDate: '2027-01-08' };
 const MESSAGE = expect.stringMatching(/Hope(.|\n)*\/join\/K7Q2WXYZ$/);
 
 let root: Root;
@@ -45,6 +49,9 @@ describe('sending an invitation from a browser', () => {
     await act(async () => invitation.send(PLAN, 'K7Q2WXYZ'));
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(MESSAGE);
     expect(mockShowToast).toHaveBeenCalledWith('Invitation copied. Paste it in a message.');
+    expect(mockTrack.mock.calls).toEqual([
+      ['PLAN_INVITATION_SENT', { slug: 'hope', how: 'copied' }],
+    ]);
   });
 
   it('uses the share sheet where there is one, and closing it copies nothing', async () => {
@@ -54,6 +61,7 @@ describe('sending an invitation from a browser', () => {
     expect(share).toHaveBeenCalledWith({ text: MESSAGE });
     expect(Clipboard.setStringAsync).not.toHaveBeenCalled();
     expect(mockShowToast).not.toHaveBeenCalled();
+    expect(mockTrack).not.toHaveBeenCalled();
   });
 
   it('copies it when the browser refuses to share', async () => {

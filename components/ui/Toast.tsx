@@ -23,6 +23,7 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { Private } from '@/components/ui/Private';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import {
@@ -67,11 +68,21 @@ interface ToastProps {
   /** Milliseconds; the default depends on the kind */
   duration?: number;
   onHide?: () => void;
+  /** The message names a person: it stays out of the screen recordings */
+  masked?: boolean;
   /** Changes with every new message, so a second message restarts the clock */
   id?: number;
 }
 
-export function Toast({ visible, message, kind = 'success', duration, onHide, id }: ToastProps) {
+export function Toast({
+  visible,
+  message,
+  kind = 'success',
+  duration,
+  onHide,
+  masked = false,
+  id,
+}: ToastProps) {
   const { colors, mode } = useTheme();
   const insets = useSafeAreaInsets();
   const { useSplitView, splitRatio, splitViewMode } = useDeviceInfo();
@@ -98,6 +109,8 @@ export function Toast({ visible, message, kind = 'success', duration, onHide, id
   }, [visible, message, kind, id]);
 
   if (!visible) return null;
+
+  const Words = masked ? Private : View;
 
   // In split view the message belongs to the reading panel on the left
   const paneWidth =
@@ -138,7 +151,9 @@ export function Toast({ visible, message, kind = 'success', duration, onHide, id
               color={tint}
               knockout={colors.onGold}
             />
-            <Text style={[styles.text, { color: colors.textPrimary }]}>{message}</Text>
+            <Words style={styles.words}>
+              <Text style={[styles.text, { color: colors.textPrimary }]}>{message}</Text>
+            </Words>
           </Pressable>
         </Animated.View>
       </View>
@@ -160,8 +175,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  text: {
-    ...typography.label,
+  words: {
     flex: 1,
   },
+  text: typography.label,
 });

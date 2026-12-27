@@ -8,7 +8,9 @@ import { useCallback, useEffect, useRef } from 'react';
 import { badgesParam } from '@/components/reading-plans/plan-flow';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
+import { trackPlanInvitationOpened } from '@/lib/analytics/plan-group-events';
 import { invitationPath } from '@/lib/plan-groups/invitation-link';
+import { openedForTheFirstTime } from '@/lib/plan-groups/opened-invitations';
 import type { PlanStoreError } from '@/lib/reading-plans/errors';
 import { dropHeld, holdJoin, takeJoin } from '@/lib/reading-plans/pending-start';
 import { useInvitation, useJoinPlanGroup } from './use-plan-group';
@@ -22,6 +24,12 @@ export function useJoining(code: string, onFailed: (error: PlanStoreError) => vo
   const joining = useJoinPlanGroup();
 
   const slug = invitation.data?.slug;
+  useEffect(() => {
+    if (!slug) return;
+    void openedForTheFirstTime(code).then((first) => {
+      if (first) trackPlanInvitationOpened({ slug, where: 'app' });
+    });
+  }, [code, slug]);
   const running = isAuthenticated ? list.data?.active.find((run) => run.slug === slug) : undefined;
   const refusal = joining.error?.code;
   /** Their plan is shared, with these people or with others: joining opens it or says which */
@@ -34,16 +42,19 @@ export function useJoining(code: string, onFailed: (error: PlanStoreError) => vo
   else if (running) standing = 'already-reading';
 
   const enter = (onError?: (error: PlanStoreError) => void) =>
-    joining.mutate(code, {
-      onSuccess: ({ run, badgesEarned }) => {
-        const earned = badgesParam(badgesEarned);
-        router.replace({
-          pathname: '/plans/run/[subscriptionId]',
-          params: { subscriptionId: run.subscriptionId, ...(earned ? { earned } : {}) },
-        });
-      },
-      onError,
-    });
+    joining.mutate(
+      { code, alreadyReading: !!running },
+      {
+        onSuccess: ({ run, badgesEarned }) => {
+          const earned = badgesParam(badgesEarned);
+          router.replace({
+            pathname: '/plans/run/[subscriptionId]',
+            params: { subscriptionId: run.subscriptionId, ...(earned ? { earned } : {}) },
+          });
+        },
+        onError,
+      }
+    );
 
   const tapped = useRef(false);
   const join = () => {

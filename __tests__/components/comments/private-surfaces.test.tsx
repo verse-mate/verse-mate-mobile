@@ -10,6 +10,7 @@ import { HelpSheet } from '@/components/comments/help-sheet';
 import { HiddenNameNote } from '@/components/comments/hidden-name-note';
 import { CommentOptions } from '@/components/comments/options-sheet';
 import { Sheet } from '@/components/reading-plans/ui';
+import { Toast } from '@/components/ui/Toast';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import type { SendComment } from '@/hooks/comments';
 import { watchRecorder } from '@/lib/analytics/recording';
@@ -121,6 +122,11 @@ it.each<[string, ReactElement, RegExp | string]>([
   ['the offer of help', <HelpSheet key="5" onClose={nothing} />, 'You’re not alone'],
   ['the note to a person whose name is hidden', <HiddenNameNote key="6" />, /VerseMate reader/],
   ['the people someone blocked', <BlockedPeopleScreen key="7" />, 'Bruno Lima'],
+  [
+    'a message with a person’s name',
+    <Toast key="8" visible masked message="Bruno is no longer in this plan" />,
+    'Bruno is no longer in this plan',
+  ],
 ])('stops the recording while %s is shown', async (_, screenful, words) => {
   show(screenful);
   expect(await screen.findByText(words)).toBeTruthy();

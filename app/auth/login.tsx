@@ -173,6 +173,7 @@ function LoginForm({
   return (
     <AuthScreen
       title={title}
+      masked={!!invitation?.host}
       subtitle={t(invitation ? 'invitation.signIn.subtitle' : 'auth.login.subtitle')}
       top={returnTo ? <PlanSignInTop returnTo={returnTo} testID="login-close" /> : null}
       standalone={params.fromOnboarding === 'true'}

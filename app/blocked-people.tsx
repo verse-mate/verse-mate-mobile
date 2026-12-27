@@ -89,7 +89,7 @@ function People({
     try {
       await unblock(person);
     } catch {
-      showToast(t('comments.blocked.failed', { name }), { kind: 'error' });
+      showToast(t('comments.blocked.failed', { name }), { kind: 'error', masked: true });
       return;
     }
     setNext({ id: (people[at + 1] ?? people[at - 1])?.id });
