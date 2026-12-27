@@ -162,6 +162,7 @@ export default function PlanDayScreen() {
   const active = run.status === 'active';
   const behind = run.schedule?.kind === 'behind';
   const group = groupQuery.data && withOwnDays(groupQuery.data, run);
+  if (people && !group) setPeople(null);
   const sharesDates = !!run.groupId && group?.people.length !== 1;
   const nextSegment = day.segments.find((s) => !progress.ticked.includes(s.position));
   const actionTitle = progress.complete

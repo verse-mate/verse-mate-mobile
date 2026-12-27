@@ -6,7 +6,7 @@
 import * as Notifications from 'expo-notifications';
 import { oneAtATime } from '@/utils/one-at-a-time';
 import { isGranted, requestNotificationPermission } from './notification-permission';
-import { keepDailyVerseAsItIs, registerThisPhone } from './push-registration';
+import { keepDailyVerseAsItIs, registerThisPhone, thisSession } from './push-registration';
 import {
   type FriendsActivityChoice,
   friendsActivityChoiceOf,
@@ -31,10 +31,11 @@ const inTurn = oneAtATime();
 
 /** Back to what it was when the server cannot be told, so the switch never says what is not so */
 function choose(account: string, choice: FriendsActivityChoice): Promise<boolean> {
+  const goesOn = thisSession();
   return inTurn(async () => {
     const before = await friendsActivityChoiceOf(account);
     await setFriendsActivityChoice(account, choice);
-    if (await registerThisPhone(account)) return true;
+    if (await registerThisPhone(account, goesOn)) return true;
     await setFriendsActivityChoice(account, before);
     return false;
   });

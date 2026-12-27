@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { mockNotifications, mockPhone, phoneHandlers, resetMockPhone } from '@/__tests__/mocks/phone';
 import { server } from '@/__tests__/mocks/server';
@@ -123,6 +124,18 @@ describe('Friends’ Activity of one reader on one phone', () => {
 
     await maybeRegisterOnLogin(ANA);
     expect(mockPhone.sends).toMatchObject({ friendsActivity: true });
+  });
+
+  it('does nothing with a choice that still waited its turn at the sign-out', async () => {
+    const askForToken = jest
+      .spyOn(mockNotifications, 'getExpoPushTokenAsync')
+      .mockReturnValueOnce(new Promise(() => {}));
+    const choosing = [turnFriendsActivityOn(ANA), turnFriendsActivityOn(ANA)];
+    await waitFor(() => expect(askForToken).toHaveBeenCalled());
+    await unregisterPushOnLogout();
+    expect(await Promise.all(choosing)).toEqual(['failed', 'failed']);
+    expect(mockPhone.sends).toBeNull();
+    expect(await shownTo(ANA)).toBe(false);
   });
 
   it('stays as it was when the server cannot be told', async () => {

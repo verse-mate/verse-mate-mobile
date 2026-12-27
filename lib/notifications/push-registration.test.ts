@@ -8,6 +8,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { waitFor } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { mockNotifications, mockPhone, phoneHandlers, resetMockPhone } from '@/__tests__/mocks/phone';
 import { server } from '@/__tests__/mocks/server';
 import {
@@ -99,6 +100,28 @@ describe('unregisterPushOnLogout (D-15)', () => {
     expect(mockPhone.sends).toMatchObject({ dailyVerse: true });
   });
 
+  it('asks for no token when it comes while the phone is still getting ready', async () => {
+    resetMockPhone({ permission: 'granted' });
+    await setFriendsActivityChoice(READER, 'on');
+    const android = jest.replaceProperty(Platform, 'OS', 'android');
+    let ready = () => {};
+    const makeChannel = jest
+      .spyOn(mockNotifications, 'setNotificationChannelAsync')
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          ready = () => resolve(null);
+        }),
+      );
+    const registering = registerThisPhone(READER);
+    await waitFor(() => expect(makeChannel).toHaveBeenCalled());
+    const signingOut = unregisterPushOnLogout();
+    ready();
+    await signingOut;
+    android.restore();
+    expect(await registering).toBe(false);
+    expect(askForToken).not.toHaveBeenCalled();
+  });
+
   it('no-ops when there is no stored token', async () => {
     await unregisterPushOnLogout();
     expect(stopTakingPushes).not.toHaveBeenCalled();
@@ -118,6 +141,17 @@ it('gives up on a token that never comes, so that what is chosen next is not hel
 });
 
 describe('a session that ended on its own', () => {
+  it('does nothing with what still waited its turn', async () => {
+    resetMockPhone({ permission: 'granted' });
+    await setFriendsActivityChoice(READER, 'on');
+    appleNeverAnswers();
+    const registering = [registerThisPhone(READER), registerThisPhone(READER)];
+    await waitFor(() => expect(askForToken).toHaveBeenCalled());
+    await stopFriendsNoticesOf(READER);
+    expect(await Promise.all(registering)).toEqual([false, false]);
+    expect(askForToken).toHaveBeenCalledTimes(1);
+  });
+
   it('stops the pushes of a phone that told of friends', async () => {
     await setFriendsActivityChoice(READER, 'on');
     await stopFriendsNoticesOf(READER);

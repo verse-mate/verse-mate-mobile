@@ -4,6 +4,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query';
+import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { useToast } from '@/contexts/ToastContext';
@@ -32,7 +33,7 @@ export function PeopleSteps({
   onRemoved,
 }: {
   step: PeopleStep | null;
-  onStep: (step: PeopleStep | null) => void;
+  onStep: Dispatch<SetStateAction<PeopleStep | null>>;
   group: PlanGroup;
   run: Pick<Run, 'subscriptionId' | 'status'>;
   onLeft?: () => void;
@@ -81,7 +82,7 @@ export function PeopleSteps({
         },
         (error) => showToast(t(planActionFailureMessage('leave', error)), { kind: 'error' })
       )
-      .finally(close);
+      .finally(() => onStep((now) => (now?.kind === 'leaving' ? null : now)));
   };
 
   if (step?.kind === 'people') {

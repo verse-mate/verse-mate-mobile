@@ -648,6 +648,18 @@ describe('a person whom the host removes', () => {
     expect(await screen.findByText(`Reading ${PLAN} on your own`)).toBeTruthy();
   });
 
+  it('is told while they look at the people, who go away with the plan', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [] }, 'friend-bruno');
+    openDay(run);
+    await press('plan-people');
+    await screen.findByTestId('plan-person-friend-bruno');
+    removeYou(run, group);
+    await comeBack();
+
+    expect(await screen.findByText(`Reading ${PLAN} on your own`)).toBeTruthy();
+    expect(screen.queryByTestId('plan-person-friend-bruno')).toBeNull();
+  });
+
   it('is told once, also when they keep their comments', async () => {
     const { run, group } = shared('2026-12-06', { Bruno: [] }, 'friend-bruno');
     removeYou(run, group);
@@ -717,6 +729,26 @@ describe('leaving a shared plan', () => {
 
     expect(await screen.findByText('You left the shared plan')).toBeTruthy();
     expect(mockTrip.here().path).toBe('/plans/run/[subscriptionId]');
+  });
+
+  it('leaves open what was opened while the answer was on its way', async () => {
+    const { run, group } = shared('2026-12-06', { Bruno: [] });
+    const late = hold();
+    server.use(
+      http.post(`${GROUPS}/${group.id}/leave`, async () => {
+        await late.held;
+        return HttpResponse.error();
+      })
+    );
+    openSettings(run);
+    await press('plan-leave');
+    await press('comments-choice-confirm');
+    await press('plan-person-friend-bruno');
+    expect(screen.getByTestId('plans-sheet-close')).toBeTruthy();
+    await late.letGo();
+
+    expect(await screen.findByText(/^Couldn’t leave/)).toBeTruthy();
+    expect(screen.getByTestId('plans-sheet-close')).toBeTruthy();
   });
 
   it('changes nothing when it fails, and says so', async () => {

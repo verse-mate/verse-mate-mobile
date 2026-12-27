@@ -50,8 +50,19 @@ async function wishesOf(account: Account): Promise<DeviceWishes> {
 
 export const TOKEN_LIMIT_MS = 15_000;
 
-let signingOut = false;
+let sessionsEnded = 0;
 let stopWaiting = () => {};
+
+/** Taken when something is asked for: it says later whether the session it was asked in goes on */
+export function thisSession(): () => boolean {
+  const before = sessionsEnded;
+  return () => sessionsEnded === before;
+}
+
+function endSession() {
+  sessionsEnded += 1;
+  stopWaiting();
+}
 
 /** iOS never answers when it cannot reach Apple's push service, so this wait has an end */
 async function tokenInTime(): Promise<string | null> {
@@ -69,11 +80,11 @@ async function tokenInTime(): Promise<string | null> {
  * Acquire the Expo push token, register it with the backend, and persist it
  * (so logout can unregister it). Returns whether the backend has it.
  */
-async function register(wishes: DeviceWishes): Promise<boolean> {
-  if (signingOut) return false;
+async function register(wishes: DeviceWishes, goesOn: () => boolean): Promise<boolean> {
+  if (!goesOn()) return false;
   try {
     if (wishes.friendsActivity) await ensureFriendsActivityChannel();
-    const token = await tokenInTime();
+    const token = goesOn() ? await tokenInTime() : null;
     if (!token) return false;
     await setStoredPushToken(token);
     return await registerDeviceToken(token, currentPlatform(), wishes);
@@ -103,13 +114,17 @@ const inTurn = oneAtATime();
 
 /**
  * Tell the backend what this phone wants now, or take the phone off its list when it wants
- * nothing. Returns whether the backend was told.
+ * nothing. What was asked in a session that ended since is dropped. Returns whether the backend
+ * was told.
  */
-export async function registerThisPhone(account: Account): Promise<boolean> {
+export async function registerThisPhone(
+  account: Account,
+  goesOn = thisSession()
+): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   return inTurn(async () => {
     const wishes = await wishesOf(account);
-    return wishes.dailyVerse || wishes.friendsActivity ? register(wishes) : giveUpToken();
+    return wishes.dailyVerse || wishes.friendsActivity ? register(wishes, goesOn) : giveUpToken();
   });
 }
 
@@ -174,10 +189,8 @@ export async function disableDailyVerseNotifications(account: Account): Promise<
  * cannot be told, the phone stops taking pushes itself, until the next registration.
  */
 export async function unregisterPushOnLogout(): Promise<void> {
-  signingOut = true;
-  stopWaiting();
+  endSession();
   await inTurn(async () => {
-    signingOut = false;
     if (await giveUpToken()) return;
     await stopTakingPushes();
   });
@@ -188,5 +201,6 @@ export async function unregisterPushOnLogout(): Promise<void> {
  * use this phone does not read what this one's friends do.
  */
 export async function stopFriendsNoticesOf(account: string): Promise<void> {
+  endSession();
   if ((await friendsActivityChoiceOf(account)) === 'on') await inTurn(stopTakingPushes);
 }
