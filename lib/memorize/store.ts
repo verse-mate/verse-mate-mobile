@@ -133,6 +133,8 @@ export function setMemorizeOwner(userId: string | null): Promise<void> {
   renames.clear();
   notify();
   loading = (async () => {
+    // A save still on its way (a verse added just before signing in) lands before the read
+    await writing;
     const [[, list], [, marks], [, guest]] = await AsyncStorage.multiGet([
       listKey(next),
       pendingKey(next),

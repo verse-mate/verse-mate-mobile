@@ -50,13 +50,21 @@ export function MemorizePage({
   const loaded = useMemorizeLoaded();
 
   const body = !enabled ? (
-    <Notice icon="brain-outline" title={t('memorize.title')} body={t('memorize.unavailable')} />
+    <Notice
+      icon="book-heart-outline"
+      title={t('memorize.title')}
+      body={t('memorize.unavailable')}
+    />
   ) : !loaded ? (
     <View style={styles.loading}>
       <ActivityIndicator color={colors.goldText} />
     </View>
   ) : missing ? (
-    <Notice icon="brain-outline" title={t('memorize.title')} body={t('memorize.verse.not_found')} />
+    <Notice
+      icon="book-heart-outline"
+      title={t('memorize.title')}
+      body={t('memorize.verse.not_found')}
+    />
   ) : (
     children
   );
@@ -78,10 +86,7 @@ export function MemorizePage({
         <ScrollView
           style={styles.flex}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: insets.bottom + spacing.xxl },
-          ]}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
         >
           {body}
         </ScrollView>

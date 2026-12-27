@@ -13,4 +13,7 @@ export const featuresHandler = (features: GetFeaturesResponse) =>
 export const publicFeaturesHandler = (features: GetFeaturesResponse) =>
   http.get(PUBLIC_URL, () => HttpResponse.json(features));
 
-export const featuresHandlers = [featuresHandler(allFeaturesOff), publicFeaturesHandler(allFeaturesOff)];
+export const featuresHandlers = [
+  featuresHandler(allFeaturesOff),
+  publicFeaturesHandler(allFeaturesOff),
+];

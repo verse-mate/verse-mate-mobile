@@ -744,8 +744,9 @@
     "add": {
       "verse_of_the_day": "Verse of the Day",
       "pick_title": "Pick from the Bible",
-      "pick_subtitle": "Choose any verse while you read",
-      "pick_hint": "Tap a verse, then choose Memorize.",
+      "pick_subtitle": "Search, or choose a book and chapter",
+      "choose_verse": "Tap the verse you want to memorize.",
+      "chapter_failed": "This chapter couldn't be loaded. Check your connection and try again.",
       "top_100": "Top 100 verses",
       "popular": "Popular verses",
       "on_list": "{{count}} on your list",

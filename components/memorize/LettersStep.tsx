@@ -181,10 +181,7 @@ export function LettersStep({ text, words, draft: saved, onDraft, onFinish }: Pr
           )
         }
       />
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[styles.message, { color: colors.error }]}
-      >
+      <Text accessibilityLiveRegion="polite" style={[styles.message, { color: colors.error }]}>
         {message ?? ' '}
       </Text>
       <View style={styles.row}>

@@ -72,8 +72,7 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
     const added = await memorize.loadText({ ...item, verseStart: verseEnd, verseEnd });
     setExtending(false);
     if (added) memorize.extend(item.id, verseEnd, `${item.text} ${added}`);
-    else
-      showToast(t('memorize.verse.add_next_failed', { verse: verseEnd }), { kind: 'error' });
+    else showToast(t('memorize.verse.add_next_failed', { verse: verseEnd }), { kind: 'error' });
   };
 
   const readInsight = async () => {
@@ -132,7 +131,11 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
             />
           )}
         </View>
-        <View style={styles.progress} accessible={false} importantForAccessibility="no-hide-descendants">
+        <View
+          style={styles.progress}
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+        >
           {METHODS.map((method, i) => (
             <View
               key={method}
@@ -143,7 +146,10 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
             />
           ))}
         </View>
-        <Text style={[kit.muted, styles.status, { color: colors.textSecondary }]} testID="memorize-status">
+        <Text
+          style={[kit.muted, styles.status, { color: colors.textSecondary }]}
+          testID="memorize-status"
+        >
           {status}
         </Text>
         {/* A memorized verse asks for nothing until its refresh is due */}
@@ -200,7 +206,10 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
                   </View>
                   <View style={[styles.grow, styles.rowText]}>
                     <Text
-                      style={[text.rowTitle, { color: open ? colors.textPrimary : colors.textTertiary }]}
+                      style={[
+                        text.rowTitle,
+                        { color: open ? colors.textPrimary : colors.textTertiary },
+                      ]}
                     >
                       {methodLabel(t, method)}
                     </Text>
@@ -232,7 +241,11 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
         message={t('memorize.verse.remove_body')}
         onClose={() => setConfirming(false)}
         buttons={[
-          { text: t('memorize.verse.cancel'), style: 'cancel', onPress: () => setConfirming(false) },
+          {
+            text: t('memorize.verse.cancel'),
+            style: 'cancel',
+            onPress: () => setConfirming(false),
+          },
           {
             text: t('memorize.verse.remove_confirm'),
             style: 'destructive',
@@ -274,7 +287,11 @@ function Chip({
         styles.chip,
         {
           backgroundColor: colors.control,
-          opacity: disabled ? interaction.disabledOpacity : pressed ? interaction.pressedOpacity : 1,
+          opacity: disabled
+            ? interaction.disabledOpacity
+            : pressed
+              ? interaction.pressedOpacity
+              : 1,
         },
       ]}
     >

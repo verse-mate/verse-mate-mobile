@@ -497,7 +497,7 @@ export interface ReadingPlanReminderOpenedProperties {
 }
 
 export interface MemorizeVerseAddedProperties {
-  from: 'reader' | 'verse_of_the_day' | 'top_100';
+  from: 'reader' | 'verse_of_the_day' | 'top_100' | 'bible_search';
   version: string;
 }
 export interface MemorizeStepStartedProperties {

@@ -26,8 +26,8 @@ import { __iconData as iArrowRight } from 'lucide-react-native/icons/arrow-right
 import { __iconData as iAward } from 'lucide-react-native/icons/award';
 import { __iconData as iBell } from 'lucide-react-native/icons/bell';
 import { __iconData as iBellOff } from 'lucide-react-native/icons/bell-off';
+import { __iconData as iBookHeart } from 'lucide-react-native/icons/book-heart';
 import { __iconData as iBookOpen } from 'lucide-react-native/icons/book-open';
-import { __iconData as iBrain } from 'lucide-react-native/icons/brain';
 import { __iconData as iBookmark } from 'lucide-react-native/icons/bookmark';
 import { __iconData as iCalendar } from 'lucide-react-native/icons/calendar';
 import { __iconData as iCalendarCheck } from 'lucide-react-native/icons/calendar-check';
@@ -120,8 +120,8 @@ const ICONS = {
   'arrow-forward': { drawing: iArrowRight },
   'arrow-forward-circle-outline': { drawing: iCircleArrowRight },
   book: { drawing: iBookOpen },
+  'book-heart-outline': { drawing: iBookHeart },
   'book-outline': { drawing: iBookOpen },
-  'brain-outline': { drawing: iBrain },
   bookmark: { drawing: iBookmark, solid: true },
   'bookmark-outline': { drawing: iBookmark },
   'calendar-outline': { drawing: iCalendar },

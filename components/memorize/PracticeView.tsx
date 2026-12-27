@@ -139,7 +139,9 @@ function Result({
   let title: string;
   let body: string;
   if (method === 'write') {
-    title = result.firstTime ? t('memorize.result.memorized_first') : t('memorize.result.every_word');
+    title = result.firstTime
+      ? t('memorize.result.memorized_first')
+      : t('memorize.result.every_word');
     body = item.nextRefresh
       ? `${count} ${t('memorize.result.refresh_on', { day: dayLabel(t, i18n.language, item.nextRefresh) })}`
       : count;
@@ -150,9 +152,7 @@ function Result({
         : t('memorize.result.well_done')
       : t('memorize.result.not_yet');
     body = `${t('memorize.result.words_right', { right, total: result.total })} ${
-      passed
-        ? count
-        : t('memorize.result.needed', { count: Math.ceil(result.total * PASS_MARK) })
+      passed ? count : t('memorize.result.needed', { count: Math.ceil(result.total * PASS_MARK) })
     }`;
   }
 
@@ -164,7 +164,11 @@ function Result({
         <View style={styles.actions}>
           {method === 'write' ? (
             <>
-              <PrimaryButton title={t('memorize.result.done')} onPress={onDone} testID="memorize-done" />
+              <PrimaryButton
+                title={t('memorize.result.done')}
+                onPress={onDone}
+                testID="memorize-done"
+              />
               <SecondaryButton title={t('memorize.result.again')} onPress={onAgain} />
             </>
           ) : (
@@ -176,19 +180,21 @@ function Result({
                   testID="memorize-try-again"
                 />
               )}
-              {showNext && next && (passed ? (
-                <PrimaryButton
-                  title={t('memorize.result.next', { name: methodLabel(t, next) })}
-                  onPress={() => onNext(next)}
-                  testID="memorize-next-step"
-                />
-              ) : (
-                <SecondaryButton
-                  title={t('memorize.result.move_on', { name: methodLabel(t, next) })}
-                  onPress={() => onNext(next)}
-                  testID="memorize-move-on"
-                />
-              ))}
+              {showNext &&
+                next &&
+                (passed ? (
+                  <PrimaryButton
+                    title={t('memorize.result.next', { name: methodLabel(t, next) })}
+                    onPress={() => onNext(next)}
+                    testID="memorize-next-step"
+                  />
+                ) : (
+                  <SecondaryButton
+                    title={t('memorize.result.move_on', { name: methodLabel(t, next) })}
+                    onPress={() => onNext(next)}
+                    testID="memorize-move-on"
+                  />
+                ))}
               {passed && (
                 <SecondaryButton
                   title={t('memorize.result.again')}

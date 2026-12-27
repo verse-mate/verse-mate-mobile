@@ -485,8 +485,9 @@
     "add": {
       "verse_of_the_day": "Vers des Tages",
       "pick_title": "Aus der Bibel wählen",
-      "pick_subtitle": "Wähle beim Lesen einen beliebigen Vers",
-      "pick_hint": "Tippe auf einen Vers und wähle dann „Auswendig lernen“.",
+      "pick_subtitle": "Suche, oder wähle ein Buch und Kapitel",
+      "choose_verse": "Tippe auf den Vers, den du auswendig lernen möchtest.",
+      "chapter_failed": "Dieses Kapitel konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
       "top_100": "Die 100 beliebtesten Verse",
       "popular": "Beliebte Verse",
       "on_list": "{{count}} auf deiner Liste",

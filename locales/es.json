@@ -526,8 +526,9 @@
     "add": {
       "verse_of_the_day": "Versículo del día",
       "pick_title": "Elegir de la Biblia",
-      "pick_subtitle": "Elige cualquier versículo mientras lees",
-      "pick_hint": "Toca un versículo y elige Memorizar.",
+      "pick_subtitle": "Busca, o elige un libro y un capítulo",
+      "choose_verse": "Toca el versículo que quieres memorizar.",
+      "chapter_failed": "No se pudo cargar este capítulo. Revisa tu conexión e inténtalo de nuevo.",
       "top_100": "Los 100 versículos más populares",
       "popular": "Versículos populares",
       "on_list": "{{count}} en tu lista",

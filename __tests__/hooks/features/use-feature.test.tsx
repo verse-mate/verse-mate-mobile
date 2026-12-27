@@ -49,7 +49,9 @@ describe('useFeature', () => {
     signedInAs('u-live');
     server.use(http.get(URL, () => HttpResponse.json({ message: 'down' }, { status: 503 })));
     const { wrapper } = setup();
-    const live = renderHook(() => useFeature(FEATURES.memorize, { whenUnknown: true }), { wrapper });
+    const live = renderHook(() => useFeature(FEATURES.memorize, { whenUnknown: true }), {
+      wrapper,
+    });
     const tried = renderHook(() => useFeature(FEATURES.memorize), { wrapper });
     expect(live.result.current).toBe(true);
     expect(tried.result.current).toBe(false);

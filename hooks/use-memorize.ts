@@ -7,10 +7,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getBookById } from '@/constants/bible-books';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useMemorizeEnabled } from '@/hooks/features/use-feature';
-import { analytics, AnalyticsEvent } from '@/lib/analytics';
+import { useBibleVersion } from '@/hooks/use-bible-version';
+import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import {
   covers,
   type Draft,
@@ -30,7 +32,7 @@ import { changeItems, readItems, useMemorizeItems } from '@/lib/memorize/store';
 import { withoutVerseMarkers } from '@/lib/memorize/words';
 import { bibleChapterQuery, chapterFromQueryData } from '@/src/api/hooks';
 
-export type AddedFrom = 'reader' | 'verse_of_the_day' | 'top_100';
+export type AddedFrom = 'reader' | 'verse_of_the_day' | 'top_100' | 'bible_search';
 
 /**
  * The text of verses `verseStart` to `verseEnd` in their Bible version: from the phone when that
@@ -84,7 +86,9 @@ export function useMemorize({ fetchMissingText = true } = {}) {
         const text = await loadText(item);
         if (cancelled) return;
         if (text)
-          changeItems((list) => list.map((i) => (i.id === item.id && !i.text ? { ...i, text } : i)));
+          changeItems((list) =>
+            list.map((i) => (i.id === item.id && !i.text ? { ...i, text } : i))
+          );
       }
     })();
     return () => {
@@ -95,16 +99,31 @@ export function useMemorize({ fetchMissingText = true } = {}) {
   const actions = useMemo(() => {
     const change = (id: string, fn: (item: MemorizeItem) => MemorizeItem) =>
       changeItems((list) => list.map((item) => (item.id === id ? fn(item) : item)));
+    /** Adds a verse, or returns the one already on the list. */
+    const add = (ref: VerseRef, text: string, from: AddedFrom): MemorizeItem => {
+      const existing = readItems().find((item) => sameVerses(item, ref));
+      if (existing) return existing;
+      const item = newItem(ref, text);
+      changeItems((list) => [item, ...list]);
+      analytics.track(AnalyticsEvent.MEMORIZE_VERSE_ADDED, { from, version: ref.version });
+      return item;
+    };
 
     return {
-      /** Adds a verse, or returns the one already on the list. */
-      add(ref: VerseRef, text: string, from: AddedFrom): MemorizeItem {
-        const existing = readItems().find((item) => sameVerses(item, ref));
-        if (existing) return existing;
-        const item = newItem(ref, text);
-        changeItems((list) => [item, ...list]);
-        analytics.track(AnalyticsEvent.MEMORIZE_VERSE_ADDED, { from, version: ref.version });
-        return item;
+      add,
+      /**
+       * The passage's entry on the list, put there first when it is not (a passage longer than
+       * one entry holds is cut to its start). Null when its text can't be loaded.
+       */
+      async addPassage(ref: VerseRef, from: AddedFrom): Promise<MemorizeItem | null> {
+        const passage = {
+          ...ref,
+          verseEnd: Math.min(ref.verseEnd, ref.verseStart + MAX_VERSES - 1),
+        };
+        const listed = readItems().find((item) => covers(item, passage));
+        if (listed) return listed;
+        const text = await loadText(passage);
+        return text ? add(passage, text, from) : null;
       },
       /** Grows a verse nobody has practiced yet into a passage. */
       extend(id: string, verseEnd: number, text: string) {
@@ -155,7 +174,7 @@ export function useMemorize({ fetchMissingText = true } = {}) {
           });
       },
     };
-  }, []);
+  }, [loadText]);
 
   return { items, loadText, ...actions };
 }
@@ -215,4 +234,36 @@ export function useMemorizeVerse({
     label: listed ? t('memorize.action.practice') : t('memorize.action.memorize'),
     onPress,
   };
+}
+
+export type MemorizeVerseAction = ReturnType<typeof useMemorizeVerse>;
+
+/**
+ * The Memorize action for a verse sheet: the tapped verse, or the highlight it belongs to, in
+ * the reader's Bible version.
+ */
+export function useVerseSheetMemorize({
+  bookId,
+  chapter,
+  verseNumber,
+  highlightGroup,
+  onOpen,
+}: {
+  bookId: number;
+  chapter: number;
+  verseNumber: number | null;
+  highlightGroup: { startVerse: number; endVerse: number } | null;
+  onOpen: () => void;
+}): MemorizeVerseAction {
+  const { bibleVersion } = useBibleVersion();
+  const verseStart = highlightGroup?.startVerse ?? verseNumber ?? 0;
+  return useMemorizeVerse({
+    bookId,
+    book: getBookById(bookId)?.name ?? '',
+    chapter,
+    verseStart,
+    verseEnd: highlightGroup?.endVerse ?? verseStart,
+    version: bibleVersion,
+    onOpen,
+  });
 }

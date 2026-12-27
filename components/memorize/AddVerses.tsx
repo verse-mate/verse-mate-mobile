@@ -4,11 +4,13 @@ import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { Card, Chevron, RowCard, Section, text, usePalette } from '@/components/reading-plans/ui';
 import { Icon } from '@/components/ui/Icon';
 import { getBookById } from '@/constants/bible-books';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
+import { useLastReadPosition } from '@/hooks/bible';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import type { AddedFrom, Memorize } from '@/hooks/use-memorize';
 import { covers, localDay, MAX_VERSES, reference, type VerseRef } from '@/lib/memorize/progress';
@@ -74,12 +76,30 @@ export function AddVerses({
   const { items } = memorize;
   const today = useVerseOfTheDay(bibleVersion);
   const [count, setCount] = useState(PAGE);
+  const [picking, setPicking] = useState(false);
+  const { lastPosition } = useLastReadPosition();
 
   const pickFromBible = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-    showToast(t('memorize.add.pick_hint'), { kind: 'info' });
+    setPicking(true);
+  };
+
+  /** A verse found in the search, or a typed reference: on the list, then open */
+  const pick = async (bookId: number, chapter: number, verse: number, endVerse?: number) => {
+    setPicking(false);
+    const item = await memorize.addPassage(
+      {
+        version: bibleVersion,
+        bookId,
+        book: getBookById(bookId)?.name ?? '',
+        chapter,
+        verseStart: verse,
+        verseEnd: endVerse ?? verse,
+      },
+      'bible_search'
+    );
+    if (item) onOpenItem(item.id);
+    else showToast(t('memorize.add.load_failed'), { kind: 'error' });
   };
 
   const popular = popularVerses(bibleVersion);
@@ -134,7 +154,12 @@ export function AddVerses({
       )}
 
       <Card>
-        <RowCard last onPress={pickFromBible} label={t('memorize.add.pick_title')} testID="memorize-pick">
+        <RowCard
+          last
+          onPress={pickFromBible}
+          label={t('memorize.add.pick_title')}
+          testID="memorize-pick"
+        >
           <Icon name="book-outline" size={pageSpecs.rowIconSize} color={colors.textPrimary} />
           <View style={[styles.grow, styles.rowText]}>
             <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
@@ -147,6 +172,22 @@ export function AddVerses({
           <Chevron />
         </RowCard>
       </Card>
+
+      <BibleNavigationModal
+        visible={picking}
+        bibleOnly
+        currentBookId={lastPosition?.bookId ?? 43}
+        currentChapter={lastPosition?.chapterNumber ?? 1}
+        onClose={() => setPicking(false)}
+        // A chapter lists its verses to choose from
+        onSelectChapter={(bookId, chapter) => {
+          setPicking(false);
+          router.push(`/memorize/pick/${bookId}/${chapter}`);
+        }}
+        onSelectVerse={(bookId, chapter, verse, endVerse) => {
+          void pick(bookId, chapter, verse, endVerse);
+        }}
+      />
 
       <Section
         title={`${
@@ -230,7 +271,11 @@ function PopularVerse({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
-        style={({ pressed }) => [styles.grow, styles.rowText, pressed && { opacity: interaction.pressedOpacity }]}
+        style={({ pressed }) => [
+          styles.grow,
+          styles.rowText,
+          pressed && { opacity: interaction.pressedOpacity },
+        ]}
       >
         <Text style={[text.rowTitle, { color: colors.textPrimary }]}>{reference(verse)}</Text>
         <Text
@@ -245,7 +290,10 @@ function PopularVerse({
       </Pressable>
       {words === undefined ? (
         <View style={styles.plus}>
-          <ActivityIndicator size="small" color={mode === 'dark' ? colors.textTertiary : colors.textTertiary} />
+          <ActivityIndicator
+            size="small"
+            color={mode === 'dark' ? colors.textTertiary : colors.textTertiary}
+          />
         </View>
       ) : (
         children(words ?? null)

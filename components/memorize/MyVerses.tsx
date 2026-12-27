@@ -58,7 +58,9 @@ export function MyVerses({
       {next && (
         <Card style={styles.next}>
           <View testID="memorize-up-next">
-            <Text style={[kit.muted, { color: colors.goldText }]}>{t('memorize.mine.up_next')}</Text>
+            <Text style={[kit.muted, { color: colors.goldText }]}>
+              {t('memorize.mine.up_next')}
+            </Text>
             <Text style={[text.titleSm, styles.nextRef, { color: colors.textPrimary }]}>
               {reference(next)}
             </Text>

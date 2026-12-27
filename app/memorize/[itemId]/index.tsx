@@ -36,6 +36,10 @@ export default function MemorizeVerseScreen() {
 function Loading({ name }: { name: string }) {
   const { t } = useTranslation();
   return (
-    <Notice icon="brain-outline" title={name} body={t('memorize.verse.loading', { reference: name })} />
+    <Notice
+      icon="book-heart-outline"
+      title={name}
+      body={t('memorize.verse.loading', { reference: name })}
+    />
   );
 }

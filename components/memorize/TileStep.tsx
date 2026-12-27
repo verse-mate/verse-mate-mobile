@@ -42,9 +42,7 @@ export function TileStep({ words, hideAll, draft: saved, onDraft, onFinish }: Pr
 
   const parts = useMemo(
     () =>
-      intoParts(
-        hideAll ? words.map((_, i) => i) : chooseBlanks(words, seededRandom(draft.seed))
-      ),
+      intoParts(hideAll ? words.map((_, i) => i) : chooseBlanks(words, seededRandom(draft.seed))),
     [words, hideAll, draft.seed]
   );
   const order = parts.flat();

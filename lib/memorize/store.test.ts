@@ -11,6 +11,7 @@ import {
   readPending,
   resetMemorizeStoreForTests,
   setMemorizeOwner,
+  writePending,
 } from './store';
 
 const psalm: VerseRef = {
@@ -101,7 +102,6 @@ describe('what is marked for the account', () => {
     changeItems(() => [item]);
     await memorizeSaved();
     // As if the server had taken it
-    const { writePending } = await import('./store');
     writePending({ changed: [], removed: [], refused: [] });
     changeItems((list) =>
       list.map((i) => ({ ...i, text: 'other', drafts: { blanks: { seed: 1, done: [0], missed: [] } } }))

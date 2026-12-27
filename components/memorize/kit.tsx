@@ -7,7 +7,7 @@ import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { usePalette } from '@/components/reading-plans/ui';
-import { localDay, type Method, METHODS } from '@/lib/memorize/progress';
+import { localDay, METHODS, type Method } from '@/lib/memorize/progress';
 import type { Word } from '@/lib/memorize/words';
 import { fontSizes, lineHeights, radii, spacing } from '@/theme/tokens';
 

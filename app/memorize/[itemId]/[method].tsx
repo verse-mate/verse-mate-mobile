@@ -7,8 +7,7 @@ import { useMemorize } from '@/hooks/use-memorize';
 import { isUnlocked, METHODS, type Method, reference } from '@/lib/memorize/progress';
 import { currentId } from '@/lib/memorize/store';
 
-const isMethod = (value: string | undefined): value is Method =>
-  METHODS.includes(value as Method);
+const isMethod = (value: string | undefined): value is Method => METHODS.includes(value as Method);
 
 export default function MemorizePracticeScreen() {
   const { t } = useTranslation();

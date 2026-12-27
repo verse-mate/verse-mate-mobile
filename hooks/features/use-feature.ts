@@ -25,7 +25,8 @@ function loadSeen(): Promise<void> {
   seenLoaded ??= AsyncStorage.getItem(SEEN_KEY)
     .then((raw) => {
       const value = JSON.parse(raw ?? '{}') as Record<string, Flags>;
-      for (const [owner, flags] of Object.entries(value)) if (!seen.has(owner)) seen.set(owner, flags);
+      for (const [owner, flags] of Object.entries(value))
+        if (!seen.has(owner)) seen.set(owner, flags);
     })
     .catch(() => undefined);
   return seenLoaded;
@@ -54,7 +55,7 @@ export function useFeature(key: FeatureKey, { whenUnknown = false } = {}): boole
   const userId = isAuthenticated ? (user?.id ?? null) : null;
   const owner = userId ?? 'guest';
 
-  const query = useQuery({
+  const query = useQuery<Flags>({
     networkMode: 'always',
     queryKey: featureKeys.account(userId),
     queryFn: async ({ signal }) => {
@@ -77,9 +78,10 @@ export function useFeature(key: FeatureKey, { whenUnknown = false } = {}): boole
     return () => subscription.remove();
   }, [queryClient]);
 
+  // Until the server answers, the last answer this phone had; a failed request is not knowing
   const flags = query.isError ? undefined : query.data;
-  if (!flags || typeof flags[key] !== 'boolean') return whenUnknown;
-  return flags[key];
+  const value = flags?.[key];
+  return typeof value === 'boolean' ? value : whenUnknown;
 }
 
 /** Memorize is live; its flag only turns it off, so it shows until the server says otherwise. */

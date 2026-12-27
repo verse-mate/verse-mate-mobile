@@ -112,7 +112,7 @@ const regularMenuItems: MenuItem[] = [
     icon: 'calendar-check-outline',
     action: 'reading-plans',
   },
-  { id: 'memorize', labelKey: 'menu.memorize', icon: 'brain-outline', action: 'memorize' },
+  { id: 'memorize', labelKey: 'menu.memorize', icon: 'book-heart-outline', action: 'memorize' },
   { id: 'bookmarks', labelKey: 'bookmarks.title', icon: 'bookmark-outline', action: 'bookmarks' },
   { id: 'notes', labelKey: 'notes.title', icon: 'document-text-outline', action: 'notes' },
   {
