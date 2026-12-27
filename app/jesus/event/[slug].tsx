@@ -51,7 +51,6 @@ import { useJesusEvent } from '@/hooks/jesus';
 import { useListOpenedFrom } from '@/hooks/jesus/use-event-list';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
-import { useVerseSheetMemorize } from '@/hooks/use-memorize';
 import { usePageMargin } from '@/hooks/use-page-margin';
 import { eventList, positionInList } from '@/lib/jesus/event-lists';
 import {
@@ -113,14 +112,6 @@ export default function JesusEventScreen() {
     text?: string;
   } | null>(null);
   const auth = useOptionalAuth();
-  // The insight's Memorize action: the verse it is open on
-  const memorizeInsight = useVerseSheetMemorize({
-    bookId: insight?.passage.book_id ?? 0,
-    chapter: insight?.passage.chapter ?? 0,
-    verseNumber: insight?.verse ?? null,
-    highlightGroup: null,
-    onOpen: () => setInsight(null),
-  });
 
   const query = useJesusEvent(slug);
   const { data } = query;
@@ -470,7 +461,6 @@ export default function JesusEventScreen() {
           source="verse_number"
           isLoggedIn={Boolean(auth?.user)}
           onClose={() => setInsight(null)}
-          memorize={memorizeInsight}
         />
       ) : null}
     </View>
