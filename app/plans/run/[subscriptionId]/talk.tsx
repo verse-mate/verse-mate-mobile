@@ -17,6 +17,7 @@ import {
   usePlanRun,
 } from '@/hooks/reading-plans/use-plan-progress';
 import { useKeyboardOpened } from '@/hooks/use-keyboard-opened';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useStayAtEnd } from '@/hooks/use-stay-at-end';
 import type { Comment } from '@/lib/comments/comment';
 import type { Person } from '@/lib/comments/person';
@@ -106,6 +107,7 @@ function Conversation({
   const { t } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
+  const large = useLargeText();
   const queryClient = useQueryClient();
   const [startsAtEnd] = useState(() => comments.some(({ status }) => status !== 'published'));
   const { stayAtEnd, scrolling } = useStayAtEnd(startsAtEnd);
@@ -115,6 +117,7 @@ function Conversation({
   });
   const [chosen, setChosen] = useState<Comment | null>(null);
   const [people, setPeople] = useState<PeopleStep | null>(null);
+  const composer = <Composer talk={talk} audience={t('comments.box.audience')} />;
   const isInPlan = ({ id }: Person) => !!group?.people.some((person) => person.id === id);
 
   return (
@@ -127,41 +130,46 @@ function Conversation({
       <ScrollView
         {...scrolling}
         style={styles.flex}
-        contentContainerStyle={styles.page}
+        contentContainerStyle={styles.whole}
         keyboardShouldPersistTaps="handled"
         testID="talk"
       >
-        <View style={styles.question}>
-          <Text style={[text.label, { color: colors.textSecondary }]}>
-            {t('comments.talk.day', { day: day.dayNumber, title: day.title })}
-          </Text>
-          <QuoteBlock fontSize={fontSizes.bodyLarge} lineHeight={lineHeights.bodyLarge}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.questionText, { color: colors.textPrimary }]}
-            >
-              {meditationOf(day) ?? t('comments.talk.question')}
+        <View style={styles.page}>
+          <View style={styles.question}>
+            <Text style={[text.label, { color: colors.textSecondary }]}>
+              {t('comments.talk.day', { day: day.dayNumber, title: day.title })}
             </Text>
-          </QuoteBlock>
+            <QuoteBlock fontSize={fontSizes.bodyLarge} lineHeight={lineHeights.bodyLarge}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.questionText, { color: colors.textPrimary }]}
+              >
+                {meditationOf(day) ?? t('comments.talk.question')}
+              </Text>
+            </QuoteBlock>
+          </View>
+          {comments.map((comment) => (
+            <CommentBlock
+              key={comment.id}
+              comment={comment}
+              own={talk.own}
+              onPerson={({ person }) =>
+                isInPlan(person)
+                  ? setPeople({ kind: 'people', only: person.id })
+                  : setChosen(comment)
+              }
+              onOptions={setChosen}
+            />
+          ))}
+          {comments.length === 0 ? (
+            <Text style={[text.body, { color: colors.textSecondary }]}>
+              {t('comments.talk.nobody')}
+            </Text>
+          ) : null}
         </View>
-        {comments.map((comment) => (
-          <CommentBlock
-            key={comment.id}
-            comment={comment}
-            own={talk.own}
-            onPerson={({ person }) =>
-              isInPlan(person) ? setPeople({ kind: 'people', only: person.id }) : setChosen(comment)
-            }
-            onOptions={setChosen}
-          />
-        ))}
-        {comments.length === 0 ? (
-          <Text style={[text.body, { color: colors.textSecondary }]}>
-            {t('comments.talk.nobody')}
-          </Text>
-        ) : null}
+        {large ? composer : null}
       </ScrollView>
-      <Composer talk={talk} audience={t('comments.box.audience')} />
+      {large ? null : composer}
       {chosen ? (
         <CommentOptions
           comment={chosen}
@@ -180,6 +188,8 @@ function Conversation({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  // With large text the box scrolls too, or it would leave no room above the keyboard
+  whole: { flexGrow: 1, justifyContent: 'space-between' },
   page: {
     paddingHorizontal: pageSpecs.sidePadding,
     paddingTop: pageSpecs.topGap,

@@ -10,6 +10,7 @@ import { Button } from '@/components/Button';
 import { text, usePalette } from '@/components/reading-plans/ui';
 import { Private } from '@/components/ui/Private';
 import type { CommentAnswer, SendComment } from '@/hooks/comments';
+import { useLargeText } from '@/hooks/use-large-text';
 import { COMMENT_LIMIT, CONTACT, type LengthProblem, TERMS_URL } from '@/lib/comments/rules';
 import { controlSpecs, pageSpecs, spacing } from '@/theme/tokens';
 import { openLink } from '@/utils/open-link';
@@ -31,6 +32,7 @@ export function Composer({ talk, audience }: { talk: SendComment; audience: stri
   const { t, i18n } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
+  const large = useLargeText();
   const { draft, problem, sending, answer, agreement } = talk;
   const label = t('comments.box.label');
   const stopped = answer === 'stopped';
@@ -69,18 +71,25 @@ export function Composer({ talk, audience }: { talk: SendComment; audience: stri
               placeholder={label}
               testID="comment-box"
             />
-            <View style={[styles.foot, draft.length > 0 && styles.footWithButton]}>
-              {sending ? <ActivityIndicator size="small" color={colors.goldText} /> : null}
-              <Text
-                style={[
-                  warning || sending ? text.label : text.caption,
-                  styles.footWords,
-                  { color: warning ? colors.error : colors.textSecondary },
-                ]}
-                testID="comment-box-note"
-              >
-                {sending ? t('comments.box.checking') : (warning ?? audience)}
-              </Text>
+            <View
+              style={[
+                styles.foot,
+                large ? styles.footStacked : draft.length > 0 && styles.footWithButton,
+              ]}
+            >
+              <View style={[styles.foot, !large && styles.fills]}>
+                {sending ? <ActivityIndicator size="small" color={colors.goldText} /> : null}
+                <Text
+                  style={[
+                    warning || sending ? text.label : text.caption,
+                    styles.fills,
+                    { color: warning ? colors.error : colors.textSecondary },
+                  ]}
+                  testID="comment-box-note"
+                >
+                  {sending ? t('comments.box.checking') : (warning ?? audience)}
+                </Text>
+              </View>
               {draft.length > 0 ? (
                 <Button
                   title={t('comments.box.send')}
@@ -197,5 +206,6 @@ const styles = StyleSheet.create({
   },
   foot: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   footWithButton: { minHeight: controlSpecs.height },
-  footWords: { flex: 1 },
+  footStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  fills: { flex: 1 },
 });
