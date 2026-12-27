@@ -26,7 +26,7 @@ import { useBlockedPeople } from '@/hooks/comments';
 import { firstNameOf, fullNameOf, type Person } from '@/lib/comments/person';
 import { interaction, spacing } from '@/theme/tokens';
 import { announce } from '@/utils/announce';
-import { takeFocus } from '@/utils/take-focus';
+import { CAN_TAKE_FOCUS, takeFocus } from '@/utils/take-focus';
 
 const FACE = 40;
 
@@ -98,7 +98,11 @@ function People({
 
   if (nobodyLeft) {
     return (
-      <Text ref={nextWords} tabIndex={-1} style={[text.body, { color: colors.textSecondary }]}>
+      <Text
+        ref={nextWords}
+        {...CAN_TAKE_FOCUS}
+        style={[text.body, { color: colors.textSecondary }]}
+      >
         {t('comments.blocked.none')}
       </Text>
     );
@@ -115,7 +119,7 @@ function People({
               <PersonPicture person={person} size={FACE} />
               <Text
                 ref={person.id === next?.id ? nextWords : undefined}
-                tabIndex={-1}
+                {...CAN_TAKE_FOCUS}
                 style={[text.rowTitle, styles.name, { color: colors.textPrimary }]}
               >
                 {fullNameOf(person, t)}

@@ -10,7 +10,7 @@
 
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { Platform, Text, type TextProps } from 'react-native';
-import { takeFocus } from '@/utils/take-focus';
+import { CAN_TAKE_FOCUS, takeFocus } from '@/utils/take-focus';
 
 export function DialogTitle({ style, ...rest }: TextProps) {
   const title = useRef<ComponentRef<typeof Text>>(null);
@@ -21,10 +21,14 @@ export function DialogTitle({ style, ...rest }: TextProps) {
   }, []);
 
   return (
-    <Text ref={title} accessibilityRole="header" {...ONLY_WEB} style={[style, NO_RING]} {...rest} />
+    <Text
+      ref={title}
+      accessibilityRole="header"
+      {...CAN_TAKE_FOCUS}
+      style={[style, NO_RING]}
+      {...rest}
+    />
   );
 }
 
-const WEB = Platform.OS === 'web';
-const ONLY_WEB = WEB ? { tabIndex: -1 as const } : null;
-const NO_RING = WEB ? ({ outlineStyle: 'none' } as object) : null;
+const NO_RING = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
