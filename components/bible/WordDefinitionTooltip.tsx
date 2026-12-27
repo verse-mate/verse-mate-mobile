@@ -298,7 +298,8 @@ export function WordDefinitionTooltip({
   /**
    * Get verse reference
    */
-  const verseReference = `${bookName} ${chapterNumber}:${verseNumber}`;
+  // None when the word was looked up on its own (from the search), not from a verse
+  const verseReference = bookName && verseNumber ? `${bookName} ${chapterNumber}:${verseNumber}` : null;
 
   /**
    * Build content for copy/share
@@ -322,7 +323,7 @@ export function WordDefinitionTooltip({
       }
     }
 
-    content += `\n\n- ${verseReference} (${bibleVersion})`;
+    if (verseReference) content += `\n\n- ${verseReference} (${bibleVersion})`;
 
     return content;
   };
@@ -586,7 +587,11 @@ export function WordDefinitionTooltip({
                   )}
 
                   {/* Verse Reference */}
-                  <Text selectable selectionColor={colors.selection} style={styles.verseReference}>{verseReference}</Text>
+                  {verseReference ? (
+                    <Text selectable selectionColor={colors.selection} style={styles.verseReference}>
+                      {verseReference}
+                    </Text>
+                  ) : null}
                 </View>
               )}
           </ScrollView>
