@@ -20,6 +20,12 @@ export function openFromOutside(route: string) {
   router.replace(route as Href, { withAnchor: true });
 }
 
+/** Opens a screen whose own back button does nothing with no screen under it */
+export function openOverBible(route: string) {
+  openFromOutside('/bible/1/1');
+  router.push(route as Href);
+}
+
 /** A link that started the app: the router has usually opened its screen already, and it is kept */
 export function openAtLaunch(route: string) {
   router.dismissTo(route as Href, { withAnchor: true });

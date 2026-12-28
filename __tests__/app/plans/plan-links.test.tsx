@@ -371,14 +371,19 @@ describe('links one after the other', () => {
 it.each([
   ['/settings', 'settings'],
   ['/topics/t1?from=x', 'topics/[topicId]'],
-])('a link to %s, a screen of no plan or chapter, opens it over any screen', async (link, name) => {
-  await launch(null, '/plans/run/r2?day=1');
-  await receive(`versemate://${link}`);
+])(
+  'a link to %s, a screen of no plan or chapter, opens it with the Bible under it',
+  async (link, name) => {
+    await launch(null, '/plans/run/r2?day=1');
+    await receive(`versemate://${link}`);
 
-  expect(openScreens()).toEqual([name]);
-});
+    expect(openScreens()).toEqual([CHAPTER, name]);
+    await back();
+    expect(openScreens()).toEqual([CHAPTER]);
+  }
+);
 
-it.each(['versemate:///bible/99/1', 'versemate:///settings/../plans'])(
+it.each(['versemate:///bible/99/1', 'versemate:///settings/../plans', 'versemate:////example.com'])(
   'the broken link %s opens Genesis 1',
   async (url) => {
     await launch(null, '/plans');

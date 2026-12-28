@@ -64,7 +64,7 @@ import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
 import { runAfterInteractions } from '@/utils/after-interactions';
-import { openAtLaunch, openFromOutside } from '@/utils/open-from-outside';
+import { openAtLaunch, openFromOutside, openOverBible } from '@/utils/open-from-outside';
 import { planLinkRoute, screenLinkRoute } from '@/utils/plan-link';
 import {
   buildWidgetVerseRoute,
@@ -309,7 +309,7 @@ function RootLayoutInner() {
         if (!chapterParsed) {
           const screen = launched ? null : screenLinkRoute(url);
           if (screen) {
-            router.replace(screen);
+            openOverBible(screen);
             return;
           }
           // TODO: Track analytics - deep_link_failed with { url, error: 'invalid_format' }

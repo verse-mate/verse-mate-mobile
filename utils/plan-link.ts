@@ -21,5 +21,5 @@ export function planLinkRoute(url: string): string | null {
 /** The route of a link to any other screen; a chapter or a topic is parsed into its route instead */
 export function screenLinkRoute(url: string): string | null {
   const path = ownPath(url);
-  return path && !CLIMBS.test(path) && !TEXTS.test(path) ? path : null;
+  return path && !path.startsWith('//') && !CLIMBS.test(path) && !TEXTS.test(path) ? path : null;
 }
