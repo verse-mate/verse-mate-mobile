@@ -93,6 +93,9 @@ import { ChapterReader } from './ChapterReader';
 import { SkeletonLoader } from './SkeletonLoader';
 import { VerseJumpButton } from './VerseJumpButton';
 
+/** The reading-progress bar floats over this much of the foot of the page */
+const PROGRESS_BAR_ROOM = spacing.lg;
+
 // Styles for the overall ChapterPage component
 const createStyles = (
   colors: ReturnType<typeof getColors>,
@@ -1562,12 +1565,12 @@ export function ChapterPage({
   const lastVisibilityPushSv = useSharedValue(0);
   const atBottomSv = useSharedValue(false);
   const bibleDraggingSv = useSharedValue(false);
-  const isAtBibleEnd = useCallback(() => {
+  const isAtBibleEnd = useCallback((scrollY: number) => {
     const viewport = bibleViewportHeightRef.current;
     const content = bibleContentHeightRef.current;
     if (viewport === 0 || !bibleHeightIsCompleteRef.current) return false;
-    return content - viewport - lastScrollYSv.value <= BOTTOM_THRESHOLD;
-  }, [lastScrollYSv]);
+    return content - viewport - scrollY <= BOTTOM_THRESHOLD;
+  }, []);
   const watchesPassageEndSv = useSharedValue(!!passageEndVerse);
   useEffect(() => {
     watchesPassageEndSv.value = !!passageEndVerse;
@@ -2145,7 +2148,12 @@ export function ChapterPage({
         style={[styles.absoluteFill, bibleContainerStyle]}
         pointerEvents={activeView === 'bible' ? 'auto' : 'none'}
       >
-        <PullOnArea next={pullOn} isAtEnd={isAtBibleEnd}>
+        <PullOnArea
+          next={pullOn}
+          scrollY={lastScrollYSv}
+          isAtEnd={isAtBibleEnd}
+          bottomInset={PROGRESS_BAR_ROOM}
+        >
           <Animated.ScrollView
             ref={animatedScrollRef}
             style={styles.container}

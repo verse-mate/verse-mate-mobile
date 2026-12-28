@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { PullOnArea } from '@/components/reading-plans/pull-on';
@@ -64,9 +65,10 @@ export default function PlanDevotional() {
   const onFailure = useCallback((key: string) => setToast(t(key)), [t]);
   const reading = usePlanReading(sampling ? {} : params, onFailure);
   const goBack = reading.inPlan ? reading.backToDay : backToPlanPage(sample || undefined);
-  const scroll = useRef({ y: 0, view: 0, content: 0 });
-  const isAtEnd = useCallback(() => {
-    const { y, view, content } = scroll.current;
+  const scrollY = useSharedValue(0);
+  const size = useRef({ view: 0, content: 0 });
+  const isAtEnd = useCallback((y: number) => {
+    const { view, content } = size.current;
     return view > 0 && content > 0 && content - view - y <= BOTTOM_THRESHOLD;
   }, []);
   const runQuery = usePlanRun(sampling ? '' : (params.plan ?? ''));
@@ -133,6 +135,7 @@ export default function PlanDevotional() {
       />
       <PullOnArea
         next={reading.bar?.busy ? null : reading.onward}
+        scrollY={scrollY}
         isAtEnd={isAtEnd}
         bottomInset={insets.bottom}
       >
@@ -140,13 +143,13 @@ export default function PlanDevotional() {
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + END_ROOM }]}
           scrollEventThrottle={16}
           onScroll={(e) => {
-            scroll.current.y = e.nativeEvent.contentOffset.y;
+            scrollY.value = e.nativeEvent.contentOffset.y;
           }}
           onLayout={(e) => {
-            scroll.current.view = e.nativeEvent.layout.height;
+            size.current.view = e.nativeEvent.layout.height;
           }}
           onContentSizeChange={(_width, height) => {
-            scroll.current.content = height;
+            size.current.content = height;
           }}
           testID="plan-devotional"
         >

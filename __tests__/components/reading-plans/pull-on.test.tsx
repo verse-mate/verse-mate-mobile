@@ -1,14 +1,15 @@
 import { render, screen } from '@testing-library/react-native';
 import { ScrollView, Text } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import { type PullOn, PullOnArea } from '@/components/reading-plans/pull-on';
 import { deliberatePull, hasPull, pull } from '../../utils/pull-on';
 
 const onPull = jest.fn();
-let atEnd = true;
+const scrollY = { value: 100 } as SharedValue<number>;
 
 function show(next: PullOn | null | undefined = { label: 'Next: Luke 2', onPull }) {
   render(
-    <PullOnArea next={next} isAtEnd={() => atEnd}>
+    <PullOnArea next={next} scrollY={scrollY} isAtEnd={(y) => y >= 100}>
       <ScrollView>
         <Text>The text</Text>
       </ScrollView>
@@ -18,7 +19,7 @@ function show(next: PullOn | null | undefined = { label: 'Next: Luke 2', onPull 
 
 beforeEach(() => {
   jest.clearAllMocks();
-  atEnd = true;
+  scrollY.value = 100;
 });
 
 const hint = () => screen.queryByTestId('plan-pull-hint', { includeHiddenElements: true });
@@ -45,11 +46,11 @@ describe('pulling on past the end of a reading', () => {
   });
 
   it('does nothing when the scroll that reached the end started before it', async () => {
-    atEnd = false;
+    scrollY.value = 0;
     show();
 
     const reachesTheEnd = pull(deliberatePull);
-    atEnd = true;
+    scrollY.value = 100;
     await reachesTheEnd;
 
     expect(onPull).not.toHaveBeenCalled();
@@ -57,6 +58,7 @@ describe('pulling on past the end of a reading', () => {
 
   it.each([
     ['a flick', [{ y: 480, at: 80 }]],
+    ['a flick on a slow phone', [{ y: 480, at: 240 }]],
     ['a pull that slides back before letting go', [...deliberatePull, { y: 590 }]],
     ['a short drag', [{ y: 580 }, { y: 540 }]],
     ['a drag down', [{ y: 620 }, { y: 720 }]],
@@ -88,7 +90,7 @@ describe('pulling on past the end of a reading', () => {
 
   it('is not there at all outside a plan', () => {
     render(
-      <PullOnArea isAtEnd={() => true}>
+      <PullOnArea scrollY={scrollY} isAtEnd={() => true}>
         <ScrollView />
       </PullOnArea>
     );
