@@ -2,7 +2,6 @@ import { type ReactElement, useMemo, useRef, useState } from 'react';
 import { type GestureResponderEvent, Platform, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  FadeIn,
   FadeOut,
   runOnJS,
   type SharedValue,
@@ -182,7 +181,7 @@ function Area({ next, scrollY, isAtEnd, bottomInset = 0, children }: AreaProps) 
       )}
       {next && stage !== 'idle' ? (
         <Animated.View
-          entering={FadeIn.duration(animationDurations.fast)}
+          // No fade in: on Android it at times leaves the hint unseen for the whole pull
           exiting={FadeOut.duration(animationDurations.fast)}
           pointerEvents="none"
           // The button says the same, and stays
