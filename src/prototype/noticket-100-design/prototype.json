@@ -1,0 +1,128 @@
+{
+  "issue": "NOTICKET-100-design",
+  "screens": [
+    {
+      "name": "find",
+      "states": [
+        {
+          "name": "shelves",
+          "route": "/noticket-100-design/find/shelves",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "wall",
+          "route": "/noticket-100-design/find/wall",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "time",
+          "route": "/noticket-100-design/find/time",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "my-plans",
+      "states": [
+        {
+          "name": "shelves",
+          "route": "/noticket-100-design/my-plans/shelves",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "wall",
+          "route": "/noticket-100-design/my-plans/wall",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "time",
+          "route": "/noticket-100-design/my-plans/time",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "name": "Option A, Shelves",
+      "screens": [
+        "find",
+        "my-plans"
+      ],
+      "steps": [
+        {
+          "from": "find/shelves",
+          "action": "My Plans",
+          "to": "my-plans/shelves"
+        },
+        {
+          "from": "my-plans/shelves",
+          "action": "Find Plans",
+          "to": "find/shelves"
+        }
+      ]
+    },
+    {
+      "name": "Option B, Picture Wall",
+      "screens": [
+        "find",
+        "my-plans"
+      ],
+      "steps": [
+        {
+          "from": "find/wall",
+          "action": "My Plans",
+          "to": "my-plans/wall"
+        },
+        {
+          "from": "my-plans/wall",
+          "action": "Find Plans",
+          "to": "find/wall"
+        }
+      ]
+    },
+    {
+      "name": "Option C, Time You Have",
+      "screens": [
+        "find",
+        "my-plans"
+      ],
+      "steps": [
+        {
+          "from": "find/time",
+          "action": "My Plans",
+          "to": "my-plans/time"
+        },
+        {
+          "from": "my-plans/time",
+          "action": "Find Plans",
+          "to": "find/time"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Picture",
+      "file": "src/prototype/noticket-100-design/parts.tsx"
+    }
+  ]
+}

@@ -367,7 +367,7 @@ function Results({
   );
 }
 
-function Completed({ list, onFind }: { list: ListQuery; onFind: () => void }) {
+export function Completed({ list, onFind }: { list: ListQuery; onFind: () => void }) {
   const { t, i18n } = useTranslation();
   const { colors } = usePalette();
   if (list.isPending) return <Loading />;

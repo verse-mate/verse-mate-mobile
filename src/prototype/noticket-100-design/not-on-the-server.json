@@ -1,0 +1,23 @@
+{
+  "sentences": {
+    "bible-in-a-year": "Read the whole Bible in canonical order, from Genesis to Revelation, in 365 days of about the same length.",
+    "bible-in-90-days": "Read the whole Bible in canonical order, from Genesis to Revelation, in 90 days of about the same length, around 13 chapters a day.",
+    "gospels-in-30-days": "Walk with Jesus through Matthew, Mark, Luke and John in one month.",
+    "advent": "Twenty-five days from the first promise in Genesis to the birth of Jesus, for the weeks before Christmas or any time of year.",
+    "hope": "Seven days in passages that hold on to hope when life is hard.",
+    "anxiety-and-peace": "A week of passages for anxious days, on the peace God gives and the care he takes of you.",
+    "forgiveness": "Five days on being forgiven by God and forgiving others.",
+    "holy-week": "Eight days from Jesus' entry into Jerusalem to the empty tomb.",
+    "new-testament-in-90-days": "Read the New Testament from Matthew to Revelation in three months, a few chapters a day.",
+    "psalms-in-30-days": "Pray through all 150 psalms in a month, with days of about the same length.",
+    "proverbs-in-31-days": "One chapter of Proverbs a day, for a month of wisdom.",
+    "john-in-21-days": "Read the Gospel of John one chapter a day and see who Jesus says he is.",
+    "acts-in-28-days": "Follow the early church from Jerusalem to Rome, one chapter of Acts a day.",
+    "romans-in-16-days": "Read Paul's letter to the Romans one chapter a day, from sin and grace to life in the Spirit.",
+    "mcheyne": "Robert Murray M'Cheyne's calendar of 1842: four readings a day that take you through the Old Testament once and the New Testament and Psalms twice in a year."
+  },
+  "todaysReading": {
+    "gospels-in-30-days": "Mark 10-12",
+    "bible-in-a-year": "Exodus 25-27"
+  }
+}
