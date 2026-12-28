@@ -1,4 +1,10 @@
-import { coachPortal, isPortalPage, opensOutside, sessionCookieScript } from './portal';
+import {
+  coachPortal,
+  isPortalPage,
+  opensOutside,
+  portalThemeScript,
+  sessionCookieScript,
+} from './portal';
 
 function runScript(script: string, href: string, stored = new Map<string, string>()) {
   const location = new URL(href);
@@ -22,6 +28,12 @@ describe('coachPortal', () => {
       url: 'https://app.versemate.org/coach?in_app=1',
       origin: 'https://app.versemate.org',
     });
+  });
+
+  it('says which theme the app shows, so the portal matches it', () => {
+    expect(coachPortal('https://app.versemate.org', { theme: 'dark' })?.url).toBe(
+      'https://app.versemate.org/coach?in_app=1&theme=dark'
+    );
   });
 
   it('refuses a plain-http portal outside development, where the session would travel in the clear', () => {
@@ -103,5 +115,26 @@ describe('sessionCookieScript', () => {
     const script = sessionCookieScript('token', origin);
     expect(runScript(script, 'https://app.versemate.org/coach', stored)).toHaveLength(1);
     expect(runScript(script, 'https://app.versemate.org/coach/settings', stored)).toEqual([]);
+  });
+});
+
+describe('portalThemeScript', () => {
+  it('switches the open portal and keeps the theme for the visit', () => {
+    const stored = new Map<string, string>();
+    const classes = new Set<string>();
+    const document = {
+      documentElement: {
+        classList: {
+          toggle: (name: string, on: boolean) => (on ? classes.add(name) : classes.delete(name)),
+        },
+      },
+    };
+    const sessionStorage = { setItem: (key: string, value: string) => stored.set(key, value) };
+    new Function('document', 'sessionStorage', portalThemeScript('dark'))(document, sessionStorage);
+    expect(classes.has('dark')).toBe(true);
+    expect(stored.get('coach_in_app_theme')).toBe('dark');
+    new Function('document', 'sessionStorage', portalThemeScript('light'))(document, sessionStorage);
+    expect(classes.has('dark')).toBe(false);
+    expect(stored.get('coach_in_app_theme')).toBe('light');
   });
 });
