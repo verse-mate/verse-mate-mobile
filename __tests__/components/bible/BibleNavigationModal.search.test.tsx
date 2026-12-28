@@ -343,6 +343,33 @@ describe('BibleNavigationModal search', () => {
     expect(setFilters).toHaveBeenCalledWith({ word: 'G0026' });
   });
 
+  it('chooses the word again after the text changed and came back', () => {
+    // Found on the Galaxy: "agape", then "agapeh", then "agape" again chose nothing
+    const setFilters = jest.fn();
+    const answers = new Map<string, ReturnType<typeof useVerseSearch>>();
+    // Only "agape" names a Greek word, as the server answers; one answer object per text
+    jest.mocked(useVerseSearch).mockImplementation((query: string) => {
+      const text = query.trim();
+      if (!answers.has(text)) {
+        answers.set(text, {
+          ...inactiveSearch,
+          active: true,
+          totals: { exact: 0, words: 0 },
+          books: [],
+          originalWords: text === 'agape' ? [agape] : [],
+          setFilters,
+        });
+      }
+      return answers.get(text) as ReturnType<typeof useVerseSearch>;
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    fireEvent.changeText(input, 'agapeh');
+    fireEvent.changeText(input, 'agape');
+    expect(setFilters).toHaveBeenCalledTimes(2);
+    expect(setFilters).toHaveBeenLastCalledWith({ word: 'G0026' });
+  });
+
   it('shows the chosen word with its English, and leaves out the text search’s book chips', () => {
     jest.mocked(useVerseSearch).mockReturnValue({
       ...inactiveSearch,

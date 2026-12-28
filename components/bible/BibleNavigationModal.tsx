@@ -398,6 +398,8 @@ function BibleNavigationModalComponent({
   useEffect(() => {
     const { totals, originalWords, filters, setFilters, isPending } = verseSearch;
     const text = searchedText.trim().toLowerCase();
+    // Another text since: coming back to this one may choose its word again
+    if (wordChosenFor.current && wordChosenFor.current !== text) wordChosenFor.current = '';
     if (isPending || !totals || filters.word || originalWords.length === 0) return;
     if (wordChosenFor.current === text || totals.exact + totals.words > 0) return;
     wordChosenFor.current = text;
@@ -611,7 +613,10 @@ function BibleNavigationModalComponent({
     // One word has no "phrase": its exact matches need no label, and the
     // stemmer's matches ("loving" → love, loved) read as other forms of it.
     const singleWord = (searchedText.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).length === 1;
-    const firstWords = results.findIndex((r) => r.match === 'words');
+    // A chosen Greek or Hebrew word's verses are all simply its verses: no group labels
+    const firstWords = verseSearch.filters.word
+      ? -1
+      : results.findIndex((r) => r.match === 'words');
     const rows: SearchRow[] = results.map((result, index) => ({
       kind: 'verse',
       _listKey: `verse-${result.bookId}-${result.chapter}-${result.verse}`,
