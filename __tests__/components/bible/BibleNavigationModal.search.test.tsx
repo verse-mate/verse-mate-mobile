@@ -15,7 +15,7 @@ import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useRecentBooks } from '@/hooks/bible/use-recent-books';
 import { useVerseSearch } from '@/hooks/bible/use-verse-search';
-import type { VerseSearchResult } from '@/lib/bible-search/types';
+import type { OriginalWord, VerseSearchResult } from '@/lib/bible-search/types';
 import { useBibleTestaments, useTopicsSearch } from '@/src/api';
 
 jest.mock('@/src/api');
@@ -64,8 +64,20 @@ const inactiveSearch = {
   hasMore: false,
   isLoadingMore: false,
   loadMore: jest.fn(),
-  filters: {},
+  filters: {} as { testament?: 'OT' | 'NT'; book?: number; word?: string },
   setFilters: jest.fn(),
+  originalWords: [] as OriginalWord[],
+  wordTotal: null as number | null,
+};
+
+const agape: OriginalWord = {
+  strongs: 'G0026',
+  lemma: 'ἀγάπη',
+  translit: 'agapē',
+  gloss: 'love',
+  kjvWords: ['love', 'charity'],
+  language: 'greek',
+  verseCount: 106,
 };
 
 const renderSheet = (props: Partial<React.ComponentProps<typeof BibleNavigationModal>> = {}) => {
@@ -295,6 +307,61 @@ describe('BibleNavigationModal search', () => {
     fireEvent.changeText(input, 'east and west');
     expect(screen.getByTestId('verse-filter-all')).toBeTruthy();
     expect(screen.queryByTestId('verse-filter-definition')).toBeNull();
+  });
+
+  it('offers the Greek word a search names, and its verses on a tap', () => {
+    const setFilters = jest.fn();
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+      originalWords: [agape],
+      setFilters,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    const chip = screen.getByTestId('verse-filter-word-G0026');
+    expect(chip).toHaveTextContent('agapē · Greek 106');
+    fireEvent.press(chip);
+    expect(setFilters).toHaveBeenCalledWith({ word: 'G0026' });
+  });
+
+  it('lists the Greek word’s verses by itself when no English verse has the word', () => {
+    const setFilters = jest.fn();
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      totals: { exact: 0, words: 0 },
+      books: [],
+      originalWords: [agape],
+      setFilters,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    expect(setFilters).toHaveBeenCalledWith({ word: 'G0026' });
+  });
+
+  it('shows the chosen word with its English, and leaves out the text search’s book chips', () => {
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+      originalWords: [agape],
+      filters: { word: 'G0026' },
+      wordTotal: 106,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    expect(screen.getByTestId('verse-search-word')).toHaveTextContent(
+      'ἀγάπηagapē · G26 — KJV: love, charity'
+    );
+    expect(screen.getByTestId('verse-search-header')).toHaveTextContent(/106 verses/);
+    expect(screen.queryByTestId('verse-filter-nt')).toBeNull();
+    expect(screen.getByTestId('verse-filter-all')).toHaveTextContent('All 2');
   });
 
   it('says so when nothing matches', () => {

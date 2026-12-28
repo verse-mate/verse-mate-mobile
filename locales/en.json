@@ -424,7 +424,10 @@
     "offlineNote": "Offline: exact words in the verses on this device, in Bible order.",
     "inBook": "Searching “{{query}}” in {{book}}",
     "allBooks": "Search all books",
-    "noVersesInBook": "No verses in {{book}} match \"{{query}}\"."
+    "noVersesInBook": "No verses in {{book}} match \"{{query}}\".",
+    "greek": "Greek",
+    "hebrew": "Hebrew",
+    "kjvWords": "KJV: {{words}}"
   },
   "reading_plans": {
     "common": {

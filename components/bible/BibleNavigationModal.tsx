@@ -392,6 +392,18 @@ function BibleNavigationModalComponent({
     scope?.bookId
   );
 
+  // A word no English verse has ("agape") brings up its Greek or Hebrew word's verses by itself,
+  // once for each text: choosing All again afterwards stays chosen
+  const wordChosenFor = useRef('');
+  useEffect(() => {
+    const { totals, originalWords, filters, setFilters, isPending } = verseSearch;
+    const text = searchedText.trim().toLowerCase();
+    if (isPending || !totals || filters.word || originalWords.length === 0) return;
+    if (wordChosenFor.current === text || totals.exact + totals.words > 0) return;
+    wordChosenFor.current = text;
+    setFilters({ word: originalWords[0].strongs });
+  }, [verseSearch, searchedText]);
+
   // Fetch topics data - always enabled for instant cache access
   const hasSearchText = topicFilterText.trim().length > 0;
 
@@ -1343,8 +1355,11 @@ function BibleNavigationModalComponent({
 
   /** The pinned "Verses" header: count, and testament / book filter chips. */
   const renderVersesHeader = (title: string) => {
-    const { totals, books, filters, setFilters, source } = verseSearch;
-    const total = totals ? totals.exact + totals.words : 0;
+    const { totals, books, filters, setFilters, source, originalWords, wordTotal } = verseSearch;
+    const textTotal = totals ? totals.exact + totals.words : 0;
+    // A chosen Greek or Hebrew word lists its verses; the text search's chips keep their counts
+    const chosenWord = originalWords.find((w) => w.strongs === filters.word);
+    const total = filters.word ? (wordTotal ?? chosenWord?.verseCount ?? 0) : textTotal;
     // A single word (not a reference or a phrase) can be looked up in the dictionaries
     const searchedWord = searchedText.trim();
     const definable = /^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(searchedWord);
@@ -1405,18 +1420,18 @@ function BibleNavigationModalComponent({
             </Text>
           </Text>
         ) : null}
-        {(total > 0 || definable) && !scope && (
+        {(textTotal > 0 || definable || originalWords.length > 0) && !scope && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="always"
             contentContainerStyle={styles.chipsRow}
           >
-            {total > 0 &&
+            {textTotal > 0 &&
               chip(
                 t('search.all', 'All'),
-                total,
-                !filters.testament && !filters.book,
+                textTotal,
+                !filters.testament && !filters.book && !filters.word,
                 () => setFilters({}),
                 'verse-filter-all'
               )}
@@ -1439,7 +1454,20 @@ function BibleNavigationModalComponent({
                 </Text>
               </Tappable>
             ) : null}
-            {otCount > 0 &&
+            {/* Greek and Hebrew words the text names ("agape"): each lists the verses that use it */}
+            {originalWords.map((w) =>
+              chip(
+                `${w.translit ?? w.lemma} · ${
+                  w.language === 'greek' ? t('search.greek', 'Greek') : t('search.hebrew', 'Hebrew')
+                }`,
+                w.verseCount,
+                filters.word === w.strongs,
+                () => setFilters(filters.word === w.strongs ? {} : { word: w.strongs }),
+                `verse-filter-word-${w.strongs}`
+              )
+            )}
+            {!filters.word &&
+              otCount > 0 &&
               chip(
                 t('search.oldTestament', 'Old Testament'),
                 otCount,
@@ -1447,7 +1475,8 @@ function BibleNavigationModalComponent({
                 () => setFilters({ testament: 'OT' }),
                 'verse-filter-ot'
               )}
-            {ntCount > 0 &&
+            {!filters.word &&
+              ntCount > 0 &&
               chip(
                 t('search.newTestament', 'New Testament'),
                 ntCount,
@@ -1455,7 +1484,8 @@ function BibleNavigationModalComponent({
                 () => setFilters({ testament: 'NT' }),
                 'verse-filter-nt'
               )}
-            {bookChips.length > 1 &&
+            {!filters.word &&
+              bookChips.length > 1 &&
               bookChips.map((b) =>
                 chip(
                   b.name,
@@ -1472,7 +1502,27 @@ function BibleNavigationModalComponent({
               )}
           </ScrollView>
         )}
-        {source === 'offline' && total > 0 && (
+        {chosenWord ? (
+          <View style={styles.wordSummary} testID="verse-search-word">
+            <Text style={styles.wordLemma}>{chosenWord.lemma}</Text>
+            <Text style={styles.wordMeaning} numberOfLines={2}>
+              <Text style={styles.wordTranslit}>
+                {chosenWord.translit ? `${chosenWord.translit} · ` : ''}
+                {chosenWord.strongs.replace(/^([GH])0+/, '$1')}
+              </Text>
+              {(() => {
+                const meaning =
+                  chosenWord.kjvWords.length > 0
+                    ? t('search.kjvWords', 'KJV: {{words}}', {
+                        words: chosenWord.kjvWords.join(', '),
+                      })
+                    : chosenWord.gloss;
+                return meaning ? ` — ${meaning}` : '';
+              })()}
+            </Text>
+          </View>
+        ) : null}
+        {source === 'offline' && total > 0 && !filters.word && (
           <Text style={styles.offlineNote}>
             {t(
               'search.offlineNote',
@@ -1986,6 +2036,26 @@ const createStyles = (
     },
     chipSelected: {
       backgroundColor: colors.gold,
+    },
+    // The chosen Greek or Hebrew word, under the chips: the word, its Strong's number, its English
+    wordSummary: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: spacing.sm,
+      paddingHorizontal: drawerSpecs.sidePadding,
+    },
+    wordLemma: {
+      fontSize: fontSizes.heading2,
+      color: colors.textPrimary,
+    },
+    wordMeaning: {
+      flex: 1,
+      fontSize: fontSizes.bodySmall,
+      color: colors.textSecondary,
+    },
+    wordTranslit: {
+      color: colors.goldText,
+      fontWeight: fontWeights.semibold,
     },
     // The Definition chip opens a card rather than filtering: an icon before its label
     definitionChip: {
