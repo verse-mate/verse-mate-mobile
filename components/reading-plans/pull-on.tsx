@@ -65,6 +65,8 @@ function usePull(next: PullOn | null, isAtEnd: AreaProps['isAtEnd']) {
           return cancel();
         }
         pull.current = { x, y, at, moved: false, far: false };
+        // Again, after the touch before it: its late cancel would stop this one being watched
+        watching.set(true);
       },
       move: (fingers: number, x: number, y: number, at: number) => {
         const now = pull.current;

@@ -1,8 +1,25 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform, ScrollView, Text } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { type PullOn, PullOnArea } from '@/components/reading-plans/pull-on';
-import { cancelTouch, deliberatePull, hasPull, pull } from '../../utils/pull-on';
+import { cancelTouch, deliberatePull, hasPull, pull, releaseTouch } from '../../utils/pull-on';
+
+let mockLateJs: (() => void)[] | null = null;
+jest.mock('react-native-reanimated', () =>
+  Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(jest.requireActual('react-native-reanimated')),
+      runOnJS: {
+        enumerable: true,
+        value:
+          (call: (...args: unknown[]) => void) =>
+          (...args: unknown[]) =>
+            mockLateJs ? mockLateJs.push(() => call(...args)) : call(...args),
+      },
+    }
+  )
+);
 
 const onPull = jest.fn();
 const scrollY = { value: 100 } as SharedValue<number>;
@@ -87,6 +104,23 @@ describe('pulling on past the end of a reading', () => {
 
     expect(hint()).toBeNull();
     expect(onPull).not.toHaveBeenCalled();
+  });
+
+  it('still goes on when the app was busy with the flick before it', async () => {
+    show();
+    await pull([], { release: false });
+
+    mockLateJs = [];
+    await releaseTouch();
+    await pull([], { release: false });
+    const late = mockLateJs;
+    mockLateJs = null;
+    await act(async () => {
+      for (const call of late) call();
+    });
+    await pull(deliberatePull, { pressed: true });
+
+    expect(onPull).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing while there is nothing to open', async () => {

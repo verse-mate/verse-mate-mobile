@@ -22,15 +22,21 @@ const touch = (step: string, on: string | undefined, { x = 0, y, fingers = 1 }: 
 
 export const cancelTouch = () => touch('onTouchesCancelled', undefined, { y: 0 });
 
+export const releaseTouch = () => touch('onTouchesUp', undefined, { y: 0 });
+
 export async function pull(
   moves: Touch[],
-  { release = true, on }: { release?: boolean; on?: string } = {}
+  {
+    release = true,
+    pressed = false,
+    on,
+  }: { release?: boolean; pressed?: boolean; on?: string } = {}
 ) {
   const start = Date.now();
   let at = 0;
   const now = jest.spyOn(Date, 'now').mockImplementation(() => start + at);
   try {
-    await touch('onTouchesDown', on, { y: 600 });
+    if (!pressed) await touch('onTouchesDown', on, { y: 600 });
     for (const move of moves) {
       at = move.at ?? at + 100;
       await touch('onTouchesMove', on, move);
