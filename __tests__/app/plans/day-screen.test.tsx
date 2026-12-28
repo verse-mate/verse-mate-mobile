@@ -15,7 +15,7 @@ const TODAY = '2026-12-08';
 const SLUG = 'gospels-in-30-days';
 const RUN = mockRunId(1);
 
-let mockParams: Record<string, string | undefined> = {};
+let mockParams: Record<string, string | string[] | undefined> = {};
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
@@ -264,6 +264,14 @@ describe('moments after reading', () => {
     ).toBeTruthy();
     fireEvent.press(screen.getByTestId('plan-badge-continue'));
     expect(router.setParams).toHaveBeenCalledWith({ earned: undefined });
+  });
+
+  it('opens the day of a link that names its badges twice', async () => {
+    await startRun('2026-12-08');
+    mockParams = { subscriptionId: RUN, earned: ['plan_started:1', 'plan_started:1'] };
+    renderScreen();
+
+    expect(await screen.findByTestId('plan-day-strip')).toBeTruthy();
   });
 
   it('says a day read to the end is complete and continues to the next open day', async () => {

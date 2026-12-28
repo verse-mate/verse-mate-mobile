@@ -195,6 +195,8 @@ export default function ChapterScreen() {
     [showToast, t]
   );
   const planReading = usePlanReading(params, reportPlanFailure);
+  // Unlike `inPlan`, which turns false when the run is refused, it never changes under the reader
+  const linkedToPlan = !!params.plan;
   const planHere = passageHere(planReading.segment, bookId, chapterNumber);
   const planMark = planHere?.mark ?? null;
   // A verse picked in Search. Kept here, not in the URL: the URL sync clears
@@ -224,7 +226,7 @@ export default function ChapterScreen() {
   const markTargetVerse = planMark
     ? true
     : params.verse
-      ? params.mark === '1'
+      ? params.mark === '1' || linkedToPlan
       : !!searchTargetHere?.mark;
   // Leaving that chapter drops the target, so coming back doesn't jump again.
   useEffect(() => {
@@ -806,8 +808,6 @@ export default function ChapterScreen() {
     navigateExternally(nextChapter.bookId, nextChapter.chapterNumber);
   }, [canGoNext, nextChapter, navigateExternally, showButtons, useGesturePagerArm]);
 
-  // Not `inPlan`: that turns false when the run is refused, and the chapter would be mounted again
-  const linkedToPlan = !!params.plan;
   const { onward } = planReading;
   const planBusy = !!planReading.bar?.busy;
   const passageGoesOn = !!planHere && !planHere.last;

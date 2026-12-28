@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { HttpResponse, http } from 'msw';
 import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ChapterPage } from '@/components/bible/ChapterPage';
 import { AudioPlayerProvider } from '@/contexts/AudioPlayerContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -296,6 +297,9 @@ describe('the reader opened from a plan', () => {
       refuse();
       expect(await screen.findByTestId('next-chapter-button')).toBeTruthy();
       expect(screen.getByTestId('chapter-page-scroll-42-1-bible')).toBe(chapter);
+      // Marked, as a passage of a plan is: an unmarked target opens the Verse Insight sheet over it
+      const page = screen.UNSAFE_getAllByType(ChapterPage).find((p) => p.props.targetVerse === 5);
+      expect(page?.props.markTargetVerse).toBe(true);
     }
   );
 

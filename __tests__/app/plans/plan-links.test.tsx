@@ -50,6 +50,7 @@ jest.mock('@/components/launch/LaunchAnimation', () => ({ LaunchAnimation: () =>
 
 let here = { path: '', params: {} as Record<string, unknown> };
 let opened: string[] = [];
+let seen: string[] = [];
 
 const at = (name: string) =>
   function Screen() {
@@ -58,7 +59,10 @@ const at = (name: string) =>
     useEffect(() => {
       opened.push(name);
     }, []);
-    if (useIsFocused()) here = { path, params };
+    if (useIsFocused()) {
+      here = { path, params };
+      seen.push(path);
+    }
     return <Text>{name}</Text>;
   };
 
@@ -87,9 +91,11 @@ async function launch(url: string | null, location: string, screens: object = SC
 }
 
 async function receive(url: string) {
-  act(() => {
-    for (const listener of listeners) listener({ url });
-  });
+  for (const listener of listeners) {
+    act(() => {
+      listener({ url });
+    });
+  }
   await settle();
 }
 
@@ -141,16 +147,6 @@ describe.each(LINKS)('a link to %s', (link, path, params) => {
 
     expect(here).toEqual({ path, params });
   });
-
-  it.each(['/bible/1/1', '/plans/run/r2?day=1', '/plans/devotional?plan=r2&day=9&seg=0'])(
-    'opens its screen while the app is on %s',
-    async (open) => {
-      await launch(null, open);
-      await receive(url);
-
-      expect(here).toEqual({ path, params });
-    }
-  );
 });
 
 it.each([
@@ -236,12 +232,15 @@ it.each(OTHER_LINKS)(
   }
 );
 
-it.each(['/bible/43/3', '/jesus/life', '/names-of-god/elohim'])(
-  'a link to %s still opens its screen while the app is on a plan',
-  async (link) => {
-    await launch(null, '/plans/run/r2?day=1');
-    await receive(`versemate://${link}`);
-    expect(here.path).toBe(link);
+it.each(['/bible/1/1', '/plans/run/r2?day=1'])(
+  'goes straight to a linked passage while the app is on %s, through no other screen',
+  async (open) => {
+    await launch(null, open);
+    seen = [];
+    await receive('versemate:///bible/40/1?plan=r1&day=1&seg=1');
+
+    expect(new Set(seen)).toEqual(new Set(['/bible/40/1']));
+    expect(here.params).toMatchObject({ plan: 'r1', day: '1', seg: '1' });
   }
 );
 

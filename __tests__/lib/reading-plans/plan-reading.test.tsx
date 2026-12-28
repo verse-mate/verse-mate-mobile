@@ -29,8 +29,10 @@ async function api(method: string, path: string, body?: unknown) {
   });
 }
 
+let client: QueryClient;
+
 function renderReading(seg: string, plan = RUN, signedOut = false) {
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const Wrapper = ({ children }: { children: ReactNode }) => (
@@ -89,6 +91,28 @@ describe('reading a plan passage', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
     expect(hook.result.current.inPlan).toBe(inPlan);
+  });
+
+  it('ticks nothing once a loaded run is refused', async () => {
+    const hook = renderReading('1');
+    await waitFor(() => expect(hook.result.current.bar).not.toBeNull());
+    const ticked = jest.fn();
+    server.use(
+      http.get(`${BASE}/me/:id`, () =>
+        HttpResponse.json({ error: 'NOT_FOUND', message: 'x' }, { status: 404 })
+      ),
+      http.put(`${BASE}/me/:id/progress`, () => {
+        ticked();
+        return HttpResponse.json({ error: 'NOT_FOUND', message: 'x' }, { status: 404 });
+      })
+    );
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(hook.result.current.inPlan).toBe(false));
+
+    act(() => hook.result.current.tickRead());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(hook.result.current.bar).toBeNull();
+    expect(ticked).not.toHaveBeenCalled();
   });
 
   it('says it finishes the day only when it does, whichever reading is the last one left', async () => {
