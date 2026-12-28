@@ -131,6 +131,11 @@ jest.mock('react-native-gesture-handler', () => {
           simultaneousWithExternalGesture: jest.fn().mockReturnThis(),
           requireExternalGestureToFail: jest.fn().mockReturnThis(),
           manualActivation: jest.fn().mockReturnThis(),
+          runOnJS: jest.fn().mockReturnThis(),
+          onTouchesDown: jest.fn().mockReturnThis(),
+          onTouchesMove: jest.fn().mockReturnThis(),
+          onTouchesUp: jest.fn().mockReturnThis(),
+          onTouchesCancelled: jest.fn().mockReturnThis(),
         };
         return pan;
       },

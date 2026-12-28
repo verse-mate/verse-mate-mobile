@@ -1,12 +1,13 @@
-import { router } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { openPlanSegment } from '@/components/reading-plans/open-segment';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { openPlanSegment, returnToPlanDay } from '@/components/reading-plans/open-segment';
 import type { PlanBarProps } from '@/components/reading-plans/plan-bar';
 import {
   badgesParam,
   type PassageHere,
   passageInChapter,
 } from '@/components/reading-plans/plan-flow';
+import type { PullOn } from '@/components/reading-plans/pull-on';
 import {
   planActionFailureMessage,
   usePlanDetail,
@@ -22,13 +23,17 @@ export type PlanReading = {
   inPlan: boolean;
   segment: PlanSegment | undefined;
   bar: PlanBarProps | null;
+  /** What the bar's gold circle does, named by what it opens; null until the day has loaded */
+  onward: PullOn | null;
   tickRead: () => void;
+  backToDay: () => void;
 };
 
 export function usePlanReading(
   params: PlanReadingParams,
   onFailure: (messageKey: string) => void
 ): PlanReading {
+  const { t } = useTranslation();
   const subscriptionId = params.plan ?? '';
   const inPlan = subscriptionId.length > 0;
   const run = usePlanRun(subscriptionId, { enabled: inPlan }).data;
@@ -37,6 +42,7 @@ export function usePlanReading(
   const [busy, setBusy] = useState(false);
   const pending = useRef<Promise<SegmentResult | null> | null>(null);
   const completion = useRef<SegmentResult | null>(null);
+  const [foundUnread, setFoundUnread] = useState(false);
 
   const dayNumber = Number(params.day);
   const position = Number(params.seg ?? 0);
@@ -45,6 +51,7 @@ export function usePlanReading(
   const segment = day && index >= 0 ? day.segments[index] : undefined;
   const progress = run?.days.find((d) => d.dayNumber === dayNumber);
   const tickable = run?.status === 'active' && !!progress && !progress.ticked.includes(position);
+  if (tickable && !foundUnread) setFoundUnread(true);
 
   const { mutateAsync } = setSegment;
   const latest = useRef({
@@ -100,17 +107,9 @@ export function usePlanReading(
     (result: SegmentResult | null) => {
       const done = result?.planCompleted ? 'plan' : result?.dayCompleted ? 'day' : undefined;
       const earned = result ? badgesParam(result.badgesEarned) : undefined;
-      router.dismissTo({
-        pathname: '/plans/run/[subscriptionId]',
-        params: {
-          subscriptionId,
-          day: String(dayNumber),
-          ...(done ? { done } : {}),
-          ...(earned ? { earned } : {}),
-        },
-      });
+      returnToPlanDay(subscriptionId, params.day, { done, earned });
     },
-    [subscriptionId, dayNumber]
+    [subscriptionId, params.day]
   );
 
   const advance = useCallback(async () => {
@@ -120,7 +119,7 @@ export function usePlanReading(
       const result = (await tick()) ?? completion.current;
       const next = day.segments[index + 1];
       if (next && !result?.dayCompleted && !result?.planCompleted) {
-        openPlanSegment(subscriptionId, dayNumber, next, { replace: true });
+        openPlanSegment(subscriptionId, dayNumber, next, { fromReading: true });
       } else {
         backToDay(result);
       }
@@ -131,6 +130,19 @@ export function usePlanReading(
     }
   }, [day, index, tick, subscriptionId, dayNumber, backToDay, onFailure]);
 
+  const finishesDay =
+    foundUnread &&
+    !!day?.segments.every((s) => s.position === position || progress?.ticked.includes(s.position));
+  const next = finishesDay ? undefined : day?.segments[index + 1];
+  const label = next
+    ? t('reading_plans.bar.nextUp', { reading: next.label })
+    : t('reading_plans.bar.finishDay', { day: dayNumber });
+  const onward = useMemo(
+    () => (segment ? { label, onPull: advance } : null),
+    [segment, label, advance]
+  );
+
+  const leave = () => backToDay(completion.current);
   const bar: PlanBarProps | null =
     day && segment
       ? {
@@ -141,11 +153,11 @@ export function usePlanReading(
           otherDay: !!progress && !!run && progress.date !== run.today,
           busy,
           onNext: advance,
-          onBack: () => backToDay(completion.current),
+          onBack: leave,
         }
       : null;
 
-  return { inPlan, segment, bar, tickRead };
+  return { inPlan, segment, bar, onward, tickRead, backToDay: leave };
 }
 
 export function passageHere(

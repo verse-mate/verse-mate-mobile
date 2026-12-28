@@ -47,9 +47,8 @@ export function PlanBar({
   busy,
   onNext,
   onBack,
-  docked,
   onLayout,
-}: PlanBarProps & { docked?: boolean; onLayout?: (event: LayoutChangeEvent) => void }) {
+}: PlanBarProps & { onLayout?: (event: LayoutChangeEvent) => void }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
@@ -60,18 +59,14 @@ export function PlanBar({
       aria-label={t(otherDay ? 'reading_plans.bar.regionOtherDay' : 'reading_plans.bar.region')}
       pointerEvents="box-none"
       onLayout={onLayout}
-      style={
-        docked
-          ? [styles.dock, { bottom: insets.bottom + spacing.md }]
-          : [
-              styles.inFlow,
-              {
-                backgroundColor: colors.background,
-                borderTopColor: colors.borderSecondary,
-                paddingBottom: insets.bottom + spacing.sm,
-              },
-            ]
-      }
+      style={[
+        styles.inFlow,
+        {
+          backgroundColor: colors.background,
+          borderTopColor: colors.borderSecondary,
+          paddingBottom: insets.bottom + spacing.sm,
+        },
+      ]}
       testID="plan-bar"
     >
       <View
@@ -144,7 +139,6 @@ export function PlanBar({
 
 const styles = StyleSheet.create({
   // The bar sits on the page margin
-  dock: { position: 'absolute', left: 0, right: 0, paddingHorizontal: pageSpecs.sidePadding },
   inFlow: {
     paddingHorizontal: pageSpecs.sidePadding,
     paddingTop: spacing.sm,

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { HttpResponse, http } from 'msw';
@@ -25,10 +26,12 @@ import {
   useTopicsSearch,
 } from '@/src/api';
 import {
+  mockGospelsPlan,
   mockRunId,
   resetMockReadingPlans,
 } from '../../../__tests__/mocks/handlers/reading-plans.handlers';
 import { server } from '../../../__tests__/mocks/server';
+import { deliberatePull, hasPull, pull } from '../../../__tests__/utils/pull-on';
 import ChapterScreen from '../[bookId]/[chapterNumber]';
 
 const BASE = 'http://localhost:4000/reading-plans';
@@ -200,6 +203,7 @@ describe('the reader outside a plan', () => {
 
     expect(await screen.findByTestId('next-chapter-button')).toBeTruthy();
     expect(screen.queryByTestId('plan-bar')).toBeNull();
+    expect(hasPull()).toBe(false);
   });
 
   it('draws dark status bar icons over its header in the light theme', async () => {
@@ -286,17 +290,18 @@ describe('the reader opened from a plan', () => {
     // An error toast: the warning mark, not the tick of a success
     expect(screen.UNSAFE_queryByProps({ name: 'alert-circle' })).toBeTruthy();
     expect(screen.UNSAFE_queryByProps({ name: 'checkmark-circle' })).toBeNull();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('ticks the passage once as read on Next and opens the next passage in its place', async () => {
+  it('ticks the passage once as read on Next and opens the next passage', async () => {
     await startRun();
     renderReader(planParams);
 
     fireEvent.press(await screen.findByTestId('plan-bar-next'));
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith({
+      expect(router.push).toHaveBeenCalledWith({
         pathname: '/bible/[bookId]/[chapterNumber]',
         params: { bookId: '43', chapterNumber: '1', plan: mockRunId(1), day: '1', seg: '2' },
       })
@@ -360,4 +365,65 @@ describe('the reader opened from a plan', () => {
       params: { subscriptionId: mockRunId(1), day: '30', done: 'plan' },
     });
   }, 30000);
+
+  describe('pulled on past the end of its text', () => {
+    const pullPastEnd = async (chapter: number, says: string) => {
+      const text = `chapter-page-scroll-42-${chapter}-bible`;
+      await screen.findByTestId('plan-bar-next');
+      const scroll = screen.getByTestId(text);
+      fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 700 } } });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      });
+      fireEvent(scroll, 'contentSizeChange', 390, 300);
+      await pull(deliberatePull, { on: text, release: false });
+      expect(
+        screen.getByTestId('plan-pull-hint', { includeHiddenElements: true })
+      ).toHaveTextContent(new RegExp(`${says}$`));
+      await pull(deliberatePull, { on: text });
+    };
+
+    it('ticks the passage as read and opens the next one', async () => {
+      await startRun();
+      renderReader(planParams);
+      await pullPastEnd(1, 'Next: John 1');
+
+      await waitFor(() =>
+        expect(router.push).toHaveBeenCalledWith(
+          expect.objectContaining({ params: expect.objectContaining({ bookId: '43', seg: '2' }) })
+        )
+      );
+      expect(router.push).toHaveBeenCalledTimes(1);
+      expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toHaveLength(1);
+    });
+
+    it('goes back to the day with Day complete after the last passage', async () => {
+      await startRun();
+      renderReader({ bookId: '42', chapterNumber: '2', plan: mockRunId(1), day: '2', seg: '1' });
+      await pullPastEnd(2, 'Finish Day 2');
+
+      await waitFor(() =>
+        expect(router.dismissTo).toHaveBeenCalledWith({
+          pathname: '/plans/run/[subscriptionId]',
+          params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
+        })
+      );
+    });
+
+    it('turns to the next chapter of a passage of several, ticking nothing yet', async () => {
+      const passage = mockGospelsPlan.days[0].segments[1];
+      const original = { ...passage };
+      Object.assign(passage, { verse_start: null, verse_end: null, chapter_end: 2 });
+      await startRun();
+      const watch = planWrites();
+      renderReader({ bookId: '42', chapterNumber: '1', plan: mockRunId(1), day: '1', seg: '1' });
+      await pullPastEnd(1, 'Next: Luke 2');
+      expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+      watch.stop();
+      Object.assign(passage, original);
+
+      expect(watch.writes).toEqual([]);
+      expect(router.push).not.toHaveBeenCalled();
+    });
+  });
 });

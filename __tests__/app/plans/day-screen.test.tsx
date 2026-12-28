@@ -110,15 +110,14 @@ describe('day screen status', () => {
     expect(within(screen.getByTestId('plan-status')).getByText('On track')).toBeTruthy();
   });
 
-  it('counts missed days and lists them with their dates, each opening its day', async () => {
+  it('says nothing of missed days beyond their dots, leaving the first unread day to open', async () => {
     await startRun('2026-12-04');
     await completeDays(1, 2);
     renderScreen();
 
-    fireEvent.press(await screen.findByText('2 missed days'));
-    expect(screen.getByText('Day 3 · Sun, Dec 6')).toBeTruthy();
-    fireEvent.press(screen.getByText('Day 4 · Mon, Dec 7'));
-    expect(router.setParams).toHaveBeenCalledWith({ day: '4' });
+    expect(await screen.findByText('Day 5 of 30 · Tuesday, Dec 8')).toBeTruthy();
+    expect(screen.queryByText(/missed day/)).toBeNull();
+    expect(screen.queryByTestId('plan-status')).toBeNull();
   });
 
   it('counts days ahead even when today is not read', async () => {
@@ -164,7 +163,7 @@ describe('ticking on the day screen', () => {
 
     fireEvent.press(await screen.findByLabelText('Mark Luke 3 as read'));
 
-    expect(await screen.findByText('1 missed day')).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText('Mark Luke 3 as read')).toBeChecked());
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toEqual([
       [
         AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED,
@@ -329,9 +328,7 @@ describe('reading from the day screen', () => {
       pathname: '/plans/devotional',
       params: { plan: RUN, day: '1', seg: '0' },
     });
-    expect(
-      screen.getByText('You finished this day. Reading it again changes nothing.')
-    ).toBeTruthy();
+    expect(screen.queryByText(/You finished this day/)).toBeNull();
     expect(puts.count).toBe(0);
   });
 });
@@ -374,7 +371,7 @@ describe('Catch Me Up', () => {
     await completeDays(1, 2, 5);
     renderScreen();
 
-    fireEvent.press(await screen.findByText('3 missed days'));
+    fireEvent.press(await screen.findByLabelText('More options'));
     fireEvent.press(screen.getByText('Catch Me Up'));
     fireEvent.press(screen.getByText('Shift dates'));
 
@@ -393,14 +390,14 @@ describe('Catch Me Up', () => {
     );
     renderScreen();
 
-    fireEvent.press(await screen.findByText('3 missed days'));
+    fireEvent.press(await screen.findByLabelText('More options'));
     fireEvent.press(screen.getByText('Catch Me Up'));
     fireEvent.press(screen.getByText('Shift dates'));
 
     expect(
       await screen.findByText("Couldn't catch up. Your plan's dates haven't changed, so try again.")
     ).toBeTruthy();
-    expect(screen.getByText('3 missed days')).toBeTruthy();
+    expect(screen.getByText('Day 6 of 30 · Tuesday, Dec 8')).toBeTruthy();
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_CAUGHT_UP)).toHaveLength(0);
   });
 });

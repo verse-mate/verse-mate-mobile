@@ -1,0 +1,97 @@
+import { render, screen } from '@testing-library/react-native';
+import { ScrollView, Text } from 'react-native';
+import { type PullOn, PullOnArea } from '@/components/reading-plans/pull-on';
+import { deliberatePull, hasPull, pull } from '../../utils/pull-on';
+
+const onPull = jest.fn();
+let atEnd = true;
+
+function show(next: PullOn | null | undefined = { label: 'Next: Luke 2', onPull }) {
+  render(
+    <PullOnArea next={next} isAtEnd={() => atEnd}>
+      <ScrollView>
+        <Text>The text</Text>
+      </ScrollView>
+    </PullOnArea>
+  );
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  atEnd = true;
+});
+
+const hint = () => screen.queryByTestId('plan-pull-hint', { includeHiddenElements: true });
+
+describe('pulling on past the end of a reading', () => {
+  it('goes on once, when the finger lets go', async () => {
+    show();
+
+    await pull(deliberatePull, { release: false });
+    expect(onPull).not.toHaveBeenCalled();
+    await pull(deliberatePull);
+    expect(onPull).toHaveBeenCalledTimes(1);
+  });
+
+  it('names what comes next while pulling, and stops once let go', async () => {
+    show();
+    expect(hint()).toBeNull();
+
+    await pull([{ y: 560 }], { release: false });
+    expect(hint()).toHaveTextContent(/Next: Luke 2/);
+    await pull([{ y: 560 }]);
+    expect(hint()).toBeNull();
+    expect(onPull).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the scroll that reached the end started before it', async () => {
+    atEnd = false;
+    show();
+
+    const reachesTheEnd = pull(deliberatePull);
+    atEnd = true;
+    await reachesTheEnd;
+
+    expect(onPull).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a flick', [{ y: 480, at: 80 }]],
+    ['a pull that slides back before letting go', [...deliberatePull, { y: 590 }]],
+    ['a short drag', [{ y: 580 }, { y: 540 }]],
+    ['a drag down', [{ y: 620 }, { y: 720 }]],
+    [
+      'a sideways swipe to another chapter',
+      [
+        { y: 595, x: 40 },
+        { y: 480, x: 60 },
+      ],
+    ],
+    ['a second finger', [{ y: 560 }, { y: 520, fingers: 2 }, { y: 480 }]],
+    ['a long press that selects text', [{ y: 580, at: 500 }, { y: 480 }]],
+  ])('does nothing on %s', async (_what, moves) => {
+    show();
+
+    await pull(moves);
+
+    expect(onPull).not.toHaveBeenCalled();
+  });
+
+  it('does nothing while there is nothing to open', async () => {
+    show(null);
+
+    await pull(deliberatePull);
+
+    expect(onPull).not.toHaveBeenCalled();
+    expect(hint()).toBeNull();
+  });
+
+  it('is not there at all outside a plan', () => {
+    render(
+      <PullOnArea isAtEnd={() => true}>
+        <ScrollView />
+      </PullOnArea>
+    );
+    expect(hasPull()).toBe(false);
+  });
+});

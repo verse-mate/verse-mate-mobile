@@ -6,12 +6,15 @@ import type { ReactElement, ReactNode } from 'react';
 import PlanDevotional from '@/app/plans/devotional';
 import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
+import { analytics } from '@/lib/analytics/analytics';
+import { AnalyticsEvent } from '@/lib/analytics/types';
 import {
   mockGospelsPlan,
   mockRunId,
   resetMockReadingPlans,
 } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
+import { deliberatePull, pull } from '../../utils/pull-on';
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
@@ -83,11 +86,11 @@ describe('a devotional day', () => {
     expect(await screen.findByText('In the beginning was the Word.')).toBeTruthy();
     expect(screen.getByText('VerseMate')).toBeTruthy();
     expect(screen.queryByText('Meditation')).toBeNull();
-    expect(screen.getByText('1 of 3 in today’s reading')).toBeTruthy();
+    expect(screen.queryByTestId('plan-bar')).toBeNull();
 
-    fireEvent.press(screen.getByTestId('plan-bar-next'));
+    fireEvent.press(screen.getByText('Next: Luke 1:5-25'));
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith({
+      expect(router.push).toHaveBeenCalledWith({
         pathname: '/bible/[bookId]/[chapterNumber]',
         params: {
           bookId: '42',
@@ -100,6 +103,84 @@ describe('a devotional day', () => {
         },
       })
     );
+  });
+});
+
+describe('pulling on past the end of a devotional', () => {
+  const size = (content: number) => {
+    const scroll = screen.getByTestId('plan-devotional');
+    fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 700 } } });
+    fireEvent(scroll, 'contentSizeChange', 390, content);
+    return scroll;
+  };
+
+  beforeEach(() => {
+    mockParams = { plan: RUN, day: '1', seg: '0' };
+  });
+
+  it('ticks it and opens the first passage, once, however often it is pulled', async () => {
+    const puts: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'PUT') puts.push(request.url);
+    });
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+    size(500);
+
+    await pull(deliberatePull);
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    server.events.removeAllListeners();
+
+    expect(router.push).toHaveBeenCalledWith(
+      expect.objectContaining({ params: expect.objectContaining({ bookId: '42', seg: '1' }) })
+    );
+    expect(puts).toHaveLength(1);
+    expect(jest.mocked(analytics.track).mock.calls).toEqual([
+      [
+        AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED,
+        { slug: 'gospels-in-30-days', day: 1, position: 0, how: 'read' },
+      ],
+    ]);
+  });
+
+  it('waits for a long text to be scrolled to its end', async () => {
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+    const scroll = size(2000);
+
+    await pull(deliberatePull);
+    expect(screen.getByTestId('plan-next-reading')).toBeEnabled();
+    expect(router.push).not.toHaveBeenCalled();
+
+    fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 1300 } } });
+    await pull(deliberatePull);
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+  });
+
+  it('says a pull that could not be saved was undone, and stays', async () => {
+    server.use(http.put(`${BASE}/me/:id/progress`, () => HttpResponse.json({}, { status: 500 })));
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+    size(500);
+
+    await pull(deliberatePull);
+
+    expect(
+      await screen.findByText("Couldn't save your check. It has been undone, so try again.")
+    ).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('is not there on a sampled devotional', async () => {
+    mockParams = { sample: 'gospels-in-30-days', day: '1' };
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('In the beginning was the Word.');
+    size(500);
+
+    await pull(deliberatePull);
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 });
 
@@ -168,14 +249,14 @@ describe('the devotional of a sampled day', () => {
     server.events.removeAllListeners();
   });
 
-  it('shows the day’s devotional with no plan bar and records nothing, even beside a run', async () => {
+  it('shows the day’s devotional with nothing to go on to and records nothing, even beside a run', async () => {
     mockParams = { sample: SAMPLE, day: '1', plan: RUN, seg: '0' };
     renderWithPlans(<PlanDevotional />);
 
     expect(await screen.findByText('In the beginning was the Word.')).toBeTruthy();
     expect(screen.getByText('VerseMate')).toBeTruthy();
     expect(screen.getByText('Day 1 · The Gospels in 30 Days')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByTestId('plan-bar-next')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('plan-next-reading')).toBeNull());
     expect(writes).toEqual([]);
   });
 
