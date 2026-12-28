@@ -63,11 +63,12 @@ export function Fresh({ children }: { children: ReactNode }) {
 export const appScreen = (Screen: () => ReactNode, params: Record<string, string>) =>
   function AppScreen() {
     const given = useLocalSearchParams<Record<string, string>>();
+    const ready = Object.entries(params).every(([key, value]) => given[key] === value);
     useEffect(() => {
+      if (ready) return;
       const mounted = setTimeout(() => router.setParams(params), 0);
       return () => clearTimeout(mounted);
-    }, [params]);
-    const ready = Object.entries(params).every(([key, value]) => given[key] === value);
+    }, [params, ready]);
     return ready ? (
       <Fresh>
         <Screen />
