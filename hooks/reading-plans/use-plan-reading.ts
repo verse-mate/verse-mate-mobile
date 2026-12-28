@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BackHandler, Platform } from 'react-native';
 import { openPlanSegment, returnToPlanDay } from '@/components/reading-plans/open-segment';
 import type { PlanBarProps } from '@/components/reading-plans/plan-bar';
 import {
@@ -45,14 +46,6 @@ export function usePlanReading(
   const completion = useRef<SegmentResult | null>(null);
   const [foundUnread, setFoundUnread] = useState(false);
   const onScreen = useRef(true);
-  useFocusEffect(
-    useCallback(() => {
-      onScreen.current = true;
-      return () => {
-        onScreen.current = false;
-      };
-    }, [])
-  );
 
   const dayNumber = Number(params.day);
   const position = Number(params.seg ?? 0);
@@ -122,13 +115,34 @@ export function usePlanReading(
     [subscriptionId, params.day]
   );
 
+  const leave = useCallback(() => backToDay(completion.current), [backToDay]);
+
+  // Android's back is the header arrow: a reading opened by a link has no day under it to go back to
+  useFocusEffect(
+    useCallback(() => {
+      onScreen.current = true;
+      const back =
+        inPlan && Platform.OS !== 'web'
+          ? BackHandler.addEventListener('hardwareBackPress', () => {
+              leave();
+              return true;
+            })
+          : undefined;
+      return () => {
+        onScreen.current = false;
+        back?.remove();
+      };
+    }, [inPlan, leave])
+  );
+
   const advance = useCallback(async () => {
     if (!day || index < 0) return;
     setBusy(true);
     try {
       const result = (await tick()) ?? completion.current;
-      // They left while it was being saved: it stays read, and they stay where they went
+      // Going on happens once, and never to a reader who left while it was being saved
       if (!onScreen.current) return;
+      onScreen.current = false;
       const next = day.segments[index + 1];
       if (next && !result?.dayCompleted && !result?.planCompleted) {
         openPlanSegment(subscriptionId, dayNumber, next, { fromReading: true });
@@ -156,7 +170,6 @@ export function usePlanReading(
     [segment, label, advance]
   );
 
-  const leave = () => backToDay(completion.current);
   const bar: PlanBarProps | null =
     day && segment
       ? {

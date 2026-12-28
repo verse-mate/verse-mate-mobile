@@ -20,6 +20,8 @@ const touch = (step: string, on: string | undefined, { x = 0, y, fingers = 1 }: 
     })
   );
 
+export const cancelTouch = () => touch('onTouchesCancelled', undefined, { y: 0 });
+
 export async function pull(
   moves: Touch[],
   { release = true, on }: { release?: boolean; on?: string } = {}

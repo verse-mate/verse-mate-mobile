@@ -10,7 +10,7 @@ import {
 } from 'expo-router';
 import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs';
 import { http } from 'msw';
-import { Text } from 'react-native';
+import { BackHandler, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import PlanDevotional from '@/app/plans/devotional';
 import { PlanBar } from '@/components/reading-plans/plan-bar';
@@ -68,10 +68,24 @@ const go = (move: () => void) => act(async () => move());
 const press = async (testID: string) => {
   fireEvent.press(await screen.findByTestId(testID));
 };
+const popped = () => go(() => router.back());
+
+const systemBacks = new Set<Parameters<typeof BackHandler.addEventListener>[1]>();
+const systemBack = () =>
+  go(() => {
+    if (![...systemBacks].reverse().some((handler) => handler({} as never)))
+      here.path = 'left the app';
+  });
+
 const devotional = `/plans/devotional?plan=${RUN}&day=1&seg=0` as const;
 const passage = `/bible/42/1?plan=${RUN}&day=1&seg=1` as const;
 
 beforeEach(async () => {
+  systemBacks.clear();
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    systemBacks.add(handler);
+    return { remove: () => systemBacks.delete(handler) };
+  });
   resetMockReadingPlans();
   await fetch(`${BASE}/me`, {
     method: 'POST',
@@ -102,23 +116,29 @@ describe('back from a plan reading', () => {
       expect(here.path).toBe(path.length > 1 ? '/plans' : '/bible/1/1');
     });
 
-    it('returns to the day with the system back after the devotional led to a passage', async () => {
+    it.each([
+      ['the edge swipe', popped],
+      ['Android’s back', systemBack],
+    ])('returns to the day with %s after the devotional led to a passage', async (_how, back) => {
       await go(() => router.push(devotional));
       await press('plan-next-reading');
       await waitFor(() => expect(here.path).toBe('/bible/42/1'));
 
-      await go(() => router.back());
+      await back();
       expect(here).toEqual({ path: DAY, day: '1' });
       await go(() => router.back());
       expect(here.path).toBe(path.length > 1 ? '/plans' : '/bible/1/1');
     });
 
-    it('returns to the day with the system back after a passage led to the next one', async () => {
+    it.each([
+      ['the edge swipe', popped],
+      ['Android’s back', systemBack],
+    ])('returns to the day with %s after a passage led to the next one', async (_how, back) => {
       await go(() => router.push(passage));
       await press('plan-bar-next');
       await waitFor(() => expect(here.path).toBe('/bible/43/1'));
 
-      await go(() => router.back());
+      await back();
       expect(here).toEqual({ path: DAY, day: '1' });
     });
   });
@@ -151,14 +171,20 @@ describe('back from a plan reading', () => {
     expect(here.path).toBe('/plans');
   });
 
-  it('returns to the day from a devotional opened by a link', async () => {
-    await openAt(devotional);
-    await press('plans-back');
+  it.each([
+    ['the header arrow', devotional, 'plan-devotional', () => press('plans-back')],
+    ['Android’s back', devotional, 'plan-devotional', systemBack],
+    ['the bar', passage, 'plan-bar', () => press('plan-bar-back')],
+    ['Android’s back', passage, 'plan-bar', systemBack],
+  ])('returns to the day with %s from %s opened by a link', async (_how, link, shown, back) => {
+    await openAt(link);
+    await screen.findByTestId(shown);
+    await back();
 
     await waitFor(() => expect(here).toEqual({ path: DAY, day: '1' }));
   });
 
-  it('returns to the day with the system back once a reading opened by a link led to the next', async () => {
+  it('returns to the day once a reading opened by a link led to the next', async () => {
     await openAt(devotional);
     await press('plan-next-reading');
     await waitFor(() => expect(here.path).toBe('/bible/42/1'));

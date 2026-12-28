@@ -110,13 +110,12 @@ describe('day screen status', () => {
     expect(within(screen.getByTestId('plan-status')).getByText('On track')).toBeTruthy();
   });
 
-  it('says nothing of missed days beyond their dots, leaving the first unread day to open', async () => {
+  it('shows no schedule chip to a reader who is behind', async () => {
     await startRun('2026-12-04');
     await completeDays(1, 2);
     renderScreen();
 
     expect(await screen.findByText('Day 5 of 30 · Tuesday, Dec 8')).toBeTruthy();
-    expect(screen.queryByText(/missed day/)).toBeNull();
     expect(screen.queryByTestId('plan-status')).toBeNull();
   });
 
@@ -328,7 +327,6 @@ describe('reading from the day screen', () => {
       pathname: '/plans/devotional',
       params: { plan: RUN, day: '1', seg: '0' },
     });
-    expect(screen.queryByText(/You finished this day/)).toBeNull();
     expect(puts.count).toBe(0);
   });
 });

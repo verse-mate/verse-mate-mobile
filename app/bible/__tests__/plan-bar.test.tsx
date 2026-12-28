@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { HttpResponse, http } from 'msw';
@@ -12,7 +11,6 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { useActiveTab, useBookProgress, useLastReadPosition, useRecentBooks } from '@/hooks/bible';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
-import * as deviceInfo from '@/hooks/use-device-info';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
@@ -39,6 +37,11 @@ const TODAY = '2026-12-08';
 const TWO_DAYS_AGO = '2026-12-06';
 
 jest.unmock('@/contexts/ToastContext');
+
+// The divider's own gestures are not under test, and the gesture mock does not have them
+jest.mock('@/components/ui/SplitView', () => ({
+  SplitView: ({ leftContent }: { leftContent: React.ReactNode }) => leftContent,
+}));
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -197,6 +200,20 @@ beforeEach(() => {
   }
 });
 
+const deviceInfo = jest.requireMock('@/hooks/use-device-info');
+const onAPhone = deviceInfo.useDeviceInfo;
+const inSplitView = () => {
+  deviceInfo.useDeviceInfo = () => ({
+    ...onAPhone(),
+    useSplitView: true,
+    splitViewMode: 'split',
+    setSplitViewMode: jest.fn(),
+  });
+};
+afterEach(() => {
+  deviceInfo.useDeviceInfo = onAPhone;
+});
+
 describe('the reader outside a plan', () => {
   it('shows no plan bar and keeps the floating chapter buttons', async () => {
     renderReader({ bookId: '42', chapterNumber: '1' });
@@ -214,16 +231,10 @@ describe('the reader outside a plan', () => {
   });
 
   it('draws dark status bar icons in the split view too', async () => {
-    const realDeviceInfo = deviceInfo.useDeviceInfo;
-    const splitView = jest.spyOn(deviceInfo, 'useDeviceInfo').mockImplementation(() => ({
-      ...realDeviceInfo(),
-      useSplitView: true,
-      splitViewMode: 'split',
-    }));
+    inSplitView();
     renderReader({ bookId: '42', chapterNumber: '1' });
 
-    await screen.findByText('In the days of Herod, king of Judea.', { exact: false });
-    splitView.mockRestore();
+    expect(await screen.findByTestId('bible-content-panel')).toBeTruthy();
     expect(screen.UNSAFE_getByType(StatusBar).props.style).toBe('dark');
   });
 
@@ -367,6 +378,12 @@ describe('the reader opened from a plan', () => {
   }, 30000);
 
   describe('pulled on past the end of its text', () => {
+    const passage = mockGospelsPlan.days[0].segments[1];
+    const original = { ...passage };
+    afterEach(() => {
+      Object.assign(passage, original);
+    });
+
     const pullPastEnd = async (chapter: number, says: string) => {
       const text = `chapter-page-scroll-42-${chapter}-bible`;
       await screen.findByTestId('plan-bar-next');
@@ -397,6 +414,52 @@ describe('the reader opened from a plan', () => {
       expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toHaveLength(1);
     });
 
+    it('waits for a long chapter to be scrolled to its end', async () => {
+      await startRun();
+      renderReader(planParams);
+      const text = 'chapter-page-scroll-42-1-bible';
+      await screen.findByTestId('plan-bar-next');
+      const scroll = screen.getByTestId(text);
+      fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 700 } } });
+      fireEvent(scroll, 'contentSizeChange', 390, 2000);
+
+      await pull(deliberatePull, { on: text, release: false });
+      expect(screen.queryByTestId('plan-pull-hint', { includeHiddenElements: true })).toBeNull();
+      await pull(deliberatePull, { on: text });
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('takes no pull while the reading is being saved', async () => {
+      let save = () => {};
+      const saved = new Promise<void>((resolve) => {
+        save = resolve;
+      });
+      await startRun();
+      server.use(
+        http.put(`${BASE}/me/:subscriptionId/progress`, async () => {
+          await saved;
+        })
+      );
+      renderReader(planParams);
+      await pullPastEnd(1, 'Next: John 1');
+
+      await pull(deliberatePull, { on: 'chapter-page-scroll-42-1-bible', release: false });
+      expect(screen.queryByTestId('plan-pull-hint', { includeHiddenElements: true })).toBeNull();
+
+      save();
+      await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    });
+
+    it('goes on from the split view too', async () => {
+      inSplitView();
+      await startRun();
+      renderReader(planParams);
+      expect(await screen.findByTestId('bible-content-panel')).toBeTruthy();
+      await pullPastEnd(1, 'Next: John 1');
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    });
+
     it('goes back to the day with Day complete after the last passage', async () => {
       await startRun();
       renderReader({ bookId: '42', chapterNumber: '2', plan: mockRunId(1), day: '2', seg: '1' });
@@ -411,16 +474,23 @@ describe('the reader opened from a plan', () => {
     });
 
     it('turns to the next chapter of a passage of several, ticking nothing yet', async () => {
-      const passage = mockGospelsPlan.days[0].segments[1];
-      const original = { ...passage };
       Object.assign(passage, { verse_start: null, verse_end: null, chapter_end: 2 });
       await startRun();
       const watch = planWrites();
       renderReader({ bookId: '42', chapterNumber: '1', plan: mockRunId(1), day: '1', seg: '1' });
+      (useBibleTestaments as jest.Mock).mockReturnValue({
+        data: Array.from({ length: 42 }, (_, i) => ({
+          id: i + 1,
+          name: i === 41 ? 'Luke' : `Book ${i + 1}`,
+          chapterCount: 24,
+          testament: 'NT',
+        })),
+        isLoading: false,
+      });
       await pullPastEnd(1, 'Next: Luke 2');
-      expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+      expect(await screen.findByLabelText('Select chapter, currently Luke 2')).toBeTruthy();
+      expect(screen.getByTestId('plan-bar')).toBeTruthy();
       watch.stop();
-      Object.assign(passage, original);
 
       expect(watch.writes).toEqual([]);
       expect(router.push).not.toHaveBeenCalled();

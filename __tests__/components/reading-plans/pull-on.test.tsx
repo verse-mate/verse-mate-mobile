@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react-native';
-import { ScrollView, Text } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Platform, ScrollView, Text } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { type PullOn, PullOnArea } from '@/components/reading-plans/pull-on';
-import { deliberatePull, hasPull, pull } from '../../utils/pull-on';
+import { cancelTouch, deliberatePull, hasPull, pull } from '../../utils/pull-on';
 
 const onPull = jest.fn();
 const scrollY = { value: 100 } as SharedValue<number>;
@@ -60,13 +60,13 @@ describe('pulling on past the end of a reading', () => {
     ['a flick', [{ y: 480, at: 80 }]],
     ['a flick on a slow phone', [{ y: 480, at: 240 }]],
     ['a pull that slides back before letting go', [...deliberatePull, { y: 590 }]],
-    ['a short drag', [{ y: 580 }, { y: 540 }]],
-    ['a drag down', [{ y: 620 }, { y: 720 }]],
+    ['a short drag', [{ y: 580 }, { y: 540 }, { y: 510, at: 400 }]],
+    ['a drag down', [{ y: 620 }, { y: 720 }, { y: 760, at: 400 }]],
     [
       'a sideways swipe to another chapter',
       [
         { y: 595, x: 40 },
-        { y: 480, x: 60 },
+        { y: 480, x: 60, at: 400 },
       ],
     ],
     ['a second finger', [{ y: 560 }, { y: 520, fingers: 2 }, { y: 480 }]],
@@ -76,6 +76,16 @@ describe('pulling on past the end of a reading', () => {
 
     await pull(moves);
 
+    expect(onPull).not.toHaveBeenCalled();
+  });
+
+  it('is called off when the system takes the touch away', async () => {
+    show();
+    await pull(deliberatePull, { release: false });
+
+    await cancelTouch();
+
+    expect(hint()).toBeNull();
     expect(onPull).not.toHaveBeenCalled();
   });
 
@@ -95,5 +105,36 @@ describe('pulling on past the end of a reading', () => {
       </PullOnArea>
     );
     expect(hasPull()).toBe(false);
+  });
+});
+
+describe('pulling on in a browser', () => {
+  const platform = Platform.OS;
+  beforeEach(() => {
+    Platform.OS = 'web';
+  });
+  afterEach(() => {
+    Platform.OS = platform;
+  });
+
+  const at = (timeStamp: number, y: number, fingers = 1) => ({
+    timeStamp,
+    nativeEvent: { touches: Array.from({ length: fingers }, () => ({ pageX: 0, pageY: y })) },
+  });
+
+  it.each([
+    ['a deliberate pull', 400, 1, 1],
+    ['a flick', 80, 1, 0],
+    ['a second finger', 400, 2, 0],
+  ])('goes on or not with %s', (_what, end, fingers, times) => {
+    show();
+    const text = screen.UNSAFE_getByType(ScrollView);
+
+    fireEvent(text, 'touchStart', at(0, 600));
+    fireEvent(text, 'touchMove', at(end / 2, 560));
+    fireEvent(text, 'touchMove', at(end, 480, fingers));
+    fireEvent(text, 'touchEnd', at(end, 480, 0));
+
+    expect(onPull).toHaveBeenCalledTimes(times);
   });
 });

@@ -129,7 +129,12 @@ describe('pulling on past the end of a devotional', () => {
 
     await pull(deliberatePull);
     await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    await pull(deliberatePull);
+    fireEvent.press(screen.getByTestId('plan-next-reading'));
+    await waitFor(() => expect(screen.getByTestId('plan-next-reading')).toBeEnabled());
     server.events.removeAllListeners();
+
+    expect(router.push).toHaveBeenCalledTimes(1);
 
     expect(router.push).toHaveBeenCalledWith(
       expect.objectContaining({ params: expect.objectContaining({ bookId: '42', seg: '1' }) })
@@ -141,6 +146,29 @@ describe('pulling on past the end of a devotional', () => {
         { slug: 'gospels-in-30-days', day: 1, position: 0, how: 'read' },
       ],
     ]);
+  });
+
+  it('takes no pull or press while it is being saved', async () => {
+    let save = () => {};
+    const saved = new Promise<void>((resolve) => {
+      save = resolve;
+    });
+    server.use(
+      http.put(`${BASE}/me/:id/progress`, async () => {
+        await saved;
+      })
+    );
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+    size(500);
+
+    await pull(deliberatePull);
+    expect(screen.getByTestId('plan-next-reading')).toBeDisabled();
+    await pull(deliberatePull, { release: false });
+    expect(screen.queryByTestId('plan-pull-hint', { includeHiddenElements: true })).toBeNull();
+
+    save();
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
   });
 
   it('waits for a long text to be scrolled to its end', async () => {
@@ -169,18 +197,6 @@ describe('pulling on past the end of a devotional', () => {
       await screen.findByText("Couldn't save your check. It has been undone, so try again.")
     ).toBeTruthy();
     expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it('is not there on a sampled devotional', async () => {
-    mockParams = { sample: 'gospels-in-30-days', day: '1' };
-    renderWithPlans(<PlanDevotional />);
-    await screen.findByText('In the beginning was the Word.');
-    size(500);
-
-    await pull(deliberatePull);
-
-    expect(router.push).not.toHaveBeenCalled();
-    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 });
 
@@ -257,6 +273,8 @@ describe('the devotional of a sampled day', () => {
     expect(screen.getByText('VerseMate')).toBeTruthy();
     expect(screen.getByText('Day 1 · The Gospels in 30 Days')).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId('plan-next-reading')).toBeNull());
+    await pull(deliberatePull, { release: false });
+    expect(screen.queryByTestId('plan-pull-hint', { includeHiddenElements: true })).toBeNull();
     expect(writes).toEqual([]);
   });
 
