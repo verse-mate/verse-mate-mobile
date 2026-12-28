@@ -757,12 +757,15 @@ export const animations = {
    * Tab switcher - the gold selected pill stretches towards the tab that was tapped, then its back
    * edge follows on a soft spring and settles: the front edge eases out over `duration`, the back
    * edge starts `trailDelay` later. The spring overshoots by a few points only, so it reads as a
-   * gentle squeeze into place, not a bounce.
+   * gentle squeeze into place, not a bounce. `spring` overshoots by a share of the distance
+   * travelled (3.5%), so on a wide switcher the back edge is given more damping and passes its
+   * place by at most `overshoot` points: the squeeze of the narrow header toggle, at any width.
    */
   tabSlide: {
     duration: 280,
     trailDelay: 70,
     spring: { damping: 19, stiffness: 170, mass: 1 },
+    overshoot: 2.5,
   },
   /** Page transition - Slide + fade (300ms) */
   pageTransition: {

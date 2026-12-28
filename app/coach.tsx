@@ -61,8 +61,14 @@ export default function CoachScreen() {
     return () => sub.remove();
   }, []);
 
+  // The header's back arrow steps back through the portal's own pages first, like Android's back
+  // button above; from the portal's first page it leaves Coaching.
   const handleBackPress = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (canGoBack.current && web.current) {
+      web.current.goBack();
+      return;
+    }
     router.back();
   };
 

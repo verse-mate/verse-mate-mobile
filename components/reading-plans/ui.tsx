@@ -146,10 +146,13 @@ export function Tabs<T extends string>({
   items,
   active,
   onChange,
+  testIDPrefix = 'plans-tab',
 }: {
   items: { key: T; label: string }[];
   active: T;
   onChange: (key: T) => void;
+  /** Each tab's testID is this prefix and the tab's key */
+  testIDPrefix?: string;
 }) {
   const { colors } = usePalette();
   // The gold pill slides to the tab that was tapped
@@ -180,7 +183,7 @@ export function Tabs<T extends string>({
               // The tab is 36 tall; the slop takes the tap out to the track's 44
               hitSlop={{ top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset }}
               style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}
-              testID={`plans-tab-${item.key}`}
+              testID={`${testIDPrefix}-${item.key}`}
             >
               <SwitcherLabel
                 slide={slide}

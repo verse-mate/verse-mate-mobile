@@ -60,6 +60,7 @@ import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import type { MemorizeVerseAction } from '@/hooks/use-memorize';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import type { VersemateTooltipSource } from '@/lib/analytics/types';
@@ -127,6 +128,8 @@ interface VerseMateTooltipProps {
   onCopy?: () => void;
   /** Verse text for copy/share actions */
   verseText?: string;
+  /** The Memorize action for this verse (`useVerseSheetMemorize`); none, no button */
+  memorize?: MemorizeVerseAction;
   /** Whether user is logged in (for save action) */
   isLoggedIn: boolean;
   /** Whether to use a system Modal (true) or a View overlay (false) */
@@ -153,6 +156,7 @@ export function VerseMateTooltip({
   onAddNote,
   onCopy,
   verseText,
+  memorize,
   isLoggedIn,
   useModal = true,
 }: VerseMateTooltipProps) {
@@ -759,6 +763,16 @@ export function VerseMateTooltip({
                   label="Save"
                   onPress={handleSave}
                   disabled={!isLoggedIn}
+                />
+              )}
+
+              {memorize?.enabled && (
+                <DrawerActionButton
+                  icon={memorize.memorized ? 'checkmark' : 'book-heart-outline'}
+                  label={memorize.label}
+                  onPress={memorize.onPress}
+                  disabled={memorize.busy}
+                  testID="tooltip-memorize"
                 />
               )}
             </View>

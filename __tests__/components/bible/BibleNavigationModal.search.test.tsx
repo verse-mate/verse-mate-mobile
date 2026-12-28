@@ -25,6 +25,14 @@ jest.mock('@/hooks/use-bible-version', () => ({
   useBibleVersion: () => ({ bibleVersion: 'NASB1995', isLoading: false }),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+// The Define sheet looks words up in the dictionaries; here it only says which word it shows
+jest.mock('@/components/bible/WordDefinitionTooltip', () => ({
+  WordDefinitionTooltip: ({ visible, word }: { visible: boolean; word: string }) => {
+    const { createElement } = require('react');
+    const { Text } = require('react-native');
+    return visible ? createElement(Text, { testID: 'definition-sheet' }, word) : null;
+  },
+}));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
@@ -257,6 +265,36 @@ describe('BibleNavigationModal search', () => {
     fireEvent.changeText(input, 'east and west');
     fireEvent.press(screen.getByTestId('verse-filter-nt'));
     expect(setFilters).toHaveBeenCalledWith({ testament: 'NT' });
+  });
+
+  it('offers the definition of a single searched word, next to All', () => {
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'east');
+    expect(screen.getByTestId('verse-filter-all')).toBeTruthy();
+    expect(screen.queryByTestId('definition-sheet')).toBeNull();
+    fireEvent.press(screen.getByTestId('verse-filter-definition'));
+    expect(screen.getByTestId('definition-sheet')).toHaveTextContent('east');
+  });
+
+  it('offers no definition for a phrase', () => {
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'east and west');
+    expect(screen.getByTestId('verse-filter-all')).toBeTruthy();
+    expect(screen.queryByTestId('verse-filter-definition')).toBeNull();
   });
 
   it('says so when nothing matches', () => {

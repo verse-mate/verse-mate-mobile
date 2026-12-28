@@ -59,7 +59,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
-import { FEATURES, useFeature } from '@/hooks/features/use-feature';
+import { FEATURES, useFeature, useMemorizeEnabled } from '@/hooks/features/use-feature';
 import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
 import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
 import { getSupportConversations } from '@/lib/api/support';
@@ -101,6 +101,7 @@ interface MenuItem {
     | 'giving'
     | 'help'
     | 'reading-plans'
+    | 'memorize'
     | 'coaching';
 }
 
@@ -111,6 +112,7 @@ const regularMenuItems: MenuItem[] = [
     icon: 'calendar-check-outline',
     action: 'reading-plans',
   },
+  { id: 'memorize', labelKey: 'menu.memorize', icon: 'book-heart-outline', action: 'memorize' },
   { id: 'bookmarks', labelKey: 'bookmarks.title', icon: 'bookmark-outline', action: 'bookmarks' },
   { id: 'notes', labelKey: 'notes.title', icon: 'document-text-outline', action: 'notes' },
   {
@@ -152,14 +154,17 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const { user, isAuthenticated, logout } = useAuth();
   const logoutWithUnsavedChanges = useLogoutWithUnsavedChanges();
   const readingPlansOn = useFeature(FEATURES.readingPlans);
+  const memorizeOn = useMemorizeEnabled();
   const plans = usePlanList({ enabled: isAuthenticated });
   const followsAPlan = isAuthenticated && (plans.data?.active.length ?? 0) > 0;
   const visibleRegularItems = useMemo(
     () =>
       regularMenuItems.filter(
-        (item) => item.id !== 'reading-plans' || readingPlansOn || followsAPlan
+        (item) =>
+          (item.id !== 'reading-plans' || readingPlansOn || followsAPlan) &&
+          (item.id !== 'memorize' || memorizeOn)
       ),
-    [readingPlansOn, followsAPlan]
+    [readingPlansOn, followsAPlan, memorizeOn]
   );
 
   const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/+$/, '');
@@ -294,6 +299,9 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     if (item.action === 'reading-plans') {
       onClose();
       router.push('/plans');
+    } else if (item.action === 'memorize') {
+      onClose();
+      router.push('/memorize' as never);
     } else if (item.action === 'bookmarks') {
       onClose();
       router.push('/bookmarks');
@@ -358,6 +366,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const panGesture = useMemo(
     () =>
       Gesture.Pan()
+        // Only a drag to the right closes the menu; a vertical drag belongs to the list, which
+        // scrolls when its rows do not fit (a coach's menu on a smaller phone)
+        .activeOffsetX(10)
+        .failOffsetY([-12, 12])
         .onUpdate((event) => {
           translateX.value = Math.max(0, event.translationX);
         })

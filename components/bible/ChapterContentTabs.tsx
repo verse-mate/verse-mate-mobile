@@ -169,6 +169,8 @@ export function ChapterContentTabs({
   const pillLeft = useSharedValue(initialIndex);
   const pillRight = useSharedValue(initialIndex);
   const pillTarget = useSharedValue(initialIndex);
+  // The distance between two tabs in points, so the pill settles as gently as every switcher's
+  const pillStep = useSharedValue(0);
   useAnimatedReaction(
     () => effectiveTabProgress.value,
     (current) => {
@@ -176,7 +178,7 @@ export function ChapterContentTabs({
       const idx = tabs.findIndex((t) => t.id === current);
       if (idx < 0 || idx === pillTarget.value) return;
       pillTarget.value = idx;
-      stretchTo(pillLeft, pillRight, idx);
+      stretchTo(pillLeft, pillRight, idx, pillStep.value);
     },
     [tabs]
   );
@@ -195,6 +197,9 @@ export function ChapterContentTabs({
           widestLabel + spacing.sm * 2
         )
       : 0;
+  useEffect(() => {
+    pillStep.value = tabWidth > 0 ? tabWidth + TAB_GAP : 0;
+  }, [tabWidth, pillStep]);
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   /**
