@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -142,6 +143,9 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
   );
 }
 
+const TIGHT_TABS_BELOW = 340;
+const TIGHT_TABS_FONT_SCALE = 1.2;
+
 export function Tabs<T extends string>({
   items,
   active,
@@ -155,6 +159,8 @@ export function Tabs<T extends string>({
   testIDPrefix?: string;
 }) {
   const { colors, header } = usePalette();
+  const { width, fontScale } = useWindowDimensions();
+  const tight = width / Math.min(fontScale, header.maxFontScale) < TIGHT_TABS_BELOW;
   // The gold pill slides to the tab that was tapped
   const slide = useSwitcherSlide(
     Math.max(
@@ -180,17 +186,23 @@ export function Tabs<T extends string>({
               accessibilityState={{ selected: on }}
               onPress={() => onChange(item.key)}
               onLayout={slide.onTabLayout(index)}
-              style={styles.tabArea}
+              style={[styles.tabArea, tight && styles.tabAreaTight]}
               testID={`${testIDPrefix}-${item.key}`}
             >
-              <View style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}>
+              <View
+                style={[
+                  styles.tab,
+                  tight && styles.tabTight,
+                  on && !slide.ready && { backgroundColor: colors.gold },
+                ]}
+              >
                 <SwitcherLabel
                   slide={slide}
                   index={index}
                   activeColor={colors.onGold}
                   inactiveColor={colors.textPrimary}
                   numberOfLines={1}
-                  maxFontSizeMultiplier={header.maxFontScale}
+                  maxFontSizeMultiplier={tight ? TIGHT_TABS_FONT_SCALE : header.maxFontScale}
                   style={[
                     styles.tabText,
                     on
@@ -770,6 +782,8 @@ const styles = StyleSheet.create({
     marginVertical: -pillSpecs.switcher.inset,
     justifyContent: 'center',
   },
+  tabAreaTight: { flexBasis: 'auto' },
+  tabTight: { paddingHorizontal: spacing.xs },
   tab: {
     height: pillSpecs.switcher.tabHeight,
     paddingHorizontal: spacing.sm,

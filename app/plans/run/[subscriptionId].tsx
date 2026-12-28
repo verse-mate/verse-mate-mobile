@@ -60,9 +60,6 @@ import {
 type Overlay = 'menu' | 'catch-up' | 'finish' | null;
 
 const CELL = 52;
-/** A missed day's tile: dimmed, so the days that were read and the days to come stand out */
-const MISSED_OPACITY = 0.45;
-
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
 
 function leadingCompleteDays(run: Run): number {
@@ -478,8 +475,13 @@ function StripCell({
             // Number tile rule: grey fill, no outline, gold when current. A finished day is a
             // wash of gold with a gold number and a tick; a missed one is the plain tile, dimmed.
             // The tick sits in the tile's corner, so the number stays in the middle of every tile.
-            backgroundColor: on ? colors.gold : day.complete ? colors.goldTile : colors.control,
-            opacity: missed && !on ? MISSED_OPACITY : 1,
+            backgroundColor: on
+              ? colors.gold
+              : day.complete
+                ? colors.goldTint
+                : missed
+                  ? colors.backgroundTint
+                  : colors.control,
           },
         ]}
       >
@@ -487,7 +489,13 @@ function StripCell({
           style={[
             styles.cellNumber,
             {
-              color: on ? activeText : day.complete ? colors.goldText : colors.textPrimary,
+              color: on
+                ? activeText
+                : day.complete
+                  ? colors.goldText
+                  : missed
+                    ? colors.textTertiary
+                    : colors.textPrimary,
               fontWeight: on
                 ? fontWeights.onGold
                 : day.complete

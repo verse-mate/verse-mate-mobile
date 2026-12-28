@@ -80,7 +80,9 @@ export function InSpanish() {
 }
 
 const LARGE = 2;
-const LARGE_IN_TABS = 1.3;
+const LARGE_IN_BARS = 1.3;
+const LARGE_IN_TIGHT_TABS = 1.2;
+const HEADER_BOTTOM = 60;
 
 export function LargeText() {
   useLayoutEffect(() => {
@@ -90,7 +92,10 @@ export function LargeText() {
       for (const element of document.querySelectorAll<HTMLElement>('#root [dir="auto"], input')) {
         if (grown.has(element)) continue;
         grown.add(element);
-        const scale = element.closest('[role="tablist"]') ? LARGE_IN_TABS : LARGE;
+        const inHeader = element.getBoundingClientRect().bottom < HEADER_BOTTOM;
+        const inTabs = element.closest('[role="tablist"]');
+        const inBars = inTabs && window.innerWidth < 340 ? LARGE_IN_TIGHT_TABS : LARGE_IN_BARS;
+        const scale = inHeader || inTabs ? inBars : LARGE;
         const { fontSize, lineHeight } = getComputedStyle(element);
         element.style.fontSize = `${Number.parseFloat(fontSize) * scale}px`;
         if (lineHeight !== 'normal')
