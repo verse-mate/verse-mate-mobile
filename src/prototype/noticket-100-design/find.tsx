@@ -8,6 +8,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Results } from '@/app/plans/index';
@@ -77,7 +78,14 @@ export function Find({ loading, query: asked = '', atEnd, topics: onServer, seeA
   const [typed, setTyped] = useState(asked);
   const [query, setQuery] = useState(asked);
   const page = useRef<ScrollViewInstance>(null);
-  const field = useRef(0);
+  const field = useRef<ViewInstance>(null);
+  const showField = () => {
+    const content = page.current?.getInnerViewRef();
+    if (content)
+      field.current?.measureLayout(content, (_, y) =>
+        page.current?.scrollTo({ y: y - spacing.md })
+      );
+  };
   const catalog = usePlanCatalog();
   const search = usePlanSearch(query);
   const searching = query.trim().length > 0;
@@ -98,20 +106,16 @@ export function Find({ loading, query: asked = '', atEnd, topics: onServer, seeA
       keyboardShouldPersistTaps="handled"
       onContentSizeChange={() => atEnd && page.current?.scrollToEnd({ animated: false })}
     >
+      {!searching && pending ? <CarouselLoading /> : null}
       {!searching && !pending && featured.length > 0 ? <Carousel plans={featured} /> : null}
-      <View
-        style={styles.side}
-        onLayout={({ nativeEvent }) => {
-          field.current = nativeEvent.layout.y;
-        }}
-      >
+      <View ref={field} style={styles.side}>
         <SearchField
           value={typed}
           onChangeText={(value) => {
             setTyped(value);
             if (!value.trim()) setQuery('');
           }}
-          onFocus={() => page.current?.scrollTo({ y: field.current - spacing.md })}
+          onFocus={showField}
           onSubmitEditing={() => setQuery(typed)}
           onClear={clear}
           placeholder={t('reading_plans.home.searchPlans')}
@@ -154,23 +158,42 @@ function Heading({ children }: { children: string }) {
   );
 }
 
-function Carousel({ plans }: { plans: PlanCard[] }) {
-  const { t } = useTranslation();
-  const { colors } = usePalette();
-  const words = useNewWords();
+function useFeaturedWidth(one: boolean) {
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [at, setAt] = useState(0);
-  const one = plans.length === 1;
   const left = height - insets.top - insets.bottom - AROUND_FEATURED;
   const tallest =
     Math.max(FEATURED_MIN_HEIGHT, Math.min(height * FEATURED_MAX_SHARE_OF_HEIGHT, left)) *
     Math.max(1, fontScale);
-  const card = Math.min(
+  return Math.min(
     width - pageSpecs.sidePadding * 2 - (one ? 0 : NEXT_CARD_SHOWS),
     FEATURED_MAX_WIDTH,
     tallest * COVER_RATIO
   );
+}
+
+function CarouselLoading() {
+  const { colors } = usePalette();
+  const width = useFeaturedWidth(false);
+  const fill = { backgroundColor: colors.control };
+  return (
+    <View style={styles.carousel}>
+      <View style={[styles.waiting, fill, { width, height: width / COVER_RATIO }]} />
+      <View style={styles.dots}>
+        <View style={[styles.dot, fill]} />
+      </View>
+    </View>
+  );
+}
+
+function Carousel({ plans }: { plans: PlanCard[] }) {
+  const { t } = useTranslation();
+  const { colors } = usePalette();
+  const words = useNewWords();
+  const { width } = useWindowDimensions();
+  const one = plans.length === 1;
+  const card = useFeaturedWidth(one);
+  const [at, setAt] = useState(0);
   const step = card + pageSpecs.itemGap;
   const allShown = plans.length * step + pageSpecs.sidePadding * 2 - pageSpecs.itemGap <= width;
   return (
@@ -213,7 +236,7 @@ function Carousel({ plans }: { plans: PlanCard[] }) {
               key={plan.slug}
               style={[
                 styles.dot,
-                { backgroundColor: i === at ? colors.gold : colors.control },
+                { backgroundColor: i === at ? colors.gold : colors.textTertiary },
                 i === at && styles.dotOn,
               ]}
             />
@@ -228,7 +251,6 @@ function Topics({ topics }: { topics: Topic[] }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const words = useNewWords();
-  const counted = topics.some((topic) => topic.plans.length > 1);
   const rows =
     topics.length > TOPICS_IN_ONE_ROW
       ? [topics.filter((_, i) => i % 2 === 0), topics.filter((_, i) => i % 2 === 1)]
@@ -250,7 +272,7 @@ function Topics({ topics }: { topics: Topic[] }) {
                 <Tappable
                   key={topic.slug}
                   accessibilityRole="button"
-                  accessibilityLabel={counted ? `${topic.title}, ${detailOf(topic)}` : topic.title}
+                  accessibilityLabel={`${topic.title}, ${detailOf(topic)}`}
                   onPress={() =>
                     topic.plans.length > 1
                       ? topic.slug === 'life-of-jesus' && go('find/topic-open')
@@ -264,11 +286,9 @@ function Topics({ topics }: { topics: Topic[] }) {
                   <PlanCover slug={topic.plans[0].slug} title={topic.title} size="mini" />
                   <View>
                     <Text style={[text.body, { color: colors.textPrimary }]}>{topic.title}</Text>
-                    {counted ? (
-                      <Text style={[text.label, { color: colors.textSecondary }]}>
-                        {detailOf(topic)}
-                      </Text>
-                    ) : null}
+                    <Text style={[text.label, { color: colors.textSecondary }]}>
+                      {detailOf(topic)}
+                    </Text>
                   </View>
                 </Tappable>
               ))}
@@ -375,6 +395,7 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: pageSpecs.sidePadding, gap: pageSpecs.itemGap },
   section: { gap: pageSpecs.labelGap },
   carousel: { gap: spacing.md },
+  waiting: { marginHorizontal: pageSpecs.sidePadding, borderRadius: radii.lg },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: radii.full },
   dotOn: { width: 24 },

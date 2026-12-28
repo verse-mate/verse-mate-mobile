@@ -12,7 +12,13 @@ const DRAWN_RUNS: Record<string, string> = {
 };
 
 type Move = typeof router.push;
-const addressOf = (state: string) => `/noticket-100-design/${state}` as Href;
+const themeShown = () => {
+  if (Platform.OS !== 'web') return '';
+  const { hash, search } = window.location;
+  const theme = new URLSearchParams(hash.split('?')[1] ?? search).get('theme');
+  return theme ? `?theme=${theme}` : '';
+};
+const addressOf = (state: string) => `/noticket-100-design/${state}${themeShown()}` as Href;
 export const go = (state: string) => router.push(addressOf(state));
 
 const drawn = (href: Href): string | null => {

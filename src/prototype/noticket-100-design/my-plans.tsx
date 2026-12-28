@@ -114,6 +114,7 @@ function Latest({ run }: { run: RunSummary }) {
       <Tappable
         accessible={false}
         focusable={false}
+        tabIndex={-1}
         onPress={() => openRun(run)}
         style={sideBySide ? styles.sideCover : undefined}
       >
