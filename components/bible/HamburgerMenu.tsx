@@ -366,6 +366,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const panGesture = useMemo(
     () =>
       Gesture.Pan()
+        // Only a drag to the right closes the menu; a vertical drag belongs to the list, which
+        // scrolls when its rows do not fit (a coach's menu on a smaller phone)
+        .activeOffsetX(10)
+        .failOffsetY([-12, 12])
         .onUpdate((event) => {
           translateX.value = Math.max(0, event.translationX);
         })
