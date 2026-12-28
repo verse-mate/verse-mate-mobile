@@ -623,6 +623,12 @@ function RootLayoutInner() {
               }}
             />
             <Stack.Screen
+              name="memorize"
+              options={{
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
               name="jesus"
               options={{
                 headerShown: false,

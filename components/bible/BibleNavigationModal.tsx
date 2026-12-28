@@ -153,6 +153,8 @@ interface BibleNavigationModalProps {
   initialTopicCategory?: TopicCategory;
   /** Whether to use the native Modal component (default: true) */
   useModalComponent?: boolean;
+  /** Only the Old and New Testament tabs: for picking a verse (Memorize), not for going somewhere */
+  bibleOnly?: boolean;
   /** Optional shared value for vertical translation (for external gesture control) */
   customTranslateY?: SharedValue<number>;
 }
@@ -195,6 +197,7 @@ function BibleNavigationModalComponent({
   onSelectChapter,
   onSelectTopic,
   onSelectVerse,
+  bibleOnly = false,
   initialTab,
   initialTopicCategory,
   useModalComponent = true,
@@ -215,7 +218,7 @@ function BibleNavigationModalComponent({
   // order — rather than a chain of ternaries — is what keeps the pill under the
   // right tab when one is added; the previous chain silently parked anything
   // that was not OT or NT on the third stop.
-  const TAB_ORDER: TabType[] = ['OT', 'NT', 'JESUS', 'TOPICS'];
+  const TAB_ORDER: TabType[] = bibleOnly ? ['OT', 'NT'] : ['OT', 'NT', 'JESUS', 'TOPICS'];
   // Four tabs do not fit "Old Testament" / "New Testament" on a narrow phone —
   // they shrank to fit while "Jesus" and "Topics" stayed full size, so the row
   // read as uneven and the long ones were barely legible. Web abbreviates below
@@ -1029,51 +1032,55 @@ function BibleNavigationModalComponent({
           </SwitcherLabel>
         </Tappable>
 
-        <Tappable
-          onPress={() => handleTabChange('JESUS')}
-          style={styles.testamentTab}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: selectedTab === 'JESUS' }}
-          testID="tab-jesus"
-          hitSlop={SWITCHER_HIT_SLOP}
-        >
-          <SwitcherLabel
-            slide={mainPill}
-            index={TAB_ORDER.indexOf('JESUS')}
-            activeColor={colors.onGold}
-            inactiveColor={colors.textPrimary}
-            style={[
-              styles.testamentTabText,
-              selectedTab === 'JESUS' && styles.testamentTabTextActive,
-            ]}
-            numberOfLines={1}
-          >
-            {t('navigation.jesus', 'Jesus')}
-          </SwitcherLabel>
-        </Tappable>
+        {bibleOnly ? null : (
+          <>
+            <Tappable
+              onPress={() => handleTabChange('JESUS')}
+              style={styles.testamentTab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: selectedTab === 'JESUS' }}
+              testID="tab-jesus"
+              hitSlop={SWITCHER_HIT_SLOP}
+            >
+              <SwitcherLabel
+                slide={mainPill}
+                index={TAB_ORDER.indexOf('JESUS')}
+                activeColor={colors.onGold}
+                inactiveColor={colors.textPrimary}
+                style={[
+                  styles.testamentTabText,
+                  selectedTab === 'JESUS' && styles.testamentTabTextActive,
+                ]}
+                numberOfLines={1}
+              >
+                {t('navigation.jesus', 'Jesus')}
+              </SwitcherLabel>
+            </Tappable>
 
-        <Tappable
-          onPress={() => handleTabChange('TOPICS')}
-          style={styles.testamentTab}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: selectedTab === 'TOPICS' }}
-          testID="tab-topics"
-          hitSlop={SWITCHER_HIT_SLOP}
-        >
-          <SwitcherLabel
-            slide={mainPill}
-            index={TAB_ORDER.indexOf('TOPICS')}
-            activeColor={colors.onGold}
-            inactiveColor={colors.textPrimary}
-            style={[
-              styles.testamentTabText,
-              selectedTab === 'TOPICS' && styles.testamentTabTextActive,
-            ]}
-            numberOfLines={1}
-          >
-            {t('navigation.topics', 'Topics')}
-          </SwitcherLabel>
-        </Tappable>
+            <Tappable
+              onPress={() => handleTabChange('TOPICS')}
+              style={styles.testamentTab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: selectedTab === 'TOPICS' }}
+              testID="tab-topics"
+              hitSlop={SWITCHER_HIT_SLOP}
+            >
+              <SwitcherLabel
+                slide={mainPill}
+                index={TAB_ORDER.indexOf('TOPICS')}
+                activeColor={colors.onGold}
+                inactiveColor={colors.textPrimary}
+                style={[
+                  styles.testamentTabText,
+                  selectedTab === 'TOPICS' && styles.testamentTabTextActive,
+                ]}
+                numberOfLines={1}
+              >
+                {t('navigation.topics', 'Topics')}
+              </SwitcherLabel>
+            </Tappable>
+          </>
+        )}
       </View>
     </View>
   );
