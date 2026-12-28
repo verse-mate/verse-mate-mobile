@@ -37,6 +37,7 @@ import { useNewWords } from './copy';
 import { Fresh, go } from './state';
 
 const FITS_WITHOUT_SEE_ALL = 3;
+const CARD_WIDTH = 216;
 const CARDS_IN_A_SHELF = 10;
 const TOPICS_IN_ONE_ROW = 3;
 const NEXT_CARD_SHOWS = 24;
@@ -264,37 +265,36 @@ function Topics({ topics }: { topics: Topic[] }) {
       <View style={[styles.side, styles.headingRow]}>
         <Heading>{words.topics}</Heading>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={styles.tiles}>
-          {rows.map((row) => (
-            <View key={row[0].slug} style={styles.tileRow}>
-              {row.map((topic) => (
-                <Tappable
-                  key={topic.slug}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${topic.title}, ${detailOf(topic)}`}
-                  onPress={() =>
-                    topic.plans.length > 1
-                      ? topic.slug === 'life-of-jesus' && go('find/topic-open')
-                      : openPlan(topic.plans[0].slug)
-                  }
-                  style={[
-                    styles.tile,
-                    { backgroundColor: colors.card, borderColor: colors.control },
-                  ]}
-                >
-                  <PlanCover slug={topic.plans[0].slug} title={topic.title} size="mini" />
-                  <View>
-                    <Text style={[text.body, { color: colors.textPrimary }]}>{topic.title}</Text>
-                    <Text style={[text.label, { color: colors.textSecondary }]}>
-                      {detailOf(topic)}
-                    </Text>
-                  </View>
-                </Tappable>
-              ))}
-            </View>
-          ))}
-        </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tiles}
+      >
+        {rows.map((row) => (
+          <View key={row[0].slug} style={styles.tileRow}>
+            {row.map((topic) => (
+              <Tappable
+                key={topic.slug}
+                accessibilityRole="button"
+                accessibilityLabel={`${topic.title}, ${detailOf(topic)}`}
+                onPress={() =>
+                  topic.plans.length > 1
+                    ? topic.slug === 'life-of-jesus' && go('find/topic-open')
+                    : openPlan(topic.plans[0].slug)
+                }
+                style={[styles.tile, { backgroundColor: colors.card, borderColor: colors.control }]}
+              >
+                <PlanCover slug={topic.plans[0].slug} title={topic.title} size="mini" />
+                <View>
+                  <Text style={[text.body, { color: colors.textPrimary }]}>{topic.title}</Text>
+                  <Text style={[text.label, { color: colors.textSecondary }]}>
+                    {detailOf(topic)}
+                  </Text>
+                </View>
+              </Tappable>
+            ))}
+          </View>
+        ))}
       </ScrollView>
     </View>
   );
@@ -399,12 +399,13 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: radii.full },
   dotOn: { width: 24 },
-  tiles: { paddingHorizontal: pageSpecs.sidePadding, gap: spacing.sm },
-  tileRow: { flexDirection: 'row', gap: spacing.sm },
+  tiles: { flexDirection: 'column', paddingHorizontal: pageSpecs.sidePadding, gap: spacing.sm },
+  tileRow: { flexDirection: 'row', gap: pageSpecs.itemGap },
   tile: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    minWidth: CARD_WIDTH,
     minHeight: 56,
     paddingVertical: spacing.xs,
     paddingLeft: spacing.sm,
@@ -420,6 +421,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  card: { width: 216 },
+  card: { width: CARD_WIDTH },
   cardTitle: { fontWeight: fontWeights.semibold, marginTop: spacing.sm },
 });
