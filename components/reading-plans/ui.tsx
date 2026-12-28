@@ -227,7 +227,7 @@ const COVER_SIZES = {
   mini: { width: PLAN_BAR_CIRCLE, height: PLAN_BAR_CIRCLE, borderRadius: radii.full },
   // The banner on a plan's own page has the pictures' own shape, so the whole picture shows and
   // the words sit under its subject rather than across it
-  hero: { width: '100%' as const, flexDirection: 'row' as const },
+  hero: { width: '100%' as const, flexGrow: 1, flexDirection: 'row' as const },
 };
 
 /**
