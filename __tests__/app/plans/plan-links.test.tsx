@@ -3,18 +3,28 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
 import * as Linking from 'expo-linking';
-import { ExpoRoot, router, useIsFocused, useLocalSearchParams, usePathname } from 'expo-router';
+import {
+  ExpoRoot,
+  router,
+  useIsFocused,
+  useLocalSearchParams,
+  useNavigationContainerRef,
+  usePathname,
+} from 'expo-router';
 import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs';
 import { HttpResponse, http } from 'msw';
 import { useEffect } from 'react';
-import { Text } from 'react-native';
+import { DeviceEventEmitter, Text } from 'react-native';
 import * as RootLayout from '@/app/_layout';
+import * as NativeIntent from '@/app/+native-intent';
+import Start from '@/app/index';
 import * as PlansLayout from '@/app/plans/_layout';
 import Devotional from '@/app/plans/devotional';
 import PlanDay from '@/app/plans/run/[subscriptionId]';
 import PlanSettings from '@/app/plans/run/[subscriptionId]/settings';
 import { returnToPlanDay } from '@/components/reading-plans/open-segment';
 import * as TokenStorage from '@/lib/auth/token-storage';
+import { OPENED_FROM_OUTSIDE } from '@/utils/open-from-outside';
 import {
   MOCK_ACCOUNT,
   mockRunId,
@@ -37,7 +47,24 @@ jest.mock('@/lib/perf', () => ({
   ...jest.requireActual('@/lib/perf'),
   installPerfSession: () => () => {},
 }));
-jest.mock('@/hooks/use-push-notifications', () => ({ usePushNotifications: () => {} }));
+const mockTapped: { response: unknown } = { response: null };
+jest.mock('expo-notifications', () => ({
+  DEFAULT_ACTION_IDENTIFIER: 'tap',
+  setNotificationHandler: () => {},
+  PermissionStatus: { UNDETERMINED: 'undetermined' },
+  IosAuthorizationStatus: { AUTHORIZED: 2, PROVISIONAL: 3, EPHEMERAL: 4 },
+  getPermissionsAsync: async () => ({ status: 'denied' }),
+  getAllScheduledNotificationsAsync: async () => [],
+  getPresentedNotificationsAsync: async () => [],
+  clearLastNotificationResponse: () => {},
+  // Like the real one, which reads the tap that started the app after the first render
+  useLastNotificationResponse: () => {
+    const { useLayoutEffect, useState } = jest.requireActual('react');
+    const [response, setResponse] = useState(undefined);
+    useLayoutEffect(() => setResponse(mockTapped.response), []);
+    return response;
+  },
+}));
 jest.mock('@/hooks/use-plan-reminders', () => ({ usePlanReminders: () => {} }));
 jest.mock('@/hooks/topics/use-cached-topics', () => ({ preloadAllTopicsCache: async () => {} }));
 jest.mock('@/src/services/versionPolicy', () => ({
@@ -49,6 +76,7 @@ jest.mock('@/components/bible/MobileAudioPlayerRoot', () => ({
 jest.mock('@/components/launch/LaunchAnimation', () => ({ LaunchAnimation: () => null }));
 
 let here = { path: '', params: {} as Record<string, unknown> };
+let rootState: () => unknown = () => null;
 let opened: string[] = [];
 let seen: string[] = [];
 
@@ -56,6 +84,8 @@ const at = (name: string) =>
   function Screen() {
     const path = usePathname();
     const params = useLocalSearchParams();
+    const container = useNavigationContainerRef();
+    rootState = () => container.getRootState();
     useEffect(() => {
       opened.push(name);
     }, []);
@@ -67,6 +97,7 @@ const at = (name: string) =>
   };
 
 const SCREENS = {
+  '+native-intent': NativeIntent as never,
   _layout: RootLayout as never,
   index: at('start'),
   'bible/[bookId]/[chapterNumber]': at('chapter'),
@@ -77,6 +108,7 @@ const SCREENS = {
   'plans/index': at('home'),
   'plans/[slug]': at('plan'),
   'plans/devotional': at('devotional'),
+  'plans/streak': at('streak'),
   'plans/run/[subscriptionId]': at('day'),
   'plans/run/[subscriptionId]/settings': at('settings'),
 };
@@ -86,8 +118,9 @@ const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50))
 
 async function launch(url: string | null, location: string, screens: object = SCREENS) {
   jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(url);
-  render(<ExpoRoot context={inMemoryContext(screens as never)} location={location} />);
+  const app = render(<ExpoRoot context={inMemoryContext(screens as never)} location={location} />);
   await settle();
+  return app;
 }
 
 async function receive(url: string) {
@@ -104,7 +137,15 @@ const back = async () => {
   await settle();
 };
 
+const tap = (data: object) => {
+  mockTapped.response = {
+    actionIdentifier: 'tap',
+    notification: { request: { identifier: 'n1', content: { data } } },
+  };
+};
+
 beforeEach(async () => {
+  mockTapped.response = null;
   process.env.EXPO_PUBLIC_WEB_URL = 'https://app.versemate.org';
   opened = [];
   listeners = [];
@@ -207,7 +248,7 @@ it.each(['/bible/40/1?plan=r1&day=1&seg=1', '/plans/devotional?plan=r1&day=1&seg
 );
 
 const OTHER_LINKS: [string, string, Record<string, string>][] = [
-  ['versemate:///bible/43/3', '/bible/43/3', { bookId: '43', chapterNumber: '3' }],
+  ['versemate:///bible/43/3', '/bible/43/3', { bookId: '43', chapterNumber: '3', tab: 'bible' }],
   [
     'https://app.versemate.org/bible/john/3?tab=summary',
     '/bible/43/3',
@@ -243,6 +284,103 @@ it.each(['/bible/1/1', '/plans/run/r2?day=1'])(
     expect(here.params).toMatchObject({ plan: 'r1', day: '1', seg: '1' });
   }
 );
+
+type State = { index: number; routes: { name: string; state?: State }[] };
+
+/** Every screen that is open, from the first one to the one in front */
+const openScreens = (state = rootState() as State): string[] =>
+  state.routes
+    .slice(0, state.index + 1)
+    .flatMap((route) => (route.state ? openScreens(route.state) : [route.name]));
+
+const HOME = 'index';
+const CHAPTER = 'bible/[bookId]/[chapterNumber]';
+const CHAIN: Record<string, string[]> = {
+  '/plans': [HOME],
+  '/plans/hope': [HOME, '[slug]'],
+  '/plans/run/r1?day=2': [HOME, 'run/[subscriptionId]'],
+  '/plans/run/r1/settings': [HOME, 'run/[subscriptionId]/settings'],
+  '/plans/devotional?plan=r1&day=1&seg=0': [HOME, 'devotional'],
+  '/plans/streak': [HOME, 'streak'],
+  '/bible/40/1?plan=r1&day=1&seg=1': [CHAPTER],
+  '/bible/43/3': [CHAPTER],
+  '/jesus/life': ['jesus/life'],
+};
+const CHAIN_LINKS = Object.keys(CHAIN);
+
+describe('links one after the other', () => {
+  it.each(CHAIN_LINKS)(
+    'open only their own screens after a cold start on %s',
+    async (first) => {
+      await launch(`versemate://${first}`, first);
+      expect(openScreens()).toEqual(CHAIN[first]);
+
+      for (const second of CHAIN_LINKS) {
+        for (const link of [second, first]) {
+          await receive(`versemate://${link}`);
+          expect([first, second, link, ...openScreens()]).toEqual([
+            first,
+            second,
+            link,
+            ...CHAIN[link],
+          ]);
+        }
+      }
+    },
+    30000
+  );
+
+  it.each([
+    ['a chapter', '/bible/1/1', []],
+    ['the plans, opened from a chapter', '/bible/1/1', ['/plans', '/plans/run/r2?day=1']],
+    ['a plan opened with no plans home', '/bible/1/1', ['/plans/run/r2?day=1', '/plans/hope']],
+  ])(
+    'open only their own screens over %s',
+    async (_name, start, pushed) => {
+      for (const link of CHAIN_LINKS) {
+        const { unmount } = await launch(null, start);
+        for (const href of pushed) act(() => router.push(href as never));
+        await settle();
+        await receive(`versemate://${link}`);
+        expect([link, ...openScreens()]).toEqual([link, ...CHAIN[link]]);
+        unmount();
+        listeners = [];
+      }
+    },
+    30000
+  );
+
+  it('close the full screen player, which is over every screen', async () => {
+    const closed = jest.fn();
+    const opened = DeviceEventEmitter.addListener(OPENED_FROM_OUTSIDE, closed);
+    await launch(null, '/bible/1/1');
+    await receive('versemate:///plans');
+    opened.remove();
+
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a tapped notification that starts the app', () => {
+  const SCREENS_AND_START = { ...SCREENS, index: Start };
+
+  it('opens the plan day of a plan reminder', async () => {
+    tap({ subscriptionId: 'r1', slug: 'hope' });
+    await launch(null, '/', SCREENS_AND_START);
+    await settle();
+
+    expect(here.path).toBe('/plans/run/r1');
+    expect(openScreens()).toEqual([HOME, 'run/[subscriptionId]']);
+  });
+
+  it('opens the verse of a verse notification', async () => {
+    tap({ deepLink: 'versemate:///bible/43/3?verseStart=16' });
+    await launch(null, '/', SCREENS_AND_START);
+
+    expect(here.path).toBe('/bible/43/3');
+    expect(openScreens()).toEqual([CHAPTER]);
+  });
+});
 
 describe('a link to a run, on the real plan screens', () => {
   const RUN = mockRunId(1);
@@ -284,6 +422,24 @@ describe('a link to a run, on the real plan screens', () => {
         expect(here).toEqual({ path: '/plans', params: { notice: 'no-longer-followed' } })
       );
       expect(router.canGoBack()).toBe(false);
+    }
+  );
+
+  it.each([
+    ['signed out', RUN, null],
+    ['of another account', mockRunId(99), MOCK_ACCOUNT],
+  ])(
+    'leaves one plans home, and nothing else, for a run %s while the app is open',
+    async (_who, id, account) => {
+      setMockReadingPlansAccount(account);
+      await launch(null, '/bible/1/1', REAL);
+      for (const [link] of ofRun(id)) {
+        await receive(`versemate://${link}`);
+        await waitFor(() => expect(here.path).toBe('/plans'));
+        await settle();
+        expect([link, ...openScreens()]).toEqual([link, HOME]);
+        expect(router.canGoBack()).toBe(false);
+      }
     }
   );
 

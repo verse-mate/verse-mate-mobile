@@ -324,7 +324,7 @@ export default function ChapterScreen() {
   const { activeTab, setActiveTab } = useActiveTab();
 
   // Get active view from persistence
-  const { activeView, setActiveView } = useActiveView();
+  const { activeView, setActiveView, isLoading: isViewLoading } = useActiveView();
 
   const handleSelectVerse = useCallback(
     (
@@ -421,17 +421,20 @@ export default function ChapterScreen() {
   // Hook fires VIEW_MODE_DURATION event when view mode changes or on unmount
   useViewModeDuration(activeView, bookId, chapterNumber, bibleVersion);
 
-  // Ensure deep-linked verse jumps use Bible view so scroll-to-verse can run
+  // Ensure deep-linked verse jumps use Bible view so scroll-to-verse can run, and that a passage
+  // opens on its text when the reader was last on Insight
   // Only force on initial mount, not when user switches tabs manually
   const hasSetInitialView = useRef(false);
+  const opensText = !!targetVerse || linkedToPlan || params.tab === 'bible';
   useEffect(() => {
-    if (targetVerse && !hasSetInitialView.current) {
+    if (opensText && !hasSetInitialView.current) {
       hasSetInitialView.current = true;
-      if (activeView !== 'bible') {
+      // While the stored view is still being read it can turn out to be Insight
+      if (activeView !== 'bible' || isViewLoading) {
         setActiveView('bible');
       }
     }
-  }, [targetVerse, activeView, setActiveView]);
+  }, [opensText, activeView, isViewLoading, setActiveView]);
 
   // Verse-of-the-day widget re-entry: when arriving from the widget on a
   // specific verse, record the dive-deeper event once. The existing

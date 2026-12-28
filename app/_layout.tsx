@@ -64,7 +64,8 @@ import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
 import { runAfterInteractions } from '@/utils/after-interactions';
-import { openPlanLink, planLinkRoute } from '@/utils/plan-link';
+import { openAtLaunch, openFromOutside } from '@/utils/open-from-outside';
+import { planLinkRoute } from '@/utils/plan-link';
 import {
   buildWidgetVerseRoute,
   parseChapterShareUrl,
@@ -217,6 +218,8 @@ function RootLayoutInner() {
    * Falls back to Genesis 1 for invalid links.
    */
   useEffect(() => {
+    const router = { replace: openFromOutside };
+
     /**
      * Process a deep link URL
      *
@@ -232,7 +235,8 @@ function RootLayoutInner() {
 
       const planRoute = planLinkRoute(url);
       if (planRoute) {
-        openPlanLink(planRoute, launched);
+        if (launched) openAtLaunch(planRoute);
+        else openFromOutside(planRoute);
         return;
       }
 
@@ -252,7 +256,7 @@ function RootLayoutInner() {
         // the routing table can be tested without mounting the root layout.
         const jesusRoute = resolveJesusDeepLink(url);
         if (jesusRoute) {
-          router.replace(jesusRoute as never);
+          router.replace(jesusRoute);
           return;
         }
 
@@ -349,10 +353,8 @@ function RootLayoutInner() {
           return;
         }
 
-        // Navigate to the chapter (preserving a deep-linked insight tab)
-        router.replace(
-          tab ? `/bible/${bookId}/${chapterNumber}?tab=${tab}` : `/bible/${bookId}/${chapterNumber}`
-        );
+        // Navigate to the chapter: its text, or the insight tab the link names
+        router.replace(`/bible/${bookId}/${chapterNumber}?tab=${tab ?? 'bible'}`);
       } catch (error) {
         // TODO: Track analytics - deep_link_failed with { url, error: error.message }
         console.error('Error handling deep link:', error);
@@ -396,7 +398,7 @@ function RootLayoutInner() {
         (Linking as any).removeEventListener('url', listener);
       }
     };
-  }, [router]);
+  }, []);
 
   // Best-effort Android widget-install detection (GH-265, Task 18.4).
   // On every foreground, query whether the Verse-of-the-Day widget is on the

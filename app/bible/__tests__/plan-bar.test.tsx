@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -24,6 +25,7 @@ import {
   useSaveLastRead,
   useTopicsSearch,
 } from '@/src/api';
+import { STORAGE_KEYS } from '@/types/bible';
 import {
   mockGospelsPlan,
   mockRunId,
@@ -213,6 +215,35 @@ const inSplitView = () => {
 };
 afterEach(() => {
   deviceInfo.useDeviceInfo = onAPhone;
+});
+
+const insightIsOpen = () =>
+  screen.getByTestId('commentary-view-toggle').props.accessibilityState.selected;
+
+const LINKED: [string, Record<string, string>][] = [
+  ['a passage of a plan', { bookId: '40', chapterNumber: '1', plan: mockRunId(1), day: '1' }],
+  ['a chapter', { bookId: '43', chapterNumber: '3', tab: 'bible' }],
+];
+
+describe('a linked passage, when the reader was last on Insight', () => {
+  // First in the file: the stored view is read only once, by the first chapter that opens
+  it('opens on its text while the stored view is still being read', async () => {
+    await AsyncStorage.setItem(STORAGE_KEYS.ACTIVE_VIEW, 'explanations');
+    renderReader(LINKED[0][1]);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+    expect(insightIsOpen()).toBe(false);
+  });
+
+  it.each(LINKED)('opens %s on its text', async (_name, params) => {
+    const { unmount } = renderReader({ bookId: '43', chapterNumber: '3' });
+    fireEvent.press(await screen.findByTestId('commentary-view-toggle'));
+    await waitFor(() => expect(insightIsOpen()).toBe(true));
+    unmount();
+
+    renderReader(params);
+    await waitFor(() => expect(insightIsOpen()).toBe(false));
+  });
 });
 
 describe('the reader outside a plan', () => {

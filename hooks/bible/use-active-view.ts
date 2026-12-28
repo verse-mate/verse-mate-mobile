@@ -57,7 +57,10 @@ export function useActiveView(): UseActiveViewResult {
 
         const storedView = await AsyncStorage.getItem(STORAGE_KEYS.ACTIVE_VIEW);
 
-        if (isMounted) {
+        // A link chose the view while the stored one was being read
+        if (isMounted && inMemoryCache) {
+          setActiveViewState(inMemoryCache);
+        } else if (isMounted) {
           const finalView = storedView && isViewModeType(storedView) ? storedView : 'bible';
           setActiveViewState(finalView);
           inMemoryCache = finalView; // Update cache
