@@ -102,6 +102,7 @@ describe('reading a plan passage', () => {
     await waitFor(() =>
       expect(hook.result.current.bar && 'onBack' in hook.result.current.bar).toBe(true)
     );
+    expect(hook.result.current.onward?.label).toBe('Finish Day 1');
     act(() => hook.result.current.bar?.onBack());
 
     expect(router.dismissTo).toHaveBeenCalledWith({
