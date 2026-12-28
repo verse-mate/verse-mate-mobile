@@ -11,7 +11,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { ProgressBar } from '@/components/bible/ProgressBar';
-import { BottomBarInsetProvider, useBottomBarInset } from '@/contexts/BottomBarInsetContext';
+import {
+  BottomBarInsetProvider,
+  useBottomBarInset,
+  useCoveredBottom,
+} from '@/contexts/BottomBarInsetContext';
 
 // The bar reports its height to the audio dock while its screen is focused,
 // which needs a navigator these tests do not have.
@@ -81,9 +85,14 @@ describe('ProgressBar', () => {
     expect(screen.getByText('0%')).toBeTruthy();
   });
 
-  it('reports its own height plus the plan bar above it to the audio dock', () => {
+  it('reports its own height plus the plan bar to the audio dock, and only its own as over the page', () => {
     function DockInset() {
-      return <Text testID="dock-inset">{useBottomBarInset()}</Text>;
+      return (
+        <>
+          <Text testID="dock-inset">{useBottomBarInset()}</Text>
+          <Text testID="covered">{useCoveredBottom()}</Text>
+        </>
+      );
     }
     const tree = (extra: number) => (
       <BottomBarInsetProvider>
@@ -100,5 +109,6 @@ describe('ProgressBar', () => {
 
     rerender(tree(64));
     expect(screen.getByTestId('dock-inset').props.children).toBe(81);
+    expect(screen.getByTestId('covered').props.children).toBe(17);
   });
 });

@@ -51,6 +51,7 @@ import { VerseMateTooltip } from '@/components/bible/VerseMateTooltip';
 import { bookHasVisuals, VisualsPanel } from '@/components/bible/VisualsPanel';
 import { JesusPassageLink } from '@/components/jesus/JesusPassageLink';
 import { OfflineContentUnavailable } from '@/components/offline/OfflineContentUnavailable';
+import { type PullOn, PullOnArea } from '@/components/reading-plans/pull-on';
 import { bibleVersions } from '@/constants/bible-versions';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBibleInteraction } from '@/contexts/BibleInteractionContext';
@@ -91,6 +92,9 @@ import { BottomLogo } from './BottomLogo';
 import { ChapterReader } from './ChapterReader';
 import { SkeletonLoader } from './SkeletonLoader';
 import { VerseJumpButton } from './VerseJumpButton';
+
+/** The reading-progress bar floats over this much of the foot of the page */
+const PROGRESS_BAR_ROOM = spacing.lg;
 
 // Styles for the overall ChapterPage component
 const createStyles = (
@@ -575,6 +579,11 @@ export interface ChapterPageProps {
   onChapterFitsScreen?: (bookId: number, chapterNumber: number, fits: boolean) => void;
   passageEndVerse?: number;
   onPassageEnd?: () => void;
+  /**
+   * What pulling on past the end of the Bible text opens, in a reading plan: null while there is
+   * nothing to open. Leave unset outside a plan, where the page has no pull at all.
+   */
+  pullOn?: PullOn | null;
   /** Callback when user taps the screen */
   onTap?: () => void;
   /** Hide the chapter title text (used in split view where parent has a header) */
@@ -638,6 +647,7 @@ export function ChapterPage({
   onChapterFitsScreen,
   passageEndVerse,
   onPassageEnd,
+  pullOn,
   onTap,
   hideChapterTitle = false,
   fabVisible = true,
@@ -1555,6 +1565,12 @@ export function ChapterPage({
   const lastVisibilityPushSv = useSharedValue(0);
   const atBottomSv = useSharedValue(false);
   const bibleDraggingSv = useSharedValue(false);
+  const isAtBibleEnd = useCallback((scrollY: number) => {
+    const viewport = bibleViewportHeightRef.current;
+    const content = bibleContentHeightRef.current;
+    if (viewport === 0 || !bibleHeightIsCompleteRef.current) return false;
+    return content - viewport - scrollY <= BOTTOM_THRESHOLD;
+  }, []);
   const watchesPassageEndSv = useSharedValue(!!passageEndVerse);
   useEffect(() => {
     watchesPassageEndSv.value = !!passageEndVerse;
@@ -2132,80 +2148,87 @@ export function ChapterPage({
         style={[styles.absoluteFill, bibleContainerStyle]}
         pointerEvents={activeView === 'bible' ? 'auto' : 'none'}
       >
-        <Animated.ScrollView
-          ref={animatedScrollRef}
-          style={styles.container}
-          contentContainerStyle={styles.contentContainer}
-          showsVerticalScrollIndicator={true}
-          testID={`chapter-page-scroll-${bookId}-${chapterNumber}-bible`}
-          onScroll={animatedScrollHandler}
-          onLayout={(event) => {
-            bibleViewportHeightRef.current = event.nativeEvent.layout.height;
-            reportBibleFitsOnScreen();
-          }}
-          onContentSizeChange={(_width, height) => {
-            bibleContentHeightRef.current = height;
-            bibleHeightIsCompleteRef.current = bibleTextComplete;
-            reportBibleFitsOnScreen();
-          }}
-          // 1 rather than 16: a Reanimated handler runs on the UI thread, so there is
-          // no reason to throttle it — throttling only ever existed to reduce JS
-          // bridge traffic, and there is none now.
-          scrollEventThrottle={1}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
+        <PullOnArea
+          next={pullOn}
+          scrollY={lastScrollYSv}
+          isAtEnd={isAtBibleEnd}
+          bottomInset={PROGRESS_BAR_ROOM}
         >
-          <TextVisibilityContext.Provider value={textVisibilityContextValue}>
-            <View style={styles.readerContainer} collapsable={false}>
-              {/* Buffer chapters render REAL CONTENT on the native path.
-                 `isPreloading` is true for the pager's prev/next pages, and gating
-                 them to a SkeletonLoader is why swiping never felt instant: the
-                 pager slides to a skeleton, and only after onPageSelected -> JS ->
-                 navigation -> re-render does the chapter actually mount, compile,
-                 measure and create its views. That work is also why swipe cost
-                 tracked chapter length.
-                 MyBible's pager has the adjacent chapter already rendered, so its
-                 swipe is pure native motion with nothing to build — measured at 0
-                 missed vsyncs and a 9ms p99 on this same phone.
-                 The gate existed because mounting a full chapter cost 500-700ms
-                 (May 2026). Windowing removes that reason: a buffer chapter renders
-                 only its top screenful, since its own visibleYRange is null at
-                 scroll 0 and windowing falls back to the window height. */}
-              {displayChapter && (!isPreloading || (nativeTextOn && bufferContentReady)) ? (
-                <ChapterReader
-                  chapter={displayChapter}
-                  activeTab={activeTab}
-                  explanationsOnly={false}
-                  hideChapterTitle={hideChapterTitle}
-                  onContentLayout={handleContentLayout}
-                  onOpenNotes={handleOpenNotes}
-                  filteredHighlights={readerHighlights}
-                  filteredAutoHighlights={autoHighlights}
-                  maxBibleSections={bibleSectionsMax}
-                  bibleVersion={bibleVersion}
-                  bibleLanguage={bibleLanguage}
-                />
-              ) : (
-                // Buffer pages render this skeleton; the active page shows
-                // it briefly while chapter data loads. Removing the
-                // `!isPreloading` gate (tried in 2415153) caused regressions
-                // — putting it back. Distinct testID from chapter-screen-
-                // level skeleton so integration tests waiting for testID=
-                // "skeleton-loader" to disappear don't trip on the 2 buffer
-                // placeholders that are always visible in the 3-page pager.
-                <SkeletonLoader testID="chapter-page-skeleton-buffer" />
-              )}
-            </View>
-          </TextVisibilityContext.Provider>
-          {/* The bridge into the Jesus graph. Sits after the verse column so it
-              never interrupts reading, and renders nothing when the chapter
-              contains no catalogued event — which is most of the Bible.
-              Gated on `!isPreloading` because the pager keeps three pages
-              mounted: without it a single swipe would fire the lookup for the
-              two buffer chapters as well as the one being read. */}
-          {!isPreloading && <JesusPassageLink bookId={bookId} chapter={chapterNumber} />}
-          <BottomLogo />
-        </Animated.ScrollView>
+          <Animated.ScrollView
+            ref={animatedScrollRef}
+            style={styles.container}
+            contentContainerStyle={styles.contentContainer}
+            showsVerticalScrollIndicator={true}
+            testID={`chapter-page-scroll-${bookId}-${chapterNumber}-bible`}
+            onScroll={animatedScrollHandler}
+            onLayout={(event) => {
+              bibleViewportHeightRef.current = event.nativeEvent.layout.height;
+              reportBibleFitsOnScreen();
+            }}
+            onContentSizeChange={(_width, height) => {
+              bibleContentHeightRef.current = height;
+              bibleHeightIsCompleteRef.current = bibleTextComplete;
+              reportBibleFitsOnScreen();
+            }}
+            // 1 rather than 16: a Reanimated handler runs on the UI thread, so there is
+            // no reason to throttle it — throttling only ever existed to reduce JS
+            // bridge traffic, and there is none now.
+            scrollEventThrottle={1}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            <TextVisibilityContext.Provider value={textVisibilityContextValue}>
+              <View style={styles.readerContainer} collapsable={false}>
+                {/* Buffer chapters render REAL CONTENT on the native path.
+                   `isPreloading` is true for the pager's prev/next pages, and gating
+                   them to a SkeletonLoader is why swiping never felt instant: the
+                   pager slides to a skeleton, and only after onPageSelected -> JS ->
+                   navigation -> re-render does the chapter actually mount, compile,
+                   measure and create its views. That work is also why swipe cost
+                   tracked chapter length.
+                   MyBible's pager has the adjacent chapter already rendered, so its
+                   swipe is pure native motion with nothing to build — measured at 0
+                   missed vsyncs and a 9ms p99 on this same phone.
+                   The gate existed because mounting a full chapter cost 500-700ms
+                   (May 2026). Windowing removes that reason: a buffer chapter renders
+                   only its top screenful, since its own visibleYRange is null at
+                   scroll 0 and windowing falls back to the window height. */}
+                {displayChapter && (!isPreloading || (nativeTextOn && bufferContentReady)) ? (
+                  <ChapterReader
+                    chapter={displayChapter}
+                    activeTab={activeTab}
+                    explanationsOnly={false}
+                    hideChapterTitle={hideChapterTitle}
+                    onContentLayout={handleContentLayout}
+                    onOpenNotes={handleOpenNotes}
+                    filteredHighlights={readerHighlights}
+                    filteredAutoHighlights={autoHighlights}
+                    maxBibleSections={bibleSectionsMax}
+                    bibleVersion={bibleVersion}
+                    bibleLanguage={bibleLanguage}
+                  />
+                ) : (
+                  // Buffer pages render this skeleton; the active page shows
+                  // it briefly while chapter data loads. Removing the
+                  // `!isPreloading` gate (tried in 2415153) caused regressions
+                  // — putting it back. Distinct testID from chapter-screen-
+                  // level skeleton so integration tests waiting for testID=
+                  // "skeleton-loader" to disappear don't trip on the 2 buffer
+                  // placeholders that are always visible in the 3-page pager.
+                  <SkeletonLoader testID="chapter-page-skeleton-buffer" />
+                )}
+              </View>
+            </TextVisibilityContext.Provider>
+            {/* The bridge into the Jesus graph. Sits after the verse column so it
+                never interrupts reading, and renders nothing when the chapter
+                contains no catalogued event — which is most of the Bible.
+                Gated on `!isPreloading` because the pager keeps three pages
+                mounted: without it a single swipe would fire the lookup for the
+                two buffer chapters as well as the one being read. */}
+            {!isPreloading && <JesusPassageLink bookId={bookId} chapter={chapterNumber} />}
+            <BottomLogo />
+          </Animated.ScrollView>
+        </PullOnArea>
       </Animated.View>
 
       {/* Note Modals - Rendered OUTSIDE ScrollView */}

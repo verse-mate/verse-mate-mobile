@@ -806,6 +806,20 @@ export default function ChapterScreen() {
     navigateExternally(nextChapter.bookId, nextChapter.chapterNumber);
   }, [canGoNext, nextChapter, navigateExternally, showButtons, useGesturePagerArm]);
 
+  const { inPlan, onward } = planReading;
+  const planBusy = !!planReading.bar?.busy;
+  const passageGoesOn = !!planHere && !planHere.last;
+  // A passage of several chapters is read through before its reading is done: pulling on from any
+  // chapter but its last turns the page, and only the last one does what the bar does
+  const planPull = useMemo(() => {
+    if (!onward || !hasPlanBar || planBusy) return null;
+    if (!passageGoesOn) return onward;
+    return {
+      label: t('reading_plans.bar.nextUp', { reading: `${bookName} ${chapterNumber + 1}` }),
+      onPull: handleNext,
+    };
+  }, [onward, hasPlanBar, planBusy, passageGoesOn, t, bookName, chapterNumber, handleNext]);
+
   // Web keyboard shortcuts: arrow keys for chapter navigation, Escape to close modal
   useKeyboardShortcuts({
     onNextChapter: handleNext,
@@ -856,6 +870,9 @@ export default function ChapterScreen() {
           isPreloading={!isCurrent}
           passageEndVerse={isUrgentCurrent ? planPassageEndVerse : undefined}
           onPassageEnd={tickRead}
+          pullOn={
+            inPlan ? (isUrgentCurrent && activeView === 'bible' ? planPull : null) : undefined
+          }
           targetVerse={isUrgentCurrent ? targetVerse : undefined}
           targetEndVerse={isUrgentCurrent ? targetEndVerse : undefined}
           targetKey={isUrgentCurrent ? targetKey : undefined}
@@ -876,6 +893,8 @@ export default function ChapterScreen() {
       handleTap,
       planPassageEndVerse,
       tickRead,
+      inPlan,
+      planPull,
       bookId,
       chapterNumber,
       deferredBookId,
@@ -1015,6 +1034,7 @@ export default function ChapterScreen() {
                   onTap={handleTap}
                   passageEndVerse={planPassageEndVerse}
                   onPassageEnd={tickRead}
+                  pullOn={inPlan ? planPull : undefined}
                   showChapterButtons={!planReading.inPlan}
                   targetVerse={targetVerse}
                   targetEndVerse={targetEndVerse}

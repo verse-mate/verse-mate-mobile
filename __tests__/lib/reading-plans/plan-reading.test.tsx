@@ -7,6 +7,7 @@ import { usePlanReading } from '@/hooks/reading-plans/use-plan-reading';
 import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: jest.fn(),
   router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() },
 }));
 
@@ -60,6 +61,25 @@ describe('reading a plan passage', () => {
     expect(hook.result.current.tickRead).toBe(first);
   });
 
+  it('says it finishes the day only when it does, whichever reading is the last one left', async () => {
+    const read = (position: number) =>
+      api('PUT', `/me/${RUN}/progress`, { day_number: 1, position, completed: true, today: TODAY });
+
+    const lastWithOthersUnread = renderReading('2');
+    await waitFor(() =>
+      expect(lastWithOthersUnread.result.current.onward?.label).toBe('Back to the plan day')
+    );
+    expect(lastWithOthersUnread.result.current.bar?.last).toBe(true);
+
+    await read(1);
+    await read(2);
+    const firstIsTheOnlyOneLeft = renderReading('0');
+    await waitFor(() =>
+      expect(firstIsTheOnlyOneLeft.result.current.onward?.label).toBe('Finish Day 1')
+    );
+    expect(firstIsTheOnlyOneLeft.result.current.bar?.last).toBe(true);
+  });
+
   it('brings the day-complete moment back when the bar goes back after the last passage was read', async () => {
     await api('PUT', `/me/${RUN}/progress`, {
       day_number: 1,
@@ -82,6 +102,7 @@ describe('reading a plan passage', () => {
     await waitFor(() =>
       expect(hook.result.current.bar && 'onBack' in hook.result.current.bar).toBe(true)
     );
+    expect(hook.result.current.onward?.label).toBe('Finish Day 1');
     act(() => hook.result.current.bar?.onBack());
 
     expect(router.dismissTo).toHaveBeenCalledWith({
