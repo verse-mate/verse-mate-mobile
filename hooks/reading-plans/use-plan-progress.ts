@@ -113,7 +113,7 @@ export function useLeaveGoneRun(subscriptionId: string, error: unknown): boolean
     if (!gone) return;
     void removePlanReminder(subscriptionId).catch(() => {});
     void refreshPlansExcept(queryClient, subscriptionId);
-    router.replace(NO_LONGER_FOLLOWED_ROUTE);
+    router.dismissTo(NO_LONGER_FOLLOWED_ROUTE);
   }, [gone, queryClient, subscriptionId]);
   useFocusEffect(
     useCallback(() => {

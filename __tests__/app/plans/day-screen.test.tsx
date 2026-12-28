@@ -415,7 +415,7 @@ describe('a run that is no longer followed', () => {
     renderScreen();
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
+      expect(router.dismissTo).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
     );
     expect(screen.queryByTestId('plans-retry')).toBeNull();
   });

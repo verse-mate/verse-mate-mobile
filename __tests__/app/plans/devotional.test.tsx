@@ -350,7 +350,7 @@ describe('the devotional of a run that is no longer followed', () => {
     renderWithPlans(<PlanDevotional />);
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
+      expect(router.dismissTo).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
     );
     expect(screen.queryByTestId('plans-retry')).toBeNull();
   });

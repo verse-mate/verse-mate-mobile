@@ -6,12 +6,11 @@
  * means a shared link opens the reader instead, silently, and only a user
  * following a link from outside the app ever sees it.
  *
- * Every link shape the app receives is handled: the custom scheme Expo emits
- * (`versemate:///jesus/...`, empty authority), the same scheme written with two
- * slashes (`versemate://jesus/...`, where the first segment is the host), and an
- * https link to the web app (EXPO_PUBLIC_WEB_URL, the
- * one associated domain), whose Jesus URLs are path-identical to ours.
+ * Every link shape the app receives is handled (`utils/own-links`): the web app's Jesus URLs are
+ * path-identical to ours.
  */
+
+import { ownPath } from '@/utils/own-links';
 
 /**
  * The sections with a `[slug]` route under app/jesus/. `collection` is not one:
@@ -27,32 +26,6 @@ const SLUG_SECTIONS = ['event', 'browse', 'theme', 'study', 'entry'] as const;
 const JESUS_PATH = new RegExp(
   `^/jesus(?:/(life)|/(${SLUG_SECTIONS.join('|')})/([^/?#]+))?(?=$|[/?#])`
 );
-
-/** The web app's origin, the one https host whose links are ours. */
-function webOrigin(): string | null {
-  const raw = process.env.EXPO_PUBLIC_WEB_URL?.trim() || 'https://app.versemate.org';
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return null;
-  }
-}
-
-/** The path of a link this app owns, or null for anyone else's link. */
-function ownPath(url: string): string | null {
-  if (url.startsWith('versemate://')) {
-    const rest = url.slice('versemate://'.length);
-    return rest.startsWith('/') ? rest : `/${rest}`;
-  }
-  if (!/^https?:\/\//.test(url)) return null;
-  try {
-    const parsed = new URL(url);
-    if (parsed.origin !== webOrigin()) return null;
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  } catch {
-    return null;
-  }
-}
 
 /** The route this url should open, or null when it is not a Jesus link at all. */
 export function resolveJesusDeepLink(url: string): string | null {

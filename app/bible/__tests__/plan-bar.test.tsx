@@ -351,10 +351,13 @@ describe('the reader opened from a plan', () => {
     fireEvent.press(await screen.findByTestId('plan-bar-next'));
 
     await waitFor(() =>
-      expect(router.dismissTo).toHaveBeenCalledWith({
-        pathname: '/plans/run/[subscriptionId]',
-        params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
-      })
+      expect(router.dismissTo).toHaveBeenCalledWith(
+        {
+          pathname: '/plans/run/[subscriptionId]',
+          params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
+        },
+        { withAnchor: true }
+      )
     );
   });
 
@@ -466,10 +469,13 @@ describe('the reader opened from a plan', () => {
       await pullPastEnd(2, 'Finish Day 2');
 
       await waitFor(() =>
-        expect(router.dismissTo).toHaveBeenCalledWith({
-          pathname: '/plans/run/[subscriptionId]',
-          params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
-        })
+        expect(router.dismissTo).toHaveBeenCalledWith(
+          {
+            pathname: '/plans/run/[subscriptionId]',
+            params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
+          },
+          { withAnchor: true }
+        )
       );
     });
 

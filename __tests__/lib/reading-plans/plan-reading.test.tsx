@@ -105,9 +105,12 @@ describe('reading a plan passage', () => {
     expect(hook.result.current.onward?.label).toBe('Finish Day 1');
     act(() => hook.result.current.bar?.onBack());
 
-    expect(router.dismissTo).toHaveBeenCalledWith({
-      pathname: '/plans/run/[subscriptionId]',
-      params: { subscriptionId: RUN, day: '1', done: 'day' },
-    });
+    expect(router.dismissTo).toHaveBeenCalledWith(
+      {
+        pathname: '/plans/run/[subscriptionId]',
+        params: { subscriptionId: RUN, day: '1', done: 'day' },
+      },
+      { withAnchor: true }
+    );
   });
 });

@@ -640,7 +640,7 @@ describe('switching accounts on this phone', () => {
     screen.rerender({});
 
     await waitFor(() => expect(screen.result.current.run.fetchStatus).toBe('idle'));
-    expect(router.replace).not.toHaveBeenCalledWith(NO_LONGER_FOLLOWED_ROUTE);
+    expect(router.dismissTo).not.toHaveBeenCalledWith(NO_LONGER_FOLLOWED_ROUTE);
     expect(router.dismissTo).toHaveBeenCalledWith('/plans');
   });
 

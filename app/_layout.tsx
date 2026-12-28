@@ -12,6 +12,7 @@
 
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClientProvider } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as NavigationBar from 'expo-navigation-bar';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
@@ -62,6 +63,7 @@ import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
 import { runAfterInteractions } from '@/utils/after-interactions';
+import { planLinkRoute } from '@/utils/plan-link';
 import {
   buildWidgetVerseRoute,
   parseChapterShareUrl,
@@ -163,8 +165,7 @@ function RootLayoutInner() {
   useEffect(() => {
     async function runVersionCheck() {
       if (Platform.OS === 'web') return;
-      const currentVersion =
-        (await import('expo-constants')).default.expoConfig?.version ?? '0.0.0';
+      const currentVersion = Constants.expoConfig?.version ?? '0.0.0';
       const result = await checkVersionPolicy(currentVersion);
       if (result.mustUpgrade) {
         setUpgradeState({
@@ -219,9 +220,18 @@ function RootLayoutInner() {
      * - Topics: /topic/{category-slug}/{topic-slug}
      *
      * @param url - The incoming deep link URL
+     * @param launched - Whether the link started the app
      */
-    const handleDeepLink = async (url: string | null) => {
+    const handleDeepLink = async (url: string | null, launched = false) => {
       if (!url) return;
+
+      const planRoute = planLinkRoute(url);
+      if (planRoute) {
+        // Expo Router opens the link that started the app too: `dismissTo` keeps that screen
+        const open = launched ? router.dismissTo : router.replace;
+        open(planRoute as never, { withAnchor: true });
+        return;
+      }
 
       try {
         // Handle names-of-god deep links: versemate://names-of-god/:nameId
@@ -356,7 +366,7 @@ function RootLayoutInner() {
     const getInitialURL = async () => {
       const initialUrl = await Linking.getInitialURL();
       if (initialUrl) {
-        handleDeepLink(initialUrl);
+        handleDeepLink(initialUrl, true);
       }
     };
 
