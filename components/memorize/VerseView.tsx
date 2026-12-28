@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { VerseMateTooltip } from '@/components/bible/VerseMateTooltip';
 import {
   Card,
   Chevron,
@@ -13,20 +13,21 @@ import {
 } from '@/components/reading-plans/ui';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
-import { useActiveView } from '@/hooks/bible';
 import type { Memorize } from '@/hooks/use-memorize';
 import {
+  canGrow,
   isDue,
   isMemorized,
+  isPracticed,
   isUnlocked,
-  MAX_VERSES,
   METHODS,
   type MemorizeItem,
   type Method,
+  mainVerses,
   nextMethod,
   reference,
-  sameVerses,
 } from '@/lib/memorize/progress';
 import { endsMidSentence } from '@/lib/memorize/words';
 import {
@@ -52,34 +53,43 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
   const { t, i18n } = useTranslation();
   const { colors } = usePalette();
   const { showToast } = useToast();
-  const { setActiveView } = useActiveView();
+  const { user } = useAuth();
   const [confirming, setConfirming] = useState(false);
-  const [extending, setExtending] = useState(false);
+  const [changing, setChanging] = useState(false);
+  // Verse Insight opens over this page, so closing it comes back here
+  const [explaining, setExplaining] = useState(false);
 
   const next = nextMethod(item);
   const memorized = isMemorized(item);
-  const practiced =
-    item.step > 0 || METHODS.some((m) => item.drafts[m] || item.right[m] || item.misses[m]);
+  const practiced = isPracticed(item);
   const due = isDue(item);
-  const canExtend = !practiced && item.verseEnd - item.verseStart + 1 < MAX_VERSES;
   const name = reference(item);
+  const [mainStart, mainEnd] = mainVerses(item);
+  const { verseStart, verseEnd } = item;
+  const grows = canGrow(item);
+  // Verses added before or after the ones the card began with; Remove takes off only these
+  const added = Array.from({ length: verseEnd - verseStart + 1 }, (_, i) => verseStart + i).filter(
+    (v) => v < mainStart || v > mainEnd
+  );
+  const addedName = t('memorize.verse.added', {
+    count: added.length,
+    first: added[0],
+    second: added[1],
+  });
 
-  const extend = async () => {
-    const verseEnd = item.verseEnd + 1;
-    const existing = memorize.items.find((i) => sameVerses(i, { ...item, verseEnd }));
-    if (existing) return onOpenItem(existing.id);
-    setExtending(true);
-    const added = await memorize.loadText({ ...item, verseStart: verseEnd, verseEnd });
-    setExtending(false);
-    if (added) memorize.extend(item.id, verseEnd, `${item.text} ${added}`);
-    else showToast(t('memorize.verse.add_next_failed', { verse: verseEnd }), { kind: 'error' });
-  };
-
-  const readInsight = async () => {
-    // The verse opens in the Bible view with its Verse Insight, whatever view was last open
-    await setActiveView('bible');
-    const end = item.verseEnd > item.verseStart ? `&endVerse=${item.verseEnd}` : '';
-    router.push(`/bible/${item.bookId}/${item.chapter}?verse=${item.verseStart}${end}`);
+  /** Gives the card new first and last verses, with their text. */
+  const setVerses = async (start: number, end: number) => {
+    setChanging(true);
+    const words = await memorize.loadText({ ...item, verseStart: start, verseEnd: end });
+    setChanging(false);
+    if (words) {
+      const shown = memorize.resize(item.id, start, end, words);
+      if (shown !== item.id) onOpenItem(shown);
+    } else if (end > verseEnd) {
+      showToast(t('memorize.verse.add_next_failed', { verse: end }), { kind: 'error' });
+    } else {
+      showToast(t('memorize.add.load_failed'), { kind: 'error' });
+    }
   };
 
   const status = !memorized
@@ -103,7 +113,11 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
           <Text style={[styles.version, { color: colors.textSecondary }]}>{item.version}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('memorize.verse.remove')}
+            accessibilityLabel={
+              added.length
+                ? t('memorize.verse.remove_added_label', { name: addedName })
+                : t('memorize.verse.remove')
+            }
             onPress={() => setConfirming(true)}
             hitSlop={12}
             testID="memorize-remove"
@@ -116,18 +130,50 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
           {item.text}
         </Text>
         <View style={styles.chips}>
-          <Chip icon="book-outline" label={t('memorize.verse.explanation')} onPress={readInsight} />
-          {canExtend && (
+          <Chip
+            icon="book-outline"
+            label={t('memorize.verse.explanation')}
+            onPress={() => setExplaining(true)}
+            testID="memorize-explain"
+          />
+          {grows && verseStart > 1 && (
+            <Chip
+              icon="add"
+              label={t('memorize.verse.add_previous', { verse: verseStart - 1 })}
+              onPress={() => setVerses(verseStart - 1, verseEnd)}
+              disabled={changing}
+              testID="memorize-add-previous-verse"
+            />
+          )}
+          {grows && (
             <Chip
               icon="add"
               label={
                 endsMidSentence(item.text)
-                  ? t('memorize.verse.add_next_mid', { verse: item.verseEnd + 1 })
-                  : t('memorize.verse.add_next', { verse: item.verseEnd + 1 })
+                  ? t('memorize.verse.add_next_mid', { verse: verseEnd + 1 })
+                  : t('memorize.verse.add_next', { verse: verseEnd + 1 })
               }
-              onPress={extend}
-              disabled={extending}
+              onPress={() => setVerses(verseStart, verseEnd + 1)}
+              disabled={changing}
               testID="memorize-add-next-verse"
+            />
+          )}
+          {verseStart < mainStart && (
+            <Chip
+              icon="remove"
+              label={t('memorize.verse.remove_verse', { verse: verseStart })}
+              onPress={() => setVerses(verseStart + 1, verseEnd)}
+              disabled={changing}
+              testID="memorize-remove-first-verse"
+            />
+          )}
+          {verseEnd > mainEnd && (
+            <Chip
+              icon="remove"
+              label={t('memorize.verse.remove_verse', { verse: verseEnd })}
+              onPress={() => setVerses(verseStart, verseEnd - 1)}
+              disabled={changing}
+              testID="memorize-remove-last-verse"
             />
           )}
         </View>
@@ -146,12 +192,15 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
             />
           ))}
         </View>
-        <Text
-          style={[kit.muted, styles.status, { color: colors.textSecondary }]}
-          testID="memorize-status"
-        >
-          {status}
-        </Text>
+        <View style={styles.statusRow}>
+          {memorized && <Icon name="checkmark" size={16} color={colors.goldText} />}
+          <Text
+            style={[kit.muted, styles.grow, { color: colors.textSecondary }]}
+            testID="memorize-status"
+          >
+            {status}
+          </Text>
+        </View>
         {/* A memorized verse asks for nothing until its refresh is due */}
         {(!memorized || due) && (
           <View style={styles.main}>
@@ -237,8 +286,18 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
       <ConfirmationModal
         visible={confirming}
         icon="trash-outline"
-        title={t('memorize.verse.remove_title', { reference: name })}
-        message={t('memorize.verse.remove_body')}
+        title={
+          added.length
+            ? t('memorize.verse.remove_added_title', { name: addedName })
+            : t('memorize.verse.remove_title', { reference: name })
+        }
+        message={
+          added.length
+            ? t('memorize.verse.remove_added_body', {
+                reference: reference({ ...item, verseStart: mainStart, verseEnd: mainEnd }),
+              })
+            : t('memorize.verse.remove_body')
+        }
         onClose={() => setConfirming(false)}
         buttons={[
           {
@@ -252,12 +311,28 @@ export function VerseView({ item, memorize, onMethod, onOpenItem, onRemoved }: P
             testID: 'memorize-remove-confirm',
             onPress: () => {
               setConfirming(false);
+              if (added.length) return void setVerses(mainStart, mainEnd);
               memorize.remove(item.id);
               onRemoved();
             },
           },
         ]}
       />
+
+      {explaining && (
+        <VerseMateTooltip
+          visible
+          verseNumber={mainStart}
+          highlightGroup={null}
+          bookId={item.bookId}
+          chapterNumber={item.chapter}
+          bookName={item.book}
+          verseText={item.text}
+          source="memorize"
+          isLoggedIn={Boolean(user)}
+          onClose={() => setExplaining(false)}
+        />
+      )}
     </View>
   );
 }
@@ -319,7 +394,7 @@ const styles = StyleSheet.create({
   chipText: { fontSize: fontSizes.bodySmall, flexShrink: 1 },
   progress: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.lg },
   segment: { flex: 1, height: 6, borderRadius: 3 },
-  status: { marginTop: spacing.sm },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
   main: { marginTop: spacing.lg },
   section: { marginTop: spacing.xxl },
   hero: { padding: pageSpecs.boxPadding },

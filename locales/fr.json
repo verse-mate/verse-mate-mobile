@@ -495,24 +495,26 @@
       "not_loaded": "Impossible de charger ce verset.",
       "load_failed": "Impossible de charger le verset. Vérifiez votre connexion et réessayez.",
       "add_label": "Mémoriser {{reference}}",
-      "listed_label": "{{reference}} est dans votre liste. S’exercer"
+      "listed_label": "{{reference}} est dans votre liste. S’exercer",
+      "on_list_memorized": "{{count}} dans votre liste · {{memorized}} mémorisés",
+      "memorized_label": "{{reference}} est mémorisé. Ouvrir",
+      "note_memorized": "Mémorisé",
+      "note_listed": "Dans votre liste"
     },
     "mine": {
       "none": "Aucun verset pour l’instant. Choisissez le premier dans « Ajouter un verset ».",
       "up_next": "À suivre",
-      "due": "À réviser",
+      "due": "Mémorisé · À réviser",
       "refresh": "Réviser",
       "continue": "Continuer",
       "start": "Commencer",
       "learning": "En cours",
       "memorized": "Mémorisés",
       "show_all": "Afficher les {{count}}",
-      "status_memorized": "Réussi {{times}} · Révision {{day}}",
+      "status_memorized": "Mémorisé · Révision {{day}}",
       "status_step": "Étape {{step}} sur {{total}} · {{progress}}",
       "not_started": "Pas commencé",
-      "right": "Réussi {{times}}",
-      "saved_account": "Vos versets sont enregistrés dans votre compte, dans l’app et sur le web.",
-      "saved_device": "Vos versets sont enregistrés sur ce téléphone uniquement. Connectez-vous pour les garder dans votre compte."
+      "right": "Réussi {{times}}"
     },
     "times_one": "{{count}} fois",
     "times_other": "{{count}} fois",
@@ -543,6 +545,7 @@
       "cancel": "Annuler",
       "explanation": "Lire l’explication",
       "add_next": "Ajouter le verset {{verse}}",
+      "add_previous": "Ajouter le verset {{verse}}",
       "add_next_mid": "La phrase continue. Ajouter le verset {{verse}}",
       "add_next_failed": "Impossible d’ajouter le verset {{verse}}. C’est peut-être le dernier verset du chapitre.",
       "memorized_due": "Mémorisé · À réviser",
@@ -552,7 +555,13 @@
       "opens_after": "S’ouvre après l’étape précédente",
       "done": "Fait",
       "loading": "Chargement de {{reference}}…",
-      "not_found": "Ce verset n’est plus dans votre liste."
+      "not_found": "Ce verset n’est plus dans votre liste.",
+      "remove_verse": "Retirer le verset {{verse}}",
+      "added_one": "le verset {{first}}",
+      "added_other": "les versets {{first}} et {{second}}",
+      "remove_added_label": "Retirer {{name}}",
+      "remove_added_title": "Retirer {{name}} ?",
+      "remove_added_body": "{{reference}} reste dans votre liste."
     },
     "result": {
       "memorized_first": "Vous avez mémorisé ce verset",
@@ -599,7 +608,8 @@
     "action": {
       "memorize": "Mémoriser",
       "practice": "S’exercer",
-      "added": "Ajouté à Mémoriser"
+      "added": "Ajouté à Mémoriser",
+      "learned": "Appris"
     }
   }
 }

@@ -1,6 +1,5 @@
-import type { VerseRef } from './progress';
+import { isEnglishVersion, type VerseRef } from './progress';
 import { getBookById } from '@/constants/bible-books';
-import { bibleVersions } from '@/constants/bible-versions';
 
 /**
  * The 100 popular verses offered under "Add a verse", most popular first. A copy of
@@ -37,8 +36,6 @@ const ISAIAH = 23;
  * French counts a psalm's title as its first verse), so the same reference
  * would bring up another verse.
  */
-const isEnglishVersion = (key: string) =>
-  (bibleVersions.find((v) => v.key === key)?.language ?? 'en') === 'en';
 
 const isNumberedAlike = (version: string, bookId: number, chapter: number) =>
   isEnglishVersion(version) || (bookId !== PSALMS && !(bookId === ISAIAH && chapter === 9));

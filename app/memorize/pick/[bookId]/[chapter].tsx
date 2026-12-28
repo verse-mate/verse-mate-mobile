@@ -17,7 +17,7 @@ import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useMemorize } from '@/hooks/use-memorize';
-import { covers } from '@/lib/memorize/progress';
+import { findSaved, isMemorized } from '@/lib/memorize/progress';
 import { withoutVerseMarkers } from '@/lib/memorize/words';
 import { bibleChapterQuery, chapterFromQueryData } from '@/src/api/hooks';
 import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
@@ -80,16 +80,14 @@ export default function MemorizePickVerseScreen() {
           </Text>
           <Card>
             {verses.map((verse, i) => {
-              const listed = memorize.items.find((item) =>
-                covers(item, {
-                  version: bibleVersion,
-                  bookId,
-                  book,
-                  chapter,
-                  verseStart: verse.number,
-                  verseEnd: verse.number,
-                })
-              );
+              const listed = findSaved(memorize.items, {
+                version: bibleVersion,
+                bookId,
+                book,
+                chapter,
+                verseStart: verse.number,
+                verseEnd: verse.number,
+              });
               return (
                 <RowCard
                   key={verse.number}
@@ -107,11 +105,23 @@ export default function MemorizePickVerseScreen() {
                   <Text style={[styles.number, { color: colors.goldText }]}>{verse.number}</Text>
                   <Text style={[text.body, styles.verse, { color: colors.textPrimary }]}>
                     {withoutVerseMarkers(verse.text)}
+                    {listed ? (
+                      <Text style={[kit.muted, { color: colors.goldText }]}>
+                        {'\n'}
+                        {isMemorized(listed)
+                          ? t('memorize.add.note_memorized')
+                          : t('memorize.add.note_listed')}
+                      </Text>
+                    ) : null}
                   </Text>
                   {adding === verse.number ? (
                     <ActivityIndicator size="small" color={colors.textTertiary} />
                   ) : listed ? (
-                    <Icon name="checkmark" size={20} color={colors.goldText} />
+                    <Icon
+                      name={isMemorized(listed) ? 'checkmark' : 'chevron-forward'}
+                      size={20}
+                      color={colors.goldText}
+                    />
                   ) : null}
                 </RowCard>
               );

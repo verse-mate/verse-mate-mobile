@@ -536,24 +536,26 @@
       "not_loaded": "No se pudo cargar este versículo.",
       "load_failed": "No se pudo cargar el versículo. Revisa tu conexión e inténtalo de nuevo.",
       "add_label": "Memorizar {{reference}}",
-      "listed_label": "{{reference}} está en tu lista. Practícalo"
+      "listed_label": "{{reference}} está en tu lista. Practícalo",
+      "on_list_memorized": "{{count}} en tu lista · {{memorized}} memorizados",
+      "memorized_label": "{{reference}} está memorizado. Ábrelo",
+      "note_memorized": "Memorizado",
+      "note_listed": "En tu lista"
     },
     "mine": {
       "none": "Aún no hay versículos. Elige el primero en “Añadir un versículo”.",
       "up_next": "A continuación",
-      "due": "Toca repasarlo",
+      "due": "Memorizado · Toca repasarlo",
       "refresh": "Repasar",
       "continue": "Continuar",
       "start": "Empezar",
       "learning": "Aprendiendo",
       "memorized": "Memorizados",
       "show_all": "Ver los {{count}}",
-      "status_memorized": "Correcto {{times}} · Repaso {{day}}",
+      "status_memorized": "Memorizado · Repaso {{day}}",
       "status_step": "Paso {{step}} de {{total}} · {{progress}}",
       "not_started": "Sin empezar",
-      "right": "Correcto {{times}}",
-      "saved_account": "Tus versículos se guardan en tu cuenta, en la app y en la web.",
-      "saved_device": "Tus versículos se guardan solo en este teléfono. Inicia sesión para guardarlos en tu cuenta."
+      "right": "Correcto {{times}}"
     },
     "times_one": "{{count}} vez",
     "times_other": "{{count}} veces",
@@ -584,6 +586,7 @@
       "cancel": "Cancelar",
       "explanation": "Leer la explicación",
       "add_next": "Añadir el versículo {{verse}}",
+      "add_previous": "Añadir el versículo {{verse}}",
       "add_next_mid": "Aquí la frase no termina. Añadir el versículo {{verse}}",
       "add_next_failed": "No se pudo añadir el versículo {{verse}}. Puede que sea el último del capítulo.",
       "memorized_due": "Memorizado · Toca repasarlo",
@@ -593,7 +596,13 @@
       "opens_after": "Se abre tras el paso anterior",
       "done": "Hecho",
       "loading": "Cargando {{reference}}…",
-      "not_found": "Este versículo ya no está en tu lista."
+      "not_found": "Este versículo ya no está en tu lista.",
+      "remove_verse": "Quitar el versículo {{verse}}",
+      "added_one": "el versículo {{first}}",
+      "added_other": "los versículos {{first}} y {{second}}",
+      "remove_added_label": "Quitar {{name}}",
+      "remove_added_title": "¿Quitar {{name}}?",
+      "remove_added_body": "{{reference}} sigue en tu lista."
     },
     "result": {
       "memorized_first": "Has memorizado este versículo",
@@ -640,7 +649,8 @@
     "action": {
       "memorize": "Memorizar",
       "practice": "Practicar",
-      "added": "Añadido a Memorizar"
+      "added": "Añadido a Memorizar",
+      "learned": "Aprendido"
     }
   }
 }

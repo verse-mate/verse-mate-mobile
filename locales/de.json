@@ -495,24 +495,26 @@
       "not_loaded": "Dieser Vers konnte nicht geladen werden.",
       "load_failed": "Der Vers konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
       "add_label": "{{reference}} auswendig lernen",
-      "listed_label": "{{reference}} ist auf deiner Liste. Jetzt üben"
+      "listed_label": "{{reference}} ist auf deiner Liste. Jetzt üben",
+      "on_list_memorized": "{{count}} auf deiner Liste · {{memorized}} auswendig gelernt",
+      "memorized_label": "{{reference}} ist auswendig gelernt. Öffnen",
+      "note_memorized": "Auswendig gelernt",
+      "note_listed": "Auf deiner Liste"
     },
     "mine": {
       "none": "Noch keine Verse. Wähle deinen ersten unter „Vers hinzufügen“.",
       "up_next": "Als Nächstes",
-      "due": "Zum Auffrischen fällig",
+      "due": "Auswendig gelernt · Zum Auffrischen fällig",
       "refresh": "Auffrischen",
       "continue": "Weiter",
       "start": "Starten",
       "learning": "Am Lernen",
       "memorized": "Auswendig gelernt",
       "show_all": "Alle {{count}} anzeigen",
-      "status_memorized": "{{times}} richtig · Auffrischen {{day}}",
+      "status_memorized": "Auswendig gelernt · Auffrischen {{day}}",
       "status_step": "Schritt {{step}} von {{total}} · {{progress}}",
       "not_started": "Noch nicht begonnen",
-      "right": "{{times}} richtig",
-      "saved_account": "Deine Verse sind in deinem Konto gespeichert, in der App und im Web.",
-      "saved_device": "Deine Verse sind nur auf diesem Telefon gespeichert. Melde dich an, um sie in deinem Konto zu behalten."
+      "right": "{{times}} richtig"
     },
     "times_one": "{{count}}-mal",
     "times_other": "{{count}}-mal",
@@ -543,6 +545,7 @@
       "cancel": "Abbrechen",
       "explanation": "Erklärung lesen",
       "add_next": "Vers {{verse}} hinzufügen",
+      "add_previous": "Vers {{verse}} hinzufügen",
       "add_next_mid": "Hier endet der Satz nicht. Vers {{verse}} hinzufügen",
       "add_next_failed": "Vers {{verse}} konnte nicht hinzugefügt werden. Vielleicht ist es der letzte Vers des Kapitels.",
       "memorized_due": "Auswendig gelernt · Zum Auffrischen fällig",
@@ -552,7 +555,13 @@
       "opens_after": "Wird nach dem vorigen Schritt freigeschaltet",
       "done": "Erledigt",
       "loading": "{{reference}} wird geladen …",
-      "not_found": "Dieser Vers ist nicht mehr auf deiner Liste."
+      "not_found": "Dieser Vers ist nicht mehr auf deiner Liste.",
+      "remove_verse": "Vers {{verse}} entfernen",
+      "added_one": "Vers {{first}}",
+      "added_other": "Verse {{first}} und {{second}}",
+      "remove_added_label": "{{name}} entfernen",
+      "remove_added_title": "{{name}} entfernen?",
+      "remove_added_body": "{{reference}} bleibt auf deiner Liste."
     },
     "result": {
       "memorized_first": "Du hast diesen Vers auswendig gelernt",
@@ -599,7 +608,8 @@
     "action": {
       "memorize": "Auswendig",
       "practice": "Üben",
-      "added": "Zu „Auswendig lernen“ hinzugefügt"
+      "added": "Zu „Auswendig lernen“ hinzugefügt",
+      "learned": "Gelernt"
     }
   }
 }

@@ -14,8 +14,8 @@ import { useMemorizeEnabled } from '@/hooks/features/use-feature';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import {
-  covers,
   type Draft,
+  findSaved,
   isDue,
   isMemorized,
   MAX_VERSES,
@@ -25,8 +25,9 @@ import {
   moveOn,
   newItem,
   recordTry,
-  sameVerses,
+  resize,
   type VerseRef,
+  withoutTakenIn,
 } from '@/lib/memorize/progress';
 import { changeItems, readItems, useMemorizeItems } from '@/lib/memorize/store';
 import { withoutVerseMarkers } from '@/lib/memorize/words';
@@ -101,10 +102,11 @@ export function useMemorize({ fetchMissingText = true } = {}) {
       changeItems((list) => list.map((item) => (item.id === id ? fn(item) : item)));
     /** Adds a verse, or returns the one already on the list. */
     const add = (ref: VerseRef, text: string, from: AddedFrom): MemorizeItem => {
-      const existing = readItems().find((item) => sameVerses(item, ref));
+      const existing = findSaved(readItems(), ref);
       if (existing) return existing;
       const item = newItem(ref, text);
-      changeItems((list) => [item, ...list]);
+      // Entries nobody has practiced that the new passage takes in go
+      changeItems((list) => withoutTakenIn([item, ...list], item));
       analytics.track(AnalyticsEvent.MEMORIZE_VERSE_ADDED, { from, version: ref.version });
       return item;
     };
@@ -120,20 +122,20 @@ export function useMemorize({ fetchMissingText = true } = {}) {
           ...ref,
           verseEnd: Math.min(ref.verseEnd, ref.verseStart + MAX_VERSES - 1),
         };
-        const listed = readItems().find((item) => covers(item, passage));
+        const listed = findSaved(readItems(), passage);
         if (listed) return listed;
         const text = await loadText(passage);
         return text ? add(passage, text, from) : null;
       },
-      /** Grows a verse nobody has practiced yet into a passage. */
-      extend(id: string, verseEnd: number, text: string) {
-        change(id, (item) => ({
-          ...item,
-          verseEnd,
-          text,
-          drafts: {},
-          updatedAt: new Date().toISOString(),
-        }));
+      /** Adds verses to a card or takes them off. Returns the id of the card that now holds them. */
+      resize(id: string, verseStart: number, verseEnd: number, text: string): string {
+        let shown = id;
+        changeItems((list) => {
+          const result = resize(list, id, verseStart, verseEnd, text);
+          shown = result.id;
+          return result.items;
+        });
+        return shown;
       },
       remove(id: string) {
         changeItems((list) => list.filter((item) => item.id !== id));
@@ -205,7 +207,8 @@ export function useMemorizeVerse({
   // A longer highlight is more than a passage to learn: its first verse is memorized
   const end = verseEnd - verseStart + 1 > MAX_VERSES ? verseStart : verseEnd;
   const ref: VerseRef = { version, bookId, book, chapter, verseStart, verseEnd: end };
-  const listed = items.find((item) => covers(item, ref));
+  const listed = findSaved(items, ref);
+  const memorized = !!listed && isMemorized(listed);
   const [busy, setBusy] = useState(false);
 
   const onPress = async () => {
@@ -230,8 +233,13 @@ export function useMemorizeVerse({
     /** False when the memorize flag is off: the action is not shown */
     enabled: enabled && verseStart > 0,
     listed: !!listed,
+    memorized,
     busy,
-    label: listed ? t('memorize.action.practice') : t('memorize.action.memorize'),
+    label: memorized
+      ? t('memorize.action.learned')
+      : listed
+        ? t('memorize.action.practice')
+        : t('memorize.action.memorize'),
     onPress,
   };
 }

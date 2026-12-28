@@ -754,24 +754,26 @@
       "not_loaded": "This verse couldn't be loaded.",
       "load_failed": "The verse couldn't be loaded. Check your connection and try again.",
       "add_label": "Memorize {{reference}}",
-      "listed_label": "{{reference}} is on your list. Practice it"
+      "listed_label": "{{reference}} is on your list. Practice it",
+      "on_list_memorized": "{{count}} on your list · {{memorized}} memorized",
+      "memorized_label": "{{reference}} is memorized. Open it",
+      "note_memorized": "Memorized",
+      "note_listed": "On your list"
     },
     "mine": {
       "none": "No verses yet. Choose your first under “Add a verse”.",
       "up_next": "Up next",
-      "due": "Due for a refresh",
+      "due": "Memorized · Due for a refresh",
       "refresh": "Refresh",
       "continue": "Continue",
       "start": "Start",
       "learning": "Learning",
       "memorized": "Memorized",
       "show_all": "Show all {{count}}",
-      "status_memorized": "Right {{times}} · Refresh {{day}}",
+      "status_memorized": "Memorized · Refresh {{day}}",
       "status_step": "Step {{step}} of {{total}} · {{progress}}",
       "not_started": "Not started",
-      "right": "Right {{times}}",
-      "saved_account": "Your verses are kept with your account, in the app and on the web.",
-      "saved_device": "Your verses are saved on this phone only. Sign in to keep them with your account."
+      "right": "Right {{times}}"
     },
     "times_one": "{{count}} time",
     "times_other": "{{count}} times",
@@ -802,6 +804,7 @@
       "cancel": "Cancel",
       "explanation": "Read the explanation",
       "add_next": "Add verse {{verse}}",
+      "add_previous": "Add verse {{verse}}",
       "add_next_mid": "This stops mid-sentence. Add verse {{verse}}",
       "add_next_failed": "Verse {{verse}} couldn't be added. This may be the last verse of the chapter.",
       "memorized_due": "Memorized · Due for a refresh",
@@ -811,7 +814,13 @@
       "opens_after": "Opens after the step before",
       "done": "Done",
       "loading": "Loading {{reference}}…",
-      "not_found": "This verse is no longer on your list."
+      "not_found": "This verse is no longer on your list.",
+      "remove_verse": "Remove verse {{verse}}",
+      "added_one": "verse {{first}}",
+      "added_other": "verses {{first}} and {{second}}",
+      "remove_added_label": "Remove {{name}}",
+      "remove_added_title": "Remove {{name}}?",
+      "remove_added_body": "{{reference}} stays on your list."
     },
     "result": {
       "memorized_first": "You've memorized this verse",
@@ -858,7 +867,8 @@
     "action": {
       "memorize": "Memorize",
       "practice": "Practice",
-      "added": "Added to Memorize"
+      "added": "Added to Memorize",
+      "learned": "Learned"
     }
   }
 }

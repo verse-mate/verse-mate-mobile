@@ -112,6 +112,7 @@ export const synced = (item: MemorizeItem) =>
     item.chapter,
     item.verseStart,
     item.verseEnd,
+    item.main ?? null,
     item.step,
     item.right,
     item.misses,

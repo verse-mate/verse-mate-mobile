@@ -13,7 +13,16 @@ import { useToast } from '@/contexts/ToastContext';
 import { useLastReadPosition } from '@/hooks/bible';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import type { AddedFrom, Memorize } from '@/hooks/use-memorize';
-import { covers, localDay, MAX_VERSES, reference, type VerseRef } from '@/lib/memorize/progress';
+import {
+  covers,
+  findSaved,
+  isMemorized,
+  localDay,
+  MAX_VERSES,
+  type MemorizeItem,
+  reference,
+  type VerseRef,
+} from '@/lib/memorize/progress';
 import { popularVerses, TOP_100 } from '@/lib/memorize/suggestions';
 import { withoutVerseMarkers } from '@/lib/memorize/words';
 import { getBibleVerseOfTheDay } from '@/src/api/generated/sdk.gen';
@@ -103,20 +112,20 @@ export function AddVerses({
   };
 
   const popular = popularVerses(bibleVersion);
-  const added = popular.filter((ref) => items.some((item) => covers(item, ref))).length;
-
-  const addButton = (ref: VerseRef, words: string | null, from: AddedFrom) => (
-    <AddButton
-      verse={ref}
-      itemId={items.find((item) => covers(item, ref))?.id}
-      onOpenItem={onOpenItem}
-      onAdd={async () => {
-        const text = words ?? (await memorize.loadText(ref));
-        if (text) memorize.add(ref, text, from);
-        else showToast(t('memorize.add.load_failed'), { kind: 'error' });
-      }}
-    />
-  );
+  const saved = popular.map((ref) => findSaved(items, ref)).filter((item) => !!item);
+  const memorizedCount = saved.filter(isMemorized).length;
+  // The verse of the day comes from this list; it is not shown twice
+  const listed = popular.filter((ref) => !today || !covers(today.ref, ref));
+  const card = (ref: VerseRef, from: AddedFrom) => ({
+    verse: ref,
+    item: findSaved(items, ref),
+    onOpenItem,
+    onAdd: async (words: string | null) => {
+      const text = words ?? (await memorize.loadText(ref));
+      if (text) memorize.add(ref, text, from);
+      else showToast(t('memorize.add.load_failed'), { kind: 'error' });
+    },
+  });
 
   return (
     <View style={styles.column}>
@@ -132,23 +141,16 @@ export function AddVerses({
       )}
 
       {today && (
-        <Card style={styles.today}>
-          <View style={styles.topRow} testID="memorize-verse-of-the-day">
-            <View style={styles.grow}>
+        <Card>
+          <View testID="memorize-verse-of-the-day">
+            <VerseCard {...card(today.ref, 'verse_of_the_day')} words={today.text} whole last>
               <View style={styles.label}>
                 <Icon name="sunny-outline" size={iconSizes.caption} color={colors.goldText} />
                 <Text style={[kit.muted, { color: colors.goldText }]}>
                   {t('memorize.add.verse_of_the_day')}
                 </Text>
               </View>
-              <Text style={[text.rowTitle, styles.ref, { color: colors.textPrimary }]}>
-                {reference(today.ref)}
-              </Text>
-              <Text style={[text.body, styles.snippet, { color: colors.textSecondary }]}>
-                {today.text}
-              </Text>
-            </View>
-            {addButton(today.ref, today.text, 'verse_of_the_day')}
+            </VerseCard>
           </View>
         </Card>
       )}
@@ -192,21 +194,30 @@ export function AddVerses({
       <Section
         title={`${
           popular.length === TOP_100.length ? t('memorize.add.top_100') : t('memorize.add.popular')
-        }${added > 0 ? ` · ${t('memorize.add.on_list', { count: added })}` : ''}`}
+        }${
+          saved.length === 0
+            ? ''
+            : ` · ${
+                memorizedCount > 0
+                  ? t('memorize.add.on_list_memorized', {
+                      count: saved.length,
+                      memorized: memorizedCount,
+                    })
+                  : t('memorize.add.on_list', { count: saved.length })
+              }`
+        }`}
       >
         <Card>
           <View testID="memorize-top-100">
-            {popular.slice(0, count).map((ref, i, shown) => (
+            {listed.slice(0, count).map((ref, i, shown) => (
               <PopularVerse
                 key={`${ref.version}:${reference(ref)}`}
-                verse={ref}
-                memorize={memorize}
-                last={i === shown.length - 1 && count >= popular.length}
-              >
-                {(words) => addButton(ref, words, 'top_100')}
-              </PopularVerse>
+                {...card(ref, 'top_100')}
+                loadText={memorize.loadText}
+                last={i === shown.length - 1 && count >= listed.length}
+              />
             ))}
-            {count < popular.length && (
+            {count < listed.length && (
               <RowCard
                 last
                 onPress={() => setCount((c) => c + PAGE * 2)}
@@ -226,29 +237,27 @@ export function AddVerses({
   );
 }
 
-/** A row showing the start of the verse; tapping it shows the whole verse. */
-function PopularVerse({
-  verse,
-  memorize,
-  last,
-  children,
-}: {
+interface CardProps {
   verse: VerseRef;
-  memorize: Memorize;
-  last: boolean;
-  children: (text: string | null) => ReactNode;
-}) {
-  const { t } = useTranslation();
-  const { colors, mode } = usePalette();
+  item?: MemorizeItem;
+  /** Given the verse's text when the card already has it */
+  onAdd: (words: string | null) => Promise<void>;
+  onOpenItem: (itemId: string) => void;
+}
+
+/** A top 100 verse, which loads its own text. */
+function PopularVerse({
+  loadText,
+  last,
+  ...props
+}: CardProps & { loadText: Memorize['loadText']; last: boolean }) {
   const [words, setWords] = useState<string | null>();
-  const [open, setOpen] = useState(false);
-  const { loadText } = memorize;
 
   // Keyed by its reference, so the verse never changes under a mounted row
   // biome-ignore lint/correctness/useExhaustiveDependencies: loaded once per row
   useEffect(() => {
     let cancelled = false;
-    loadText(verse).then((found) => {
+    loadText(props.verse).then((found) => {
       if (!cancelled) setWords(found);
     });
     return () => {
@@ -256,98 +265,99 @@ function PopularVerse({
     };
   }, []);
 
-  return (
-    <View
-      style={[
-        styles.popular,
-        {
-          borderBottomColor: colors.border,
-          borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
-        },
-      ]}
-      testID="memorize-popular"
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((o) => !o)}
-        style={({ pressed }) => [
-          styles.grow,
-          styles.rowText,
-          pressed && { opacity: interaction.pressedOpacity },
-        ]}
-      >
-        <Text style={[text.rowTitle, { color: colors.textPrimary }]}>{reference(verse)}</Text>
-        <Text
-          numberOfLines={open && words ? undefined : 1}
-          style={[
-            open && words ? text.body : kit.muted,
-            { color: colors.textSecondary, marginTop: open && words ? spacing.xs : 0 },
-          ]}
-        >
-          {words === undefined ? ' ' : (words ?? t('memorize.add.not_loaded'))}
-        </Text>
-      </Pressable>
-      {words === undefined ? (
-        <View style={styles.plus}>
-          <ActivityIndicator
-            size="small"
-            color={mode === 'dark' ? colors.textTertiary : colors.textTertiary}
-          />
-        </View>
-      ) : (
-        children(words ?? null)
-      )}
-    </View>
-  );
+  return <VerseCard {...props} words={words} last={last} />;
 }
 
-/** Plus adds the verse. Once it is on the list, the check opens it for practice. */
-function AddButton({
+/**
+ * A verse on offer. The whole card is the button: it adds the verse, or opens one
+ * already on the list. The plus turns into an arrow, then a check once memorized.
+ */
+function VerseCard({
   verse,
-  itemId,
+  item,
   onAdd,
   onOpenItem,
-}: {
-  verse: VerseRef;
-  itemId?: string;
-  onAdd: () => Promise<void>;
-  onOpenItem: (itemId: string) => void;
+  words,
+  whole = false,
+  last,
+  children,
+}: CardProps & {
+  /** Undefined while loading, null when it couldn't be loaded */
+  words: string | null | undefined;
+  /** All of the text rather than its first two lines */
+  whole?: boolean;
+  last: boolean;
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const [adding, setAdding] = useState(false);
   const name = reference(verse);
+  const memorized = !!item && isMemorized(item);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
-        itemId
-          ? t('memorize.add.listed_label', { reference: name })
-          : t('memorize.add.add_label', { reference: name })
+        memorized
+          ? t('memorize.add.memorized_label', { reference: name })
+          : item
+            ? t('memorize.add.listed_label', { reference: name })
+            : t('memorize.add.add_label', { reference: name })
       }
       disabled={adding}
-      hitSlop={4}
       onPress={() => {
         Haptics.selectionAsync().catch(() => {});
-        if (itemId) return onOpenItem(itemId);
+        if (item) return onOpenItem(item.id);
         setAdding(true);
-        onAdd().finally(() => setAdding(false));
+        onAdd(words ?? null).finally(() => setAdding(false));
       }}
-      testID="memorize-plus"
+      testID={whole ? 'memorize-today' : 'memorize-popular'}
       style={({ pressed }) => [
-        styles.plus,
+        styles.card,
+        whole && styles.cardTop,
         {
-          backgroundColor: itemId ? colors.gold : colors.control,
+          borderBottomColor: colors.border,
+          borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
           opacity: adding ? interaction.disabledOpacity : pressed ? interaction.pressedOpacity : 1,
         },
       ]}
     >
-      <Icon
-        name={itemId ? 'checkmark' : 'add'}
-        size={20}
-        color={itemId ? colors.onGold : colors.textPrimary}
-      />
+      <View style={[styles.grow, styles.rowText]}>
+        {children}
+        <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
+          {name}
+          {item ? (
+            <Text style={[kit.muted, { color: colors.goldText }]} testID="memorize-saved-note">
+              {'  '}
+              {memorized ? t('memorize.add.note_memorized') : t('memorize.add.note_listed')}
+            </Text>
+          ) : null}
+        </Text>
+        <Text
+          numberOfLines={whole ? undefined : 2}
+          style={[
+            whole ? styles.snippet : kit.muted,
+            whole ? text.body : null,
+            { color: colors.textSecondary },
+          ]}
+        >
+          {words === undefined ? ' ' : (words ?? t('memorize.add.not_loaded'))}
+        </Text>
+      </View>
+      <View
+        style={[styles.plus, { backgroundColor: memorized ? colors.gold : colors.control }]}
+        testID="memorize-plus"
+      >
+        {words === undefined && !item ? (
+          <ActivityIndicator size="small" color={colors.textTertiary} />
+        ) : (
+          <Icon
+            name={memorized ? 'checkmark' : item ? 'chevron-forward' : 'add'}
+            size={20}
+            color={memorized ? colors.onGold : colors.textPrimary}
+          />
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -355,19 +365,17 @@ function AddButton({
 const styles = StyleSheet.create({
   column: { gap: pageSpecs.sectionGap },
   lead: { marginTop: spacing.xs },
-  today: { padding: pageSpecs.boxPadding },
-  topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   grow: { flex: 1 },
   label: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  ref: { marginTop: spacing.xs },
   snippet: { marginTop: spacing.xs, fontSize: fontSizes.body },
   rowText: { paddingVertical: spacing.md },
-  popular: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: pageSpecs.boxPadding,
   },
+  cardTop: { alignItems: 'flex-start', paddingTop: spacing.xs },
   plus: {
     width: 40,
     height: 40,

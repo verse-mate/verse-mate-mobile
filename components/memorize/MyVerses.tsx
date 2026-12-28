@@ -11,11 +11,11 @@ import {
   usePalette,
 } from '@/components/reading-plans/ui';
 import { Icon } from '@/components/ui/Icon';
-import { useAuth } from '@/contexts/AuthContext';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import {
   isDue,
   isMemorized,
+  isPracticed,
   METHODS,
   type MemorizeItem,
   nextMethod,
@@ -36,13 +36,14 @@ export function MyVerses({
 }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
-  const { isAuthenticated } = useAuth();
 
   const next = upNext(items);
-  const learning = items
+  // The verse up next has its own card, so it is not listed again below
+  const rest = items.filter((i) => i.id !== next?.id);
+  const learning = rest
     .filter((i) => !isMemorized(i))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const memorized = items
+  const memorized = rest
     .filter(isMemorized)
     .sort((a, b) => (a.nextRefresh ?? '').localeCompare(b.nextRefresh ?? ''));
 
@@ -85,9 +86,6 @@ export function MyVerses({
       )}
       <Group kind="learning" items={learning} short={4} onOpenItem={onOpenItem} />
       <Group kind="memorized" items={memorized} short={3} onOpenItem={onOpenItem} />
-      <Text style={[kit.muted, { color: colors.textSecondary }]} testID="memorize-saved-where">
-        {isAuthenticated ? t('memorize.mine.saved_account') : t('memorize.mine.saved_device')}
-      </Text>
     </View>
   );
 }
@@ -117,16 +115,14 @@ function Group({
     const right = rightCount(item);
     if (isMemorized(item))
       return t('memorize.mine.status_memorized', {
-        times: timesLabel(t, right),
         day: dayLabel(t, i18n.language, item.nextRefresh ?? ''),
       });
-    const untouched = item.step === 0 && right === 0 && !item.misses.blanks && !item.drafts.blanks;
     return t('memorize.mine.status_step', {
       step: item.step + 1,
       total: METHODS.length,
-      progress: untouched
-        ? t('memorize.mine.not_started')
-        : t('memorize.mine.right', { times: timesLabel(t, right) }),
+      progress: isPracticed(item)
+        ? t('memorize.mine.right', { times: timesLabel(t, right) })
+        : t('memorize.mine.not_started'),
     });
   };
 
@@ -142,6 +138,11 @@ function Group({
               label={reference(item)}
               testID="memorize-item"
             >
+              {isMemorized(item) && (
+                <View style={[styles.done, { backgroundColor: colors.gold }]}>
+                  <Icon name="checkmark" size={17} color={colors.onGold} />
+                </View>
+              )}
               <View style={[styles.grow, styles.rowText]}>
                 <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
                   {reference(item)}
@@ -179,4 +180,5 @@ const styles = StyleSheet.create({
   nextAction: { marginTop: spacing.lg },
   grow: { flex: 1 },
   rowText: { paddingVertical: spacing.md },
+  done: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

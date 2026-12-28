@@ -222,6 +222,8 @@ export type VersemateTooltipSource =
   | 'scroll_to_verse'
   /** Tapped a verse inside a topic. */
   | 'topic_verse'
+  /** Read the explanation on a verse's Memorize page. */
+  | 'memorize'
   /** Seed value only. A real open always sets one of the above, so this
    *  appearing in the data means a new path was added without one. */
   | 'unknown';

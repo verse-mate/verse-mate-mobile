@@ -33,6 +33,9 @@ export interface WireVerse {
   chapter_number: number;
   verse_start: number;
   verse_end: number;
+  /** The verses the card began with; a server from before them sends none and ignores them. */
+  main_start?: number | null;
+  main_end?: number | null;
   step: number;
   right: Counts;
   misses: Counts;
@@ -66,6 +69,8 @@ export function toWire(item: MemorizeItem): WireVerse {
     chapter_number: item.chapter,
     verse_start: item.verseStart,
     verse_end: item.verseEnd,
+    main_start: item.main?.[0] ?? null,
+    main_end: item.main?.[1] ?? null,
     step: item.step,
     right: item.right,
     misses: item.misses,
@@ -88,6 +93,12 @@ const samePassage = (verse: WireVerse, item: MemorizeItem) =>
 /** The server's verse as the phone keeps it: its text and a step left partway stay when they still fit. */
 export function fromWire(verse: WireVerse, local?: MemorizeItem): MemorizeItem {
   const fits = !!local && samePassage(verse, local);
+  const main: [number, number] | undefined =
+    verse.main_start != null && verse.main_end != null
+      ? [verse.main_start, verse.main_end]
+      : fits
+        ? local.main
+        : undefined;
   return {
     version: verse.version_key,
     bookId: verse.book_id,
@@ -97,6 +108,7 @@ export function fromWire(verse: WireVerse, local?: MemorizeItem): MemorizeItem {
     verseEnd: verse.verse_end,
     id: verse.id,
     text: fits ? local.text : '',
+    ...(main ? { main } : {}),
     step: verse.step,
     right: verse.right,
     misses: verse.misses,

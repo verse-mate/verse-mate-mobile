@@ -9,7 +9,7 @@ import {
   resetMemorizeStoreForTests,
   setMemorizeOwner,
 } from './store';
-import { syncMemorize, toWire, type WireVerse } from './sync';
+import { fromWire, syncMemorize, toWire, type WireVerse } from './sync';
 
 jest.mock('@/lib/api/authenticated-fetch', () => ({ authenticatedFetch: jest.fn() }));
 const fetchMock = authenticatedFetch as jest.MockedFunction<typeof authenticatedFetch>;
@@ -161,4 +161,14 @@ it('keeps a verse the server refused on the phone, without sending it again and 
   await syncMemorize();
   expect(readItems().map((i) => i.id)).toEqual([item.id]);
   expect(readPending()).toEqual({ changed: [], removed: [], refused: [item.id] });
+});
+
+describe('the verses a card began with', () => {
+  it('go to the server and back, and stay when a server from before sends none', () => {
+    const grown = { ...newItem({ ...psalm, verseStart: 10 }, 'text'), main: [11, 11] as [number, number] };
+    expect(toWire(grown)).toMatchObject({ verse_start: 10, verse_end: 11, main_start: 11, main_end: 11 });
+    expect(fromWire(toWire(grown)).main).toEqual([11, 11]);
+    const { main_start: _s, main_end: _e, ...older } = toWire(grown);
+    expect(fromWire(older, grown).main).toEqual([11, 11]);
+  });
 });

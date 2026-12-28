@@ -768,7 +768,7 @@ export function VerseMateTooltip({
 
               {memorize?.enabled && (
                 <DrawerActionButton
-                  icon={memorize.listed ? 'checkmark' : 'book-heart-outline'}
+                  icon={memorize.memorized ? 'checkmark' : 'book-heart-outline'}
                   label={memorize.label}
                   onPress={memorize.onPress}
                   disabled={memorize.busy}
