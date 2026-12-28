@@ -175,9 +175,9 @@ describe.each([
 
   it.each(LINKS.filter(([, path]) => path.startsWith('/plans/')))(
     'a link to %s has the plans home under it',
-    async (link, path) => {
+    async (link, path, params) => {
       await receive(`versemate://${link}`);
-      expect(here.path).toBe(path);
+      expect(here).toEqual({ path, params });
 
       await back();
       expect(here.path).toBe('/plans');
