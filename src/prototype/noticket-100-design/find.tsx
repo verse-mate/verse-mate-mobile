@@ -316,10 +316,7 @@ function Shelf({ shelf, onSeeAll }: { shelf: PlanShelf; onSeeAll: () => void }) 
               style={styles.card}
             >
               <PlanCover slug={plan.slug} title={plan.title} size="card" />
-              <Text
-                numberOfLines={2}
-                style={[text.body, styles.cardTitle, { color: colors.textPrimary }]}
-              >
+              <Text style={[text.body, styles.cardTitle, { color: colors.textPrimary }]}>
                 {plan.title}
               </Text>
               <Text style={[text.label, { color: colors.textSecondary }]}>{days}</Text>

@@ -139,9 +139,7 @@ function Row({ run, last }: { run: RunSummary; last: boolean }) {
     <RowCard cover last={last} label={`${run.title}, ${day}`} onPress={() => openRun(run)}>
       <PlanCover slug={run.slug} title={run.title} size="row" />
       <View style={styles.rowBody}>
-        <Text numberOfLines={2} style={[text.rowTitle, { color: colors.textPrimary }]}>
-          {run.title}
-        </Text>
+        <Text style={[text.rowTitle, { color: colors.textPrimary }]}>{run.title}</Text>
         <Progress run={run} />
       </View>
       <Chevron />
