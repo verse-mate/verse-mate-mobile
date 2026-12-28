@@ -46,6 +46,10 @@ export function LettersStep({ text, words, draft: saved, onDraft, onFinish }: Pr
   // must not count against the next one.
   const justMovedOn = useRef(false);
   const lastKeyAt = useRef(0);
+  // The text that finished the last word. On a phone the field can still hold it when the next
+  // keys arrive ("things" then " " while the clear has not reached the field yet): that text is
+  // dropped, so only what follows it counts, whatever letter the next word starts with.
+  const finished = useRef('');
 
   if (!ready) {
     return (
@@ -83,8 +87,9 @@ export function LettersStep({ text, words, draft: saved, onDraft, onFinish }: Pr
   const position = draft.done.length;
   const expected = words[position]?.text ?? '';
 
-  const advance = (missed: number[], note: string | null) => {
+  const advance = (missed: number[], note: string | null, finishedText = '') => {
     justMovedOn.current = true;
+    finished.current = finishedText;
     setTyped('');
     setTries(0);
     setBadStart(false);
@@ -116,12 +121,19 @@ export function LettersStep({ text, words, draft: saved, onDraft, onFinish }: Pr
       setBadStart(false);
       return setTyped('');
     }
-    if (isRightWord(value, expected)) return advance(draft.missed, null);
+    if (isRightWord(value, expected)) return advance(draft.missed, null, value);
     miss(t('memorize.letters.not_quite'));
     setTyped('');
   };
 
-  const change = (value: string) => {
+  const change = (raw: string) => {
+    let value = raw;
+    if (finished.current && value.startsWith(finished.current)) {
+      value = value.slice(finished.current.length).trimStart();
+      if (!value) return setTyped('');
+    } else {
+      finished.current = '';
+    }
     const now = Date.now();
     const leftover = justMovedOn.current && now - lastKeyAt.current < SAME_WORD_MS;
     lastKeyAt.current = now;
@@ -132,7 +144,7 @@ export function LettersStep({ text, words, draft: saved, onDraft, onFinish }: Pr
       return setTyped('');
     }
     justMovedOn.current = false;
-    if (isExactWord(value, expected)) return advance(draft.missed, null);
+    if (isExactWord(value, expected)) return advance(draft.missed, null, raw);
     // A keyboard that spells Hindi or Russian in Latin letters shows them until the word is
     // settled; a phone doesn't say when that is, so Latin letters never judge such a word.
     if (!LATIN.test(expected) && LATIN.test(value)) return setTyped(value);
