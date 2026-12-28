@@ -1,7 +1,13 @@
 import { type ReactElement, useMemo, useRef, useState } from 'react';
 import { type GestureResponderEvent, Platform, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn, FadeOut, runOnJS, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  runOnJS,
+  type SharedValue,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { Icon } from '@/components/ui/Icon';
 import {
   animationDurations,
@@ -43,17 +49,21 @@ function usePull(next: PullOn | null, isAtEnd: AreaProps['isAtEnd']) {
   const latest = useRef({ next, isAtEnd });
   latest.current = { next, isAtEnd };
   const pull = useRef<Pull | null>(null);
+  // Read on the UI thread, so a finger that is only scrolling costs the JS thread nothing
+  const watching = useSharedValue(false);
 
   const handlers = useMemo(() => {
     const cancel = () => {
       pull.current = null;
+      watching.set(false);
       setStage('idle');
     };
     return {
       cancel,
       down: (fingers: number, x: number, y: number, at: number, scrollY: number) => {
-        cancel();
-        if (fingers !== 1 || !latest.current.next || !latest.current.isAtEnd(scrollY)) return;
+        if (fingers !== 1 || !latest.current.next || !latest.current.isAtEnd(scrollY)) {
+          return cancel();
+        }
         pull.current = { x, y, at, moved: false, far: false };
       },
       move: (fingers: number, x: number, y: number, at: number) => {
@@ -78,9 +88,9 @@ function usePull(next: PullOn | null, isAtEnd: AreaProps['isAtEnd']) {
         if (ready) latest.current.next?.onPull();
       },
     };
-  }, []);
+  }, [watching]);
 
-  return { stage, handlers };
+  return { stage, watching, handlers };
 }
 
 /**
@@ -97,7 +107,7 @@ export function PullOnArea({ next, ...area }: Omit<AreaProps, 'next'> & { next?:
 
 function Area({ next, scrollY, isAtEnd, bottomInset = 0, children }: AreaProps) {
   const { colors } = usePalette();
-  const { stage, handlers } = usePull(next, isAtEnd);
+  const { stage, watching, handlers } = usePull(next, isAtEnd);
   const ready = stage === 'ready';
   const ink = ready ? colors.onGold : colors.textPrimary;
 
@@ -112,6 +122,7 @@ function Area({ next, scrollY, isAtEnd, bottomInset = 0, children }: AreaProps) 
         .manualActivation(true)
         .onTouchesDown((e) => {
           'worklet';
+          watching.set(true);
           const [touch] = e.allTouches;
           runOnJS(down)(
             e.numberOfTouches,
@@ -123,6 +134,7 @@ function Area({ next, scrollY, isAtEnd, bottomInset = 0, children }: AreaProps) 
         })
         .onTouchesMove((e) => {
           'worklet';
+          if (!watching.get()) return;
           const [touch] = e.allTouches;
           runOnJS(move)(e.numberOfTouches, touch.absoluteX, touch.absoluteY, Date.now());
         })
@@ -135,7 +147,7 @@ function Area({ next, scrollY, isAtEnd, bottomInset = 0, children }: AreaProps) 
           runOnJS(cancel)();
         })
     );
-  }, [handlers, scrollY]);
+  }, [handlers, scrollY, watching]);
 
   return (
     <View

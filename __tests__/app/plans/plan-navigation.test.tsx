@@ -9,6 +9,7 @@ import {
   usePathname,
 } from 'expo-router';
 import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs';
+import { http } from 'msw';
 import { Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import PlanDevotional from '@/app/plans/devotional';
@@ -16,6 +17,7 @@ import { PlanBar } from '@/components/reading-plans/plan-bar';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { type PlanReadingParams, usePlanReading } from '@/hooks/reading-plans/use-plan-reading';
 import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import { server } from '../../mocks/server';
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
@@ -63,7 +65,9 @@ async function openAt(initialUrl: string) {
 }
 
 const go = (move: () => void) => act(async () => move());
-const press = async (testID: string) => fireEvent.press(await screen.findByTestId(testID));
+const press = async (testID: string) => {
+  fireEvent.press(await screen.findByTestId(testID));
+};
 const devotional = `/plans/devotional?plan=${RUN}&day=1&seg=0` as const;
 const passage = `/bible/42/1?plan=${RUN}&day=1&seg=1` as const;
 
@@ -117,6 +121,34 @@ describe('back from a plan reading', () => {
       await go(() => router.back());
       expect(here).toEqual({ path: DAY, day: '1' });
     });
+  });
+
+  it('stays where the reader went when they leave while a reading is being saved', async () => {
+    let save = () => {};
+    const saved = new Promise<void>((resolve) => {
+      save = resolve;
+    });
+    server.use(
+      http.put(`${BASE}/me/:id/progress`, async () => {
+        await saved;
+      })
+    );
+    const puts = jest.fn();
+    server.events.on('response:mocked', ({ request }) => {
+      if (request.method === 'PUT') puts();
+    });
+    await openAt('/plans');
+    await go(() => router.push(devotional));
+    await press('plan-next-reading');
+    await go(() => router.back());
+    expect(here.path).toBe('/plans');
+
+    save();
+    await waitFor(() => expect(puts).toHaveBeenCalledTimes(1));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    server.events.removeAllListeners();
+
+    expect(here.path).toBe('/plans');
   });
 
   it('returns to the day from a devotional opened by a link', async () => {

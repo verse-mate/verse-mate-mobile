@@ -175,6 +175,10 @@ export default function PlanDevotional() {
               fullWidth
               loading={reading.bar?.busy}
               onPress={reading.onward.onPull}
+              accessibilityHint={t(
+                reading.bar?.last ? 'reading_plans.bar.doneLabel' : 'reading_plans.bar.nextLabel',
+                { segment: reading.segment?.label }
+              )}
               testID="plan-next-reading"
             />
           ) : null}

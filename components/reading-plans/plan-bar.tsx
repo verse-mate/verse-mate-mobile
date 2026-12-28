@@ -20,6 +20,8 @@ export type PlanBarProps = {
   slug?: string;
   position: number;
   total: number;
+  /** Nothing opens after this reading: the gold circle goes back to the day */
+  last: boolean;
   otherDay?: boolean;
   busy?: boolean;
   onNext: () => void;
@@ -43,6 +45,7 @@ export function PlanBar({
   slug,
   position,
   total,
+  last,
   otherDay,
   busy,
   onNext,
@@ -52,7 +55,6 @@ export function PlanBar({
   const { t } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
-  const last = position === total;
   return (
     <View
       role="region"

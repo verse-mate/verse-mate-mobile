@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openPlanSegment, returnToPlanDay } from '@/components/reading-plans/open-segment';
@@ -43,6 +44,15 @@ export function usePlanReading(
   const pending = useRef<Promise<SegmentResult | null> | null>(null);
   const completion = useRef<SegmentResult | null>(null);
   const [foundUnread, setFoundUnread] = useState(false);
+  const onScreen = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      onScreen.current = true;
+      return () => {
+        onScreen.current = false;
+      };
+    }, [])
+  );
 
   const dayNumber = Number(params.day);
   const position = Number(params.seg ?? 0);
@@ -117,6 +127,8 @@ export function usePlanReading(
     setBusy(true);
     try {
       const result = (await tick()) ?? completion.current;
+      // They left while it was being saved: it stays read, and they stay where they went
+      if (!onScreen.current) return;
       const next = day.segments[index + 1];
       if (next && !result?.dayCompleted && !result?.planCompleted) {
         openPlanSegment(subscriptionId, dayNumber, next, { fromReading: true });
@@ -136,7 +148,9 @@ export function usePlanReading(
   const next = finishesDay ? undefined : day?.segments[index + 1];
   const label = next
     ? t('reading_plans.bar.nextUp', { reading: next.label })
-    : t('reading_plans.bar.finishDay', { day: dayNumber });
+    : finishesDay
+      ? t('reading_plans.bar.finishDay', { day: dayNumber })
+      : t('reading_plans.bar.backToDay');
   const onward = useMemo(
     () => (segment ? { label, onPull: advance } : null),
     [segment, label, advance]
@@ -150,6 +164,7 @@ export function usePlanReading(
           slug: run?.slug,
           position: index + 1,
           total: day.segments.length,
+          last: !next,
           otherDay: !!progress && !!run && progress.date !== run.today,
           busy,
           onNext: advance,
