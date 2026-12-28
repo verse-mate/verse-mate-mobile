@@ -665,8 +665,12 @@ function RootLayoutInner() {
 }
 
 function PlansOfSignedInAccount({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  return <PlanProgressProvider account={user?.id ?? null}>{children}</PlanProgressProvider>;
+  const { user, isLoading } = useAuth();
+  return (
+    <PlanProgressProvider account={user?.id ?? null} signedOut={!isLoading && !user}>
+      {children}
+    </PlanProgressProvider>
+  );
 }
 
 /**
