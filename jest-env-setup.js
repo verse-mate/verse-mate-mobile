@@ -138,6 +138,15 @@ jest.mock('react-native-gesture-handler', () => {
         };
         return pan;
       },
+      Manual: () => {
+        const manual = {
+          onTouchesDown: jest.fn().mockReturnThis(),
+          onTouchesMove: jest.fn().mockReturnThis(),
+          onTouchesUp: jest.fn().mockReturnThis(),
+          onTouchesCancelled: jest.fn().mockReturnThis(),
+        };
+        return manual;
+      },
       Pinch: () => {
         const pinch = {
           onEnd: jest.fn().mockReturnThis(),

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactElement, ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import PlanDevotional from '@/app/plans/devotional';
 import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
@@ -19,6 +20,11 @@ import { deliberatePull, pull } from '../../utils/pull-on';
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
 const RUN = mockRunId(1);
+
+let mockCovered = 0;
+jest.mock('@/contexts/BottomBarInsetContext', () => ({
+  useCoveredBottom: () => mockCovered,
+}));
 
 let mockParams: Record<string, string | undefined> = {};
 
@@ -103,6 +109,22 @@ describe('a devotional day', () => {
         },
       })
     );
+  });
+});
+
+describe('a devotional with the audio player docked', () => {
+  afterEach(() => {
+    mockCovered = 0;
+  });
+
+  it('can be scrolled until its button is clear of the player', async () => {
+    mockParams = { plan: RUN, day: '1', seg: '0' };
+    mockCovered = 101;
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+
+    const { contentContainerStyle } = screen.getByTestId('plan-devotional').props;
+    expect(StyleSheet.flatten(contentContainerStyle).paddingBottom).toBeGreaterThan(101);
   });
 });
 

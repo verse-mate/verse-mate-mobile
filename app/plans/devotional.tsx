@@ -17,6 +17,7 @@ import {
 import { QuoteBlock } from '@/components/ui/QuoteBlock';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { Toast } from '@/components/ui/Toast';
+import { useCoveredBottom } from '@/contexts/BottomBarInsetContext';
 import { BOTTOM_THRESHOLD } from '@/hooks/bible/use-fab-visibility';
 import {
   useLeaveGoneRun,
@@ -56,6 +57,7 @@ export default function PlanDevotional() {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
+  const bottomRoom = Math.max(insets.bottom, useCoveredBottom()) + END_ROOM;
   const params = useLocalSearchParams<DevotionalParams>();
   const sampling = params.sample !== undefined;
   const sample =
@@ -140,7 +142,7 @@ export default function PlanDevotional() {
         bottomInset={insets.bottom}
       >
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + END_ROOM }]}
+          contentContainerStyle={[styles.content, { paddingBottom: bottomRoom }]}
           scrollEventThrottle={16}
           onScroll={(e) => {
             scrollY.value = e.nativeEvent.contentOffset.y;

@@ -9,6 +9,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { Icon } from '@/components/ui/Icon';
+import { useCoveredBottom } from '@/contexts/BottomBarInsetContext';
 import {
   animationDurations,
   fontWeights,
@@ -110,18 +111,20 @@ export function PullOnArea({ next, ...area }: Omit<AreaProps, 'next'> & { next?:
 function Area({ next, scrollY, isAtEnd, bottomInset = 0, children }: AreaProps) {
   const { colors } = usePalette();
   const { stage, watching, handlers } = usePull(next, isAtEnd);
+  const clear = Math.max(bottomInset, useCoveredBottom());
   const ready = stage === 'ready';
   const ink = ready ? colors.onGold : colors.textPrimary;
 
-  // The pan only watches: it never activates, so scrolling, swiping between chapters and selecting
-  // text keep the touch. The time and the scroll are read on the UI thread, as the finger moves: read
-  // on a busy JS thread, a flick would look slow and a scroll would look already at the end
+  // It only watches and never activates, so scrolling, swiping between chapters and selecting text
+  // keep the touch. On iOS that takes a manual gesture: a pan told to wait for its activation stays
+  // undecided until the finger lifts, and the chapter and back swipes wait with it. The time and the
+  // scroll are read on the UI thread, as the finger moves: read on a busy JS thread, a flick would
+  // look slow and a scroll would look already at the end
   const gesture = useMemo(() => {
     const { down, move, up, cancel } = handlers;
     return Gesture.Simultaneous(
       Gesture.Native(),
-      Gesture.Pan()
-        .manualActivation(true)
+      (Platform.OS === 'ios' ? Gesture.Manual() : Gesture.Pan().manualActivation(true))
         .onTouchesDown((e) => {
           'worklet';
           watching.set(true);
@@ -184,7 +187,7 @@ function Area({ next, scrollY, isAtEnd, bottomInset = 0, children }: AreaProps) 
           pointerEvents="none"
           // The button says the same, and stays
           aria-hidden
-          style={[styles.hint, { bottom: bottomInset + spacing.sm }]}
+          style={[styles.hint, { bottom: clear + spacing.sm }]}
           testID="plan-pull-hint"
         >
           <View
@@ -198,7 +201,7 @@ function Area({ next, scrollY, isAtEnd, bottomInset = 0, children }: AreaProps) 
             ]}
           >
             <Icon name={ready ? 'checkmark' : 'chevron-up'} size={iconSizes.small} color={ink} />
-            <Text numberOfLines={1} style={[text.label, styles.label, { color: ink }]}>
+            <Text numberOfLines={2} style={[text.label, styles.label, { color: ink }]}>
               {next.label}
             </Text>
           </View>
@@ -226,5 +229,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     borderWidth: 1,
   },
-  label: { flexShrink: 1, fontWeight: fontWeights.semibold },
+  label: { flexShrink: 1, fontWeight: fontWeights.semibold, textAlign: 'center' },
 });

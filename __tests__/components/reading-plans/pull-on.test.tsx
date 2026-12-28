@@ -1,8 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform, ScrollView, Text } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import type { SharedValue } from 'react-native-reanimated';
 import { type PullOn, PullOnArea } from '@/components/reading-plans/pull-on';
+import {
+  BottomBarInsetProvider,
+  useReportAudioDockHeight,
+  useReportBottomBarInset,
+} from '@/contexts/BottomBarInsetContext';
+import { spacing } from '@/theme/tokens';
 import { cancelTouch, deliberatePull, hasPull, pull, releaseTouch } from '../../utils/pull-on';
+
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}));
 
 let mockLateJs: (() => void)[] | null = null;
 jest.mock('react-native-reanimated', () =>
@@ -32,6 +44,16 @@ function show(next: PullOn | null | undefined = { label: 'Next: Luke 2', onPull 
       </ScrollView>
     </PullOnArea>
   );
+}
+
+function Bottom({ dock, bar }: { dock: number; bar: number }) {
+  const reportBar = useReportBottomBarInset();
+  const reportDock = useReportAudioDockHeight();
+  useEffect(() => {
+    reportBar(bar + 64, bar);
+    reportDock(dock);
+  }, [reportBar, reportDock, dock, bar]);
+  return null;
 }
 
 beforeEach(() => {
@@ -130,6 +152,38 @@ describe('pulling on past the end of a reading', () => {
 
     expect(onPull).not.toHaveBeenCalled();
     expect(hint()).toBeNull();
+  });
+
+  it('holds back neither a chapter swipe nor the edge swipe on an iPhone', () => {
+    show();
+    const [, watcher] = screen.UNSAFE_getByType(GestureDetector as never).props.gesture.gestures;
+    expect(watcher.onTouchesDown).toHaveBeenCalled();
+    expect(watcher.manualActivation).toBeUndefined();
+  });
+
+  it.each([
+    ['the audio player', { dock: 100, bar: 0 }, 100],
+    ['a progress bar grown with the text size', { dock: 0, bar: 48 }, 48],
+    ['the audio player on top of the progress bar', { dock: 66, bar: 17 }, 83],
+    ['the safe area when nothing is there', { dock: 0, bar: 0 }, 34],
+  ])('keeps the hint above %s', async (_what, { dock, bar }, clear) => {
+    render(
+      <BottomBarInsetProvider>
+        <Bottom dock={dock} bar={bar} />
+        <PullOnArea
+          next={{ label: 'Next: Luke 2', onPull }}
+          scrollY={scrollY}
+          isAtEnd={() => true}
+          bottomInset={34}
+        >
+          <ScrollView />
+        </PullOnArea>
+      </BottomBarInsetProvider>
+    );
+
+    await pull([{ y: 560 }], { release: false });
+
+    expect(StyleSheet.flatten(hint()?.props.style).bottom).toBe(clear + spacing.sm);
   });
 
   it('is not there at all outside a plan', () => {
