@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { usePlanReading } from '@/hooks/reading-plans/use-plan-reading';
 import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import { server } from '../../mocks/server';
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
@@ -27,18 +29,20 @@ async function api(method: string, path: string, body?: unknown) {
   });
 }
 
-function renderReading(seg: string) {
+function renderReading(seg: string, plan = RUN, signedOut = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <PlanProgressProvider today={() => TODAY}>{children}</PlanProgressProvider>
+      <PlanProgressProvider today={() => TODAY} signedOut={signedOut}>
+        {children}
+      </PlanProgressProvider>
     </QueryClientProvider>
   );
   return renderHook(
     ({ onFailure }: { onFailure: (key: string) => void }) =>
-      usePlanReading({ plan: RUN, day: '1', seg }, onFailure),
+      usePlanReading({ plan, day: '1', seg }, onFailure),
     { wrapper: Wrapper, initialProps: { onFailure: jest.fn() } }
   );
 }
@@ -59,6 +63,32 @@ describe('reading a plan passage', () => {
     hook.rerender({ onFailure: jest.fn() });
 
     expect(hook.result.current.tickRead).toBe(first);
+  });
+
+  it('is a plain chapter when the run in the link is not one of the reader', async () => {
+    const hook = renderReading('1', mockRunId(99));
+    expect(hook.result.current.inPlan).toBe(true);
+
+    await waitFor(() => expect(hook.result.current.inPlan).toBe(false));
+  });
+
+  it.each([
+    ['signed out', true, 401, false],
+    ['whose session is still being read', false, 401, true],
+    ['whose server fails', true, 500, true],
+  ])('for a reader %s: in the plan or a plain chapter', async (_who, signedOut, status, inPlan) => {
+    const asked = jest.fn();
+    server.use(
+      http.get(`${BASE}/me/:id`, () => {
+        asked();
+        return HttpResponse.json({ error: 'X', message: 'x' }, { status });
+      })
+    );
+    const hook = renderReading('1', RUN, signedOut);
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(hook.result.current.inPlan).toBe(inPlan);
   });
 
   it('says it finishes the day only when it does, whichever reading is the last one left', async () => {

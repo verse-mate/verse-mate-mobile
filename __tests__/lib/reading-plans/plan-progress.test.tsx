@@ -713,6 +713,40 @@ describe('switching accounts on this phone', () => {
     expect(router.dismissTo).toHaveBeenCalledWith('/plans');
   });
 
+  it.each([
+    ['the server fails for a signed-out reader', 500, null],
+    ['the reader signs out with their run open', 401, MOCK_ACCOUNT],
+  ])('stays on the run when %s', async (_case, status, openedBy) => {
+    server.use(
+      http.get(`${BASE}/me/:subscriptionId`, () =>
+        HttpResponse.json({ error: 'X', message: 'x' }, { status })
+      )
+    );
+    let account = openedBy;
+    const client = testClient();
+    const screen = renderHook(
+      () => {
+        const run = usePlanRun('run-1');
+        return { run, gone: useLeaveGoneRun('run-1', run.error) };
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>
+            <PlanProgressProvider today={() => TODAY} account={account} signedOut={!account}>
+              {children}
+            </PlanProgressProvider>
+          </QueryClientProvider>
+        ),
+      }
+    );
+    account = null;
+    screen.rerender({});
+
+    await waitFor(() => expect(screen.result.current.run.isError).toBe(true));
+    expect(screen.result.current.gone).toBe(false);
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
   it('opens the run once a restored session names its account', async () => {
     const { subscriptionId } = await startedRun();
     let account: string | null = null;

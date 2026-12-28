@@ -63,7 +63,7 @@ import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
 import { runAfterInteractions } from '@/utils/after-interactions';
-import { planLinkRoute } from '@/utils/plan-link';
+import { openPlanLink, planLinkRoute } from '@/utils/plan-link';
 import {
   buildWidgetVerseRoute,
   parseChapterShareUrl,
@@ -227,9 +227,7 @@ function RootLayoutInner() {
 
       const planRoute = planLinkRoute(url);
       if (planRoute) {
-        // Expo Router opens the link that started the app too: `dismissTo` keeps that screen
-        const open = launched ? router.dismissTo : router.replace;
-        open(planRoute as never, { withAnchor: true });
+        openPlanLink(planRoute, launched);
         return;
       }
 

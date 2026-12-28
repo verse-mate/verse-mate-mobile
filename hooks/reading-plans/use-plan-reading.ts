@@ -14,6 +14,7 @@ import {
   planActionFailureMessage,
   usePlanDetail,
   usePlanRun,
+  useRunRefused,
   useSetSegment,
 } from '@/hooks/reading-plans/use-plan-progress';
 import { trackReadingPlanTick } from '@/lib/analytics/reading-plan-events';
@@ -37,8 +38,12 @@ export function usePlanReading(
 ): PlanReading {
   const { t } = useTranslation();
   const subscriptionId = params.plan ?? '';
-  const inPlan = subscriptionId.length > 0;
-  const run = usePlanRun(subscriptionId, { enabled: inPlan }).data;
+  const linked = subscriptionId.length > 0;
+  const { data, error } = usePlanRun(subscriptionId, { enabled: linked });
+  // A link to somebody else's run, or opened signed out, is read as a plain chapter
+  const refused = useRunRefused(subscriptionId, error);
+  const inPlan = linked && !refused;
+  const run = refused ? undefined : data;
   const plan = usePlanDetail(inPlan ? (run?.slug ?? '') : '').data;
   const setSegment = useSetSegment();
   const [busy, setBusy] = useState(false);

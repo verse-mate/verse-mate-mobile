@@ -31,6 +31,10 @@ it.each([
   'versemate:///planets',
   `${OF_THE_APP}/jesus/life?next=/plans`,
   'https://example.com/plans',
+  'versemate:///plans/../settings',
+  'versemate:///plans/%2e%2E/settings',
+  'versemate:///plans/..\\settings',
+  'versemate://bible/../43/3?plan=r1',
 ])('leaves %s alone', (url) => {
   expect(planLinkRoute(url)).toBeNull();
 });

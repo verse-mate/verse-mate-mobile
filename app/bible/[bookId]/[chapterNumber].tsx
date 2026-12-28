@@ -806,7 +806,9 @@ export default function ChapterScreen() {
     navigateExternally(nextChapter.bookId, nextChapter.chapterNumber);
   }, [canGoNext, nextChapter, navigateExternally, showButtons, useGesturePagerArm]);
 
-  const { inPlan, onward } = planReading;
+  // Not `inPlan`: that turns false when the run is refused, and the chapter would be mounted again
+  const linkedToPlan = !!params.plan;
+  const { onward } = planReading;
   const planBusy = !!planReading.bar?.busy;
   const passageGoesOn = !!planHere && !planHere.last;
   // A passage of several chapters is read through before its reading is done: pulling on from any
@@ -871,7 +873,7 @@ export default function ChapterScreen() {
           passageEndVerse={isUrgentCurrent ? planPassageEndVerse : undefined}
           onPassageEnd={tickRead}
           pullOn={
-            inPlan ? (isUrgentCurrent && activeView === 'bible' ? planPull : null) : undefined
+            linkedToPlan ? (isUrgentCurrent && activeView === 'bible' ? planPull : null) : undefined
           }
           targetVerse={isUrgentCurrent ? targetVerse : undefined}
           targetEndVerse={isUrgentCurrent ? targetEndVerse : undefined}
@@ -893,7 +895,7 @@ export default function ChapterScreen() {
       handleTap,
       planPassageEndVerse,
       tickRead,
-      inPlan,
+      linkedToPlan,
       planPull,
       bookId,
       chapterNumber,
@@ -1034,7 +1036,7 @@ export default function ChapterScreen() {
                   onTap={handleTap}
                   passageEndVerse={planPassageEndVerse}
                   onPassageEnd={tickRead}
-                  pullOn={inPlan ? planPull : undefined}
+                  pullOn={linkedToPlan ? planPull : undefined}
                   showChapterButtons={!planReading.inPlan}
                   targetVerse={targetVerse}
                   targetEndVerse={targetEndVerse}

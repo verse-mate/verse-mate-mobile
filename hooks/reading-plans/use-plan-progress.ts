@@ -118,14 +118,24 @@ function useAccountSwitched(subscriptionId: string): boolean {
   return owner !== null && account !== null && account !== owner;
 }
 
+/** A run opened by a link while nobody is signed in: a retry never works */
+function useNeedsSignIn(subscriptionId: string, error: unknown): boolean {
+  const { signedOut } = useContext(PlanProgressContext);
+  const nobody = useRunOwner(subscriptionId) === null && signedOut;
+  return nobody && !!error && toPlanStoreError(error).code === 'unauthorized';
+}
+
+/** Whether the server refused the run to this reader, which a failed connection does not say */
+export function useRunRefused(subscriptionId: string, error: unknown): boolean {
+  const needsSignIn = useNeedsSignIn(subscriptionId, error);
+  return needsSignIn || isRunGone(error);
+}
+
 export function useLeaveGoneRun(subscriptionId: string, error: unknown): boolean {
   const queryClient = useQueryClient();
   const switched = useAccountSwitched(subscriptionId);
   const gone = !switched && isRunGone(error);
-  // A run opened by a link while signed out: the plans home offers to sign in, a retry never works
-  const { signedOut } = useContext(PlanProgressContext);
-  const nobody = useRunOwner(subscriptionId) === null && signedOut;
-  const needsSignIn = nobody && !!error && toPlanStoreError(error).code === 'unauthorized';
+  const needsSignIn = useNeedsSignIn(subscriptionId, error);
   useEffect(() => {
     if (needsSignIn) router.dismissTo('/plans');
   }, [needsSignIn]);

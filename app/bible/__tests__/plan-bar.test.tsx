@@ -272,6 +272,33 @@ describe('the reader opened from a plan', () => {
     expect(screen.queryByTestId('previous-chapter-button')).toBeNull();
   });
 
+  it.each([
+    ['on a phone', () => {}],
+    ['in the split view', inSplitView],
+  ])(
+    'gets its chapter buttons back without losing the place when the run is refused, %s',
+    async (_where, layout) => {
+      layout();
+      let refuse = () => {};
+      const refused = new Promise<void>((resolve) => {
+        refuse = resolve;
+      });
+      server.use(
+        http.get('*/reading-plans/me/:subscriptionId', async () => {
+          await refused;
+          return HttpResponse.json({ error: 'NOT_FOUND', message: 'x' }, { status: 404 });
+        })
+      );
+      renderReader(planParams);
+      const chapter = await screen.findByTestId('chapter-page-scroll-42-1-bible');
+      expect(screen.queryByTestId('next-chapter-button')).toBeNull();
+
+      refuse();
+      expect(await screen.findByTestId('next-chapter-button')).toBeTruthy();
+      expect(screen.getByTestId('chapter-page-scroll-42-1-bible')).toBe(chapter);
+    }
+  );
+
   it("names a missed day's reading as this day's, not today's", async () => {
     await startRun(TWO_DAYS_AGO);
     renderReader(planParams);
