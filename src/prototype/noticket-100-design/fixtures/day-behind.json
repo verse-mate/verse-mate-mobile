@@ -1,0 +1,2052 @@
+{
+  "GET /reading-plans/catalog": {
+    "language_code": "en",
+    "shelves": [
+      {
+        "slug": "featured",
+        "title": "Featured",
+        "plans": [
+          {
+            "slug": "bible-in-a-year",
+            "title": "Bible in a Year",
+            "duration_days": 365,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "bible-in-90-days",
+            "title": "Bible in 90 Days",
+            "duration_days": 90,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "gospels-in-30-days",
+            "title": "The Gospels in 30 Days",
+            "duration_days": 30,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "advent",
+            "title": "Advent",
+            "duration_days": 25,
+            "cover_style": "ink"
+          }
+        ]
+      },
+      {
+        "slug": "by-theme",
+        "title": "By theme",
+        "plans": [
+          {
+            "slug": "hope",
+            "title": "Hope",
+            "duration_days": 7,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "anxiety-and-peace",
+            "title": "Anxiety and Peace",
+            "duration_days": 7,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "forgiveness",
+            "title": "Forgiveness",
+            "duration_days": 5,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "advent",
+            "title": "Advent",
+            "duration_days": 25,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "holy-week",
+            "title": "Holy Week",
+            "duration_days": 8,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "slug": "by-book",
+        "title": "By book",
+        "plans": [
+          {
+            "slug": "new-testament-in-90-days",
+            "title": "The New Testament in 90 Days",
+            "duration_days": 90,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "gospels-in-30-days",
+            "title": "The Gospels in 30 Days",
+            "duration_days": 30,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "psalms-in-30-days",
+            "title": "Psalms in 30 Days",
+            "duration_days": 30,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "proverbs-in-31-days",
+            "title": "Proverbs in 31 Days",
+            "duration_days": 31,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "john-in-21-days",
+            "title": "John in 21 Days",
+            "duration_days": 21,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "acts-in-28-days",
+            "title": "Acts in 28 Days",
+            "duration_days": 28,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "romans-in-16-days",
+            "title": "Romans in 16 Days",
+            "duration_days": 16,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "slug": "short-plans",
+        "title": "Short plans",
+        "plans": [
+          {
+            "slug": "hope",
+            "title": "Hope",
+            "duration_days": 7,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "anxiety-and-peace",
+            "title": "Anxiety and Peace",
+            "duration_days": 7,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "forgiveness",
+            "title": "Forgiveness",
+            "duration_days": 5,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "slug": "bible-in-a-year",
+        "title": "Bible in a year",
+        "plans": [
+          {
+            "slug": "bible-in-a-year",
+            "title": "Bible in a Year",
+            "duration_days": 365,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "mcheyne",
+            "title": "The M'Cheyne Bible Reading Plan",
+            "duration_days": 365,
+            "cover_style": "ink"
+          }
+        ]
+      }
+    ]
+  },
+  "GET /reading-plans/me": {
+    "streak": {
+      "current": 0
+    },
+    "active": [
+      {
+        "slug": "gospels-in-30-days",
+        "title": "The Gospels in 30 Days",
+        "duration_days": 30,
+        "cover_style": "ink",
+        "subscription_id": "run-gospels-behind",
+        "status": "active",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": {
+          "kind": "behind",
+          "count": 2
+        },
+        "completed_at": null,
+        "last_read_at": "2026-12-27T12:10:00.000Z",
+        "start_date": "2026-12-17",
+        "day_due": 12,
+        "completed_days": 9,
+        "progress_percent": 30
+      },
+      {
+        "slug": "psalms-in-30-days",
+        "title": "Psalms in 30 Days",
+        "duration_days": 30,
+        "cover_style": "soft",
+        "subscription_id": "run-psalms-in-30-days",
+        "status": "active",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": {
+          "kind": "behind",
+          "count": 1
+        },
+        "completed_at": null,
+        "last_read_at": "2026-12-27T12:10:00.000Z",
+        "start_date": "2026-12-10",
+        "day_due": 19,
+        "completed_days": 17,
+        "progress_percent": 57
+      },
+      {
+        "slug": "bible-in-a-year",
+        "title": "Bible in a Year",
+        "duration_days": 365,
+        "cover_style": "muted",
+        "subscription_id": "run-bible-in-a-year",
+        "status": "active",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": {
+          "kind": "on_track"
+        },
+        "completed_at": null,
+        "last_read_at": "2026-12-27T12:10:00.000Z",
+        "start_date": "2026-12-01",
+        "day_due": 28,
+        "completed_days": 27,
+        "progress_percent": 7
+      }
+    ],
+    "completed": [
+      {
+        "slug": "romans-in-16-days",
+        "title": "Romans in 16 Days",
+        "duration_days": 16,
+        "cover_style": "graphite",
+        "subscription_id": "run-romans-in-16-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-11-14T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-10-30",
+        "day_due": 16,
+        "completed_days": 16,
+        "progress_percent": 100
+      },
+      {
+        "slug": "forgiveness",
+        "title": "Forgiveness",
+        "duration_days": 5,
+        "cover_style": "graphite",
+        "subscription_id": "run-forgiveness-2",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-10-02T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-09-28",
+        "day_due": 5,
+        "completed_days": 5,
+        "progress_percent": 100
+      },
+      {
+        "slug": "john-in-21-days",
+        "title": "John in 21 Days",
+        "duration_days": 21,
+        "cover_style": "ink",
+        "subscription_id": "run-john-in-21-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-09-21T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-09-01",
+        "day_due": 21,
+        "completed_days": 21,
+        "progress_percent": 100
+      },
+      {
+        "slug": "psalms-in-30-days",
+        "title": "Psalms in 30 Days",
+        "duration_days": 30,
+        "cover_style": "soft",
+        "subscription_id": "run-psalms-in-30-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-08-05T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-07-07",
+        "day_due": 30,
+        "completed_days": 30,
+        "progress_percent": 100
+      },
+      {
+        "slug": "forgiveness",
+        "title": "Forgiveness",
+        "duration_days": 5,
+        "cover_style": "graphite",
+        "subscription_id": "run-forgiveness-1",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-03-08T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-03-04",
+        "day_due": 5,
+        "completed_days": 5,
+        "progress_percent": 100
+      }
+    ]
+  },
+  "GET /reading-plans/plans/:slug": {
+    "slug": "gospels-in-30-days",
+    "title": "The Gospels in 30 Days",
+    "description": "Walk with Jesus through Matthew, Mark, Luke and John in one month.",
+    "duration_days": 30,
+    "cover_style": "ink",
+    "language_code": "en",
+    "publisher_name": "VerseMate",
+    "publisher_url": null,
+    "days": [
+      {
+        "day_number": 1,
+        "title": "Matthew 1-5",
+        "devotional": {
+          "text": "# Joseph gets up\n\nMatthew records no word from Joseph. His faith is told in what he does.\n\nHe is already choosing mercy before any angel comes. A righteous man, unwilling to disgrace Mary in public, h",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 1",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 1,
+            "verse_start": null,
+            "chapter_end": 1,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 2",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 2,
+            "verse_start": null,
+            "chapter_end": 2,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 3",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 3,
+            "verse_start": null,
+            "chapter_end": 3,
+            "verse_end": null
+          },
+          {
+            "position": 4,
+            "kind": "passage",
+            "label": "Matthew 4",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 4,
+            "verse_start": null,
+            "chapter_end": 4,
+            "verse_end": null
+          },
+          {
+            "position": 5,
+            "kind": "passage",
+            "label": "Matthew 5",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 5,
+            "verse_start": null,
+            "chapter_end": 5,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 2,
+        "title": "Matthew 6-9",
+        "devotional": {
+          "text": "# A question asked in the storm\n\nJesus speaks to the disciples' fear before he speaks to the wind.\n\nThe waves are covering the boat, and Jesus is asleep (Matthew 8:24). The disciples wake him, saying,",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 6",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 6,
+            "verse_start": null,
+            "chapter_end": 6,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 7",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 7,
+            "verse_start": null,
+            "chapter_end": 7,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 8",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 8,
+            "verse_start": null,
+            "chapter_end": 8,
+            "verse_end": null
+          },
+          {
+            "position": 4,
+            "kind": "passage",
+            "label": "Matthew 9",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 9,
+            "verse_start": null,
+            "chapter_end": 9,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 3,
+        "title": "Matthew 10-12",
+        "devotional": {
+          "text": "# A bruised reed left standing\n\nWith the Pharisees plotting to kill him, Jesus was gentle with the weak.\n\nHe has just restored a man's withered hand in a synagogue on the Sabbath, and the Pharisees go",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 10",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 10,
+            "verse_start": null,
+            "chapter_end": 10,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 11",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 11,
+            "verse_start": null,
+            "chapter_end": 11,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 12",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 12,
+            "verse_start": null,
+            "chapter_end": 12,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 4,
+        "title": "Matthew 13-15",
+        "devotional": {
+          "text": "# Sold in joy\n\nA man finds treasure hidden in a field, hides it again, and goes off glad to sell everything he owns.\n\nJesus tells the whole story in one verse. The kingdom of heaven is like that treas",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 13",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 13,
+            "verse_start": null,
+            "chapter_end": 13,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 14",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 14,
+            "verse_start": null,
+            "chapter_end": 14,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 15",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 15,
+            "verse_start": null,
+            "chapter_end": 15,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 5,
+        "title": "Matthew 16-19",
+        "devotional": {
+          "text": "# A tax he did not owe\n\nJesus once sent the money for a tax he said he was free from, so as not to give offense.\n\nThe collectors of the two-drachma tax come to Peter in Capernaum and ask whether his T",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 16",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 16,
+            "verse_start": null,
+            "chapter_end": 16,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 17",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 17,
+            "verse_start": null,
+            "chapter_end": 17,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 18",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 18,
+            "verse_start": null,
+            "chapter_end": 18,
+            "verse_end": null
+          },
+          {
+            "position": 4,
+            "kind": "passage",
+            "label": "Matthew 19",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 19,
+            "verse_start": null,
+            "chapter_end": 19,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 6,
+        "title": "Matthew 20-22",
+        "devotional": {
+          "text": "# The son who said no and went\n\nIn a story Jesus told in the temple, the son who refused his father is the one who did his father's will.\n\nHe tells it to the chief priests and elders who have just dem",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 20",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 20,
+            "verse_start": null,
+            "chapter_end": 20,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 21",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 21,
+            "verse_start": null,
+            "chapter_end": 21,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 22",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 22,
+            "verse_start": null,
+            "chapter_end": 22,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 7,
+        "title": "Matthew 23-25",
+        "devotional": {
+          "text": "# Oil that cannot be borrowed\n\nAll ten of them fell asleep.\n\nIn Jesus' story of the ten virgins waiting for the bridegroom, five are wise and five are foolish (Matthew 25:1-2). Yet when the bridegroom",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 23",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 23,
+            "verse_start": null,
+            "chapter_end": 23,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 24",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 24,
+            "verse_start": null,
+            "chapter_end": 24,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Matthew 25",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 25,
+            "verse_start": null,
+            "chapter_end": 25,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 8,
+        "title": "Matthew 26-27",
+        "devotional": {
+          "text": "# Passing the blame along\n\nTwice in Matthew 27, men with a hand in Jesus' death tell someone else that the guilt is theirs to carry, with nearly the same words.\n\nJudas brings back the thirty pieces of",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 26",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 26,
+            "verse_start": null,
+            "chapter_end": 26,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Matthew 27",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 27,
+            "verse_start": null,
+            "chapter_end": 27,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 9,
+        "title": "Matthew 28, Mark 1-3",
+        "devotional": {
+          "text": "# Wanted in one town, bound for the next\n\nJesus heard that a whole town wanted him, and he walked on to the neighboring towns.\n\nThe evening before, the whole town had gathered at the door of Simon's h",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Matthew 28",
+            "book_id": 40,
+            "book_name": "Matthew",
+            "chapter_start": 28,
+            "verse_start": null,
+            "chapter_end": 28,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 1",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 1,
+            "verse_start": null,
+            "chapter_end": 1,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 2",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 2,
+            "verse_start": null,
+            "chapter_end": 2,
+            "verse_end": null
+          },
+          {
+            "position": 4,
+            "kind": "passage",
+            "label": "Mark 3",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 3,
+            "verse_start": null,
+            "chapter_end": 3,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 10,
+        "title": "Mark 4-6",
+        "devotional": {
+          "text": "# Sent home instead of taken along\n\nTwo requests reach Jesus near the end of his visit to the Gerasenes. The people of the region beg him to leave, and he goes. The man he has set free begs to come al",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 4",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 4,
+            "verse_start": null,
+            "chapter_end": 4,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 5",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 5,
+            "verse_start": null,
+            "chapter_end": 5,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 6",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 6,
+            "verse_start": null,
+            "chapter_end": 6,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 11,
+        "title": "Mark 7-9",
+        "devotional": {
+          "text": "# Trees walking around\n\nAt Bethsaida, Jesus heals a blind man with two touches, and between them he asks what the man can see.\n\nHe leads the man by the hand out of the village, spits on his eyes, lays",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 7",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 7,
+            "verse_start": null,
+            "chapter_end": 7,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 8",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 8,
+            "verse_start": null,
+            "chapter_end": 8,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 9",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 9,
+            "verse_start": null,
+            "chapter_end": 9,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 12,
+        "title": "Mark 10-12",
+        "devotional": {
+          "text": "# The same question on the same road\n\nJesus asks the same question twice in Mark 10, \"What do you want Me to do for you?\", and the two answers could hardly be further apart (Mark 10:36; Mark 10:51).\n\n",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 10",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 10,
+            "verse_start": null,
+            "chapter_end": 10,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 11",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 11,
+            "verse_start": null,
+            "chapter_end": 11,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Mark 12",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 12,
+            "verse_start": null,
+            "chapter_end": 12,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 13,
+        "title": "Mark 13-14",
+        "devotional": {
+          "text": "# What she could\n\nA woman breaks a jar of perfume over Jesus' head, and some of the guests at the table start doing arithmetic.\n\nMark sets the scene in Bethany, at the home of Simon the Leper, right a",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 13",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 13,
+            "verse_start": null,
+            "chapter_end": 13,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 14",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 14,
+            "verse_start": null,
+            "chapter_end": 14,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 14,
+        "title": "Mark 15-16, Luke 1",
+        "devotional": {
+          "text": "# And Peter\n\nThe message from the empty tomb names one disciple, and it is the one who swore he did not know Jesus.\n\nThe last time Mark shows Peter, he is in the high priest's courtyard, calling down ",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Mark 15",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 15,
+            "verse_start": null,
+            "chapter_end": 15,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Mark 16",
+            "book_id": 41,
+            "book_name": "Mark",
+            "chapter_start": 16,
+            "verse_start": null,
+            "chapter_end": 16,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 1",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 1,
+            "verse_start": null,
+            "chapter_end": 1,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 15,
+        "title": "Luke 2-4",
+        "devotional": {
+          "text": "# What then should we do?\n\nJohn's preaching by the Jordan is fierce, and his instructions are ordinary.\n\nHe calls the crowds coming out to be baptized a brood of vipers, and he tells them to produce f",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 2",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 2,
+            "verse_start": null,
+            "chapter_end": 2,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 3",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 3,
+            "verse_start": null,
+            "chapter_end": 3,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 4",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 4,
+            "verse_start": null,
+            "chapter_end": 4,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 16,
+        "title": "Luke 5-7",
+        "devotional": {
+          "text": "# Do you see this woman?\n\nA label can stand in the way of the person who wears it.\n\nA Pharisee named Simon has Jesus to dinner, and a sinful woman from the town comes in with a jar of perfume. She wee",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 5",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 5,
+            "verse_start": null,
+            "chapter_end": 5,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 6",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 6,
+            "verse_start": null,
+            "chapter_end": 6,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 7",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 7,
+            "verse_start": null,
+            "chapter_end": 7,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 17,
+        "title": "Luke 8-9",
+        "devotional": {
+          "text": "# Wherever you go\n\nOn the road to Jerusalem a man made Jesus a very large promise: \"I will follow You wherever You go\" (Luke 9:57).\n\nJesus told him what the road was like. Foxes have dens and birds ha",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 8",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 8,
+            "verse_start": null,
+            "chapter_end": 8,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 9",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 9,
+            "verse_start": null,
+            "chapter_end": 9,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 18,
+        "title": "Luke 10-11",
+        "devotional": {
+          "text": "# Glad for the right reason\n\nJesus heard his messengers' good news and pointed their joy somewhere steadier.\n\nHe had sent them out two by two ahead of him, with no purse, no bag and no sandals (Luke 1",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 10",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 10,
+            "verse_start": null,
+            "chapter_end": 10,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 11",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 11,
+            "verse_start": null,
+            "chapter_end": 11,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 19,
+        "title": "Luke 12-14",
+        "devotional": {
+          "text": "# One more year, and someone digging\n\nThree years without fruit earned the fig tree an order to cut it down, and the keeper of the vineyard asked for one more year.\n\nJesus tells this parable right aft",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 12",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 12,
+            "verse_start": null,
+            "chapter_end": 12,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 13",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 13,
+            "verse_start": null,
+            "chapter_end": 13,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 14",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 14,
+            "verse_start": null,
+            "chapter_end": 14,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 20,
+        "title": "Luke 15-18",
+        "devotional": {
+          "text": "# The brothers already had enough\n\nFrom a place of torment, the rich man asked for a miracle to warn his brothers, and Abraham pointed him to what they already had.\n\nIn life he dressed in purple and f",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 15",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 15,
+            "verse_start": null,
+            "chapter_end": 15,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 16",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 16,
+            "verse_start": null,
+            "chapter_end": 16,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 17",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 17,
+            "verse_start": null,
+            "chapter_end": 17,
+            "verse_end": null
+          },
+          {
+            "position": 4,
+            "kind": "passage",
+            "label": "Luke 18",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 18,
+            "verse_start": null,
+            "chapter_end": 18,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 21,
+        "title": "Luke 19-21",
+        "devotional": {
+          "text": "# Two coins and what was left\n\nJesus measured the gifts at the treasury by what each giver had left.\n\nHe had just warned the crowd about scribes who defraud widows of their houses and make long prayer",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 19",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 19,
+            "verse_start": null,
+            "chapter_end": 19,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 20",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 20,
+            "verse_start": null,
+            "chapter_end": 20,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "Luke 21",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 21,
+            "verse_start": null,
+            "chapter_end": 21,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 22,
+        "title": "Luke 22-23",
+        "devotional": {
+          "text": "# Work waiting on the other side of failure\n\nJesus gave Peter a task for after his fall while the fall was still ahead of him.\n\nAt the Passover table, Jesus calls Peter by name and warns of Satan's si",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 22",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 22,
+            "verse_start": null,
+            "chapter_end": 22,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "Luke 23",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 23,
+            "verse_start": null,
+            "chapter_end": 23,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 23,
+        "title": "Luke 24, John 1",
+        "devotional": {
+          "text": "# Telling Jesus about a lost hope\n\nTwo disciples on the road to Emmaus told Jesus about their lost hope without knowing whom they were telling.\n\nJesus himself comes up and walks along with them, but t",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "Luke 24",
+            "book_id": 42,
+            "book_name": "Luke",
+            "chapter_start": 24,
+            "verse_start": null,
+            "chapter_end": 24,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 1",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 1,
+            "verse_start": null,
+            "chapter_end": 1,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 24,
+        "title": "John 2-4",
+        "devotional": {
+          "text": "# Walking home on a word\n\nA royal official left Cana with nothing in hand but a sentence from Jesus.\n\nHis son lay sick in Capernaum, close to death, and he begged Jesus to come down and heal him (John",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 2",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 2,
+            "verse_start": null,
+            "chapter_end": 2,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 3",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 3,
+            "verse_start": null,
+            "chapter_end": 3,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 4",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 4,
+            "verse_start": null,
+            "chapter_end": 4,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 25,
+        "title": "John 5-6",
+        "devotional": {
+          "text": "# A question Jesus already knew the answer to\n\nWhen Jesus asked Philip where to buy bread, he already knew what he was going to do.\n\nA large crowd is coming toward him on the hillside, and Jesus asks ",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 5",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 5,
+            "verse_start": null,
+            "chapter_end": 5,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 6",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 6,
+            "verse_start": null,
+            "chapter_end": 6,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 26,
+        "title": "John 7-8",
+        "devotional": {
+          "text": "# The only one left who could throw\n\nWhen the accusers had gone, the one person left who met Jesus' condition for throwing a stone was Jesus himself.\n\nThe scribes and Pharisees bring a woman caught in",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 7",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 7,
+            "verse_start": null,
+            "chapter_end": 7,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 8",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 8,
+            "verse_start": null,
+            "chapter_end": 8,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 27,
+        "title": "John 9-11",
+        "devotional": {
+          "text": "# Let us also go\n\nThomas expected the worst from the road ahead, and he urged the others to walk it with Jesus.\n\nWord comes that Lazarus is sick (John 11:3). Jesus stays where he is for two days and t",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 9",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 9,
+            "verse_start": null,
+            "chapter_end": 9,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 10",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 10,
+            "verse_start": null,
+            "chapter_end": 10,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 11",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 11,
+            "verse_start": null,
+            "chapter_end": 11,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 28,
+        "title": "John 12-14",
+        "devotional": {
+          "text": "# A seed kept in the jar\n\nSome Greeks asked to see Jesus, and he answered by talking about a seed that dies.\n\nThey had come up to worship at the feast, and they told Philip, \"Sir, we want to see Jesus",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 12",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 12,
+            "verse_start": null,
+            "chapter_end": 12,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 13",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 13,
+            "verse_start": null,
+            "chapter_end": 13,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 14",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 14,
+            "verse_start": null,
+            "chapter_end": 14,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 29,
+        "title": "John 15-18",
+        "devotional": {
+          "text": "# Pruned because it bears fruit\n\nIn the picture of the vine, the branch that bears fruit is the one that gets pruned.\n\nOn the night before the cross, Jesus calls himself the true vine and his Father t",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 15",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 15,
+            "verse_start": null,
+            "chapter_end": 15,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 16",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 16,
+            "verse_start": null,
+            "chapter_end": 16,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 17",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 17,
+            "verse_start": null,
+            "chapter_end": 17,
+            "verse_end": null
+          },
+          {
+            "position": 4,
+            "kind": "passage",
+            "label": "John 18",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 18,
+            "verse_start": null,
+            "chapter_end": 18,
+            "verse_end": null
+          }
+        ]
+      },
+      {
+        "day_number": 30,
+        "title": "John 19-21",
+        "devotional": {
+          "text": "# Bring some of the fish\n\nOn the shore, Jesus already had fish cooking, and he still asked the disciples for some of their catch.\n\nPeter and six other disciples had gone fishing and caught nothing tha",
+          "credit": "VerseMate"
+        },
+        "segments": [
+          {
+            "position": 0,
+            "kind": "devotional",
+            "label": "Devotional"
+          },
+          {
+            "position": 1,
+            "kind": "passage",
+            "label": "John 19",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 19,
+            "verse_start": null,
+            "chapter_end": 19,
+            "verse_end": null
+          },
+          {
+            "position": 2,
+            "kind": "passage",
+            "label": "John 20",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 20,
+            "verse_start": null,
+            "chapter_end": 20,
+            "verse_end": null
+          },
+          {
+            "position": 3,
+            "kind": "passage",
+            "label": "John 21",
+            "book_id": 43,
+            "book_name": "John",
+            "chapter_start": 21,
+            "verse_start": null,
+            "chapter_end": 21,
+            "verse_end": null
+          }
+        ]
+      }
+    ]
+  },
+  "GET /reading-plans/me/:subscriptionId": {
+    "slug": "gospels-in-30-days",
+    "title": "The Gospels in 30 Days",
+    "duration_days": 30,
+    "cover_style": "ink",
+    "subscription_id": "run-gospels-behind",
+    "status": "active",
+    "starts_on": null,
+    "group_id": null,
+    "schedule": {
+      "kind": "behind",
+      "count": 2
+    },
+    "completed_at": null,
+    "start_date": "2026-12-17",
+    "day_due": 12,
+    "completed_days": 9,
+    "progress_percent": 30,
+    "end_date": "2027-01-15",
+    "today": "2026-12-28",
+    "missed_days": [
+      {
+        "day_number": 8,
+        "date": "2026-12-24",
+        "title": "Matthew 26-27"
+      },
+      {
+        "day_number": 10,
+        "date": "2026-12-26",
+        "title": "Mark 4-6"
+      }
+    ],
+    "days": [
+      {
+        "day_number": 1,
+        "date": "2026-12-17",
+        "title": "Matthew 1-5",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "day_number": 2,
+        "date": "2026-12-18",
+        "title": "Matthew 6-9",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "day_number": 3,
+        "date": "2026-12-19",
+        "title": "Matthew 10-12",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "day_number": 4,
+        "date": "2026-12-20",
+        "title": "Matthew 13-15",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "day_number": 5,
+        "date": "2026-12-21",
+        "title": "Matthew 16-19",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "day_number": 6,
+        "date": "2026-12-22",
+        "title": "Matthew 20-22",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "day_number": 7,
+        "date": "2026-12-23",
+        "title": "Matthew 23-25",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "day_number": 8,
+        "date": "2026-12-24",
+        "title": "Matthew 26-27",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 9,
+        "date": "2026-12-25",
+        "title": "Matthew 28, Mark 1-3",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "day_number": 10,
+        "date": "2026-12-26",
+        "title": "Mark 4-6",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 11,
+        "date": "2026-12-27",
+        "title": "Mark 7-9",
+        "complete": true,
+        "ticked": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "day_number": 12,
+        "date": "2026-12-28",
+        "title": "Mark 10-12",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 13,
+        "date": "2026-12-29",
+        "title": "Mark 13-14",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 14,
+        "date": "2026-12-30",
+        "title": "Mark 15-16, Luke 1",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 15,
+        "date": "2026-12-31",
+        "title": "Luke 2-4",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 16,
+        "date": "2027-01-01",
+        "title": "Luke 5-7",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 17,
+        "date": "2027-01-02",
+        "title": "Luke 8-9",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 18,
+        "date": "2027-01-03",
+        "title": "Luke 10-11",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 19,
+        "date": "2027-01-04",
+        "title": "Luke 12-14",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 20,
+        "date": "2027-01-05",
+        "title": "Luke 15-18",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 21,
+        "date": "2027-01-06",
+        "title": "Luke 19-21",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 22,
+        "date": "2027-01-07",
+        "title": "Luke 22-23",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 23,
+        "date": "2027-01-08",
+        "title": "Luke 24, John 1",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 24,
+        "date": "2027-01-09",
+        "title": "John 2-4",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 25,
+        "date": "2027-01-10",
+        "title": "John 5-6",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 26,
+        "date": "2027-01-11",
+        "title": "John 7-8",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 27,
+        "date": "2027-01-12",
+        "title": "John 9-11",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 28,
+        "date": "2027-01-13",
+        "title": "John 12-14",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 29,
+        "date": "2027-01-14",
+        "title": "John 15-18",
+        "complete": false,
+        "ticked": []
+      },
+      {
+        "day_number": 30,
+        "date": "2027-01-15",
+        "title": "John 19-21",
+        "complete": false,
+        "ticked": []
+      }
+    ]
+  }
+}

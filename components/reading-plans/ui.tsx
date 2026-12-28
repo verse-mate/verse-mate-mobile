@@ -154,7 +154,7 @@ export function Tabs<T extends string>({
   /** Each tab's testID is this prefix and the tab's key */
   testIDPrefix?: string;
 }) {
-  const { colors } = usePalette();
+  const { colors, header } = usePalette();
   // The gold pill slides to the tab that was tapped
   const slide = useSwitcherSlide(
     Math.max(
@@ -180,26 +180,27 @@ export function Tabs<T extends string>({
               accessibilityState={{ selected: on }}
               onPress={() => onChange(item.key)}
               onLayout={slide.onTabLayout(index)}
-              // The tab is 36 tall; the slop takes the tap out to the track's 44
-              hitSlop={{ top: pillSpecs.switcher.inset, bottom: pillSpecs.switcher.inset }}
-              style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}
+              style={styles.tabArea}
               testID={`${testIDPrefix}-${item.key}`}
             >
-              <SwitcherLabel
-                slide={slide}
-                index={index}
-                activeColor={colors.onGold}
-                inactiveColor={colors.textPrimary}
-                numberOfLines={1}
-                style={[
-                  styles.tabText,
-                  on
-                    ? { color: colors.onGold, fontWeight: fontWeights.onGold }
-                    : { color: colors.textPrimary, fontWeight: labelWeightOf(colors) },
-                ]}
-              >
-                {item.label}
-              </SwitcherLabel>
+              <View style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}>
+                <SwitcherLabel
+                  slide={slide}
+                  index={index}
+                  activeColor={colors.onGold}
+                  inactiveColor={colors.textPrimary}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={header.maxFontScale}
+                  style={[
+                    styles.tabText,
+                    on
+                      ? { color: colors.onGold, fontWeight: fontWeights.onGold }
+                      : { color: colors.textPrimary, fontWeight: labelWeightOf(colors) },
+                  ]}
+                >
+                  {item.label}
+                </SwitcherLabel>
+              </View>
             </Tappable>
           );
         })}
@@ -208,16 +209,16 @@ export function Tabs<T extends string>({
   );
 }
 
-// How dark the shadow under the banner's words gets at the bottom edge
 const COVER_SHADE = 0.6;
+const COVER_SHADE_EDGE = 0.8;
 // The see-through dark pill behind the number of days, so it reads on a pale sky too
-const COVER_CHIP = 'rgba(0, 0, 0, 0.35)';
+const COVER_CHIP = 'rgba(0, 0, 0, 0.55)';
 
 /** The round cover and the round button at the two ends of the plan bar: one tap target */
 export const PLAN_BAR_CIRCLE = 44;
 
 const COVER_SIZES = {
-  card: { width: 148, height: 96 },
+  card: { width: 216, height: 144 },
   // The picture at the start of a plan's row in a card. Its corners are tighter than the card's
   // (8 inside 14), so the card's corner wraps it: a corner inside another has to be the smaller
   row: { width: 64, height: 64, borderRadius: radii.md },
@@ -226,7 +227,7 @@ const COVER_SIZES = {
   mini: { width: PLAN_BAR_CIRCLE, height: PLAN_BAR_CIRCLE, borderRadius: radii.full },
   // The banner on a plan's own page has the pictures' own shape, so the whole picture shows and
   // the words sit under its subject rather than across it
-  hero: { width: '100%' as const, aspectRatio: 3 / 2 },
+  hero: { width: '100%' as const, flexDirection: 'row' as const },
 };
 
 /**
@@ -273,33 +274,44 @@ export function PlanCover({
           pointerEvents="none"
           style={[styles.coverPicture, { backgroundColor: colors.black, opacity: COVER_SHADE }]}
         />
-      ) : null}
+      ) : (
+        <Icon
+          name="book-outline"
+          size={size === 'card' ? iconSizes.dialog : iconSizes.control}
+          color={colors.textTertiary}
+        />
+      )}
       {hero ? (
         <>
-          <View pointerEvents="none" style={styles.coverShade}>
-            <Svg width="100%" height="100%">
-              <Defs>
-                <LinearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={colors.black} stopOpacity={0} />
-                  <Stop offset="1" stopColor={colors.black} stopOpacity={COVER_SHADE} />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
-            </Svg>
-          </View>
-          {detail ? (
-            <View style={styles.coverChip}>
-              <Text style={[text.label, { color: colors.white }]}>{detail}</Text>
+          <View style={styles.coverShape} />
+          <View style={styles.coverContent}>
+            <View style={styles.coverTop}>
+              {detail ? (
+                <View style={styles.coverChip}>
+                  <Text style={[text.label, { color: colors.white }]}>{detail}</Text>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-          <View style={styles.coverWords}>
-            <Text
-              accessibilityRole="header"
-              numberOfLines={2}
-              style={[styles.coverTitleHero, { color: colors.white }]}
-            >
-              {title}
-            </Text>
+            <View style={styles.coverWords}>
+              <View pointerEvents="none" style={styles.coverShade}>
+                <Svg width="100%" height="100%">
+                  <Defs>
+                    <LinearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor={colors.black} stopOpacity={0} />
+                      <Stop offset="0.35" stopColor={colors.black} stopOpacity={COVER_SHADE} />
+                      <Stop offset="1" stopColor={colors.black} stopOpacity={COVER_SHADE_EDGE} />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
+                </Svg>
+              </View>
+              <Text
+                accessibilityRole="header"
+                style={[styles.coverTitleHero, { color: colors.white }]}
+              >
+                {title}
+              </Text>
+            </View>
           </View>
         </>
       ) : null}
@@ -752,8 +764,13 @@ const styles = StyleSheet.create({
     padding: pillSpecs.switcher.inset,
     borderRadius: pillSpecs.radius,
   },
-  tab: {
+  tabArea: {
     flex: 1,
+    height: pillSpecs.switcher.height,
+    marginVertical: -pillSpecs.switcher.inset,
+    justifyContent: 'center',
+  },
+  tab: {
     height: pillSpecs.switcher.tabHeight,
     paddingHorizontal: spacing.sm,
     borderRadius: pillSpecs.radius,
@@ -767,22 +784,17 @@ const styles = StyleSheet.create({
   cover: {
     borderRadius: radii.lg,
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   coverPicture: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  // The lower half of the banner, where the words sit
-  coverShade: { position: 'absolute', right: 0, bottom: 0, left: 0, height: '50%' },
-  coverWords: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    left: 0,
-    padding: pageSpecs.boxPadding,
-  },
+  coverShade: { position: 'absolute', top: 0, right: 0, bottom: -1, left: 0 },
+  coverShape: { paddingTop: '66.67%' },
+  coverContent: { flex: 1, alignSelf: 'stretch', justifyContent: 'space-between' },
+  coverTop: { zIndex: 1, padding: spacing.md, alignItems: 'flex-end' },
+  coverWords: { padding: pageSpecs.boxPadding, paddingTop: spacing.huge, marginTop: -spacing.xxxl },
   coverTitleHero: { ...typography.title },
   coverChip: {
-    position: 'absolute',
-    top: spacing.md,
-    right: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.full,

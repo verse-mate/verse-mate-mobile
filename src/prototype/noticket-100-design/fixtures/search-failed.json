@@ -1,0 +1,319 @@
+{
+  "GET /reading-plans/catalog": {
+    "language_code": "en",
+    "shelves": [
+      {
+        "slug": "featured",
+        "title": "Featured",
+        "plans": [
+          {
+            "slug": "bible-in-a-year",
+            "title": "Bible in a Year",
+            "duration_days": 365,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "bible-in-90-days",
+            "title": "Bible in 90 Days",
+            "duration_days": 90,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "gospels-in-30-days",
+            "title": "The Gospels in 30 Days",
+            "duration_days": 30,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "advent",
+            "title": "Advent",
+            "duration_days": 25,
+            "cover_style": "ink"
+          }
+        ]
+      },
+      {
+        "slug": "by-theme",
+        "title": "By theme",
+        "plans": [
+          {
+            "slug": "hope",
+            "title": "Hope",
+            "duration_days": 7,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "anxiety-and-peace",
+            "title": "Anxiety and Peace",
+            "duration_days": 7,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "forgiveness",
+            "title": "Forgiveness",
+            "duration_days": 5,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "advent",
+            "title": "Advent",
+            "duration_days": 25,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "holy-week",
+            "title": "Holy Week",
+            "duration_days": 8,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "slug": "by-book",
+        "title": "By book",
+        "plans": [
+          {
+            "slug": "new-testament-in-90-days",
+            "title": "The New Testament in 90 Days",
+            "duration_days": 90,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "gospels-in-30-days",
+            "title": "The Gospels in 30 Days",
+            "duration_days": 30,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "psalms-in-30-days",
+            "title": "Psalms in 30 Days",
+            "duration_days": 30,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "proverbs-in-31-days",
+            "title": "Proverbs in 31 Days",
+            "duration_days": 31,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "john-in-21-days",
+            "title": "John in 21 Days",
+            "duration_days": 21,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "acts-in-28-days",
+            "title": "Acts in 28 Days",
+            "duration_days": 28,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "romans-in-16-days",
+            "title": "Romans in 16 Days",
+            "duration_days": 16,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "slug": "short-plans",
+        "title": "Short plans",
+        "plans": [
+          {
+            "slug": "hope",
+            "title": "Hope",
+            "duration_days": 7,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "anxiety-and-peace",
+            "title": "Anxiety and Peace",
+            "duration_days": 7,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "forgiveness",
+            "title": "Forgiveness",
+            "duration_days": 5,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "slug": "bible-in-a-year",
+        "title": "Bible in a year",
+        "plans": [
+          {
+            "slug": "bible-in-a-year",
+            "title": "Bible in a Year",
+            "duration_days": 365,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "mcheyne",
+            "title": "The M'Cheyne Bible Reading Plan",
+            "duration_days": 365,
+            "cover_style": "ink"
+          }
+        ]
+      }
+    ]
+  },
+  "GET /reading-plans/me": {
+    "streak": {
+      "current": 11
+    },
+    "active": [
+      {
+        "slug": "gospels-in-30-days",
+        "title": "The Gospels in 30 Days",
+        "duration_days": 30,
+        "cover_style": "ink",
+        "subscription_id": "run-gospels-in-30-days",
+        "status": "active",
+        "starts_on": null,
+        "group_id": "0b0f7f0e-6a0e-4a52-9d0f-3f2f6a4b8c11",
+        "schedule": {
+          "kind": "on_track"
+        },
+        "completed_at": null,
+        "last_read_at": "2026-12-27T12:10:00.000Z",
+        "start_date": "2026-12-17",
+        "day_due": 12,
+        "completed_days": 11,
+        "progress_percent": 37
+      },
+      {
+        "slug": "bible-in-a-year",
+        "title": "Bible in a Year",
+        "duration_days": 365,
+        "cover_style": "muted",
+        "subscription_id": "run-bible-in-a-year",
+        "status": "active",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": {
+          "kind": "on_track"
+        },
+        "completed_at": null,
+        "last_read_at": "2026-12-27T12:10:00.000Z",
+        "start_date": "2026-12-01",
+        "day_due": 28,
+        "completed_days": 27,
+        "progress_percent": 7
+      },
+      {
+        "slug": "hope",
+        "title": "Hope",
+        "duration_days": 7,
+        "cover_style": "soft",
+        "subscription_id": "run-hope",
+        "status": "active",
+        "starts_on": "2027-01-04",
+        "group_id": null,
+        "schedule": null,
+        "completed_at": null,
+        "last_read_at": null,
+        "start_date": "2027-01-04",
+        "day_due": 1,
+        "completed_days": 0,
+        "progress_percent": 0
+      }
+    ],
+    "completed": [
+      {
+        "slug": "romans-in-16-days",
+        "title": "Romans in 16 Days",
+        "duration_days": 16,
+        "cover_style": "graphite",
+        "subscription_id": "run-romans-in-16-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-11-14T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-10-30",
+        "day_due": 16,
+        "completed_days": 16,
+        "progress_percent": 100
+      },
+      {
+        "slug": "forgiveness",
+        "title": "Forgiveness",
+        "duration_days": 5,
+        "cover_style": "graphite",
+        "subscription_id": "run-forgiveness-2",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-10-02T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-09-28",
+        "day_due": 5,
+        "completed_days": 5,
+        "progress_percent": 100
+      },
+      {
+        "slug": "john-in-21-days",
+        "title": "John in 21 Days",
+        "duration_days": 21,
+        "cover_style": "ink",
+        "subscription_id": "run-john-in-21-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-09-21T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-09-01",
+        "day_due": 21,
+        "completed_days": 21,
+        "progress_percent": 100
+      },
+      {
+        "slug": "psalms-in-30-days",
+        "title": "Psalms in 30 Days",
+        "duration_days": 30,
+        "cover_style": "soft",
+        "subscription_id": "run-psalms-in-30-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-08-05T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-07-07",
+        "day_due": 30,
+        "completed_days": 30,
+        "progress_percent": 100
+      },
+      {
+        "slug": "forgiveness",
+        "title": "Forgiveness",
+        "duration_days": 5,
+        "cover_style": "graphite",
+        "subscription_id": "run-forgiveness-1",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-03-08T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-03-04",
+        "day_due": 5,
+        "completed_days": 5,
+        "progress_percent": 100
+      }
+    ]
+  },
+  "GET /reading-plans/search": {
+    "$status": 500,
+    "$body": {
+      "error": "INTERNAL",
+      "message": "Internal error"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+[
+  {
+    "slug": "hope",
+    "title": "Hope",
+    "plans": [
+      "hope",
+      "psalms-in-30-days"
+    ]
+  },
+  {
+    "slug": "anxiety-and-peace",
+    "title": "Anxiety and Peace",
+    "plans": [
+      "anxiety-and-peace"
+    ]
+  },
+  {
+    "slug": "forgiveness",
+    "title": "Forgiveness",
+    "plans": [
+      "forgiveness"
+    ]
+  },
+  {
+    "slug": "life-of-jesus",
+    "title": "Life of Jesus",
+    "plans": [
+      "john-in-21-days",
+      "gospels-in-30-days",
+      "advent",
+      "holy-week"
+    ]
+  },
+  {
+    "slug": "wisdom",
+    "title": "Wisdom",
+    "plans": [
+      "proverbs-in-31-days"
+    ]
+  },
+  {
+    "slug": "first-churches",
+    "title": "The First Churches",
+    "plans": [
+      "acts-in-28-days",
+      "romans-in-16-days"
+    ]
+  }
+]

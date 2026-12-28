@@ -94,7 +94,7 @@ export default function PlansHome() {
   );
 }
 
-function ListFailure({ list }: { list: ListQuery }) {
+export function ListFailure({ list }: { list: ListQuery }) {
   const { t } = useTranslation();
   if (planLoadFailure(list.error) === 'wrong-date') return <WrongDate />;
   return (
@@ -172,7 +172,7 @@ function MyPlans({
   );
 }
 
-function NoLongerFollowed() {
+export function NoLongerFollowed() {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
@@ -307,7 +307,7 @@ function ShelfRow({ title, plans }: { title: string; plans: PlanCard[] }) {
   );
 }
 
-function Results({
+export function Results({
   query,
   plans,
   onClear,

@@ -13,16 +13,130 @@
           ]
         },
         {
-          "name": "wall",
-          "route": "/noticket-100-design/find/wall",
+          "name": "end-of-page",
+          "route": "/noticket-100-design/find/end-of-page",
           "fixtures": "reader",
           "setup": [
             "signed-in"
           ]
         },
         {
-          "name": "time",
-          "route": "/noticket-100-design/find/time",
+          "name": "see-all",
+          "route": "/noticket-100-design/find/see-all",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "topics-several",
+          "route": "/noticket-100-design/find/topics-several",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "topic-open",
+          "route": "/noticket-100-design/find/topic-open",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "fifty",
+          "route": "/noticket-100-design/find/fifty",
+          "fixtures": "fifty",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "fifty-see-all",
+          "route": "/noticket-100-design/find/fifty-see-all",
+          "fixtures": "fifty",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "search-results",
+          "route": "/noticket-100-design/find/search-results",
+          "fixtures": "search-jesus",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "search-none",
+          "route": "/noticket-100-design/find/search-none",
+          "fixtures": "search-none",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "search-failed",
+          "route": "/noticket-100-design/find/search-failed",
+          "fixtures": "search-failed",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "loading",
+          "route": "/noticket-100-design/find/loading",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in",
+            "loading"
+          ]
+        },
+        {
+          "name": "load-failed",
+          "route": "/noticket-100-design/find/load-failed",
+          "fixtures": "catalog-failed",
+          "setup": [
+            "signed-in",
+            "offline"
+          ]
+        },
+        {
+          "name": "signed-out",
+          "route": "/noticket-100-design/find/signed-out",
+          "fixtures": "reader",
+          "setup": [
+            "signed-out"
+          ]
+        },
+        {
+          "name": "after-advent",
+          "route": "/noticket-100-design/find/after-advent",
+          "fixtures": "after-advent",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "one-featured",
+          "route": "/noticket-100-design/find/one-featured",
+          "fixtures": "one-featured",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "spanish",
+          "route": "/noticket-100-design/find/spanish",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "large-text",
+          "route": "/noticket-100-design/find/large-text",
           "fixtures": "reader",
           "setup": [
             "signed-in"
@@ -34,25 +148,162 @@
       "name": "my-plans",
       "states": [
         {
-          "name": "shelves",
-          "route": "/noticket-100-design/my-plans/shelves",
+          "name": "several",
+          "route": "/noticket-100-design/my-plans/several",
           "fixtures": "reader",
           "setup": [
             "signed-in"
           ]
         },
         {
-          "name": "wall",
-          "route": "/noticket-100-design/my-plans/wall",
+          "name": "one",
+          "route": "/noticket-100-design/my-plans/one",
+          "fixtures": "one",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "nine",
+          "route": "/noticket-100-design/my-plans/nine",
+          "fixtures": "nine",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "starts-later",
+          "route": "/noticket-100-design/my-plans/starts-later",
+          "fixtures": "starts-later",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "with-friends",
+          "route": "/noticket-100-design/my-plans/with-friends",
+          "fixtures": "friends",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "behind",
+          "route": "/noticket-100-design/my-plans/behind",
+          "fixtures": "behind",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "none",
+          "route": "/noticket-100-design/my-plans/none",
+          "fixtures": "new",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "signed-out",
+          "route": "/noticket-100-design/my-plans/signed-out",
+          "fixtures": "reader",
+          "setup": [
+            "signed-out"
+          ]
+        },
+        {
+          "name": "loading",
+          "route": "/noticket-100-design/my-plans/loading",
+          "fixtures": "reader",
+          "setup": [
+            "signed-in",
+            "loading"
+          ]
+        },
+        {
+          "name": "load-failed",
+          "route": "/noticket-100-design/my-plans/load-failed",
+          "fixtures": "list-failed",
+          "setup": [
+            "signed-in",
+            "offline"
+          ]
+        },
+        {
+          "name": "wrong-date",
+          "route": "/noticket-100-design/my-plans/wrong-date",
+          "fixtures": "wrong-date",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "no-longer-followed",
+          "route": "/noticket-100-design/my-plans/no-longer-followed",
           "fixtures": "reader",
           "setup": [
             "signed-in"
           ]
         },
         {
-          "name": "time",
-          "route": "/noticket-100-design/my-plans/time",
+          "name": "large-text",
+          "route": "/noticket-100-design/my-plans/large-text",
+          "fixtures": "behind",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "completed",
+      "states": [
+        {
+          "name": "some",
+          "route": "/noticket-100-design/completed/some",
           "fixtures": "reader",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "none",
+          "route": "/noticket-100-design/completed/none",
+          "fixtures": "new",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "day",
+      "states": [
+        {
+          "name": "today",
+          "route": "/noticket-100-design/day/today",
+          "fixtures": "day-today",
+          "setup": [
+            "signed-in"
+          ]
+        },
+        {
+          "name": "behind",
+          "route": "/noticket-100-design/day/behind",
+          "fixtures": "day-behind",
+          "setup": [
+            "signed-in"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "plan",
+      "states": [
+        {
+          "name": "page",
+          "route": "/noticket-100-design/plan/page",
+          "fixtures": "plan-hope",
           "setup": [
             "signed-in"
           ]
@@ -62,67 +313,157 @@
   ],
   "flows": [
     {
-      "name": "Option A, Shelves",
+      "name": "Go on with a plan",
+      "screens": [
+        "my-plans",
+        "day"
+      ],
+      "steps": [
+        {
+          "from": "my-plans/several",
+          "action": "Go to Today",
+          "to": "day/today"
+        }
+      ]
+    },
+    {
+      "name": "Go on when days were missed",
+      "screens": [
+        "my-plans",
+        "day"
+      ],
+      "steps": [
+        {
+          "from": "my-plans/behind",
+          "action": "Go to Today",
+          "to": "day/behind"
+        }
+      ]
+    },
+    {
+      "name": "Browse",
+      "screens": [
+        "my-plans",
+        "find"
+      ],
+      "steps": [
+        {
+          "from": "my-plans/none",
+          "action": "Find a plan",
+          "to": "find/shelves"
+        },
+        {
+          "from": "find/shelves",
+          "action": "See All",
+          "to": "find/see-all"
+        }
+      ]
+    },
+    {
+      "name": "A topic with one plan",
       "screens": [
         "find",
-        "my-plans"
+        "plan"
+      ],
+      "steps": [
+        {
+          "from": "find/shelves",
+          "action": "Hope",
+          "to": "plan/page"
+        }
+      ]
+    },
+    {
+      "name": "A topic with several plans",
+      "screens": [
+        "find"
+      ],
+      "steps": [
+        {
+          "from": "find/topics-several",
+          "action": "Life of Jesus",
+          "to": "find/topic-open"
+        }
+      ]
+    },
+    {
+      "name": "Fifty plans",
+      "screens": [
+        "find"
+      ],
+      "steps": [
+        {
+          "from": "find/fifty",
+          "action": "See All",
+          "to": "find/fifty-see-all"
+        }
+      ]
+    },
+    {
+      "name": "The three tabs",
+      "screens": [
+        "find",
+        "my-plans",
+        "completed"
       ],
       "steps": [
         {
           "from": "find/shelves",
           "action": "My Plans",
-          "to": "my-plans/shelves"
+          "to": "my-plans/several"
         },
         {
-          "from": "my-plans/shelves",
+          "from": "my-plans/several",
+          "action": "Completed",
+          "to": "completed/some"
+        },
+        {
+          "from": "completed/some",
           "action": "Find Plans",
           "to": "find/shelves"
         }
       ]
     },
     {
-      "name": "Option B, Picture Wall",
+      "name": "Signed out",
       "screens": [
-        "find",
-        "my-plans"
+        "my-plans",
+        "find"
       ],
       "steps": [
         {
-          "from": "find/wall",
-          "action": "My Plans",
-          "to": "my-plans/wall"
+          "from": "my-plans/signed-out",
+          "action": "Browse plans",
+          "to": "find/signed-out"
         },
         {
-          "from": "my-plans/wall",
-          "action": "Find Plans",
-          "to": "find/wall"
-        }
-      ]
-    },
-    {
-      "name": "Option C, Time You Have",
-      "screens": [
-        "find",
-        "my-plans"
-      ],
-      "steps": [
-        {
-          "from": "find/time",
+          "from": "find/signed-out",
           "action": "My Plans",
-          "to": "my-plans/time"
-        },
-        {
-          "from": "my-plans/time",
-          "action": "Find Plans",
-          "to": "find/time"
+          "to": "my-plans/signed-out"
         }
       ]
     }
   ],
   "components": [
     {
-      "name": "Picture",
-      "file": "src/prototype/noticket-100-design/parts.tsx"
+      "name": "Carousel",
+      "file": "src/prototype/noticket-100-design/find.tsx"
+    },
+    {
+      "name": "Topics",
+      "file": "src/prototype/noticket-100-design/find.tsx"
+    },
+    {
+      "name": "Shelf",
+      "file": "src/prototype/noticket-100-design/find.tsx"
+    },
+    {
+      "name": "PlansOf",
+      "file": "src/prototype/noticket-100-design/find.tsx"
+    },
+    {
+      "name": "Latest",
+      "file": "src/prototype/noticket-100-design/my-plans.tsx"
     }
   ]
 }

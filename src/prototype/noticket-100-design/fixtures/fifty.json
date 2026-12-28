@@ -1,0 +1,564 @@
+{
+  "GET /reading-plans/catalog": {
+    "language_code": "en",
+    "shelves": [
+      {
+        "slug": "featured",
+        "title": "Featured",
+        "plans": [
+          {
+            "slug": "bible-in-a-year",
+            "title": "Bible in a Year",
+            "duration_days": 365,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "bible-in-90-days",
+            "title": "Bible in 90 Days",
+            "duration_days": 90,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "gospels-in-30-days",
+            "title": "The Gospels in 30 Days",
+            "duration_days": 30,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "advent",
+            "title": "Advent",
+            "duration_days": 25,
+            "cover_style": "ink"
+          }
+        ]
+      },
+      {
+        "slug": "by-theme",
+        "title": "By theme",
+        "plans": [
+          {
+            "slug": "hope",
+            "title": "Hope",
+            "duration_days": 7,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "anxiety-and-peace",
+            "title": "Anxiety and Peace",
+            "duration_days": 7,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "forgiveness",
+            "title": "Forgiveness",
+            "duration_days": 5,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "advent",
+            "title": "Advent",
+            "duration_days": 25,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "holy-week",
+            "title": "Holy Week",
+            "duration_days": 8,
+            "cover_style": "graphite"
+          }
+        ]
+      },
+      {
+        "slug": "by-book",
+        "title": "By book",
+        "plans": [
+          {
+            "slug": "new-testament-in-90-days",
+            "title": "The New Testament in 90 Days",
+            "duration_days": 90,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "gospels-in-30-days",
+            "title": "The Gospels in 30 Days",
+            "duration_days": 30,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "psalms-in-30-days",
+            "title": "Psalms in 30 Days",
+            "duration_days": 30,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "proverbs-in-31-days",
+            "title": "Proverbs in 31 Days",
+            "duration_days": 31,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "john-in-21-days",
+            "title": "John in 21 Days",
+            "duration_days": 21,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "acts-in-28-days",
+            "title": "Acts in 28 Days",
+            "duration_days": 28,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "romans-in-16-days",
+            "title": "Romans in 16 Days",
+            "duration_days": 16,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "genesis-in-50-days",
+            "title": "Genesis in 50 Days",
+            "duration_days": 50,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "exodus-in-40-days",
+            "title": "Exodus in 40 Days",
+            "duration_days": 40,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "leviticus-in-27-days",
+            "title": "Leviticus in 27 Days",
+            "duration_days": 27,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "numbers-in-36-days",
+            "title": "Numbers in 36 Days",
+            "duration_days": 36,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "deuteronomy-in-34-days",
+            "title": "Deuteronomy in 34 Days",
+            "duration_days": 34,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "joshua-in-24-days",
+            "title": "Joshua in 24 Days",
+            "duration_days": 24,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "judges-in-21-days",
+            "title": "Judges in 21 Days",
+            "duration_days": 21,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "ruth-in-4-days",
+            "title": "Ruth in 4 Days",
+            "duration_days": 4,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "1-samuel-in-31-days",
+            "title": "1 Samuel in 31 Days",
+            "duration_days": 31,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "2-samuel-in-24-days",
+            "title": "2 Samuel in 24 Days",
+            "duration_days": 24,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "1-kings-in-22-days",
+            "title": "1 Kings in 22 Days",
+            "duration_days": 22,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "2-kings-in-25-days",
+            "title": "2 Kings in 25 Days",
+            "duration_days": 25,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "ezra-in-10-days",
+            "title": "Ezra in 10 Days",
+            "duration_days": 10,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "nehemiah-in-13-days",
+            "title": "Nehemiah in 13 Days",
+            "duration_days": 13,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "esther-in-10-days",
+            "title": "Esther in 10 Days",
+            "duration_days": 10,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "job-in-42-days",
+            "title": "Job in 42 Days",
+            "duration_days": 42,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "ecclesiastes-in-12-days",
+            "title": "Ecclesiastes in 12 Days",
+            "duration_days": 12,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "isaiah-in-66-days",
+            "title": "Isaiah in 66 Days",
+            "duration_days": 66,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "jeremiah-in-52-days",
+            "title": "Jeremiah in 52 Days",
+            "duration_days": 52,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "ezekiel-in-48-days",
+            "title": "Ezekiel in 48 Days",
+            "duration_days": 48,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "daniel-in-12-days",
+            "title": "Daniel in 12 Days",
+            "duration_days": 12,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "hosea-in-14-days",
+            "title": "Hosea in 14 Days",
+            "duration_days": 14,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "jonah-in-4-days",
+            "title": "Jonah in 4 Days",
+            "duration_days": 4,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "matthew-in-28-days",
+            "title": "Matthew in 28 Days",
+            "duration_days": 28,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "mark-in-16-days",
+            "title": "Mark in 16 Days",
+            "duration_days": 16,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "luke-in-24-days",
+            "title": "Luke in 24 Days",
+            "duration_days": 24,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "1-corinthians-in-16-days",
+            "title": "1 Corinthians in 16 Days",
+            "duration_days": 16,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "2-corinthians-in-13-days",
+            "title": "2 Corinthians in 13 Days",
+            "duration_days": 13,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "galatians-in-6-days",
+            "title": "Galatians in 6 Days",
+            "duration_days": 6,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "ephesians-in-6-days",
+            "title": "Ephesians in 6 Days",
+            "duration_days": 6,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "philippians-in-4-days",
+            "title": "Philippians in 4 Days",
+            "duration_days": 4,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "colossians-in-4-days",
+            "title": "Colossians in 4 Days",
+            "duration_days": 4,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "hebrews-in-13-days",
+            "title": "Hebrews in 13 Days",
+            "duration_days": 13,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "james-in-5-days",
+            "title": "James in 5 Days",
+            "duration_days": 5,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "revelation-in-22-days",
+            "title": "Revelation in 22 Days",
+            "duration_days": 22,
+            "cover_style": "ink"
+          }
+        ]
+      },
+      {
+        "slug": "short-plans",
+        "title": "Short plans",
+        "plans": [
+          {
+            "slug": "hope",
+            "title": "Hope",
+            "duration_days": 7,
+            "cover_style": "soft"
+          },
+          {
+            "slug": "anxiety-and-peace",
+            "title": "Anxiety and Peace",
+            "duration_days": 7,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "forgiveness",
+            "title": "Forgiveness",
+            "duration_days": 5,
+            "cover_style": "graphite"
+          },
+          {
+            "slug": "ruth-in-4-days",
+            "title": "Ruth in 4 Days",
+            "duration_days": 4,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "jonah-in-4-days",
+            "title": "Jonah in 4 Days",
+            "duration_days": 4,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "galatians-in-6-days",
+            "title": "Galatians in 6 Days",
+            "duration_days": 6,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "ephesians-in-6-days",
+            "title": "Ephesians in 6 Days",
+            "duration_days": 6,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "philippians-in-4-days",
+            "title": "Philippians in 4 Days",
+            "duration_days": 4,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "colossians-in-4-days",
+            "title": "Colossians in 4 Days",
+            "duration_days": 4,
+            "cover_style": "ink"
+          },
+          {
+            "slug": "james-in-5-days",
+            "title": "James in 5 Days",
+            "duration_days": 5,
+            "cover_style": "ink"
+          }
+        ]
+      },
+      {
+        "slug": "bible-in-a-year",
+        "title": "Bible in a year",
+        "plans": [
+          {
+            "slug": "bible-in-a-year",
+            "title": "Bible in a Year",
+            "duration_days": 365,
+            "cover_style": "muted"
+          },
+          {
+            "slug": "mcheyne",
+            "title": "The M'Cheyne Bible Reading Plan",
+            "duration_days": 365,
+            "cover_style": "ink"
+          }
+        ]
+      }
+    ]
+  },
+  "GET /reading-plans/me": {
+    "streak": {
+      "current": 11
+    },
+    "active": [
+      {
+        "slug": "gospels-in-30-days",
+        "title": "The Gospels in 30 Days",
+        "duration_days": 30,
+        "cover_style": "ink",
+        "subscription_id": "run-gospels-in-30-days",
+        "status": "active",
+        "starts_on": null,
+        "group_id": "0b0f7f0e-6a0e-4a52-9d0f-3f2f6a4b8c11",
+        "schedule": {
+          "kind": "on_track"
+        },
+        "completed_at": null,
+        "last_read_at": "2026-12-27T12:10:00.000Z",
+        "start_date": "2026-12-17",
+        "day_due": 12,
+        "completed_days": 11,
+        "progress_percent": 37
+      },
+      {
+        "slug": "bible-in-a-year",
+        "title": "Bible in a Year",
+        "duration_days": 365,
+        "cover_style": "muted",
+        "subscription_id": "run-bible-in-a-year",
+        "status": "active",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": {
+          "kind": "on_track"
+        },
+        "completed_at": null,
+        "last_read_at": "2026-12-27T12:10:00.000Z",
+        "start_date": "2026-12-01",
+        "day_due": 28,
+        "completed_days": 27,
+        "progress_percent": 7
+      },
+      {
+        "slug": "hope",
+        "title": "Hope",
+        "duration_days": 7,
+        "cover_style": "soft",
+        "subscription_id": "run-hope",
+        "status": "active",
+        "starts_on": "2027-01-04",
+        "group_id": null,
+        "schedule": null,
+        "completed_at": null,
+        "last_read_at": null,
+        "start_date": "2027-01-04",
+        "day_due": 1,
+        "completed_days": 0,
+        "progress_percent": 0
+      }
+    ],
+    "completed": [
+      {
+        "slug": "romans-in-16-days",
+        "title": "Romans in 16 Days",
+        "duration_days": 16,
+        "cover_style": "graphite",
+        "subscription_id": "run-romans-in-16-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-11-14T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-10-30",
+        "day_due": 16,
+        "completed_days": 16,
+        "progress_percent": 100
+      },
+      {
+        "slug": "forgiveness",
+        "title": "Forgiveness",
+        "duration_days": 5,
+        "cover_style": "graphite",
+        "subscription_id": "run-forgiveness-2",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-10-02T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-09-28",
+        "day_due": 5,
+        "completed_days": 5,
+        "progress_percent": 100
+      },
+      {
+        "slug": "john-in-21-days",
+        "title": "John in 21 Days",
+        "duration_days": 21,
+        "cover_style": "ink",
+        "subscription_id": "run-john-in-21-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-09-21T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-09-01",
+        "day_due": 21,
+        "completed_days": 21,
+        "progress_percent": 100
+      },
+      {
+        "slug": "psalms-in-30-days",
+        "title": "Psalms in 30 Days",
+        "duration_days": 30,
+        "cover_style": "soft",
+        "subscription_id": "run-psalms-in-30-days",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-08-05T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-07-07",
+        "day_due": 30,
+        "completed_days": 30,
+        "progress_percent": 100
+      },
+      {
+        "slug": "forgiveness",
+        "title": "Forgiveness",
+        "duration_days": 5,
+        "cover_style": "graphite",
+        "subscription_id": "run-forgiveness-1",
+        "status": "completed",
+        "starts_on": null,
+        "group_id": null,
+        "schedule": null,
+        "completed_at": "2026-03-08T12:00:00.000Z",
+        "last_read_at": null,
+        "start_date": "2026-03-04",
+        "day_due": 5,
+        "completed_days": 5,
+        "progress_percent": 100
+      }
+    ]
+  }
+}
