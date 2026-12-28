@@ -11,10 +11,9 @@ const DRAWN_RUNS: Record<string, string> = {
   'run-gospels-behind': 'day/behind',
 };
 
-const push = router.push.bind(router);
-const replace = router.replace.bind(router);
+type Move = typeof router.push;
 const addressOf = (state: string) => `/noticket-100-design/${state}` as Href;
-export const go = (state: string) => push(addressOf(state));
+export const go = (state: string) => router.push(addressOf(state));
 
 const drawn = (href: Href): string | null => {
   const path = typeof href === 'string' ? href : href.pathname;
@@ -28,7 +27,7 @@ const drawn = (href: Href): string | null => {
 };
 
 const toDrawn =
-  (move: typeof push): typeof push =>
+  (move: Move): Move =>
   (href, options) => {
     const path = typeof href === 'string' ? href : href.pathname;
     if (path?.startsWith('/noticket-100-design/')) return move(href, options);
@@ -36,8 +35,17 @@ const toDrawn =
     if (state) move(addressOf(state), options);
   };
 
-router.push = toDrawn(push);
-router.replace = toDrawn(replace);
+for (const name of ['push', 'replace'] as const) {
+  let move = toDrawn(router[name]);
+  Object.defineProperty(router, name, {
+    configurable: true,
+    enumerable: true,
+    get: () => move,
+    set: (given: Move) => {
+      move = toDrawn(given);
+    },
+  });
+}
 
 export function Fresh({ children }: { children: ReactNode }) {
   const [client] = useState(
