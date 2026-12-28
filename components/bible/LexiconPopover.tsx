@@ -281,6 +281,8 @@ export function LexiconPopover({
             <DrawerHeader
               title={
                 <Text
+                  selectable
+                  selectionColor={colors.selection}
                   style={styles.surface}
                   accessibilityRole="header"
                   testID={`${testID}-surface`}
@@ -304,10 +306,18 @@ export function LexiconPopover({
                 />
               ) : null}
               <View style={styles.headerRow}>
-                <Text style={styles.translit}>{entry.translit}</Text>
-                <Text style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}>{entry.lemma}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.translit}>
+                  {entry.translit}
+                </Text>
+                <Text
+                  selectable
+                  selectionColor={colors.selection}
+                  style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}
+                >
+                  {entry.lemma}
+                </Text>
               </View>
-              <Text style={styles.metaLine}>
+              <Text selectable selectionColor={colors.selection} style={styles.metaLine}>
                 {entry.pos} • {entry.strongs}
                 {entry.pronunciation ? ` • ${entry.pronunciation}` : ''}
                 {typeof entry.otFrequency === 'number' && entry.otFrequency > 0
@@ -329,7 +339,9 @@ export function LexiconPopover({
                 styles={styles}
                 testID={`${testID}-contextual`}
               >
-                <Text style={styles.bodyText}>{contextual}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.bodyText}>
+                  {contextual}
+                </Text>
               </Section>
             ) : null}
 
@@ -339,7 +351,9 @@ export function LexiconPopover({
                   {entry.semanticRange.map((s) => (
                     <View key={s} style={styles.listRow}>
                       <Text style={styles.listBullet}>•</Text>
-                      <Text style={styles.listText}>{s}</Text>
+                      <Text selectable selectionColor={colors.selection} style={styles.listText}>
+                        {s}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -361,12 +375,28 @@ export function LexiconPopover({
                     return (
                       <View key={`${r.lemma}-${i}`} style={styles.relatedItem}>
                         <View style={styles.relatedHeadRow}>
-                          <Text style={[styles.relatedLemma, rIsHebrew && styles.lemmaRtl]}>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={[styles.relatedLemma, rIsHebrew && styles.lemmaRtl]}
+                          >
                             {r.lemma}
                           </Text>
-                          <Text style={styles.relatedTranslit}>{r.translit}</Text>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={styles.relatedTranslit}
+                          >
+                            {r.translit}
+                          </Text>
                         </View>
-                        <Text style={styles.relatedNote}>{r.note}</Text>
+                        <Text
+                          selectable
+                          selectionColor={colors.selection}
+                          style={styles.relatedNote}
+                        >
+                          {r.note}
+                        </Text>
                       </View>
                     );
                   })}
@@ -377,14 +407,16 @@ export function LexiconPopover({
             {/* LEXICAL NOTE */}
             {entry.notes ? (
               <Section label="Lexical note" styles={styles} testID={`${testID}-notes`}>
-                <Text style={styles.notesText}>{entry.notes}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.notesText}>
+                  {entry.notes}
+                </Text>
               </Section>
             ) : null}
 
             {/* LOADED CAVEAT — last row */}
             {entry.loaded ? (
               <View style={styles.caveatBlock} testID={`${testID}-loaded`}>
-                <Text style={styles.caveatText}>
+                <Text selectable selectionColor={colors.selection} style={styles.caveatText}>
                   Context-sensitive: this word carries multiple senses across the NT. Meaning is
                   governed by usage, not a single gloss.
                 </Text>

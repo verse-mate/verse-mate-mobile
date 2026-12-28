@@ -59,6 +59,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusNavTab } from '@/components/bible/JesusNavTab';
+import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
@@ -237,6 +238,9 @@ function BibleNavigationModalComponent({
   const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
   const [selectedSection, setSelectedSection] = useState<'RECENTS' | 'ALL_BOOKS' | null>(null);
   const [filterText, setFilterText] = useState('');
+  // The word looked up from the search (the Definition chip); kept after closing for the exit animation
+  const [definitionWord, setDefinitionWord] = useState('');
+  const [definitionOpen, setDefinitionOpen] = useState(false);
 
   // Search mode: tapping the search field folds the title and the tabs away
   // so the field sits at the top, with an arrow beside it to come back. It
@@ -1334,6 +1338,9 @@ function BibleNavigationModalComponent({
   const renderVersesHeader = (title: string) => {
     const { totals, books, filters, setFilters, source } = verseSearch;
     const total = totals ? totals.exact + totals.words : 0;
+    // A single word (not a reference or a phrase) can be looked up in the dictionaries
+    const searchedWord = searchedText.trim();
+    const definable = /^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(searchedWord);
     const otCount = (books ?? [])
       .filter((b) => b.testament === 'OT')
       .reduce((n, b) => n + b.count, 0);
@@ -1391,20 +1398,40 @@ function BibleNavigationModalComponent({
             </Text>
           </Text>
         ) : null}
-        {total > 0 && !scope && (
+        {(total > 0 || definable) && !scope && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="always"
             contentContainerStyle={styles.chipsRow}
           >
-            {chip(
-              t('search.all', 'All'),
-              total,
-              !filters.testament && !filters.book,
-              () => setFilters({}),
-              'verse-filter-all'
-            )}
+            {total > 0 &&
+              chip(
+                t('search.all', 'All'),
+                total,
+                !filters.testament && !filters.book,
+                () => setFilters({}),
+                'verse-filter-all'
+              )}
+            {/* One word searched: its definition (Easton's, Strong's, Webster's) is a tap away */}
+            {definable ? (
+              <Tappable
+                hitSlop={{ top: 6, bottom: 6 }}
+                onPress={() => {
+                  setDefinitionWord(searchedWord);
+                  setDefinitionOpen(true);
+                }}
+                style={[styles.chip, styles.definitionChip]}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('search.definition', 'Definition')}: ${searchedWord}`}
+                testID="verse-filter-definition"
+              >
+                <Icon name="book-outline" size={14} color={colors.textPrimary} />
+                <Text style={styles.chipText} numberOfLines={1}>
+                  {t('search.definition', 'Definition')}
+                </Text>
+              </Tappable>
+            ) : null}
             {otCount > 0 &&
               chip(
                 t('search.oldTestament', 'Old Testament'),
@@ -1720,6 +1747,18 @@ function BibleNavigationModalComponent({
     </GestureHandlerRootView>
   );
 
+  // The searched word's definition, over the search
+  const definitionSheet = (
+    <WordDefinitionTooltip
+      visible={definitionOpen}
+      word={definitionWord}
+      bookName=""
+      chapterNumber={0}
+      verseNumber={0}
+      onClose={() => setDefinitionOpen(false)}
+    />
+  );
+
   if (!useModalComponent) {
     // If not using Modal, we return the view directly (absolute positioned by parent or styles)
     // We wrap it in a View with absolute positioning to simulate the Modal overlay behavior
@@ -1729,6 +1768,7 @@ function BibleNavigationModalComponent({
         pointerEvents="box-none"
       >
         {ModalContent}
+        {definitionSheet}
       </View>
     );
   }
@@ -1742,6 +1782,7 @@ function BibleNavigationModalComponent({
       onRequestClose={handleClose}
     >
       {ModalContent}
+      {definitionSheet}
     </Modal>
   );
 }
@@ -1938,6 +1979,11 @@ const createStyles = (
     },
     chipSelected: {
       backgroundColor: colors.gold,
+    },
+    // The Definition chip opens a card rather than filtering: an icon before its label
+    definitionChip: {
+      flexDirection: 'row',
+      gap: spacing.xs,
     },
     chipText: {
       fontSize: pillSpecs.chip.labelFontSize,
