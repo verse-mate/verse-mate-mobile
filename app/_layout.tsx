@@ -65,7 +65,7 @@ import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
 import { runAfterInteractions } from '@/utils/after-interactions';
 import { openAtLaunch, openFromOutside } from '@/utils/open-from-outside';
-import { planLinkRoute } from '@/utils/plan-link';
+import { planLinkRoute, screenLinkRoute } from '@/utils/plan-link';
 import {
   buildWidgetVerseRoute,
   parseChapterShareUrl,
@@ -307,6 +307,11 @@ function RootLayoutInner() {
         const chapterParsed = parseChapterShareUrl(url);
 
         if (!chapterParsed) {
+          const screen = launched ? null : screenLinkRoute(url);
+          if (screen) {
+            router.replace(screen);
+            return;
+          }
           // TODO: Track analytics - deep_link_failed with { url, error: 'invalid_format' }
           if (__DEV__) console.warn('Failed to parse deep link URL:', url);
           // Fallback to Genesis 1

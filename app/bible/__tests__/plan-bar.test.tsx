@@ -244,6 +244,17 @@ describe('a linked passage, when the reader was last on Insight', () => {
     renderReader(params);
     await waitFor(() => expect(insightIsOpen()).toBe(false));
   });
+
+  it('opens a verse on the insight its link names', async () => {
+    const { unmount } = renderReader({ bookId: '43', chapterNumber: '3' });
+    fireEvent.press(await screen.findByTestId('commentary-view-toggle'));
+    await waitFor(() => expect(insightIsOpen()).toBe(true));
+    unmount();
+
+    renderReader({ bookId: '43', chapterNumber: '3', verse: '16', tab: 'summary' });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(insightIsOpen()).toBe(true);
+  });
 });
 
 describe('the reader outside a plan', () => {

@@ -33,7 +33,7 @@ export function resolveNotificationRoute(
   const parsed = parseChapterShareUrl(deepLink);
   if (!parsed) return null;
 
-  const { bookId, chapterNumber, verseStart, verseEnd } = parsed;
+  const { bookId, chapterNumber, verseStart, verseEnd, tab } = parsed;
   if (bookId < 1 || bookId > 66 || chapterNumber < 1) return null;
 
   const params = new URLSearchParams();
@@ -41,6 +41,8 @@ export function resolveNotificationRoute(
     params.set('verse', String(verseStart));
     if (verseEnd) params.set('endVerse', String(verseEnd));
   }
+  const opens = tab ?? (verseStart ? null : 'bible');
+  if (opens) params.set('tab', opens);
   params.set('src', 'notification');
 
   return {

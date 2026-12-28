@@ -425,7 +425,8 @@ export default function ChapterScreen() {
   // opens on its text when the reader was last on Insight
   // Only force on initial mount, not when user switches tabs manually
   const hasSetInitialView = useRef(false);
-  const opensText = !!targetVerse || linkedToPlan || params.tab === 'bible';
+  const opensText =
+    !isContentTabType(params.tab) && (!!targetVerse || linkedToPlan || params.tab === 'bible');
   useEffect(() => {
     if (opensText && !hasSetInitialView.current) {
       hasSetInitialView.current = true;

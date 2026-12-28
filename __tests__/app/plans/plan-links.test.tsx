@@ -47,7 +47,10 @@ jest.mock('@/lib/perf', () => ({
   ...jest.requireActual('@/lib/perf'),
   installPerfSession: () => () => {},
 }));
-const mockTapped: { response: unknown } = { response: null };
+const mockTapped: { response: unknown; deliver: (response: unknown) => void } = {
+  response: null,
+  deliver: () => {},
+};
 jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'tap',
   setNotificationHandler: () => {},
@@ -61,7 +64,10 @@ jest.mock('expo-notifications', () => ({
   useLastNotificationResponse: () => {
     const { useLayoutEffect, useState } = jest.requireActual('react');
     const [response, setResponse] = useState(undefined);
-    useLayoutEffect(() => setResponse(mockTapped.response), []);
+    useLayoutEffect(() => {
+      mockTapped.deliver = setResponse;
+      setResponse(mockTapped.response);
+    }, []);
     return response;
   },
 }));
@@ -103,6 +109,7 @@ const SCREENS = {
   'bible/[bookId]/[chapterNumber]': at('chapter'),
   'jesus/life': at('life'),
   'names-of-god/[nameId]': at('name'),
+  settings: at('app settings'),
   'topics/[topicId]': at('topic'),
   'plans/_layout': PlansLayout as never,
   'plans/index': at('home'),
@@ -358,6 +365,42 @@ describe('links one after the other', () => {
     opened.remove();
 
     expect(closed).toHaveBeenCalledTimes(1);
+  });
+});
+
+it.each([
+  ['/settings', 'settings'],
+  ['/topics/t1?from=x', 'topics/[topicId]'],
+])('a link to %s, a screen of no plan or chapter, opens it over any screen', async (link, name) => {
+  await launch(null, '/plans/run/r2?day=1');
+  await receive(`versemate://${link}`);
+
+  expect(openScreens()).toEqual([name]);
+});
+
+it.each(['versemate:///bible/99/1', 'versemate:///settings/../plans'])(
+  'the broken link %s opens Genesis 1',
+  async (url) => {
+    await launch(null, '/plans');
+    await receive(url);
+
+    expect(here.path).toBe('/bible/1/1');
+  }
+);
+
+describe('a tapped notification while the app is open', () => {
+  it.each([
+    [{ subscriptionId: 'r1', slug: 'hope' }, [HOME, 'run/[subscriptionId]']],
+    [{ deepLink: 'versemate:///bible/43/3?verseStart=16' }, [CHAPTER]],
+  ])('opens only the screens of %j', async (data, screens) => {
+    await launch(null, '/bible/1/1');
+    act(() => router.push('/plans/run/r2?day=1'));
+    await settle();
+    tap(data);
+    act(() => mockTapped.deliver(mockTapped.response));
+    await settle();
+
+    expect(openScreens()).toEqual(screens);
   });
 });
 
