@@ -447,6 +447,7 @@
     "loadMore": "Charger plus",
     "verseCount": "{{count}} versets",
     "all": "Tous",
+    "definition": "Définition",
     "oldTestament": "Ancien Testament",
     "newTestament": "Nouveau Testament",
     "offlineNote": "Hors ligne : mots exacts dans les versets de cet appareil, dans l’ordre biblique.",
@@ -468,6 +469,148 @@
     "share_message": "Découvrez VerseMate ! Lisez la Bible en toute simplicité.",
     "share_failed": "Impossible d'ouvrir le partage.",
     "coaching_failed": "Impossible d'ouvrir le portail d'accompagnement. Rendez-vous sur {{url}} dans votre navigateur.",
-    "coaching_unavailable": "Impossible d'ouvrir le portail d'accompagnement."
+    "coaching_unavailable": "Impossible d'ouvrir le portail d'accompagnement.",
+    "memorize": "Mémoriser"
+  },
+  "memorize": {
+    "title": "Mémoriser",
+    "unavailable": "Mémoriser n’est pas disponible pour le moment.",
+    "tabs": {
+      "add": "Ajouter un verset",
+      "mine": "Mes versets"
+    },
+    "empty": {
+      "title": "Apprenez un verset par cœur",
+      "body": "Choisissez un verset et passez de la lecture à l’écriture de mémoire en quatre courtes étapes."
+    },
+    "add": {
+      "verse_of_the_day": "Verset du jour",
+      "pick_title": "Choisir dans la Bible",
+      "pick_subtitle": "Recherchez, ou choisissez un livre et un chapitre",
+      "choose_verse": "Touchez le verset que vous voulez mémoriser.",
+      "chapter_failed": "Impossible de charger ce chapitre. Vérifiez votre connexion et réessayez.",
+      "top_100": "Les 100 versets les plus populaires",
+      "popular": "Versets populaires",
+      "on_list": "{{count}} dans votre liste",
+      "show_more": "Afficher plus",
+      "not_loaded": "Impossible de charger ce verset.",
+      "load_failed": "Impossible de charger le verset. Vérifiez votre connexion et réessayez.",
+      "add_label": "Mémoriser {{reference}}",
+      "listed_label": "{{reference}} est dans votre liste. S’exercer",
+      "on_list_memorized": "{{count}} dans votre liste · {{memorized}} mémorisés",
+      "memorized_label": "{{reference}} est mémorisé. Ouvrir",
+      "note_memorized": "Mémorisé",
+      "note_listed": "Dans votre liste"
+    },
+    "mine": {
+      "none": "Aucun verset pour l’instant. Choisissez le premier dans « Ajouter un verset ».",
+      "up_next": "À suivre",
+      "due": "Mémorisé · À réviser",
+      "refresh": "Réviser",
+      "continue": "Continuer",
+      "start": "Commencer",
+      "learning": "En cours",
+      "memorized": "Mémorisés",
+      "show_all": "Afficher les {{count}}",
+      "status_memorized": "Mémorisé · Révision {{day}}",
+      "status_step": "Étape {{step}} sur {{total}} · {{progress}}",
+      "not_started": "Pas commencé",
+      "right": "Réussi {{times}}"
+    },
+    "times_one": "{{count}} fois",
+    "times_other": "{{count}} fois",
+    "day": {
+      "today": "aujourd’hui",
+      "tomorrow": "demain",
+      "on": "le {{date}}"
+    },
+    "step_of": "Étape {{step}} sur {{total}}",
+    "step_named": "Étape {{step}} sur {{total}} : {{name}}",
+    "methods": {
+      "blanks": "Compléter les blancs",
+      "rebuild": "Reconstituer",
+      "letters": "Premières lettres",
+      "write": "Écrire de mémoire"
+    },
+    "instructions": {
+      "blanks": "Touchez les mots qui complètent les blancs.",
+      "rebuild": "Touchez les mots dans l’ordre pour reconstituer le verset.",
+      "letters": "Tapez chaque mot à partir de sa première lettre.",
+      "write": "Écrivez le verset de mémoire."
+    },
+    "verse": {
+      "remove": "Retirer de ma liste",
+      "remove_title": "Retirer {{reference}} ?",
+      "remove_body": "Sa progression et ses compteurs d’exercice seront supprimés.",
+      "remove_confirm": "Retirer",
+      "cancel": "Annuler",
+      "explanation": "Lire l’explication",
+      "add_next": "Ajouter le verset {{verse}}",
+      "add_previous": "Ajouter le verset {{verse}}",
+      "add_next_mid": "La phrase continue. Ajouter le verset {{verse}}",
+      "add_next_failed": "Impossible d’ajouter le verset {{verse}}. C’est peut-être le dernier verset du chapitre.",
+      "memorized_due": "Mémorisé · À réviser",
+      "memorized_on": "Mémorisé · Révision {{day}}",
+      "go": "{{action}} : {{name}}",
+      "practice": "S’exercer",
+      "opens_after": "S’ouvre après l’étape précédente",
+      "done": "Fait",
+      "loading": "Chargement de {{reference}}…",
+      "not_found": "Ce verset n’est plus dans votre liste.",
+      "remove_verse": "Retirer le verset {{verse}}",
+      "added_one": "le verset {{first}}",
+      "added_other": "les versets {{first}} et {{second}}",
+      "remove_added_label": "Retirer {{name}}",
+      "remove_added_title": "Retirer {{name}} ?",
+      "remove_added_body": "{{reference}} reste dans votre liste."
+    },
+    "result": {
+      "memorized_first": "Vous avez mémorisé ce verset",
+      "every_word": "Tous les mots justes",
+      "well_done": "Bravo",
+      "not_yet": "Pas encore tout à fait",
+      "count": "Vous avez réussi cette étape {{times}}.",
+      "refresh_on": "Il reviendra pour une révision {{day}}.",
+      "words_right": "{{right}} mots sur {{total}} justes du premier coup.",
+      "needed": "Il en faut {{count}} pour réussir.",
+      "done": "Terminé",
+      "again": "S’exercer encore",
+      "try_again": "Réessayer",
+      "next": "Étape suivante : {{name}}",
+      "move_on": "Continuer quand même : {{name}}"
+    },
+    "tiles": {
+      "wrong": "« {{word}} » ne va pas ici. Essayez un autre mot.",
+      "part": "Partie {{part}} sur {{total}}",
+      "blank": "blanc",
+      "next_blank": "blanc suivant"
+    },
+    "letters": {
+      "intro": "Lisez d’abord le verset à voix haute. Puis cachez-le et dites-le de mémoire.",
+      "say": "Dites-le de mémoire.",
+      "hide": "Cacher le verset",
+      "show": "Afficher le verset",
+      "ready": "Je suis prêt",
+      "was": "Le mot était « {{word}} ».",
+      "not_quite": "Pas tout à fait. Essayez encore ce mot.",
+      "starts_with": "Ce mot commence par « {{letter}} ».",
+      "placeholder": "Tapez le mot suivant",
+      "enter": "Entrée",
+      "hint": "{{letter}}, {{count}} lettres"
+    },
+    "write": {
+      "placeholder": "Écrivez tout le verset",
+      "check": "Vérifier",
+      "not_quite": "Pas tout à fait",
+      "missed": "Les mots manqués sont soulignés.",
+      "extra": "Pas dans le verset : {{words}}.",
+      "try_again": "Réessayer"
+    },
+    "action": {
+      "memorize": "Mémoriser",
+      "practice": "S’exercer",
+      "added": "Ajouté à Mémoriser",
+      "learned": "Appris"
+    }
   }
 }

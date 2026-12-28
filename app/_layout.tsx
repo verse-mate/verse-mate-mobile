@@ -57,6 +57,7 @@ import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
 import { recordChapterHeard } from '@/lib/badges/activity';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
 import { resolveJesusDeepLink } from '@/lib/jesus/deep-link';
+import { claimLaunchAnimation } from '@/lib/launch/launch-animation-once';
 import { installPerfSession, perfSpan } from '@/lib/perf';
 import { queryClient } from '@/lib/query-client';
 import { setNavigationBarButtonStyle } from '@/modules/system-bars';
@@ -82,6 +83,10 @@ const PLAYS_LAUNCH_ANIMATION =
   Platform.OS === 'ios' &&
   process.env.APP_ENV !== 'e2e-test' &&
   process.env.EXPO_PUBLIC_APP_ENV !== 'e2e-test';
+
+const launchAnimationPlays = PLAYS_LAUNCH_ANIMATION
+  ? claimLaunchAnimation(AsyncStorage)
+  : Promise.resolve(false);
 
 // TASK-009 / TASK-017: single AudioPlayerProvider instance, app-lifecycle.
 // E2E test runs use the in-memory StubAudioEngine to avoid native deps;
@@ -498,6 +503,7 @@ function RootLayoutInner() {
   useEffect(() => {
     if (!themeLoading) {
       async function hideSplash() {
+        if (!(await launchAnimationPlays)) setLaunch('done');
         try {
           // Wait for interactions to complete before hiding splash
           await new Promise((resolve) => {
@@ -626,6 +632,12 @@ function RootLayoutInner() {
             />
             <Stack.Screen
               name="plans"
+              options={{
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="memorize"
               options={{
                 headerShown: false,
               }}

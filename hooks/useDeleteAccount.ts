@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import { getAccessToken } from '@/lib/auth/token-storage';
 import { deleteBadgeActivity } from '@/lib/badges/activity';
+import { forgetMemorizeList } from '@/lib/memorize/store';
 
 export function useDeleteAccount() {
   const { user, logout } = useAuth();
@@ -76,7 +77,10 @@ export function useDeleteAccount() {
       // Deletion successful
       posthog?.capture('DELETION_COMPLETED');
 
-      if (user) await deleteBadgeActivity(user.id);
+      if (user) {
+        await deleteBadgeActivity(user.id);
+        await forgetMemorizeList(user.id);
+      }
       await logout();
 
       // Navigate to auth screen

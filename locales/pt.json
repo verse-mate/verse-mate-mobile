@@ -447,6 +447,7 @@
     "loadMore": "Carregar mais",
     "verseCount": "{{count}} versículos",
     "all": "Todos",
+    "definition": "Definição",
     "oldTestament": "Antigo Testamento",
     "newTestament": "Novo Testamento",
     "offlineNote": "Offline: palavras exatas nos versículos deste dispositivo, em ordem bíblica.",
@@ -468,6 +469,148 @@
     "share_message": "Conheça o VerseMate! Leia a Bíblia com facilidade.",
     "share_failed": "Não foi possível abrir o compartilhamento.",
     "coaching_failed": "Não foi possível abrir o portal de mentoria. Acesse {{url}} no seu navegador.",
-    "coaching_unavailable": "Não foi possível abrir o portal de mentoria."
+    "coaching_unavailable": "Não foi possível abrir o portal de mentoria.",
+    "memorize": "Memorizar"
+  },
+  "memorize": {
+    "title": "Memorizar",
+    "unavailable": "Memorizar não está disponível no momento.",
+    "tabs": {
+      "add": "Adicionar um versículo",
+      "mine": "Meus versículos"
+    },
+    "empty": {
+      "title": "Aprenda um versículo de cor",
+      "body": "Escolha um versículo e vá da leitura a escrevê-lo de memória em quatro passos curtos."
+    },
+    "add": {
+      "verse_of_the_day": "Versículo do dia",
+      "pick_title": "Escolher na Bíblia",
+      "pick_subtitle": "Pesquise, ou escolha um livro e um capítulo",
+      "choose_verse": "Toque no versículo que quer memorizar.",
+      "chapter_failed": "Não foi possível carregar este capítulo. Verifique a sua ligação e tente novamente.",
+      "top_100": "Os 100 versículos mais populares",
+      "popular": "Versículos populares",
+      "on_list": "{{count}} na sua lista",
+      "show_more": "Mostrar mais",
+      "not_loaded": "Não foi possível carregar este versículo.",
+      "load_failed": "Não foi possível carregar o versículo. Verifique a sua ligação e tente novamente.",
+      "add_label": "Memorizar {{reference}}",
+      "listed_label": "{{reference}} está na sua lista. Praticar",
+      "on_list_memorized": "{{count}} na sua lista · {{memorized}} memorizados",
+      "memorized_label": "{{reference}} está memorizado. Abrir",
+      "note_memorized": "Memorizado",
+      "note_listed": "Na sua lista"
+    },
+    "mine": {
+      "none": "Ainda não há versículos. Escolha o primeiro em “Adicionar um versículo”.",
+      "up_next": "A seguir",
+      "due": "Memorizado · Para revisar",
+      "refresh": "Revisar",
+      "continue": "Continuar",
+      "start": "Começar",
+      "learning": "Aprendendo",
+      "memorized": "Memorizados",
+      "show_all": "Mostrar os {{count}}",
+      "status_memorized": "Memorizado · Revisão {{day}}",
+      "status_step": "Passo {{step}} de {{total}} · {{progress}}",
+      "not_started": "Não começado",
+      "right": "Certo {{times}}"
+    },
+    "times_one": "{{count}} vez",
+    "times_other": "{{count}} vezes",
+    "day": {
+      "today": "hoje",
+      "tomorrow": "amanhã",
+      "on": "em {{date}}"
+    },
+    "step_of": "Passo {{step}} de {{total}}",
+    "step_named": "Passo {{step}} de {{total}}: {{name}}",
+    "methods": {
+      "blanks": "Preencha as lacunas",
+      "rebuild": "Reconstrua",
+      "letters": "Primeiras letras",
+      "write": "Escreva"
+    },
+    "instructions": {
+      "blanks": "Toque nas palavras que preenchem as lacunas.",
+      "rebuild": "Toque nas palavras pela ordem para reconstruir o versículo.",
+      "letters": "Digite cada palavra a partir da primeira letra.",
+      "write": "Escreva o versículo de memória."
+    },
+    "verse": {
+      "remove": "Remover da minha lista",
+      "remove_title": "Remover {{reference}}?",
+      "remove_body": "O progresso e as contagens de prática serão apagados.",
+      "remove_confirm": "Remover",
+      "cancel": "Cancelar",
+      "explanation": "Ler a explicação",
+      "add_next": "Adicionar o versículo {{verse}}",
+      "add_previous": "Adicionar o versículo {{verse}}",
+      "add_next_mid": "A frase continua. Adicionar o versículo {{verse}}",
+      "add_next_failed": "Não foi possível adicionar o versículo {{verse}}. Talvez seja o último do capítulo.",
+      "memorized_due": "Memorizado · Para revisar",
+      "memorized_on": "Memorizado · Revisão {{day}}",
+      "go": "{{action}}: {{name}}",
+      "practice": "Praticar",
+      "opens_after": "Abre depois do passo anterior",
+      "done": "Feito",
+      "loading": "Carregando {{reference}}…",
+      "not_found": "Este versículo já não está na sua lista.",
+      "remove_verse": "Remover o versículo {{verse}}",
+      "added_one": "o versículo {{first}}",
+      "added_other": "os versículos {{first}} e {{second}}",
+      "remove_added_label": "Remover {{name}}",
+      "remove_added_title": "Remover {{name}}?",
+      "remove_added_body": "{{reference}} continua na sua lista."
+    },
+    "result": {
+      "memorized_first": "Você memorizou este versículo",
+      "every_word": "Todas as palavras certas",
+      "well_done": "Muito bem",
+      "not_yet": "Ainda não está lá",
+      "count": "Você acertou este passo {{times}}.",
+      "refresh_on": "Ele volta para revisão {{day}}.",
+      "words_right": "{{right}} de {{total}} palavras certas à primeira.",
+      "needed": "São precisas {{count}} para passar.",
+      "done": "Concluir",
+      "again": "Praticar de novo",
+      "try_again": "Tentar de novo",
+      "next": "Próximo passo: {{name}}",
+      "move_on": "Avançar mesmo assim: {{name}}"
+    },
+    "tiles": {
+      "wrong": "“{{word}}” não vai aí. Tente outra palavra.",
+      "part": "Parte {{part}} de {{total}}",
+      "blank": "lacuna",
+      "next_blank": "próxima lacuna"
+    },
+    "letters": {
+      "intro": "Primeiro, leia o versículo em voz alta. Depois esconda-o e diga-o de memória.",
+      "say": "Diga-o de memória.",
+      "hide": "Esconder versículo",
+      "show": "Mostrar versículo",
+      "ready": "Estou pronto",
+      "was": "A palavra era “{{word}}”.",
+      "not_quite": "Não exatamente. Tente essa palavra mais uma vez.",
+      "starts_with": "Esta palavra começa com “{{letter}}”.",
+      "placeholder": "Digite a próxima palavra",
+      "enter": "Enter",
+      "hint": "{{letter}}, {{count}} letras"
+    },
+    "write": {
+      "placeholder": "Escreva o versículo inteiro",
+      "check": "Verificar",
+      "not_quite": "Não exatamente",
+      "missed": "As palavras que faltaram estão sublinhadas.",
+      "extra": "Não estão no versículo: {{words}}.",
+      "try_again": "Tentar de novo"
+    },
+    "action": {
+      "memorize": "Memorizar",
+      "practice": "Praticar",
+      "added": "Adicionado a Memorizar",
+      "learned": "Aprendido"
+    }
   }
 }
