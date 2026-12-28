@@ -195,6 +195,8 @@ export default function ChapterScreen() {
     [showToast, t]
   );
   const planReading = usePlanReading(params, reportPlanFailure);
+  // Unlike `inPlan`, which turns false when the run is refused, it never changes under the reader
+  const linkedToPlan = !!params.plan;
   const planHere = passageHere(planReading.segment, bookId, chapterNumber);
   const planMark = planHere?.mark ?? null;
   // A verse picked in Search. Kept here, not in the URL: the URL sync clears
@@ -224,7 +226,7 @@ export default function ChapterScreen() {
   const markTargetVerse = planMark
     ? true
     : params.verse
-      ? params.mark === '1'
+      ? params.mark === '1' || linkedToPlan
       : !!searchTargetHere?.mark;
   // Leaving that chapter drops the target, so coming back doesn't jump again.
   useEffect(() => {
@@ -322,7 +324,7 @@ export default function ChapterScreen() {
   const { activeTab, setActiveTab } = useActiveTab();
 
   // Get active view from persistence
-  const { activeView, setActiveView } = useActiveView();
+  const { activeView, setActiveView, isLoading: isViewLoading } = useActiveView();
 
   const handleSelectVerse = useCallback(
     (
@@ -419,17 +421,21 @@ export default function ChapterScreen() {
   // Hook fires VIEW_MODE_DURATION event when view mode changes or on unmount
   useViewModeDuration(activeView, bookId, chapterNumber, bibleVersion);
 
-  // Ensure deep-linked verse jumps use Bible view so scroll-to-verse can run
+  // Ensure deep-linked verse jumps use Bible view so scroll-to-verse can run, and that a passage
+  // opens on its text when the reader was last on Insight
   // Only force on initial mount, not when user switches tabs manually
   const hasSetInitialView = useRef(false);
+  const opensText =
+    !isContentTabType(params.tab) && (!!targetVerse || linkedToPlan || params.tab === 'bible');
   useEffect(() => {
-    if (targetVerse && !hasSetInitialView.current) {
+    if (opensText && !hasSetInitialView.current) {
       hasSetInitialView.current = true;
-      if (activeView !== 'bible') {
+      // While the stored view is still being read it can turn out to be Insight
+      if (activeView !== 'bible' || isViewLoading) {
         setActiveView('bible');
       }
     }
-  }, [targetVerse, activeView, setActiveView]);
+  }, [opensText, activeView, isViewLoading, setActiveView]);
 
   // Verse-of-the-day widget re-entry: when arriving from the widget on a
   // specific verse, record the dive-deeper event once. The existing
@@ -806,7 +812,7 @@ export default function ChapterScreen() {
     navigateExternally(nextChapter.bookId, nextChapter.chapterNumber);
   }, [canGoNext, nextChapter, navigateExternally, showButtons, useGesturePagerArm]);
 
-  const { inPlan, onward } = planReading;
+  const { onward } = planReading;
   const planBusy = !!planReading.bar?.busy;
   const passageGoesOn = !!planHere && !planHere.last;
   // A passage of several chapters is read through before its reading is done: pulling on from any
@@ -871,7 +877,7 @@ export default function ChapterScreen() {
           passageEndVerse={isUrgentCurrent ? planPassageEndVerse : undefined}
           onPassageEnd={tickRead}
           pullOn={
-            inPlan ? (isUrgentCurrent && activeView === 'bible' ? planPull : null) : undefined
+            linkedToPlan ? (isUrgentCurrent && activeView === 'bible' ? planPull : null) : undefined
           }
           targetVerse={isUrgentCurrent ? targetVerse : undefined}
           targetEndVerse={isUrgentCurrent ? targetEndVerse : undefined}
@@ -893,7 +899,7 @@ export default function ChapterScreen() {
       handleTap,
       planPassageEndVerse,
       tickRead,
-      inPlan,
+      linkedToPlan,
       planPull,
       bookId,
       chapterNumber,
@@ -1034,7 +1040,7 @@ export default function ChapterScreen() {
                   onTap={handleTap}
                   passageEndVerse={planPassageEndVerse}
                   onPassageEnd={tickRead}
-                  pullOn={inPlan ? planPull : undefined}
+                  pullOn={linkedToPlan ? planPull : undefined}
                   showChapterButtons={!planReading.inPlan}
                   targetVerse={targetVerse}
                   targetEndVerse={targetEndVerse}

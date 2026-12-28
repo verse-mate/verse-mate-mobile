@@ -12,6 +12,7 @@
 
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClientProvider } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as NavigationBar from 'expo-navigation-bar';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
@@ -63,6 +64,8 @@ import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
 import { runAfterInteractions } from '@/utils/after-interactions';
+import { openAtLaunch, openFromOutside, openOverBible } from '@/utils/open-from-outside';
+import { planLinkRoute, screenLinkRoute } from '@/utils/plan-link';
 import {
   buildWidgetVerseRoute,
   parseChapterShareUrl,
@@ -168,8 +171,7 @@ function RootLayoutInner() {
   useEffect(() => {
     async function runVersionCheck() {
       if (Platform.OS === 'web') return;
-      const currentVersion =
-        (await import('expo-constants')).default.expoConfig?.version ?? '0.0.0';
+      const currentVersion = Constants.expoConfig?.version ?? '0.0.0';
       const result = await checkVersionPolicy(currentVersion);
       if (result.mustUpgrade) {
         setUpgradeState({
@@ -216,6 +218,8 @@ function RootLayoutInner() {
    * Falls back to Genesis 1 for invalid links.
    */
   useEffect(() => {
+    const router = { replace: openFromOutside };
+
     /**
      * Process a deep link URL
      *
@@ -224,9 +228,17 @@ function RootLayoutInner() {
      * - Topics: /topic/{category-slug}/{topic-slug}
      *
      * @param url - The incoming deep link URL
+     * @param launched - Whether the link started the app
      */
-    const handleDeepLink = async (url: string | null) => {
+    const handleDeepLink = async (url: string | null, launched = false) => {
       if (!url) return;
+
+      const planRoute = planLinkRoute(url);
+      if (planRoute) {
+        if (launched) openAtLaunch(planRoute);
+        else openFromOutside(planRoute);
+        return;
+      }
 
       try {
         // Handle names-of-god deep links: versemate://names-of-god/:nameId
@@ -244,7 +256,7 @@ function RootLayoutInner() {
         // the routing table can be tested without mounting the root layout.
         const jesusRoute = resolveJesusDeepLink(url);
         if (jesusRoute) {
-          router.replace(jesusRoute as never);
+          router.replace(jesusRoute);
           return;
         }
 
@@ -295,6 +307,11 @@ function RootLayoutInner() {
         const chapterParsed = parseChapterShareUrl(url);
 
         if (!chapterParsed) {
+          const screen = launched ? null : screenLinkRoute(url);
+          if (screen) {
+            openOverBible(screen);
+            return;
+          }
           // TODO: Track analytics - deep_link_failed with { url, error: 'invalid_format' }
           if (__DEV__) console.warn('Failed to parse deep link URL:', url);
           // Fallback to Genesis 1
@@ -341,10 +358,8 @@ function RootLayoutInner() {
           return;
         }
 
-        // Navigate to the chapter (preserving a deep-linked insight tab)
-        router.replace(
-          tab ? `/bible/${bookId}/${chapterNumber}?tab=${tab}` : `/bible/${bookId}/${chapterNumber}`
-        );
+        // Navigate to the chapter: its text, or the insight tab the link names
+        router.replace(`/bible/${bookId}/${chapterNumber}?tab=${tab ?? 'bible'}`);
       } catch (error) {
         // TODO: Track analytics - deep_link_failed with { url, error: error.message }
         console.error('Error handling deep link:', error);
@@ -361,7 +376,7 @@ function RootLayoutInner() {
     const getInitialURL = async () => {
       const initialUrl = await Linking.getInitialURL();
       if (initialUrl) {
-        handleDeepLink(initialUrl);
+        handleDeepLink(initialUrl, true);
       }
     };
 
@@ -388,7 +403,7 @@ function RootLayoutInner() {
         (Linking as any).removeEventListener('url', listener);
       }
     };
-  }, [router]);
+  }, []);
 
   // Best-effort Android widget-install detection (GH-265, Task 18.4).
   // On every foreground, query whether the Verse-of-the-Day widget is on the
@@ -667,8 +682,12 @@ function RootLayoutInner() {
 }
 
 function PlansOfSignedInAccount({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  return <PlanProgressProvider account={user?.id ?? null}>{children}</PlanProgressProvider>;
+  const { user, isLoading } = useAuth();
+  return (
+    <PlanProgressProvider account={user?.id ?? null} signedOut={!isLoading && !user}>
+      {children}
+    </PlanProgressProvider>
+  );
 }
 
 /**

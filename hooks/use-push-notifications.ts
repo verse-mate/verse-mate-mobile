@@ -8,7 +8,6 @@
  *   `useLastNotificationResponse()` (fires for the launch tap too).
  */
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,6 +23,7 @@ import {
   routeForPlanReminder,
 } from '@/lib/notifications/plan-reminders';
 import { maybeRegisterOnLogin } from '@/lib/notifications/push-registration';
+import { openFromOutside } from '@/utils/open-from-outside';
 
 // Foreground presentation (SDK 52+ keys). Show the daily verse even when the
 // app is open; badges are not used.
@@ -69,9 +69,9 @@ export function usePushNotifications(): void {
     const reminder = planReminderData(lastResponse.notification.request.content.data);
     if (reminder) {
       Notifications.clearLastNotificationResponse();
-      void routeForPlanReminder(reminder)
-        .catch(() => planReminderFallbackRoute(reminder.subscriptionId))
-        .then((route) => router.push(route));
+      // The plan's own screen answers for a run that is gone, so the tap never waits for the server
+      openFromOutside(planReminderFallbackRoute(reminder.subscriptionId));
+      void routeForPlanReminder(reminder).catch(() => {});
       return;
     }
 
@@ -90,9 +90,9 @@ export function usePushNotifications(): void {
         verseEnd: resolved.verseEnd,
         type: typeof data?.type === 'string' ? data.type : 'unknown',
       });
-      router.replace(resolved.route);
+      openFromOutside(resolved.route);
     } else {
-      router.replace(NOTIFICATION_FALLBACK_ROUTE);
+      openFromOutside(NOTIFICATION_FALLBACK_ROUTE);
     }
 
     Notifications.clearLastNotificationResponse();

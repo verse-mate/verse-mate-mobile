@@ -6,15 +6,18 @@ export function returnToPlanDay(
   day: string | undefined,
   moment: { done?: 'day' | 'plan'; earned?: string } = {}
 ) {
-  router.dismissTo({
-    pathname: '/plans/run/[subscriptionId]',
-    params: {
-      subscriptionId,
-      ...(day ? { day } : {}),
-      ...(moment.done ? { done: moment.done } : {}),
-      ...(moment.earned ? { earned: moment.earned } : {}),
+  router.dismissTo(
+    {
+      pathname: '/plans/run/[subscriptionId]',
+      params: {
+        subscriptionId,
+        ...(day ? { day } : {}),
+        ...(moment.done ? { done: moment.done } : {}),
+        ...(moment.earned ? { earned: moment.earned } : {}),
+      },
     },
-  });
+    { withAnchor: true }
+  );
 }
 
 export function openPlanSegment(

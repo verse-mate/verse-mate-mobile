@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -5,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { HttpResponse, http } from 'msw';
 import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ChapterPage } from '@/components/bible/ChapterPage';
 import { AudioPlayerProvider } from '@/contexts/AudioPlayerContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -23,6 +25,7 @@ import {
   useSaveLastRead,
   useTopicsSearch,
 } from '@/src/api';
+import { STORAGE_KEYS } from '@/types/bible';
 import {
   mockGospelsPlan,
   mockRunId,
@@ -214,6 +217,46 @@ afterEach(() => {
   deviceInfo.useDeviceInfo = onAPhone;
 });
 
+const insightIsOpen = () =>
+  screen.getByTestId('commentary-view-toggle').props.accessibilityState.selected;
+
+const LINKED: [string, Record<string, string>][] = [
+  ['a passage of a plan', { bookId: '40', chapterNumber: '1', plan: mockRunId(1), day: '1' }],
+  ['a chapter', { bookId: '43', chapterNumber: '3', tab: 'bible' }],
+];
+
+describe('a linked passage, when the reader was last on Insight', () => {
+  // First in the file: the stored view is read only once, by the first chapter that opens
+  it('opens on its text while the stored view is still being read', async () => {
+    await AsyncStorage.setItem(STORAGE_KEYS.ACTIVE_VIEW, 'explanations');
+    renderReader(LINKED[0][1]);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+    expect(insightIsOpen()).toBe(false);
+  });
+
+  it.each(LINKED)('opens %s on its text', async (_name, params) => {
+    const { unmount } = renderReader({ bookId: '43', chapterNumber: '3' });
+    fireEvent.press(await screen.findByTestId('commentary-view-toggle'));
+    await waitFor(() => expect(insightIsOpen()).toBe(true));
+    unmount();
+
+    renderReader(params);
+    await waitFor(() => expect(insightIsOpen()).toBe(false));
+  });
+
+  it('opens a verse on the insight its link names', async () => {
+    const { unmount } = renderReader({ bookId: '43', chapterNumber: '3' });
+    fireEvent.press(await screen.findByTestId('commentary-view-toggle'));
+    await waitFor(() => expect(insightIsOpen()).toBe(true));
+    unmount();
+
+    renderReader({ bookId: '43', chapterNumber: '3', verse: '16', tab: 'summary' });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(insightIsOpen()).toBe(true);
+  });
+});
+
 describe('the reader outside a plan', () => {
   it('shows no plan bar and keeps the floating chapter buttons', async () => {
     renderReader({ bookId: '42', chapterNumber: '1' });
@@ -271,6 +314,36 @@ describe('the reader opened from a plan', () => {
     expect(screen.queryByTestId('next-chapter-button')).toBeNull();
     expect(screen.queryByTestId('previous-chapter-button')).toBeNull();
   });
+
+  it.each([
+    ['on a phone', () => {}],
+    ['in the split view', inSplitView],
+  ])(
+    'gets its chapter buttons back without losing the place when the run is refused, %s',
+    async (_where, layout) => {
+      layout();
+      let refuse = () => {};
+      const refused = new Promise<void>((resolve) => {
+        refuse = resolve;
+      });
+      server.use(
+        http.get('*/reading-plans/me/:subscriptionId', async () => {
+          await refused;
+          return HttpResponse.json({ error: 'NOT_FOUND', message: 'x' }, { status: 404 });
+        })
+      );
+      renderReader(planParams);
+      const chapter = await screen.findByTestId('chapter-page-scroll-42-1-bible');
+      expect(screen.queryByTestId('next-chapter-button')).toBeNull();
+
+      refuse();
+      expect(await screen.findByTestId('next-chapter-button')).toBeTruthy();
+      expect(screen.getByTestId('chapter-page-scroll-42-1-bible')).toBe(chapter);
+      // Marked, as a passage of a plan is: an unmarked target opens the Verse Insight sheet over it
+      const page = screen.UNSAFE_getAllByType(ChapterPage).find((p) => p.props.targetVerse === 5);
+      expect(page?.props.markTargetVerse).toBe(true);
+    }
+  );
 
   it("names a missed day's reading as this day's, not today's", async () => {
     await startRun(TWO_DAYS_AGO);
@@ -351,10 +424,13 @@ describe('the reader opened from a plan', () => {
     fireEvent.press(await screen.findByTestId('plan-bar-next'));
 
     await waitFor(() =>
-      expect(router.dismissTo).toHaveBeenCalledWith({
-        pathname: '/plans/run/[subscriptionId]',
-        params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
-      })
+      expect(router.dismissTo).toHaveBeenCalledWith(
+        {
+          pathname: '/plans/run/[subscriptionId]',
+          params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
+        },
+        { withAnchor: true }
+      )
     );
   });
 
@@ -466,10 +542,13 @@ describe('the reader opened from a plan', () => {
       await pullPastEnd(2, 'Finish Day 2');
 
       await waitFor(() =>
-        expect(router.dismissTo).toHaveBeenCalledWith({
-          pathname: '/plans/run/[subscriptionId]',
-          params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
-        })
+        expect(router.dismissTo).toHaveBeenCalledWith(
+          {
+            pathname: '/plans/run/[subscriptionId]',
+            params: { subscriptionId: mockRunId(1), day: '2', done: 'day' },
+          },
+          { withAnchor: true }
+        )
       );
     });
 

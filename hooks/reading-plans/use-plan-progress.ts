@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { removePlanReminder, syncPlanReminder } from '@/lib/notifications/plan-reminders';
-import { isRunGone, type PlanStoreError } from '@/lib/reading-plans/errors';
+import { isRunGone, type PlanStoreError, toPlanStoreError } from '@/lib/reading-plans/errors';
 import {
   apiPlanProgressStore,
   fetchPlanCatalog,
@@ -34,6 +34,8 @@ type PlanProgressContextValue = {
   store: PlanProgressStore;
   date: string;
   account: string | null;
+  /** Nobody is signed in: `account` is null too while a saved session is still being read */
+  signedOut: boolean;
 };
 
 const defaultToday = () => localToday();
@@ -44,6 +46,7 @@ const PlanProgressContext = createContext<PlanProgressContextValue>({
   store: apiPlanProgressStore,
   date: defaultToday(),
   account: null,
+  signedOut: false,
 });
 
 function useCurrentDate(today: () => string): string {
@@ -67,15 +70,20 @@ export function PlanProgressProvider({
   store = apiPlanProgressStore,
   today = defaultToday,
   account = null,
+  signedOut = false,
   children,
 }: {
   store?: PlanProgressStore;
   today?: () => string;
   account?: string | null;
+  signedOut?: boolean;
   children: ReactNode;
 }) {
   const date = useCurrentDate(today);
-  const value = useMemo(() => ({ store, date, account }), [store, date, account]);
+  const value = useMemo(
+    () => ({ store, date, account, signedOut }),
+    [store, date, account, signedOut]
+  );
   return createElement(PlanProgressContext.Provider, { value }, children);
 }
 
@@ -95,32 +103,54 @@ function refreshPlansExcept(queryClient: QueryClient, subscriptionId: string) {
 
 export const NO_LONGER_FOLLOWED_ROUTE = '/plans?notice=no-longer-followed';
 
-function useAccountSwitched(subscriptionId: string): boolean {
+function useRunOwner(subscriptionId: string): string | null {
   const { account } = useContext(PlanProgressContext);
   const openedFor = useRef({ subscriptionId, account });
   if (openedFor.current.subscriptionId !== subscriptionId || openedFor.current.account === null) {
     openedFor.current = { subscriptionId, account };
   }
-  const owner = openedFor.current.account;
+  return openedFor.current.account;
+}
+
+function useAccountSwitched(subscriptionId: string): boolean {
+  const { account } = useContext(PlanProgressContext);
+  const owner = useRunOwner(subscriptionId);
   return owner !== null && account !== null && account !== owner;
+}
+
+/** A run opened by a link while nobody is signed in: a retry never works */
+function useNeedsSignIn(subscriptionId: string, error: unknown): boolean {
+  const { signedOut } = useContext(PlanProgressContext);
+  const nobody = useRunOwner(subscriptionId) === null && signedOut;
+  return nobody && !!error && toPlanStoreError(error).code === 'unauthorized';
+}
+
+/** Whether the server refused the run to this reader, which a failed connection does not say */
+export function useRunRefused(subscriptionId: string, error: unknown): boolean {
+  const needsSignIn = useNeedsSignIn(subscriptionId, error);
+  return needsSignIn || isRunGone(error);
 }
 
 export function useLeaveGoneRun(subscriptionId: string, error: unknown): boolean {
   const queryClient = useQueryClient();
   const switched = useAccountSwitched(subscriptionId);
   const gone = !switched && isRunGone(error);
+  const needsSignIn = useNeedsSignIn(subscriptionId, error);
+  useEffect(() => {
+    if (needsSignIn) router.dismissTo('/plans');
+  }, [needsSignIn]);
   useEffect(() => {
     if (!gone) return;
     void removePlanReminder(subscriptionId).catch(() => {});
     void refreshPlansExcept(queryClient, subscriptionId);
-    router.replace(NO_LONGER_FOLLOWED_ROUTE);
+    router.dismissTo(NO_LONGER_FOLLOWED_ROUTE);
   }, [gone, queryClient, subscriptionId]);
   useFocusEffect(
     useCallback(() => {
       if (switched) router.dismissTo('/plans');
     }, [switched])
   );
-  return gone || switched;
+  return gone || switched || needsSignIn;
 }
 
 const PLAN_NETWORK = { networkMode: 'always' } as const;

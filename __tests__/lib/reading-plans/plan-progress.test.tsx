@@ -640,7 +640,7 @@ describe('switching accounts on this phone', () => {
     screen.rerender({});
 
     await waitFor(() => expect(screen.result.current.run.fetchStatus).toBe('idle'));
-    expect(router.replace).not.toHaveBeenCalledWith(NO_LONGER_FOLLOWED_ROUTE);
+    expect(router.dismissTo).not.toHaveBeenCalledWith(NO_LONGER_FOLLOWED_ROUTE);
     expect(router.dismissTo).toHaveBeenCalledWith('/plans');
   });
 
@@ -682,6 +682,69 @@ describe('switching accounts on this phone', () => {
     reader.rerender({ id: subscriptionId });
 
     await waitFor(() => expect(reader.result.current.data?.subscriptionId).toBe(subscriptionId));
+  });
+
+  it('sends a signed-out reader who opened a run to the plans home, once nobody is known to be signed in', async () => {
+    const { subscriptionId } = await startedRun();
+    setMockReadingPlansAccount(null);
+    let signedOut = false;
+    const client = testClient();
+    const screen = renderHook(
+      () => {
+        const run = usePlanRun(subscriptionId);
+        return { run, gone: useLeaveGoneRun(subscriptionId, run.error) };
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>
+            <PlanProgressProvider today={() => TODAY} signedOut={signedOut}>
+              {children}
+            </PlanProgressProvider>
+          </QueryClientProvider>
+        ),
+      }
+    );
+    await waitFor(() => expect(screen.result.current.run.isError).toBe(true));
+    expect(router.dismissTo).not.toHaveBeenCalled();
+
+    signedOut = true;
+    screen.rerender({});
+    expect(screen.result.current.gone).toBe(true);
+    expect(router.dismissTo).toHaveBeenCalledWith('/plans');
+  });
+
+  it.each([
+    ['the server fails for a signed-out reader', 500, null],
+    ['the reader signs out with their run open', 401, MOCK_ACCOUNT],
+  ])('stays on the run when %s', async (_case, status, openedBy) => {
+    server.use(
+      http.get(`${BASE}/me/:subscriptionId`, () =>
+        HttpResponse.json({ error: 'X', message: 'x' }, { status })
+      )
+    );
+    let account = openedBy;
+    const client = testClient();
+    const screen = renderHook(
+      () => {
+        const run = usePlanRun('run-1');
+        return { run, gone: useLeaveGoneRun('run-1', run.error) };
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={client}>
+            <PlanProgressProvider today={() => TODAY} account={account} signedOut={!account}>
+              {children}
+            </PlanProgressProvider>
+          </QueryClientProvider>
+        ),
+      }
+    );
+    account = null;
+    screen.rerender({});
+
+    await waitFor(() => expect(screen.result.current.run.isError).toBe(true));
+    expect(screen.result.current.gone).toBe(false);
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
   it('opens the run once a restored session names its account', async () => {

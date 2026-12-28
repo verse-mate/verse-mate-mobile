@@ -50,8 +50,8 @@ export function badgesParam(badges: BadgeEarned[]): string | undefined {
   return badges.length > 0 ? badges.map((b) => `${b.kind}:${b.level}`).join(',') : undefined;
 }
 
-export function parseBadgesParam(value: string | undefined): BadgeEarned[] {
-  if (!value) return [];
+export function parseBadgesParam(value: string | string[] | undefined): BadgeEarned[] {
+  if (typeof value !== 'string') return [];
   return value.split(',').flatMap((item) => {
     const [kind, level] = item.split(':');
     const found = KINDS.find((k) => k === kind);
