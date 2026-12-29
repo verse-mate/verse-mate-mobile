@@ -612,5 +612,68 @@
       "added": "Adicionado a Memorizar",
       "learned": "Aprendido"
     }
+  },
+  "reading_plans": {
+    "common": {
+      "title": "Planos de leitura",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dias",
+      "dayOf": "Dia {{day}} de {{total}}",
+      "percentComplete": "{{percent}}% concluído",
+      "streakLabel_one": "Sequência, {{count}} dia",
+      "streakLabel_other": "Sequência, {{count}} dias",
+      "findAPlan": "Buscar um plano",
+      "retry": "Tentar de novo",
+      "goBack": "Voltar",
+      "loading": "Carregando"
+    },
+    "home": {
+      "myPlans": "Meus planos",
+      "findPlans": "Buscar planos",
+      "completed": "Concluídos",
+      "resultCount_one": "{{count}} plano",
+      "resultCount_other": "{{count}} planos",
+      "finishedOn": "Concluído em {{date}}",
+      "searchPlans": "Buscar planos",
+      "clearSearch": "Limpar busca",
+      "noMatchTitle": "Nenhum plano corresponde a \"{{query}}\"",
+      "noMatchBody": "Busque em inglês: um livro da Bíblia como Romans, um tema como hope ou uma duração como 30 days.",
+      "signedOutTitle": "Entre para começar um plano",
+      "signedOutBody": "Seus planos, seu progresso e sua sequência ficam salvos na sua conta. Você pode ver todos os planos sem entrar.",
+      "signIn": "Entrar",
+      "browsePlans": "Ver planos",
+      "emptyTitle": "Nenhum plano ainda",
+      "emptyBody": "Um plano traz uma leitura curta por dia. Escolha um para começar hoje.",
+      "noLongerFollowedTitle": "Você não segue mais esse plano",
+      "noLongerFollowedBody": "Ele foi encerrado em outro aparelho, então o lembrete foi desativado aqui.",
+      "completedEmptyTitle": "Nenhum plano concluído ainda",
+      "completedEmptyBody": "Os planos que você concluir ficam aqui, com a data em que terminou.",
+      "topics": "Temas",
+      "seeAll": "Ver todos",
+      "seeAllOf": "Ver todos, {{shelf}}",
+      "starts": "Começa em {{date}}",
+      "openDayOne": "Abrir o dia 1",
+      "position": "{{position}} de {{total}}"
+    },
+    "shelves": {
+      "by-book": "Por livro",
+      "short-plans": "Planos curtos",
+      "bible-in-a-year": "Bíblia em um ano"
+    },
+    "errors": {
+      "loadTitle": "Não foi possível carregar: {{what}}",
+      "whatYourPlans": "seus planos",
+      "whatPlans": "planos",
+      "whatThisPlan": "este plano",
+      "whatThisDevotional": "este devocional",
+      "whatYourStreak": "sua sequência",
+      "whatYourBadges": "seus emblemas",
+      "loadBody": "Verifique sua conexão e tente de novo.",
+      "wrongDateTitle": "Verifique a data do seu aparelho",
+      "wrongDateBody": "A data do seu telefone não é a de hoje. Deixe-a automática nos ajustes e volte."
+    },
+    "plan": {
+      "goToToday": "Ir para hoje"
+    }
   }
 }

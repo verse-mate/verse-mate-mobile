@@ -461,7 +461,13 @@
       "days_one": "{{count}} día",
       "days_other": "{{count}} días",
       "dayOf": "Día {{day}} de {{total}}",
-      "findAPlan": "Buscar un plan"
+      "findAPlan": "Buscar un plan",
+      "percentComplete": "{{percent}}% completado",
+      "streakLabel_one": "Racha, {{count}} día",
+      "streakLabel_other": "Racha, {{count}} días",
+      "retry": "Reintentar",
+      "goBack": "Volver",
+      "loading": "Cargando"
     },
     "home": {
       "myPlans": "Mis planes",
@@ -478,12 +484,18 @@
       "searchPlans": "Buscar planes",
       "clearSearch": "Borrar búsqueda",
       "noMatchTitle": "Ningún plan coincide con \"{{query}}\"",
-      "noMatchBody": "Prueba con un libro de la Biblia, un tema como esperanza o una duración como 30 días.",
+      "noMatchBody": "Busca en inglés: un libro de la Biblia como Romans, un tema como hope o una duración como 30 days.",
       "resultCount_one": "{{count}} plan",
       "resultCount_other": "{{count}} planes",
       "completedEmptyTitle": "Aún no has terminado ningún plan",
       "completedEmptyBody": "Los planes que termines se guardan aquí, con la fecha en que los terminaste.",
-      "finishedOn": "Terminado el {{date}}"
+      "finishedOn": "Terminado el {{date}}",
+      "topics": "Temas",
+      "seeAll": "Ver todos",
+      "seeAllOf": "Ver todos, {{shelf}}",
+      "starts": "Empieza el {{date}}",
+      "openDayOne": "Abrir el día 1",
+      "position": "{{position}} de {{total}}"
     },
     "shelves": {
       "featured": "Destacados",
@@ -493,7 +505,20 @@
       "bible-in-a-year": "La Biblia en un año"
     },
     "errors": {
-      "notAvailableYet": "Los planes de lectura aún no están disponibles en esta cuenta."
+      "notAvailableYet": "Los planes de lectura aún no están disponibles en esta cuenta.",
+      "loadTitle": "No se pudo cargar: {{what}}",
+      "whatYourPlans": "tus planes",
+      "whatPlans": "planes",
+      "whatThisPlan": "este plan",
+      "whatThisDevotional": "este devocional",
+      "whatYourStreak": "tu racha",
+      "whatYourBadges": "tus insignias",
+      "loadBody": "Revisa tu conexión e inténtalo de nuevo.",
+      "wrongDateTitle": "Revisa la fecha de tu dispositivo",
+      "wrongDateBody": "La fecha de tu teléfono no coincide con la de hoy. Ponla en automático en los ajustes y vuelve."
+    },
+    "plan": {
+      "goToToday": "Ir a hoy"
     }
   },
   "menu": {

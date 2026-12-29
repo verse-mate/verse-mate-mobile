@@ -612,5 +612,68 @@
       "added": "Ajouté à Mémoriser",
       "learned": "Appris"
     }
+  },
+  "reading_plans": {
+    "common": {
+      "title": "Plans de lecture",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "dayOf": "Jour {{day}} sur {{total}}",
+      "percentComplete": "{{percent}}% terminé",
+      "streakLabel_one": "Série, {{count}} jour",
+      "streakLabel_other": "Série, {{count}} jours",
+      "findAPlan": "Trouver un plan",
+      "retry": "Réessayer",
+      "goBack": "Retour",
+      "loading": "Chargement"
+    },
+    "home": {
+      "myPlans": "Mes plans",
+      "findPlans": "Découvrir",
+      "completed": "Terminés",
+      "resultCount_one": "{{count}} plan",
+      "resultCount_other": "{{count}} plans",
+      "finishedOn": "Terminé le {{date}}",
+      "searchPlans": "Rechercher un plan",
+      "clearSearch": "Effacer la recherche",
+      "noMatchTitle": "Aucun plan ne correspond à « {{query}} »",
+      "noMatchBody": "Cherchez en anglais : un livre de la Bible comme Romans, un thème comme hope ou une durée comme 30 days.",
+      "signedOutTitle": "Connectez-vous pour commencer un plan",
+      "signedOutBody": "Vos plans, votre progression et votre série sont enregistrés dans votre compte. Vous pouvez parcourir tous les plans sans vous connecter.",
+      "signIn": "Se connecter",
+      "browsePlans": "Parcourir les plans",
+      "emptyTitle": "Pas encore de plan",
+      "emptyBody": "Un plan vous propose une courte lecture chaque jour. Choisissez-en un pour commencer aujourd’hui.",
+      "noLongerFollowedTitle": "Vous ne suivez plus ce plan",
+      "noLongerFollowedBody": "Il a été arrêté sur un autre appareil ; son rappel est donc désactivé ici.",
+      "completedEmptyTitle": "Aucun plan terminé pour l’instant",
+      "completedEmptyBody": "Les plans terminés sont conservés ici, avec leur date de fin.",
+      "topics": "Thèmes",
+      "seeAll": "Tout voir",
+      "seeAllOf": "Tout voir, {{shelf}}",
+      "starts": "Commence le {{date}}",
+      "openDayOne": "Ouvrir le jour 1",
+      "position": "{{position}} sur {{total}}"
+    },
+    "shelves": {
+      "by-book": "Par livre",
+      "short-plans": "Plans courts",
+      "bible-in-a-year": "La Bible en un an"
+    },
+    "errors": {
+      "loadTitle": "Chargement impossible : {{what}}",
+      "whatYourPlans": "vos plans",
+      "whatPlans": "plans",
+      "whatThisPlan": "ce plan",
+      "whatThisDevotional": "cette méditation",
+      "whatYourStreak": "votre série",
+      "whatYourBadges": "vos badges",
+      "loadBody": "Vérifiez votre connexion et réessayez.",
+      "wrongDateTitle": "Vérifiez la date de votre appareil",
+      "wrongDateBody": "La date de votre téléphone ne correspond pas à celle d’aujourd’hui. Réglez-la sur automatique dans les réglages, puis revenez."
+    },
+    "plan": {
+      "goToToday": "Aller à aujourd’hui"
+    }
   }
 }

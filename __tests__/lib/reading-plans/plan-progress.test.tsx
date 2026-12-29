@@ -710,7 +710,7 @@ describe('switching accounts on this phone', () => {
     signedOut = true;
     screen.rerender({});
     expect(screen.result.current.gone).toBe(true);
-    expect(router.dismissTo).toHaveBeenCalledWith('/plans');
+    expect(router.dismissTo).toHaveBeenCalledWith('/plans?tab=my');
   });
 
   it.each([

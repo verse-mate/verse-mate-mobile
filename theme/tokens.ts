@@ -43,8 +43,6 @@ export const colors = {
     goldText: '#7A6639',
     /** A see-through wash of gold behind text that should stand out (chapter theme, a chosen row). Stronger than the dark theme's: on white a 12% wash is barely there */
     goldTint: 'rgba(176,154,109,0.2)',
-    /** Fill of a number tile for something done (a finished plan day): gold you can see through, with the number in `goldText` */
-    goldTile: 'rgba(176,154,109,0.24)',
     onGold: '#121212',
     onError: '#ffffff',
 
@@ -141,8 +139,6 @@ export const colors = {
     goldText: '#b09a6d',
     /** A see-through wash of gold behind text that should stand out (chapter theme, a chosen row) */
     goldTint: 'rgba(176,154,109,0.12)',
-    /** Fill of a number tile for something done (a finished plan day): gold you can see through, with the number in `goldText` */
-    goldTile: 'rgba(176,154,109,0.26)',
     onGold: '#121212',
     onError: '#121212',
 

@@ -466,7 +466,13 @@
       "resultCount_other": "{{count}} plans",
       "completedEmptyTitle": "No plans finished yet",
       "completedEmptyBody": "Plans you finish are kept here, with the date you finished them.",
-      "finishedOn": "Finished {{date}}"
+      "finishedOn": "Finished {{date}}",
+      "topics": "Topics",
+      "seeAll": "See All",
+      "seeAllOf": "See all, {{shelf}}",
+      "starts": "Starts {{date}}",
+      "openDayOne": "Open Day 1",
+      "position": "{{position}} of {{total}}"
     },
     "plan": {
       "startPlan": "Start Plan",

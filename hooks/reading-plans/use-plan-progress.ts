@@ -87,6 +87,8 @@ export function PlanProgressProvider({
   return createElement(PlanProgressContext.Provider, { value }, children);
 }
 
+export const usePlanToday = () => useContext(PlanProgressContext).date;
+
 export { planKeys } from '@/lib/reading-plans/query-keys';
 
 type Enabled = { enabled?: boolean };
@@ -101,6 +103,7 @@ function refreshPlansExcept(queryClient: QueryClient, subscriptionId: string) {
   });
 }
 
+export const SIGN_IN_ROUTE = '/plans?tab=my';
 export const NO_LONGER_FOLLOWED_ROUTE = '/plans?notice=no-longer-followed';
 
 function useRunOwner(subscriptionId: string): string | null {
@@ -137,7 +140,7 @@ export function useLeaveGoneRun(subscriptionId: string, error: unknown): boolean
   const gone = !switched && isRunGone(error);
   const needsSignIn = useNeedsSignIn(subscriptionId, error);
   useEffect(() => {
-    if (needsSignIn) router.dismissTo('/plans');
+    if (needsSignIn) router.dismissTo(SIGN_IN_ROUTE);
   }, [needsSignIn]);
   useEffect(() => {
     if (!gone) return;

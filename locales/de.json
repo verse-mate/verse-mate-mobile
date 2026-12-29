@@ -612,5 +612,68 @@
       "added": "Zu „Auswendig lernen“ hinzugefügt",
       "learned": "Gelernt"
     }
+  },
+  "reading_plans": {
+    "common": {
+      "title": "Lesepläne",
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tage",
+      "dayOf": "Tag {{day}} von {{total}}",
+      "percentComplete": "{{percent}}% geschafft",
+      "streakLabel_one": "Serie, {{count}} Tag",
+      "streakLabel_other": "Serie, {{count}} Tage",
+      "findAPlan": "Plan finden",
+      "retry": "Erneut versuchen",
+      "goBack": "Zurück",
+      "loading": "Wird geladen"
+    },
+    "home": {
+      "myPlans": "Meine Pläne",
+      "findPlans": "Pläne finden",
+      "completed": "Fertig",
+      "resultCount_one": "{{count}} Plan",
+      "resultCount_other": "{{count}} Pläne",
+      "finishedOn": "Beendet am {{date}}",
+      "searchPlans": "Pläne suchen",
+      "clearSearch": "Suche löschen",
+      "noMatchTitle": "Keine Pläne zu „{{query}}“ gefunden",
+      "noMatchBody": "Suche auf Englisch: ein Buch der Bibel wie Romans, ein Thema wie hope oder eine Dauer wie 30 days.",
+      "signedOutTitle": "Melde dich an, um einen Plan zu beginnen",
+      "signedOutBody": "Deine Pläne, dein Fortschritt und deine Serie werden in deinem Konto gespeichert. Du kannst alle Pläne ohne Anmeldung ansehen.",
+      "signIn": "Anmelden",
+      "browsePlans": "Pläne ansehen",
+      "emptyTitle": "Noch keine Pläne",
+      "emptyBody": "Ein Plan gibt dir jeden Tag eine kurze Lesung. Such dir einen aus und beginne heute.",
+      "noLongerFollowedTitle": "Du folgst diesem Plan nicht mehr",
+      "noLongerFollowedBody": "Er wurde auf einem anderen Gerät gestoppt, daher ist seine Erinnerung hier ausgeschaltet.",
+      "completedEmptyTitle": "Noch kein Plan beendet",
+      "completedEmptyBody": "Beendete Pläne findest du hier, mit dem Datum, an dem du sie beendet hast.",
+      "topics": "Themen",
+      "seeAll": "Alle anzeigen",
+      "seeAllOf": "Alle anzeigen, {{shelf}}",
+      "starts": "Beginnt am {{date}}",
+      "openDayOne": "Tag 1 öffnen",
+      "position": "{{position}} von {{total}}"
+    },
+    "shelves": {
+      "by-book": "Nach Buch",
+      "short-plans": "Kurze Pläne",
+      "bible-in-a-year": "Bibel in einem Jahr"
+    },
+    "errors": {
+      "loadTitle": "Konnte nicht geladen werden: {{what}}",
+      "whatYourPlans": "deine Pläne",
+      "whatPlans": "Pläne",
+      "whatThisPlan": "dieser Plan",
+      "whatThisDevotional": "diese Andacht",
+      "whatYourStreak": "deine Serie",
+      "whatYourBadges": "deine Abzeichen",
+      "loadBody": "Prüfe deine Verbindung und versuche es noch einmal.",
+      "wrongDateTitle": "Prüfe das Datum deines Geräts",
+      "wrongDateBody": "Das Datum deines Telefons stimmt nicht mit dem heutigen überein. Stelle es in den Einstellungen auf automatisch und komm dann zurück."
+    },
+    "plan": {
+      "goToToday": "Zum heutigen Tag"
+    }
   }
 }
