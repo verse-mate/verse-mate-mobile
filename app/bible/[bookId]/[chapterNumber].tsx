@@ -1356,9 +1356,13 @@ function ChapterHeader({
       >
         <View style={styles.chapterButtonColumn}>
           <View style={styles.chapterButtonContent}>
+            {/* One line, shrinking to fit: two lines broke "2 Corinthians" after the "2" on a
+                narrow screen (Andy, iPhone Duo folded, 2026-12-29) */}
             <Text
               style={styles.headerTitle}
-              numberOfLines={2}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
               maxFontSizeMultiplier={headerSpecs.maxFontScale}
               testID="chapter-header-text"
             >
