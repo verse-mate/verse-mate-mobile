@@ -32,6 +32,7 @@ export interface SearchFieldProps
     TextInputProps,
     | 'placeholder'
     | 'onSubmitEditing'
+    | 'blurOnSubmit'
     | 'onFocus'
     | 'onBlur'
     | 'autoFocus'

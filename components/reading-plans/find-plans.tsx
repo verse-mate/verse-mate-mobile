@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Platform,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
@@ -9,6 +10,7 @@ import {
   type TextInputInstance,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,7 +52,7 @@ export function FindPlans() {
   const [query, setQuery] = useState('');
   const page = useRef<ScrollViewInstance>(null);
   const input = useRef<TextInputInstance>(null);
-  const fieldTop = useRef(0);
+  const field = useRef<ViewInstance>(null);
   const holdFieldAtTop = useRef(false);
   const reduceMotion = useReducedMotion();
   const catalog = usePlanCatalog();
@@ -62,12 +64,16 @@ export function FindPlans() {
   const featured = featuredOf(shelves);
   const topics = topicsOf(shelves);
 
-  const showField = (animated: boolean) =>
-    page.current?.scrollTo({ y: Math.max(0, fieldTop.current - spacing.md), animated });
+  const showField = (animated: boolean) => {
+    const content = page.current?.getInnerViewRef();
+    if (!content) return;
+    field.current?.measureLayout(content, (_x, y) =>
+      page.current?.scrollTo({ y: Math.max(0, y - spacing.md), animated })
+    );
+  };
   const show = (next: string) => {
     holdFieldAtTop.current = true;
     setQuery(next);
-    showField(false);
   };
   const clear = () => {
     setTyped('');
@@ -92,20 +98,16 @@ export function FindPlans() {
       onScrollBeginDrag={() => {
         holdFieldAtTop.current = false;
       }}
+      onContentSizeChange={() => {
+        if (!holdFieldAtTop.current) return;
+        holdFieldAtTop.current = false;
+        showField(false);
+      }}
       testID="plans-find-page"
     >
       {!searching && catalog.isPending ? <CarouselLoading /> : null}
       {!searching && featured.length > 0 ? <Carousel plans={featured} /> : null}
-      <View
-        style={styles.side}
-        onLayout={({ nativeEvent }) => {
-          fieldTop.current = nativeEvent.layout.y;
-          if (!holdFieldAtTop.current) return;
-          holdFieldAtTop.current = false;
-          showField(false);
-        }}
-        testID="plans-search-place"
-      >
+      <View ref={field} style={styles.side}>
         <SearchField
           inputRef={input}
           value={typed}
@@ -114,6 +116,7 @@ export function FindPlans() {
             if (!value.trim() && searching) clear();
           }}
           onFocus={() => showField(!reduceMotion)}
+          blurOnSubmit={Platform.OS !== 'web'}
           onSubmitEditing={() => typed.trim() && show(typed)}
           onClear={clear}
           placeholder={t('reading_plans.home.searchPlans')}
@@ -194,11 +197,13 @@ function Carousel({ plans }: { plans: PlanCard[] }) {
   const one = plans.length === 1;
   const card = useFeaturedWidth(one);
   const [at, setAt] = useState(0);
+  const row = useRef<ScrollViewInstance>(null);
   const step = card + pageSpecs.itemGap;
   const allShown = plans.length * step + pageSpecs.sidePadding * 2 - pageSpecs.itemGap <= width;
   return (
     <View style={styles.carousel}>
       <ScrollView
+        ref={row}
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToInterval={step}
@@ -222,6 +227,7 @@ function Carousel({ plans }: { plans: PlanCard[] }) {
               accessibilityRole="button"
               accessibilityLabel={one ? name : `${name}, ${place}`}
               onPress={() => openPlan(plan.slug, 'catalog')}
+              onFocus={() => row.current?.scrollTo({ x: i * step, animated: false })}
               style={{ width: card }}
               testID={`plans-featured-${plan.slug}`}
             >
