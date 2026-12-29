@@ -6,16 +6,20 @@ export interface CoachPortal {
 const OUTSIDE_SCHEMES = new Set(['https:', 'mailto:', 'tel:']);
 const SIGNED_IN_MARK = 'vm_app_session_set';
 
+/**
+ * The portal's address. `theme` is the app's own light or dark: the portal shows the same, rather
+ * than the web view's own saved setting.
+ */
 export function coachPortal(
   webUrl: string | undefined,
-  { allowHttp = false }: { allowHttp?: boolean } = {}
+  { allowHttp = false, theme }: { allowHttp?: boolean; theme?: 'light' | 'dark' } = {}
 ): CoachPortal | null {
   const base = webUrl?.trim().replace(/\/+$/, '');
   if (!base) return null;
   try {
     const { origin, protocol } = new URL(base);
     if (protocol !== 'https:' && !(allowHttp && protocol === 'http:')) return null;
-    return { url: `${base}/coach?in_app=1`, origin };
+    return { url: `${base}/coach?in_app=1${theme ? `&theme=${theme}` : ''}`, origin };
   } catch {
     return null;
   }
@@ -58,4 +62,12 @@ export function sessionCookieScript(token: string, origin: string): string {
   try { sessionStorage.setItem(mark, '1'); } catch (e) {}
 })();
 true;`;
+}
+
+/**
+ * Switches an open portal to the app's theme without reloading it (the app's theme can change while
+ * Coaching is open: auto, sunrise and sunset). The portal keeps the theme for the rest of the visit.
+ */
+export function portalThemeScript(theme: 'light' | 'dark'): string {
+  return `try{sessionStorage.setItem('coach_in_app_theme',${JSON.stringify(theme)});document.documentElement.classList.toggle('dark',${theme === 'dark'});}catch(e){}true;`;
 }

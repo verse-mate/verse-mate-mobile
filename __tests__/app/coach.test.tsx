@@ -62,7 +62,10 @@ describe('Coaching screen', () => {
   it("opens the portal in the app, signed in with the app's session, kept off disk", async () => {
     token.mockResolvedValue('app-session');
     const portal = await openPortal();
-    expect(portal.props.source).toEqual({ uri: 'https://app.versemate.org/coach?in_app=1' });
+    // The portal opens in the app's theme (the test theme is light)
+    expect(portal.props.source).toEqual({
+      uri: 'https://app.versemate.org/coach?in_app=1&theme=light',
+    });
     expect(portal.props.incognito).toBe(true);
     expect(portal.props.injectedJavaScriptBeforeContentLoaded).toContain('"app-session"');
     expect(portal.props.injectedJavaScriptBeforeContentLoaded).toContain(
