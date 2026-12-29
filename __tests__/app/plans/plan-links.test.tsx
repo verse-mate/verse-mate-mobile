@@ -458,7 +458,7 @@ describe('a link to a run, on the real plan screens', () => {
     setMockReadingPlansAccount(null);
     await launch(`versemate://${link}`, link, REAL);
 
-    await waitFor(() => expect(here).toEqual({ path: '/plans', params: {} }));
+    await waitFor(() => expect(here).toEqual({ path: '/plans', params: { tab: 'my' } }));
   });
 
   it.each(ofRun(mockRunId(99)))(
