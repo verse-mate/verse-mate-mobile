@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ScrollViewInstance } from 'react-native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ScrollViewInstance, ViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { planTierAt } from '@/components/reading-plans/badge-tiers';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
 import {
@@ -60,8 +60,7 @@ import {
 type Overlay = 'menu' | 'catch-up' | 'finish' | null;
 
 const CELL = 52;
-/** A missed day's tile: dimmed, so the days that were read and the days to come stand out */
-const MISSED_OPACITY = 0.45;
+const BEFORE_SELECTED = pageSpecs.sidePadding + 2 * (CELL + spacing.sm);
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
 
@@ -389,11 +388,27 @@ function DayStrip({
   const { t, i18n } = useTranslation();
   const { colors, tabs } = usePalette();
   const scroller = useRef<ScrollViewInstance>(null);
-  const offset = Math.max(0, (selected - 3) * (CELL + spacing.sm));
+  const selectedCell = useRef<ViewInstance>(null);
+  const { width: window } = useWindowDimensions();
   const laidOut = useRef(false);
+  const showSelected = useCallback(
+    (animated: boolean) => {
+      const strip = scroller.current?.getInnerViewRef();
+      if (!strip) return;
+      selectedCell.current?.measureLayout(strip, (x, _y, width) => {
+        const before = Math.max(
+          pageSpecs.sidePadding,
+          Math.min(BEFORE_SELECTED, (window - width) / 2)
+        );
+        scroller.current?.scrollTo({ x: Math.max(0, x - before), animated });
+      });
+    },
+    [window]
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `selected` moves the strip to the new day
   useEffect(() => {
-    if (laidOut.current) scroller.current?.scrollTo({ x: offset, animated: true });
-  }, [offset]);
+    if (laidOut.current) showSelected(true);
+  }, [selected, showSelected]);
   return (
     <View
       style={[
@@ -408,7 +423,7 @@ function DayStrip({
         showsHorizontalScrollIndicator={false}
         onContentSizeChange={() => {
           laidOut.current = true;
-          scroller.current?.scrollTo({ x: offset, animated: false });
+          showSelected(false);
         }}
         contentContainerStyle={styles.strip}
         testID="plan-day-strip"
@@ -416,6 +431,7 @@ function DayStrip({
         {run.days.map((d) => (
           <StripCell
             key={d.dayNumber}
+            cellRef={d.dayNumber === selected ? selectedCell : undefined}
             day={d}
             on={d.dayNumber === selected}
             today={d.date === run.today}
@@ -442,6 +458,7 @@ function DayStrip({
 }
 
 function StripCell({
+  cellRef,
   day,
   on,
   today,
@@ -452,6 +469,7 @@ function StripCell({
   activeText,
   onPress,
 }: {
+  cellRef?: Ref<ViewInstance>;
   day: RunDay;
   on: boolean;
   today: boolean;
@@ -464,6 +482,7 @@ function StripCell({
 }) {
   return (
     <Tappable
+      ref={cellRef}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: on }}
@@ -476,10 +495,15 @@ function StripCell({
           styles.cell,
           {
             // Number tile rule: grey fill, no outline, gold when current. A finished day is a
-            // wash of gold with a gold number and a tick; a missed one is the plain tile, dimmed.
+            // wash of gold with a gold number and a tick; a missed one is the quiet tile.
             // The tick sits in the tile's corner, so the number stays in the middle of every tile.
-            backgroundColor: on ? colors.gold : day.complete ? colors.goldTile : colors.control,
-            opacity: missed && !on ? MISSED_OPACITY : 1,
+            backgroundColor: on
+              ? colors.gold
+              : day.complete
+                ? colors.goldTint
+                : missed
+                  ? colors.backgroundTint
+                  : colors.control,
           },
         ]}
       >
@@ -487,7 +511,13 @@ function StripCell({
           style={[
             styles.cellNumber,
             {
-              color: on ? activeText : day.complete ? colors.goldText : colors.textPrimary,
+              color: on
+                ? activeText
+                : day.complete
+                  ? colors.goldText
+                  : missed
+                    ? colors.textTertiary
+                    : colors.textPrimary,
               fontWeight: on
                 ? fontWeights.onGold
                 : day.complete
@@ -687,8 +717,9 @@ const styles = StyleSheet.create({
   },
   cellWrap: { alignItems: 'center', gap: spacing.sm },
   cell: {
-    width: CELL,
-    height: CELL,
+    minWidth: CELL,
+    minHeight: CELL,
+    paddingHorizontal: spacing.xs,
     borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
