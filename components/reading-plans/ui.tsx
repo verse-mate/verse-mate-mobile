@@ -144,14 +144,14 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
 }
 
 const TIGHT_TABS_BELOW = 390;
-const TIGHT_TAB_PADDING = 2;
-const WIDEST_LETTER = 0.55;
+const TAB_PADDING = 2;
+const LETTER_WIDTH = 0.55;
 
 function tightLabelScale(labels: string[], width: number) {
   const { inset, labelFontSize } = pillSpecs.switcher;
   const around =
-    pageSpecs.sidePadding * 2 + inset * (labels.length + 1) + TIGHT_TAB_PADDING * 2 * labels.length;
-  const names = labels.join('').length * WIDEST_LETTER * labelFontSize;
+    pageSpecs.sidePadding * 2 + inset * (labels.length + 1) + TAB_PADDING * 2 * labels.length;
+  const names = labels.join('').length * LETTER_WIDTH * labelFontSize;
   return Math.max(1, (width - around) / names);
 }
 
@@ -212,13 +212,7 @@ export function Tabs<T extends string>({
               style={[styles.tabArea, tight && styles.tabAreaTight]}
               testID={`${testIDPrefix}-${item.key}`}
             >
-              <View
-                style={[
-                  styles.tab,
-                  tight && styles.tabTight,
-                  on && !slide.ready && { backgroundColor: colors.gold },
-                ]}
-              >
+              <View style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}>
                 <SwitcherLabel
                   slide={slide}
                   index={index}
@@ -807,10 +801,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabAreaTight: { flexBasis: 'auto' },
-  tabTight: { paddingHorizontal: TIGHT_TAB_PADDING },
   tab: {
     height: pillSpecs.switcher.tabHeight,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: TAB_PADDING,
     borderRadius: pillSpecs.radius,
     alignItems: 'center',
     justifyContent: 'center',

@@ -5,10 +5,12 @@ import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { Dimensions, StyleSheet } from 'react-native';
 import PlansHome from '@/app/plans/index';
+import { Tabs } from '@/components/reading-plans/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { announce } from '@/lib/announce';
 import { changeLanguage, initI18n } from '@/lib/i18n';
+import pt from '@/locales/pt.json';
 import type { GetReadingPlansMeResponse } from '@/src/api/generated/types.gen';
 import {
   mockRunId,
@@ -608,6 +610,26 @@ describe('Reading Plans home', () => {
         }
       }
     );
+  });
+
+  it('gives the two long names of another page the same care', async () => {
+    const phone = Dimensions.get('window');
+    act(() => Dimensions.set({ window: { ...phone, width: 375, fontScale: 3 } }));
+    render(
+      <Tabs
+        items={[
+          { key: 'add', label: pt.memorize.tabs.add },
+          { key: 'mine', label: pt.memorize.tabs.mine },
+        ]}
+        active="add"
+        onChange={() => {}}
+      />
+    );
+
+    const { maxFontSizeMultiplier } = screen.getByText(pt.memorize.tabs.add).props;
+    expect(maxFontSizeMultiplier).toBeGreaterThan(1.05);
+    expect(maxFontSizeMultiplier * 257).toBeLessThanOrEqual(375 - 32 - 8 - 4 - 2 * 4);
+    act(() => Dimensions.set({ window: phone }));
   });
 
   describe('the plan that leads', () => {
