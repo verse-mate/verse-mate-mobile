@@ -100,8 +100,13 @@ const VISUALS_TAB: Tab = { id: 'visuals', label: 'Visuals' };
  * even width would drop below this floor, so we clamp to it and the row becomes
  * horizontally scrollable instead of squashing the labels — matching the web
  * behaviour Andy expects (MOBILE-1001 #1).
+ *
+ * 80, so that four tabs still fit side by side on the narrowest phones: a 375-wide iPhone and
+ * the closed iPhone Duo (382 beside its system rail), each less the page's side margins. At 88
+ * the row was 22 wider than the Duo's page and scrolled, cutting the first tab ("ummary"). A
+ * label never gets squashed either way: a tab is also never narrower than its measured label.
  */
-const MIN_TAB_WIDTH = 88;
+const MIN_TAB_WIDTH = 80;
 
 /**
  * The track's inset is also the gap between two tabs, so one number drives the

@@ -14,6 +14,15 @@ import { Tappable } from '@/components/ui/Tappable';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { drawerSpecs, fontSizes, fontWeights, iconSizes, radii } from '@/theme/tokens';
 
+/**
+ * The drag handle alone, for a drawer that has no header row (the audio mini player). In a column
+ * it centres itself; the drawer keeps it `drawerSpecs.handleTop` from its top edge.
+ */
+export function DrawerHandle() {
+  const { colors } = useElevatedTheme();
+  return <View style={[styles.handle, { backgroundColor: colors.edge }]} />;
+}
+
 export interface DrawerHeaderProps {
   /** The drawer's name, shown as a small gold label; a node replaces the label (the word card's headword) */
   title: ReactNode;
@@ -61,7 +70,7 @@ export function DrawerHeader({
       testID={testID}
       {...panHandlers}
     >
-      {showHandle && <View style={[styles.handle, { backgroundColor: colors.edge }]} />}
+      {showHandle && <DrawerHandle />}
       <View style={[styles.row, showHandle && styles.rowBelowHandle]}>
         {typeof title === 'string' ? (
           <Text style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>

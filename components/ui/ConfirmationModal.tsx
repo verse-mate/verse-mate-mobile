@@ -12,6 +12,7 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -50,6 +51,8 @@ export function ConfirmationModal({
 }: ConfirmationModalProps) {
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const modalSideInsets = useModalSideInsets(spacing.xl);
 
   const handleButtonPress = (button: ConfirmationButton) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -73,7 +76,7 @@ export function ConfirmationModal({
       presentationStyle="overFullScreen"
       hardwareAccelerated
     >
-      <View style={styles.backdrop} onAccessibilityEscape={handleBackdropPress}>
+      <View style={[styles.backdrop, modalSideInsets]} onAccessibilityEscape={handleBackdropPress}>
         <BlurredBackdrop />
         <Pressable
           accessible={false}

@@ -74,6 +74,7 @@ import { useCachedTopics } from '@/hooks/topics/use-cached-topics';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { analytics } from '@/lib/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
 import type { VerseSearchResult } from '@/lib/bible-search/types';
@@ -212,6 +213,7 @@ function BibleNavigationModalComponent({
 }: BibleNavigationModalProps) {
   const { colors, mode } = useElevatedTheme();
   const insets = useSafeAreaInsets();
+  const modalSideInsets = useModalSideInsets();
   const { useSplitView, isTablet } = useDeviceInfo();
   const modalSpecs = useMemo(() => getModalSpecs(mode), [mode]); // Define modalSpecs here
   // On a short screen the drawer runs to the bottom edge: at 80% the strip of dimmed reader left
@@ -1747,6 +1749,8 @@ function BibleNavigationModalComponent({
       <Animated.View
         style={[
           styles.backdrop,
+          // In its own window the drawer keeps clear of the side insets itself (iPhone Duo's rail)
+          useModalComponent && modalSideInsets,
           animatedBackdropStyle,
           // Ensure touches pass through when hidden/closed if using custom gesture
           customTranslateY ? { pointerEvents: internalVisible ? 'auto' : 'none' } : undefined,

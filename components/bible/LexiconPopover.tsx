@@ -113,7 +113,7 @@ export function LexiconPopover({
   const { colors } = useElevatedTheme();
   // The sheet and its backdrop draw through a portal above ThemeProvider; see ThemeBridge.
   const theme = useTheme();
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset, left: leftInset, right: rightInset } = useSafeAreaInsets();
 
   // Non-English: resolve the real card from the API on tap. The hook is
   // disabled when apiLang isn't set (English path uses the bundled entry
@@ -160,12 +160,17 @@ export function LexiconPopover({
   const frame = useDrawerFrame({ overPanel: true });
   const styles = useMemo(() => createStyles(colors, bottomInset), [colors, bottomInset]);
   const landscapeSheetStyle = useMemo(() => {
-    if (!frame.width) return undefined;
+    if (!frame.width) {
+      // Full width. The sheet is hosted at the app's root, which the root layout's side insets do
+      // not reach, so it keeps clear of them itself (iPhone Duo's rail). See `useModalSideInsets`.
+      if (leftInset === 0 && rightInset === 0) return undefined;
+      return { width: windowWidth - leftInset - rightInset, marginLeft: leftInset };
+    }
     // gorhom's sheet container is absolutely positioned (left:0), so alignSelf
     // can't place it: offset it by hand.
     const free = Math.max(0, windowWidth - frame.width);
     return { width: frame.width, marginLeft: frame.panelX ?? free / 2 };
-  }, [frame.width, frame.panelX, windowWidth]);
+  }, [frame.width, frame.panelX, windowWidth, leftInset, rightInset]);
 
   // Open + close spring physics that match AutoHighlightTooltip (the
   // verse-insight modal). User explicitly asked for parity on both

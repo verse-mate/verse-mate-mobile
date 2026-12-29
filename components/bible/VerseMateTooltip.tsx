@@ -61,6 +61,7 @@ import { useDeviceInfo } from '@/hooks/use-device-info';
 import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import type { MemorizeVerseAction } from '@/hooks/use-memorize';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import type { VersemateTooltipSource } from '@/lib/analytics/types';
@@ -169,6 +170,7 @@ export function VerseMateTooltip({
 
   // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
   const frame = useDrawerFrame({ overPanel: true });
+  const modalSideInsets = useModalSideInsets();
   const tooltipWidth = frame.width;
 
   const { styles, markdownStyles } = useMemo(
@@ -631,7 +633,11 @@ export function VerseMateTooltip({
 
   const content = (
     /* Main Container - positions content at bottom */
-    <View key={`tooltip-${useModal}`} style={styles.overlay} pointerEvents="box-none">
+    <View
+      key={`tooltip-${useModal}`}
+      style={[styles.overlay, useModal && modalSideInsets]}
+      pointerEvents="box-none"
+    >
       {/* Animated Backdrop */}
       <Animated.View
         style={[

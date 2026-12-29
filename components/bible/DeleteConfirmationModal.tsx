@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -42,6 +43,8 @@ export function DeleteConfirmationModal({
 }: DeleteConfirmationModalProps) {
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const modalSideInsets = useModalSideInsets(spacing.xl);
 
   const handleCancel = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -61,7 +64,7 @@ export function DeleteConfirmationModal({
       animationType="fade"
       onRequestClose={handleCancel}
     >
-      <View style={styles.backdrop} onAccessibilityEscape={handleCancel}>
+      <View style={[styles.backdrop, modalSideInsets]} onAccessibilityEscape={handleCancel}>
         <BlurredBackdrop />
         <Pressable
           accessible={false}

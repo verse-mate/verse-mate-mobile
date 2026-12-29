@@ -51,6 +51,7 @@ import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import { Markdown } from '@/lib/markdown/Markdown';
 import { useBibleByLine } from '@/src/api';
@@ -122,6 +123,7 @@ export function TopicVerseTooltip({
 
   // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
   const frame = useDrawerFrame({ overPanel: true });
+  const modalSideInsets = useModalSideInsets();
   const tooltipWidth = frame.width;
 
   const { styles, markdownStyles } = useMemo(
@@ -421,7 +423,11 @@ export function TopicVerseTooltip({
 
   const content = (
     /* Main Container - positions content at bottom */
-    <View key={`tooltip-${useModal}`} style={styles.overlay} pointerEvents="box-none">
+    <View
+      key={`tooltip-${useModal}`}
+      style={[styles.overlay, useModal && modalSideInsets]}
+      pointerEvents="box-none"
+    >
       {/* Animated Backdrop */}
       <Animated.View
         style={[
