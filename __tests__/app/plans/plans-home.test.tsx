@@ -563,21 +563,49 @@ describe('Reading Plans home', () => {
     afterEach(() => act(() => Dimensions.set({ window: PHONE })));
 
     it.each([
-      [320, 1, 'auto', 1.2],
-      [390, 1.3, 'auto', 1.3],
-      [390, 1, 0, 1.3],
-    ])(
-      'at %d wide and text at %d give each name %s to start from',
-      (width, fontScale, basis, most) => {
-        Dimensions.set({ window: { ...PHONE, width, fontScale } });
-        renderHome(false);
+      [320, 1, 'auto'],
+      [375, 1, 'auto'],
+      [389, 1, 'auto'],
+      [390, 1.3, 'auto'],
+      [390, 1, 0],
+      [1180, 1.3, 0],
+    ])('at %d wide and text at %d give each name %s to start from', (width, fontScale, basis) => {
+      Dimensions.set({ window: { ...PHONE, width, fontScale } });
+      renderHome(false);
 
-        const tab = screen.getByTestId('plans-tab-find');
-        expect(StyleSheet.flatten(tab.props.style)).toMatchObject({
-          flexGrow: 1,
-          flexBasis: basis,
-        });
-        expect(within(tab).getByText('Find Plans').props.maxFontSizeMultiplier).toBe(most);
+      const tab = screen.getByTestId('plans-tab-find');
+      expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ flexGrow: 1, flexBasis: basis });
+    });
+
+    it.each([
+      ['en', 390, 199, 1.3],
+      ['en', 375, 199, 1.3],
+      ['es', 375, 241, 1.1],
+      ['pt', 390, 250, 1.1],
+      ['pt', 375, 250, 1.1],
+      ['pt', 320, 250, 1],
+    ])(
+      'in %s at %d wide grow with the text, all alike, no further than the track holds',
+      async (code, width, namesAtNormalSize, atLeast) => {
+        await initI18n();
+        await changeLanguage(code);
+        try {
+          Dimensions.set({ window: { ...PHONE, width, fontScale: 3 } });
+          renderHome(true);
+
+          const most = ['my', 'find', 'completed'].map(
+            (key) =>
+              within(screen.getByTestId(`plans-tab-${key}`)).getByText(/./).props
+                .maxFontSizeMultiplier
+          );
+          const track = width - 32 - 8 - 8 - 3 * 4;
+          expect(new Set(most).size).toBe(1);
+          expect(most[0]).toBeGreaterThanOrEqual(atLeast);
+          expect(most[0]).toBeLessThanOrEqual(1.3);
+          expect(most[0] * namesAtNormalSize).toBeLessThanOrEqual(track);
+        } finally {
+          await changeLanguage('en');
+        }
       }
     );
   });

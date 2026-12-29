@@ -143,8 +143,17 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
   );
 }
 
-const TIGHT_TABS_BELOW = 340;
-const TIGHT_TABS_FONT_SCALE = 1.2;
+const TIGHT_TABS_BELOW = 390;
+const TIGHT_TAB_PADDING = 2;
+const WIDEST_LETTER = 0.55;
+
+function tightLabelScale(labels: string[], width: number) {
+  const { inset, labelFontSize } = pillSpecs.switcher;
+  const around =
+    pageSpecs.sidePadding * 2 + inset * (labels.length + 1) + TIGHT_TAB_PADDING * 2 * labels.length;
+  const names = labels.join('').length * WIDEST_LETTER * labelFontSize;
+  return Math.max(1, (width - around) / names);
+}
 
 const neverChanges = () => () => {};
 const inTheApp = () => true;
@@ -166,8 +175,15 @@ export function Tabs<T extends string>({
   const { width, fontScale } = useWindowDimensions();
   const hydrated = useSyncExternalStore(neverChanges, inTheApp, inTheWebExport);
   const tight = hydrated && width / Math.min(fontScale, header.maxFontScale) < TIGHT_TABS_BELOW;
-  const labelScale =
-    tight && width < TIGHT_TABS_BELOW ? TIGHT_TABS_FONT_SCALE : header.maxFontScale;
+  const labelScale = tight
+    ? Math.min(
+        header.maxFontScale,
+        tightLabelScale(
+          items.map((item) => item.label),
+          width
+        )
+      )
+    : header.maxFontScale;
   // The gold pill slides to the tab that was tapped
   const slide = useSwitcherSlide(
     Math.max(
@@ -791,7 +807,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabAreaTight: { flexBasis: 'auto' },
-  tabTight: { paddingHorizontal: spacing.xs },
+  tabTight: { paddingHorizontal: TIGHT_TAB_PADDING },
   tab: {
     height: pillSpecs.switcher.tabHeight,
     paddingHorizontal: spacing.sm,
