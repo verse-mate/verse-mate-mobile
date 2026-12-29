@@ -453,7 +453,10 @@
     "offlineNote": "Sin conexión: palabras exactas en los versículos de este dispositivo, en orden bíblico.",
     "inBook": "Buscando «{{query}}» en {{book}}",
     "allBooks": "Buscar en todos los libros",
-    "noVersesInBook": "Ningún versículo de {{book}} coincide con «{{query}}»."
+    "noVersesInBook": "Ningún versículo de {{book}} coincide con «{{query}}».",
+    "greek": "Griego",
+    "hebrew": "Hebreo",
+    "kjvWords": "KJV: {{words}}"
   },
   "reading_plans": {
     "common": {

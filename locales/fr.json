@@ -453,7 +453,10 @@
     "offlineNote": "Hors ligne : mots exacts dans les versets de cet appareil, dans l’ordre biblique.",
     "inBook": "Recherche de « {{query}} » dans {{book}}",
     "allBooks": "Chercher dans tous les livres",
-    "noVersesInBook": "Aucun verset de {{book}} ne correspond à « {{query}} »."
+    "noVersesInBook": "Aucun verset de {{book}} ne correspond à « {{query}} ».",
+    "greek": "Grec",
+    "hebrew": "Hébreu",
+    "kjvWords": "KJV : {{words}}"
   },
   "menu": {
     "title": "Menu",
