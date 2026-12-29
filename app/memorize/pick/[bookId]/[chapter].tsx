@@ -1,15 +1,20 @@
 /**
  * Pick from the Bible, once a chapter is chosen: its verses, to tap the one to memorize. The
  * verse goes on the list and opens, ready to practice (as on the web).
+ *
+ * The chapters turn with a swipe, as in the reader, on the reader's own pager. A plain list of
+ * tappable rows took a sideways swipe for a tap, since nothing scrolled to cancel it, and opened
+ * the verse under the finger (Andy, 2026-12-29); the pager's pan cancels the tap once it starts.
  */
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { GestureChapterPager } from '@/components/bible/GestureChapterPager';
 import { styles as kit } from '@/components/memorize/kit';
-import { MemorizePage } from '@/components/memorize/MemorizePage';
+import { MemorizePage, MemorizeScroll } from '@/components/memorize/MemorizePage';
 import { Card, Notice, RowCard, text, usePalette } from '@/components/reading-plans/ui';
 import { Icon } from '@/components/ui/Icon';
 import { getBookById } from '@/constants/bible-books';
@@ -19,16 +24,54 @@ import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useMemorize } from '@/hooks/use-memorize';
 import { findSaved, isMemorized } from '@/lib/memorize/progress';
 import { withoutVerseMarkers } from '@/lib/memorize/words';
-import { bibleChapterQuery, chapterFromQueryData } from '@/src/api/hooks';
+import { bibleChapterQuery, chapterFromQueryData, useBibleTestaments } from '@/src/api/hooks';
 import { fontSizes, fontWeights, spacing } from '@/theme/tokens';
 
 export default function MemorizePickVerseScreen() {
+  const params = useLocalSearchParams<{ bookId: string; chapter: string }>();
+  const seedBookId = Number(params.bookId);
+  const seedChapter = Number(params.chapter);
+  // The chapter on screen, for the title. The pager owns the position; this follows it.
+  const [shown, setShown] = useState({ bookId: seedBookId, chapter: seedChapter });
+  const { data: booksMetadata } = useBibleTestaments();
+  const book = getBookById(shown.bookId)?.name ?? '';
+
+  const onChapterChange = useCallback((bookId: number, chapter: number) => {
+    setShown((was) =>
+      was.bookId === bookId && was.chapter === chapter ? was : { bookId, chapter }
+    );
+    Haptics.selectionAsync().catch(() => {});
+  }, []);
+
+  // Stable, so the pager keeps its rendered pages: each page reads everything it needs itself.
+  const renderChapterPage = useCallback(
+    (bookId: number, chapter: number) => <PickChapter bookId={bookId} chapter={chapter} />,
+    []
+  );
+
+  return (
+    <MemorizePage title={`${book} ${shown.chapter}`} scroll={false} testID="memorize-pick-verse">
+      {seedBookId > 0 && seedChapter > 0 ? (
+        <GestureChapterPager
+          bookId={shown.bookId}
+          chapterNumber={shown.chapter}
+          seedBookId={seedBookId}
+          seedChapterNumber={seedChapter}
+          bookName={book}
+          booksMetadata={booksMetadata}
+          onChapterChange={onChapterChange}
+          renderChapterPage={renderChapterPage}
+        />
+      ) : null}
+    </MemorizePage>
+  );
+}
+
+/** One chapter's verses, each a row to tap. */
+function PickChapter({ bookId, chapter }: { bookId: number; chapter: number }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const { showToast } = useToast();
-  const params = useLocalSearchParams<{ bookId: string; chapter: string }>();
-  const bookId = Number(params.bookId);
-  const chapter = Number(params.chapter);
   const book = getBookById(bookId)?.name ?? '';
   const { bibleVersion } = useBibleVersion();
   const { downloadedBibleBooks } = useOfflineContext();
@@ -57,7 +100,7 @@ export default function MemorizePickVerseScreen() {
   };
 
   return (
-    <MemorizePage title={`${book} ${chapter}`} testID="memorize-pick-verse">
+    <MemorizeScroll>
       {isLoading ? (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.goldText} />
@@ -129,7 +172,7 @@ export default function MemorizePickVerseScreen() {
           </Card>
         </View>
       )}
-    </MemorizePage>
+    </MemorizeScroll>
   );
 }
 
