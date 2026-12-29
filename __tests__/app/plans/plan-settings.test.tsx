@@ -117,6 +117,9 @@ beforeEach(async () => {
 });
 
 describe('plan settings', () => {
+  const window = Dimensions.get('window');
+  afterEach(() => act(() => Dimensions.set({ window })));
+
   it('shows the dates, the day and the share of the plan read', async () => {
     await startRun('2026-12-06');
     await tick(2);
@@ -130,7 +133,6 @@ describe('plan settings', () => {
   });
 
   it('puts the name and the dates whole under their labels at large text, beside them at normal text', async () => {
-    const window = Dimensions.get('window');
     const placeOf = (words: string) => {
       const value = screen.getByText(words);
       expect(value.props.numberOfLines).toBeUndefined();
@@ -148,7 +150,6 @@ describe('plan settings', () => {
     for (const words of ['The Gospels in 30 Days', 'Sun, Dec 6, 2026', 'Mon, Jan 4, 2027']) {
       expect(placeOf(words)).toBe('column');
     }
-    act(() => Dimensions.set({ window }));
   });
 
   it('says nothing of the schedule to a reader who is behind, and On track to one who is not', async () => {

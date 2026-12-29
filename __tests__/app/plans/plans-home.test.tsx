@@ -610,26 +610,24 @@ describe('Reading Plans home', () => {
         }
       }
     );
-  });
 
-  it('gives the two long names of another page the same care', async () => {
-    const phone = Dimensions.get('window');
-    act(() => Dimensions.set({ window: { ...phone, width: 375, fontScale: 3 } }));
-    render(
-      <Tabs
-        items={[
-          { key: 'add', label: pt.memorize.tabs.add },
-          { key: 'mine', label: pt.memorize.tabs.mine },
-        ]}
-        active="add"
-        onChange={() => {}}
-      />
-    );
+    it('gives the two long names of another page the same care', async () => {
+      act(() => Dimensions.set({ window: { ...PHONE, width: 375, fontScale: 3 } }));
+      render(
+        <Tabs
+          items={[
+            { key: 'add', label: pt.memorize.tabs.add },
+            { key: 'mine', label: pt.memorize.tabs.mine },
+          ]}
+          active="add"
+          onChange={() => {}}
+        />
+      );
 
-    const { maxFontSizeMultiplier } = screen.getByText(pt.memorize.tabs.add).props;
-    expect(maxFontSizeMultiplier).toBeGreaterThan(1.05);
-    expect(maxFontSizeMultiplier * 257).toBeLessThanOrEqual(375 - 32 - 8 - 4 - 2 * 4);
-    act(() => Dimensions.set({ window: phone }));
+      const { maxFontSizeMultiplier } = screen.getByText(pt.memorize.tabs.add).props;
+      expect(maxFontSizeMultiplier).toBeGreaterThan(1.05);
+      expect(maxFontSizeMultiplier * 257).toBeLessThanOrEqual(375 - 32 - 8 - 4 - 2 * 4);
+    });
   });
 
   it('grows the number of the streak no further than the title beside it', async () => {
