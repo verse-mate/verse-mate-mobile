@@ -11,7 +11,7 @@
  * icon tokens. The safe area at the top is handled here.
  */
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,6 +56,7 @@ export function PageHeader({
   const contentColor = header.iconColor;
   const titleColor = header.titleColor;
   const lineColor = header.lineColor;
+  const [rightWidth, setRightWidth] = useState(TAP_BOX);
 
   return (
     <View
@@ -67,7 +68,7 @@ export function PageHeader({
       testID={testID}
     >
       <View style={[styles.row, { minHeight: header.height }]}>
-        <View style={[styles.side, right ? styles.sideWide : null]}>
+        <View style={styles.side}>
           {onBack ? (
             <Tappable
               onPress={onBack}
@@ -84,12 +85,19 @@ export function PageHeader({
         <Text
           accessibilityRole="header"
           numberOfLines={1}
+          maxFontSizeMultiplier={header.maxFontScale}
           style={[styles.title, { color: titleColor, fontWeight: header.titleFontWeight }]}
           testID={titleTestID}
         >
           {title}
         </Text>
-        <View style={[styles.side, styles.sideEnd, right ? styles.sideWide : null]}>{right}</View>
+        <View style={[styles.side, styles.sideEnd, right ? { minWidth: rightWidth } : null]}>
+          {right ? (
+            <View onLayout={({ nativeEvent }) => setRightWidth(nativeEvent.layout.width)}>
+              {right}
+            </View>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -106,14 +114,13 @@ const styles = StyleSheet.create({
     // The arrow (24 in a 44 tap area) is drawn on the page margin
     paddingHorizontal: pageSpecs.sidePadding - (TAP_BOX - iconSpecs.backSize) / 2,
   },
-  // Both sides are the same width, so the title is centred on the screen
+  // Both sides grow alike, so the title is centred until it needs the room beside it
   side: {
-    width: TAP_BOX,
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: TAP_BOX,
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  sideWide: {
-    width: TAP_BOX * 2,
   },
   sideEnd: {
     justifyContent: 'flex-end',
@@ -125,7 +132,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    flex: 1,
+    flexShrink: 1,
     textAlign: 'center',
     fontSize: typography.screenTitle.fontSize,
     fontWeight: typography.screenTitle.fontWeight,

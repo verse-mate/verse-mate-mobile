@@ -8,10 +8,11 @@
  * (`searchField`), inside a drawer the control grey, like the tab track there.
  */
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   type StyleProp,
   StyleSheet,
+  type TextInputInstance,
   type TextInputProps,
   View,
   type ViewStyle,
@@ -24,6 +25,8 @@ import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useInputFocus } from '@/hooks/use-input-focus';
 import { fieldSurfaceOf, iconSizes, interaction, pillSpecs, spacing } from '@/theme/tokens';
 
+const MAX_FONT_SCALE = 2;
+
 export interface SearchFieldProps
   extends Pick<
     TextInputProps,
@@ -35,6 +38,7 @@ export interface SearchFieldProps
     | 'accessibilityLabel'
     | 'testID'
   > {
+  inputRef?: Ref<TextInputInstance>;
   value: string;
   onChangeText: (text: string) => void;
   /** Called by the clear button; without it the button empties the field */
@@ -49,6 +53,7 @@ export interface SearchFieldProps
 }
 
 export function SearchField({
+  inputRef,
   value,
   onChangeText,
   onClear,
@@ -81,6 +86,8 @@ export function SearchField({
     >
       <Icon name="search" size={iconSizes.control} color={colors.textTertiary} />
       <InlineInput
+        ref={inputRef}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
