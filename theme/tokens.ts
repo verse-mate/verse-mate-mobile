@@ -43,8 +43,6 @@ export const colors = {
     goldText: '#7A6639',
     /** A see-through wash of gold behind text that should stand out (chapter theme, a chosen row). Stronger than the dark theme's: on white a 12% wash is barely there */
     goldTint: 'rgba(176,154,109,0.2)',
-    /** Fill of a number tile for something done (a finished plan day): gold you can see through, with the number in `goldText` */
-    goldTile: 'rgba(176,154,109,0.24)',
     onGold: '#121212',
     onError: '#ffffff',
 
@@ -144,8 +142,6 @@ export const colors = {
     goldText: '#b09a6d',
     /** A see-through wash of gold behind text that should stand out (chapter theme, a chosen row) */
     goldTint: 'rgba(176,154,109,0.12)',
-    /** Fill of a number tile for something done (a finished plan day): gold you can see through, with the number in `goldText` */
-    goldTile: 'rgba(176,154,109,0.26)',
     onGold: '#121212',
     onError: '#121212',
 
@@ -760,12 +756,15 @@ export const animations = {
    * Tab switcher - the gold selected pill stretches towards the tab that was tapped, then its back
    * edge follows on a soft spring and settles: the front edge eases out over `duration`, the back
    * edge starts `trailDelay` later. The spring overshoots by a few points only, so it reads as a
-   * gentle squeeze into place, not a bounce.
+   * gentle squeeze into place, not a bounce. `spring` overshoots by a share of the distance
+   * travelled (3.5%), so on a wide switcher the back edge is given more damping and passes its
+   * place by at most `overshoot` points: the squeeze of the narrow header toggle, at any width.
    */
   tabSlide: {
     duration: 280,
     trailDelay: 70,
     spring: { damping: 19, stiffness: 170, mass: 1 },
+    overshoot: 2.5,
   },
   /** Page transition - Slide + fade (300ms) */
   pageTransition: {

@@ -1,16 +1,38 @@
 import { router } from 'expo-router';
 import type { PlanSegment } from '@/lib/reading-plans/types';
 
+export function returnToPlanDay(
+  subscriptionId: string,
+  day: string | undefined,
+  moment: { done?: 'day' | 'plan'; earned?: string } = {}
+) {
+  router.dismissTo(
+    {
+      pathname: '/plans/run/[subscriptionId]',
+      params: {
+        subscriptionId,
+        ...(day ? { day } : {}),
+        ...(moment.done ? { done: moment.done } : {}),
+        ...(moment.earned ? { earned: moment.earned } : {}),
+      },
+    },
+    { withAnchor: true }
+  );
+}
+
 export function openPlanSegment(
   subscriptionId: string,
   dayNumber: number,
   segment: PlanSegment,
-  { replace = false }: { replace?: boolean } = {}
+  { fromReading = false }: { fromReading?: boolean } = {}
 ) {
-  const navigate = replace ? router.replace : router.push;
+  if (fromReading) returnToPlanDay(subscriptionId, String(dayNumber));
   const plan = { plan: subscriptionId, day: String(dayNumber) };
   if (segment.kind === 'devotional') {
-    navigate({ pathname: '/plans/devotional', params: { ...plan, seg: String(segment.position) } });
+    router.push({
+      pathname: '/plans/devotional',
+      params: { ...plan, seg: String(segment.position) },
+    });
     return;
   }
   const range =
@@ -22,7 +44,7 @@ export function openPlanSegment(
             : {}),
         }
       : {};
-  navigate({
+  router.push({
     pathname: '/bible/[bookId]/[chapterNumber]',
     params: {
       bookId: String(segment.bookId),

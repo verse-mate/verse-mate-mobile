@@ -93,6 +93,13 @@ export enum AnalyticsEvent {
   READING_PLAN_REMINDER_SET = 'READING_PLAN_REMINDER_SET',
   READING_PLAN_REMINDER_PERMISSION_DENIED = 'READING_PLAN_REMINDER_PERMISSION_DENIED',
   READING_PLAN_REMINDER_OPENED = 'READING_PLAN_REMINDER_OPENED',
+
+  // Memorize (the same event names as the web, so the two can be read together)
+  MEMORIZE_VERSE_ADDED = 'memorize_verse_added',
+  MEMORIZE_STEP_STARTED = 'memorize_step_started',
+  MEMORIZE_STEP_FINISHED = 'memorize_step_finished',
+  MEMORIZE_VERSE_MEMORIZED = 'memorize_verse_memorized',
+  MEMORIZE_REFRESH_FINISHED = 'memorize_refresh_finished',
 }
 
 // ============================================================================
@@ -215,6 +222,8 @@ export type VersemateTooltipSource =
   | 'scroll_to_verse'
   /** Tapped a verse inside a topic. */
   | 'topic_verse'
+  /** Read the explanation on a verse's Memorize page. */
+  | 'memorize'
   /** Seed value only. A real open always sets one of the above, so this
    *  appearing in the data means a new path was added without one. */
   | 'unknown';
@@ -489,6 +498,27 @@ export interface ReadingPlanReminderOpenedProperties {
   slug: string;
 }
 
+export interface MemorizeVerseAddedProperties {
+  from: 'reader' | 'verse_of_the_day' | 'top_100' | 'bible_search';
+  version: string;
+}
+export interface MemorizeStepStartedProperties {
+  step: number;
+  method: string;
+}
+export interface MemorizeStepFinishedProperties {
+  step: number;
+  method: string;
+  passed: boolean;
+  /** Share of the step got right, 0 to 100 */
+  score: number;
+}
+export type MemorizeVerseMemorizedProperties = Record<string, never>;
+export interface MemorizeRefreshFinishedProperties {
+  recalled: boolean;
+  stage: number;
+}
+
 /**
  * Maps each AnalyticsEvent to its corresponding properties type
  * Enables type-safe tracking calls
@@ -557,6 +587,11 @@ export interface EventProperties {
   [AnalyticsEvent.READING_PLAN_REMINDER_SET]: ReadingPlanReminderSetProperties;
   [AnalyticsEvent.READING_PLAN_REMINDER_PERMISSION_DENIED]: ReadingPlanReminderPermissionDeniedProperties;
   [AnalyticsEvent.READING_PLAN_REMINDER_OPENED]: ReadingPlanReminderOpenedProperties;
+  [AnalyticsEvent.MEMORIZE_VERSE_ADDED]: MemorizeVerseAddedProperties;
+  [AnalyticsEvent.MEMORIZE_STEP_STARTED]: MemorizeStepStartedProperties;
+  [AnalyticsEvent.MEMORIZE_STEP_FINISHED]: MemorizeStepFinishedProperties;
+  [AnalyticsEvent.MEMORIZE_VERSE_MEMORIZED]: MemorizeVerseMemorizedProperties;
+  [AnalyticsEvent.MEMORIZE_REFRESH_FINISHED]: MemorizeRefreshFinishedProperties;
 }
 
 // ============================================================================

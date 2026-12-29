@@ -33,7 +33,7 @@ import { DrawerHandle } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { trackDisplayLabel, useAudioPlayer } from '@/contexts/AudioPlayerContext';
-import { useBottomBarInset } from '@/contexts/BottomBarInsetContext';
+import { useBottomBarInset, useReportAudioDockHeight } from '@/contexts/BottomBarInsetContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useModalSheetSides } from '@/hooks/use-modal-side-insets';
 import { useBibleTestaments } from '@/src/api';
@@ -227,7 +227,13 @@ export function AudioDockBar() {
     [dragY]
   );
 
-  if (!track || !player.dockVisible || hiddenHere) return null;
+  const onScreen = !!track && player.dockVisible && !hiddenHere;
+  const reportHeight = useReportAudioDockHeight();
+  useEffect(() => {
+    if (!onScreen) reportHeight(0);
+  }, [onScreen, reportHeight]);
+
+  if (!track || !onScreen) return null;
 
   const progress =
     player.durationSeconds > 0 ? Math.min(1, player.elapsedSeconds / player.durationSeconds) : 0;
@@ -246,6 +252,7 @@ export function AudioDockBar() {
         accessibilityLabel="Audio player"
         accessibilityHint="Swipe up to open the full player. Swipe down to stop and close the player"
         style={styles.container}
+        onLayout={(event) => reportHeight(event.nativeEvent.layout.height)}
         testID="audio-dock"
         {...panResponder.panHandlers}
       >

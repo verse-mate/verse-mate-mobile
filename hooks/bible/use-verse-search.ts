@@ -7,16 +7,22 @@
  * aborts its request through the query's signal. The previous results stay on
  * screen while the next ones load, so the list doesn't flash empty between
  * keystrokes. The filters reset whenever the text changes.
+ *
+ * A word typed may also be Greek or Hebrew ("agape", "chesed", "G26"): the words it names come
+ * with the search, and choosing one (`filters.word`) lists that word's verses in place of the
+ * text matches, without losing the text search's counts.
  */
 
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { isSearchable } from '@/lib/bible-search/search-words';
 import type { VerseSearchFilters, VerseSearchPage } from '@/lib/bible-search/types';
-import { searchVerses } from '@/services/bible-search';
+import { findOriginalWords, searchOriginalWordVerses, searchVerses } from '@/services/bible-search';
 
 const DEBOUNCE_MS = 250;
+/** One word in letters (a transliteration) or a Strong's number: what may name a Greek or Hebrew word */
+const ORIGINAL_WORD = /^(?:\p{L}[\p{L}\p{M}.'’-]{1,39}|[GHgh]\d{1,4})$/u;
 
 function useDebounced(value: string, ms = DEBOUNCE_MS): string {
   const [debounced, setDebounced] = useState(value);
@@ -50,9 +56,16 @@ export function useVerseSearch(
     setFilters({});
   }, [trimmed]);
 
+  // The text search never sees `word`: a chosen word keeps its counts and chips as they were
   const effectiveFilters = useMemo<VerseSearchFilters>(
-    () => (scopeBookId ? { book: scopeBookId } : filters),
-    [scopeBookId, filters]
+    () =>
+      scopeBookId ? { book: scopeBookId } : { testament: filters.testament, book: filters.book },
+    [scopeBookId, filters.testament, filters.book]
+  );
+  const word = scopeBookId ? undefined : filters.word;
+  const shownFilters = useMemo<VerseSearchFilters>(
+    () => (word ? { ...effectiveFilters, word } : effectiveFilters),
+    [effectiveFilters, word]
   );
 
   const search = useInfiniteQuery({
@@ -77,28 +90,58 @@ export function useVerseSearch(
     refetchOnWindowFocus: false,
   });
 
+  const wordsAsked = enabled && isOnline && !scopeBookId && ORIGINAL_WORD.test(trimmed);
+  const originalWords = useQuery({
+    queryKey: ['original-words', trimmed.toLowerCase()],
+    queryFn: ({ signal }) => findOriginalWords(trimmed, signal),
+    enabled: wordsAsked,
+    // The lexicon and the word index change only with a deploy
+    staleTime: 60 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
+  const wordVerses = useInfiniteQuery({
+    queryKey: ['original-word-verses', versionKey, word],
+    queryFn: ({ pageParam, signal }) =>
+      searchOriginalWordVerses({ strongs: word ?? '', versionKey, cursor: pageParam, signal }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last: VerseSearchPage) => last.nextCursor,
+    enabled: active && !!word && isOnline,
+    staleTime: 60 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
   const firstPage = search.data?.pages[0];
+  const shown = word ? wordVerses : search;
   const results = useMemo(
-    () => (search.data ? search.data.pages.flatMap((p) => p.results) : []),
-    [search.data]
+    () => (shown.data ? shown.data.pages.flatMap((p) => p.results) : []),
+    [shown.data]
   );
 
   return {
     /** The search has something to show for (2+ letters typed). */
     active,
     /** Waiting for the typing pause or the first answer. */
-    isPending: active && (debounced !== query || search.isPending),
-    isError: active && search.isError,
+    isPending: active && (debounced !== query || shown.isPending),
+    isError: active && shown.isError,
     results: active ? results : [],
     totals: active ? (firstPage?.totals ?? null) : null,
     books: active ? (firstPage?.books ?? null) : null,
     source: firstPage?.source ?? 'online',
-    hasMore: active && !!search.hasNextPage,
-    isLoadingMore: search.isFetchingNextPage,
+    hasMore: active && !!shown.hasNextPage,
+    isLoadingMore: shown.isFetchingNextPage,
     loadMore: () => {
-      if (search.hasNextPage && !search.isFetchingNextPage) void search.fetchNextPage();
+      if (shown.hasNextPage && !shown.isFetchingNextPage) void shown.fetchNextPage();
     },
-    filters: effectiveFilters,
+    filters: shownFilters,
     setFilters,
+    /** Greek and Hebrew words the text names, best first (none offline or while scoped to a book) */
+    originalWords: active && wordsAsked ? (originalWords.data ?? []) : [],
+    /** How many verses use the chosen word, once its first page is in */
+    wordTotal: word ? (wordVerses.data?.pages[0]?.totals?.words ?? null) : null,
   };
 }

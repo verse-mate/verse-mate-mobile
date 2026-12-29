@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ScrollViewInstance } from 'react-native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ScrollViewInstance, ViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { planTierAt } from '@/components/reading-plans/badge-tiers';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
 import {
@@ -21,7 +21,6 @@ import {
   Page,
   PrimaryButton,
   RowCard,
-  SecondaryButton,
   Section,
   Sheet,
   StatusChip,
@@ -58,11 +57,10 @@ import {
   spacing,
 } from '@/theme/tokens';
 
-type Overlay = 'missed' | 'menu' | 'catch-up' | 'finish' | null;
+type Overlay = 'menu' | 'catch-up' | 'finish' | null;
 
 const CELL = 52;
-/** A missed day's tile: dimmed, so the days that were read and the days to come stand out */
-const MISSED_OPACITY = 0.45;
+const BEFORE_SELECTED = pageSpecs.sidePadding + 2 * (CELL + spacing.sm);
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
 
@@ -265,9 +263,7 @@ export default function PlanDayScreen() {
               {progress.title}
             </Text>
           </View>
-          {run.schedule?.kind === 'behind' ? (
-            <MissedRow count={run.schedule.count} onPress={() => setOverlay('missed')} />
-          ) : run.schedule ? (
+          {run.schedule && run.schedule.kind !== 'behind' ? (
             <StatusChip schedule={run.schedule} />
           ) : null}
           <Checklist
@@ -277,28 +273,8 @@ export default function PlanDayScreen() {
             onToggle={toggle}
             onOpen={(segment) => openPlanSegment(subscriptionId, dayNumber, segment)}
           />
-          {progress.complete ? (
-            <View style={styles.doneNote}>
-              <Icon
-                name="checkmark-circle"
-                size={pageSpecs.rowIconSize}
-                color={colors.textSecondary}
-              />
-              <Text style={[text.label, styles.flex, { color: colors.textSecondary }]}>
-                {t('reading_plans.day.finishedNote')}
-              </Text>
-            </View>
-          ) : null}
         </Section>
       </Page>
-      {overlay === 'missed' ? (
-        <MissedSheet
-          run={run}
-          onClose={() => setOverlay(null)}
-          onSelect={selectDay}
-          onCatchUp={() => setOverlay('catch-up')}
-        />
-      ) : null}
       {overlay === 'menu' ? (
         <MenuSheet
           behind={behind}
@@ -412,11 +388,27 @@ function DayStrip({
   const { t, i18n } = useTranslation();
   const { colors, tabs } = usePalette();
   const scroller = useRef<ScrollViewInstance>(null);
-  const offset = Math.max(0, (selected - 3) * (CELL + spacing.sm));
+  const selectedCell = useRef<ViewInstance>(null);
+  const { width: window } = useWindowDimensions();
   const laidOut = useRef(false);
+  const showSelected = useCallback(
+    (animated: boolean) => {
+      const strip = scroller.current?.getInnerViewRef();
+      if (!strip) return;
+      selectedCell.current?.measureLayout(strip, (x, _y, width) => {
+        const before = Math.max(
+          pageSpecs.sidePadding,
+          Math.min(BEFORE_SELECTED, (window - width) / 2)
+        );
+        scroller.current?.scrollTo({ x: Math.max(0, x - before), animated });
+      });
+    },
+    [window]
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `selected` moves the strip to the new day
   useEffect(() => {
-    if (laidOut.current) scroller.current?.scrollTo({ x: offset, animated: true });
-  }, [offset]);
+    if (laidOut.current) showSelected(true);
+  }, [selected, showSelected]);
   return (
     <View
       style={[
@@ -431,7 +423,7 @@ function DayStrip({
         showsHorizontalScrollIndicator={false}
         onContentSizeChange={() => {
           laidOut.current = true;
-          scroller.current?.scrollTo({ x: offset, animated: false });
+          showSelected(false);
         }}
         contentContainerStyle={styles.strip}
         testID="plan-day-strip"
@@ -439,6 +431,7 @@ function DayStrip({
         {run.days.map((d) => (
           <StripCell
             key={d.dayNumber}
+            cellRef={d.dayNumber === selected ? selectedCell : undefined}
             day={d}
             on={d.dayNumber === selected}
             today={d.date === run.today}
@@ -465,6 +458,7 @@ function DayStrip({
 }
 
 function StripCell({
+  cellRef,
   day,
   on,
   today,
@@ -475,6 +469,7 @@ function StripCell({
   activeText,
   onPress,
 }: {
+  cellRef?: Ref<ViewInstance>;
   day: RunDay;
   on: boolean;
   today: boolean;
@@ -487,6 +482,7 @@ function StripCell({
 }) {
   return (
     <Tappable
+      ref={cellRef}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: on }}
@@ -499,10 +495,15 @@ function StripCell({
           styles.cell,
           {
             // Number tile rule: grey fill, no outline, gold when current. A finished day is a
-            // wash of gold with a gold number and a tick; a missed one is the plain tile, dimmed.
+            // wash of gold with a gold number and a tick; a missed one is the quiet tile.
             // The tick sits in the tile's corner, so the number stays in the middle of every tile.
-            backgroundColor: on ? colors.gold : day.complete ? colors.goldTile : colors.control,
-            opacity: missed && !on ? MISSED_OPACITY : 1,
+            backgroundColor: on
+              ? colors.gold
+              : day.complete
+                ? colors.goldTint
+                : missed
+                  ? colors.backgroundTint
+                  : colors.control,
           },
         ]}
       >
@@ -510,7 +511,13 @@ function StripCell({
           style={[
             styles.cellNumber,
             {
-              color: on ? activeText : day.complete ? colors.goldText : colors.textPrimary,
+              color: on
+                ? activeText
+                : day.complete
+                  ? colors.goldText
+                  : missed
+                    ? colors.textTertiary
+                    : colors.textPrimary,
               fontWeight: on
                 ? fontWeights.onGold
                 : day.complete
@@ -544,32 +551,6 @@ function StripCell({
         {shortDate}
       </Text>
     </Tappable>
-  );
-}
-
-function MissedRow({ count, onPress }: { count: number; onPress: () => void }) {
-  const { t } = useTranslation();
-  const { colors } = usePalette();
-  return (
-    <Card>
-      <RowCard
-        last
-        label={t('reading_plans.day.missedRowLabel', { count })}
-        onPress={onPress}
-        testID="plan-missed-row"
-      >
-        <Icon name="time-outline" size={pageSpecs.rowIconSize} color={colors.textSecondary} />
-        <View style={[styles.flex, styles.rowText]}>
-          <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
-            {t('reading_plans.day.missedDays', { count })}
-          </Text>
-          <Text style={[text.label, { color: colors.textSecondary }]}>
-            {t('reading_plans.day.missedRowHint')}
-          </Text>
-        </View>
-        <Chevron />
-      </RowCard>
-    </Card>
   );
 }
 
@@ -663,70 +644,6 @@ function Checklist({
   );
 }
 
-function MissedSheet({
-  run,
-  onClose,
-  onSelect,
-  onCatchUp,
-}: {
-  run: Run;
-  onClose: () => void;
-  onSelect: (day: number) => void;
-  onCatchUp: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const { colors } = usePalette();
-  return (
-    <Sheet
-      title={t('reading_plans.day.missedDays', { count: run.missedDays.length })}
-      onClose={onClose}
-    >
-      <Text style={[text.label, styles.sheetIntro, { color: colors.textSecondary }]}>
-        {t('reading_plans.day.missedSheetIntro')}
-      </Text>
-      <ScrollView style={styles.missedList}>
-        {run.missedDays.map((d) => (
-          <RowCard
-            key={d.dayNumber}
-            bare
-            label={t('reading_plans.day.missedDayLabel', {
-              day: d.dayNumber,
-              date: formatPlanDate(d.date, i18n.language),
-              title: d.title,
-            })}
-            onPress={() => onSelect(d.dayNumber)}
-            testID={`plan-missed-day-${d.dayNumber}`}
-          >
-            <View style={[styles.flex, styles.rowText]}>
-              <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
-                {t('reading_plans.day.missedDayHeading', {
-                  day: d.dayNumber,
-                  date: formatPlanDate(d.date, i18n.language, {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                  }),
-                })}
-              </Text>
-              <Text numberOfLines={1} style={[text.label, { color: colors.textSecondary }]}>
-                {d.title}
-              </Text>
-            </View>
-            <Chevron />
-          </RowCard>
-        ))}
-      </ScrollView>
-      <View style={styles.sheetAction}>
-        <SecondaryButton
-          title={t('reading_plans.menu.catchUp')}
-          onPress={onCatchUp}
-          testID="plan-missed-catch-up"
-        />
-      </View>
-    </Sheet>
-  );
-}
-
 function MenuSheet({
   behind,
   onClose,
@@ -800,8 +717,9 @@ const styles = StyleSheet.create({
   },
   cellWrap: { alignItems: 'center', gap: spacing.sm },
   cell: {
-    width: CELL,
-    height: CELL,
+    minWidth: CELL,
+    minHeight: CELL,
+    paddingHorizontal: spacing.xs,
     borderRadius: radii.lg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -809,7 +727,6 @@ const styles = StyleSheet.create({
   cellNumber: { fontSize: fontSizes.bodyLarge, fontVariant: ['tabular-nums'] },
   cellTick: { position: 'absolute', top: spacing.xs, right: spacing.xs },
   titleBlock: { gap: spacing.xs },
-  doneNote: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   checkHit: {
     width: 44,
     height: 44,
@@ -828,8 +745,5 @@ const styles = StyleSheet.create({
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 52 },
   // A row with a supporting line under its title
   rowText: { paddingVertical: spacing.sm },
-  // Inside a drawer the drawer sets the side margin
-  sheetIntro: { paddingBottom: drawerSpecs.labelToContent },
-  missedList: { maxHeight: 420 },
   sheetAction: { paddingTop: drawerSpecs.contentToActions },
 });
