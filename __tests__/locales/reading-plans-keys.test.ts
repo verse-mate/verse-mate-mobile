@@ -6,51 +6,83 @@ import {
   PlanStoreError,
   planActionFailureMessage,
 } from '@/lib/reading-plans/errors';
+import de from '@/locales/de.json';
+import en from '@/locales/en.json';
 import es from '@/locales/es.json';
+import fr from '@/locales/fr.json';
+import pt from '@/locales/pt.json';
 
 jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageCode: 'en' }]),
 }));
+
+const HOME_SOURCES = [
+  'app/plans/index.tsx',
+  'app/plans/shelf/[shelf].tsx',
+  'components/reading-plans/find-plans.tsx',
+  'components/reading-plans/my-plans.tsx',
+  'components/reading-plans/plan-results.tsx',
+  'components/reading-plans/ui.tsx',
+];
+
+const PLAN_SCREENS_ONLY = [
+  'common.onTrack',
+  'common.daysAhead',
+  'common.close',
+  'common.closeSheet',
+];
+
+const flat = (node: object, path = ''): Record<string, string> =>
+  Object.assign(
+    {},
+    ...Object.entries(node).map(([key, value]) =>
+      typeof value === 'string' ? { [path + key]: value } : flat(value, `${path}${key}.`)
+    )
+  );
+
+const valuesIn = (words: string) => (words.match(/\{\{\w+\}\}/g) ?? []).sort();
 
 describe('locales — reading_plans.*', () => {
   afterEach(async () => {
     await changeLanguage('en');
   });
 
-  it('has Spanish for every list chrome string the plans home screen uses', () => {
-    const source = readFileSync(join(__dirname, '../../app/plans/index.tsx'), 'utf8');
-    const keys = [
-      ...new Set(
-        [...source.matchAll(/t\(\s*'(reading_plans\.(?:common|home)\.[\w.]+)'/g)].map(
-          ([, key]) => key
-        )
-      ),
-    ];
-    const lookup = (path: string) =>
-      path
-        .split('.')
-        .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], es);
-    const missing = keys.filter(
-      (key) => lookup(key) === undefined && lookup(`${key}_one`) === undefined
-    );
+  describe.each(Object.entries({ es, de, fr, pt }))('the plans home in %s', (code, words) => {
+    const homeWords = HOME_SOURCES.flatMap((path) => {
+      const source = readFileSync(join(__dirname, '../..', path), 'utf8');
+      return [...source.matchAll(/'reading_plans\.((?:common|home|errors|plan)\.\w+)'/g)].map(
+        ([, key]) => key
+      );
+    });
 
-    expect(keys.length).toBeGreaterThan(10);
-    expect(missing).toEqual([]);
-  });
+    it('has every word of the home, with the same values to fill in', () => {
+      const english = flat(en.reading_plans);
+      const translated = flat(words.reading_plans);
+      const wanted = Object.keys(english).filter((key) => {
+        const word = key.replace(/_(one|other)$/, '');
+        return homeWords.includes(word) && !PLAN_SCREENS_ONLY.includes(word);
+      });
 
-  it.each(['fr', 'de', 'pt'])(
-    'falls back to English in %s, since plans ship in English only',
-    async (code) => {
+      expect(wanted.length).toBeGreaterThan(40);
+      expect(wanted.filter((key) => !translated[key])).toEqual([]);
+      for (const key of wanted) {
+        expect([key, valuesIn(translated[key])]).toEqual([key, valuesIn(english[key])]);
+      }
+    });
+
+    it('names the three shelves the home shows as rows', () => {
+      expect(Object.keys(words.reading_plans.shelves)).toEqual(
+        expect.arrayContaining(['by-book', 'short-plans', 'bible-in-a-year'])
+      );
+    });
+
+    it('is what the app shows', async () => {
       const i18n = await initI18n();
       await changeLanguage(code);
 
-      expect(i18n.t('reading_plans.home.myPlans')).toBe('My Plans');
-      expect(i18n.t('reading_plans.common.days', { count: 30 })).toBe('30 days');
-      expect(i18n.t('reading_plans.home.noMatchTitle', { query: 'hope' })).toBe(
-        'No plans match "hope"'
-      );
-    }
-  );
+      expect(i18n.t('reading_plans.home.topics')).toBe(words.reading_plans.home.topics);
+    });
+  });
 
   it('has a string for every failure message the plan actions report', async () => {
     const i18n = await initI18n();
