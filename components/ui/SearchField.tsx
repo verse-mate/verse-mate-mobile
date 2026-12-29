@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   },
   // With nothing typed there is no clear button, so the field needs its own right margin
   fieldEmpty: { paddingRight: pillSpecs.search.paddingHorizontal },
-  input: { fontSize: pillSpecs.search.fontSize },
+  input: { fontSize: pillSpecs.search.fontSize, outlineStyle: 'solid', outlineWidth: 0 },
   // A full-size tap box, flush with the pill's right end
   clear: {
     width: interaction.minTapSize,

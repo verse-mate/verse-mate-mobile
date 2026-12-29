@@ -58,6 +58,8 @@ export function PageHeader({
   const lineColor = header.lineColor;
   const [rightWidth, setRightWidth] = useState(TAP_BOX);
 
+  const sideWidth = Math.max(TAP_BOX, right ? rightWidth : 0);
+
   return (
     <View
       style={[
@@ -68,7 +70,7 @@ export function PageHeader({
       testID={testID}
     >
       <View style={[styles.row, { minHeight: header.height }]}>
-        <View style={styles.side}>
+        <View style={[styles.side, styles.sideStart, { flexBasis: sideWidth }]}>
           {onBack ? (
             <Tappable
               onPress={onBack}
@@ -91,7 +93,7 @@ export function PageHeader({
         >
           {title}
         </Text>
-        <View style={[styles.side, styles.sideEnd, right ? { minWidth: rightWidth } : null]}>
+        <View style={[styles.side, styles.sideEnd, { flexBasis: sideWidth }]}>
           {right ? (
             <View onLayout={({ nativeEvent }) => setRightWidth(nativeEvent.layout.width)}>
               {right}
@@ -117,10 +119,12 @@ const styles = StyleSheet.create({
   // Both sides grow alike, so the title is centred until it needs the room beside it
   side: {
     flexGrow: 1,
-    flexBasis: 0,
-    minWidth: TAP_BOX,
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  sideStart: {
+    flexShrink: 1000,
+    minWidth: TAP_BOX,
   },
   sideEnd: {
     justifyContent: 'flex-end',
