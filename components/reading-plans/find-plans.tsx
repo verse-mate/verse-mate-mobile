@@ -44,7 +44,7 @@ const AROUND_FEATURED = 252;
 const COVER_RATIO = 3 / 2;
 const DOT = 8;
 
-const KEEPS_FOCUS_AFTER_SEARCH =
+const keepsFocusAfterSearch = () =>
   Platform.OS === 'web' &&
   typeof window !== 'undefined' &&
   window.matchMedia('(pointer: fine)').matches;
@@ -134,7 +134,7 @@ export function FindPlans() {
           onBlur={({ target }) => {
             windowLeft.current = windowLostFocus(target);
           }}
-          blurOnSubmit={!KEEPS_FOCUS_AFTER_SEARCH}
+          blurOnSubmit={!keepsFocusAfterSearch()}
           onSubmitEditing={() => typed.trim() && show(typed)}
           onClear={clear}
           placeholder={t('reading_plans.home.searchPlans')}
@@ -233,6 +233,7 @@ function Carousel({ plans }: { plans: PlanCard[] }) {
           const end = contentOffset.x >= contentSize.width - layoutMeasurement.width - 1;
           setAt(end ? plans.length - 1 : Math.max(0, Math.round(contentOffset.x / step)));
         }}
+        style={styles.pictures}
         contentContainerStyle={styles.row}
         testID="plans-featured"
       >
@@ -392,6 +393,7 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: pageSpecs.sidePadding, gap: pageSpecs.itemGap },
   section: { gap: pageSpecs.labelGap },
   carousel: { gap: spacing.md },
+  pictures: { flexGrow: 0 },
   waiting: { marginHorizontal: pageSpecs.sidePadding, borderRadius: radii.lg },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
   dot: { width: DOT, height: DOT, borderRadius: radii.full },

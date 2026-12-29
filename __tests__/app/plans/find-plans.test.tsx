@@ -7,9 +7,11 @@ import {
   type MeasureLayoutOnSuccessCallback,
   Platform,
   ScrollView,
+  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 import PlanShelfScreen from '@/app/plans/shelf/[shelf]';
 import { FindPlans, Topics } from '@/components/reading-plans/find-plans';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
@@ -20,9 +22,13 @@ const BASE = 'http://localhost:4000/reading-plans';
 const PHONE = { width: 390, height: 844, scale: 3, fontScale: 1 };
 
 let mockShelf = '';
+let mockInFront = true;
 
 jest.mock('expo-router', () => ({
-  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual('react').useEffect(() => {
+      if (mockInFront) effect();
+    }, [effect, mockInFront]),
   router: { push: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: () => ({ shelf: mockShelf }),
 }));
@@ -61,16 +67,25 @@ const topicPlans = (count: number) =>
     coverStyle: 'ink' as const,
   }));
 
-const show = (what: 'find' | 'list') =>
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <PlanProgressProvider today={() => '2026-12-28'}>
-        {what === 'find' ? <FindPlans /> : <PlanShelfScreen />}
-      </PlanProgressProvider>
-    </QueryClientProvider>
-  );
+let client: QueryClient;
+const catalogRead = () =>
+  client
+    .getQueryCache()
+    .getAll()
+    .some((query) => query.state.data);
+
+const page = (what: 'find' | 'list') => (
+  <QueryClientProvider client={client}>
+    <PlanProgressProvider today={() => '2026-12-28'}>
+      {what === 'find' ? <FindPlans /> : <PlanShelfScreen />}
+    </PlanProgressProvider>
+  </QueryClientProvider>
+);
+
+const show = (what: 'find' | 'list') => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(page(what));
+};
 
 const open = (slug: string) => {
   mockShelf = slug;
@@ -84,8 +99,19 @@ const send = (words: string) => {
 
 const FIND_PLANS = { pathname: '/plans', params: { tab: 'find' } };
 
+let web: { restore: () => void } | undefined;
+const onTheWeb = () => {
+  web = jest.replaceProperty(Platform, 'OS', 'web');
+};
+
+afterEach(() => {
+  web?.restore();
+  web = undefined;
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
+  mockInFront = true;
   Dimensions.set({ window: PHONE });
 });
 
@@ -172,13 +198,12 @@ describe('Featured', () => {
     serve(shelf('featured', 4));
     show('find');
     const second = await screen.findByTestId('plans-featured-featured-2');
-    const web = jest.replaceProperty(Platform, 'OS', 'web');
+    onTheWeb();
 
     fireEvent(second, 'focus', { target: { matches: () => false } });
     expect(scrollTo).not.toHaveBeenCalled();
     fireEvent(second, 'focus', { target: { matches: () => true } });
     expect(scrollTo).toHaveBeenCalledTimes(1);
-    web.restore();
   });
 
   it('shows one plan with no dots and no place', async () => {
@@ -188,6 +213,26 @@ describe('Featured', () => {
     expect(await screen.findByLabelText('featured 1, 7 days')).toBeTruthy();
     expect(screen.queryByTestId('plans-featured-dots')).toBeNull();
   });
+
+  it.each([1, 4])(
+    'leaves the search field where it stood while loading, with %d plans',
+    async (count) => {
+      serve(shelf('featured', count));
+      show('find');
+      const styleOf = (view: ReactTestInstance) => StyleSheet.flatten(view.props.style);
+      const waiting = screen.getByTestId('plans-featured-loading');
+      const [picture, dot] = waiting
+        .findAll((view) => typeof view.type === 'string')
+        .map((view) => styleOf(view)?.height)
+        .filter(Boolean);
+
+      const height = picture + styleOf(waiting).gap + dot;
+
+      let area: ReactTestInstance | null = await screen.findByTestId('plans-featured');
+      while (area && !styleOf(area)?.minHeight) area = area.parent;
+      expect(area && styleOf(area).minHeight).toBe(height);
+    }
+  );
 
   it('has dots only when the plans do not all fit', async () => {
     serve(shelf('featured', 2));
@@ -307,6 +352,18 @@ describe('Shelves', () => {
     }
   );
 
+  it('leaves an address it does not know only once the page is in front', async () => {
+    mockInFront = false;
+    serve(shelf('by-book', 4));
+    const { rerender } = open('nothing-here');
+    await waitFor(() => expect(catalogRead()).toBe(true));
+    expect(router.dismissTo).not.toHaveBeenCalled();
+
+    mockInFront = true;
+    rerender(page('list'));
+    expect(router.dismissTo).toHaveBeenCalledWith(FIND_PLANS);
+  });
+
   it('keeps the address when the list cannot load, and loads it from Retry', async () => {
     serve(shelf('by-book', 4));
     server.use(http.get(`${BASE}/catalog`, () => HttpResponse.error(), { once: true }));
@@ -366,8 +423,8 @@ describe('Search', () => {
       jest.spyOn(View.prototype, 'measureLayout').mockReset();
     });
 
-    const page = () => screen.getByTestId('plans-find-page');
-    const grows = () => fireEvent(page(), 'contentSizeChange', 390, 900);
+    const scroller = () => screen.getByTestId('plans-find-page');
+    const grows = () => fireEvent(scroller(), 'contentSizeChange', 390, 900);
 
     it('brings the field to the top when it is tapped', async () => {
       show('find');
@@ -376,6 +433,42 @@ describe('Search', () => {
       fireEvent(screen.getByTestId('plans-search'), 'focus');
 
       expect(scrollTo).toHaveBeenLastCalledWith({ y: AT_FIELD, animated: true });
+    });
+
+    it('stays put when the browser window comes back, and moves when the field is really left', async () => {
+      show('find');
+      await screen.findByTestId('plans-featured');
+      const field = screen.getByTestId('plans-search');
+      const target = {};
+      onTheWeb();
+      const leave = (activeElement: unknown) => {
+        Object.assign(globalThis, { document: { activeElement } });
+        fireEvent(field, 'blur', { target });
+        Object.assign(globalThis, { document: undefined });
+      };
+
+      leave(target);
+      fireEvent(field, 'focus');
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      leave({});
+      fireEvent(field, 'focus');
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['with a mouse', true, false],
+      ['touched by a finger', false, true],
+    ])('after Enter in a browser %s, leaves the field: %s', async (_kind, fine, leaves) => {
+      onTheWeb();
+      const { matchMedia } = globalThis.window;
+      Object.assign(globalThis.window, { matchMedia: () => ({ matches: fine }) });
+      try {
+        show('find');
+        expect(screen.getByTestId('plans-search').props.blurOnSubmit).toBe(leaves);
+      } finally {
+        Object.assign(globalThis.window, { matchMedia });
+      }
     });
 
     it('keeps the field at the top as the results take the place of the pictures, and once only', async () => {
@@ -399,7 +492,7 @@ describe('Search', () => {
       await screen.findByTestId('plans-featured');
 
       send('jesus');
-      fireEvent(page(), 'scrollBeginDrag');
+      fireEvent(scroller(), 'scrollBeginDrag');
       grows();
 
       expect(scrollTo).not.toHaveBeenCalled();
