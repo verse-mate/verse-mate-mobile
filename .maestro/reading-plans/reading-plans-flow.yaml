@@ -27,16 +27,16 @@ tags:
 
 - extendedWaitUntil:
     visible:
-      id: "plans-active-.*|plans-find-a-plan"
+      id: "plans-active-.*|plans-leading-.*|plans-search"
     timeout: 15000
 
 - runFlow:
     when:
       visible:
-        id: "plans-active-holy-week"
+        id: "plans-(active|leading)-holy-week"
     commands:
       - tapOn:
-          id: "plans-active-holy-week"
+          id: "plans-(active|leading)-holy-week"
       - extendedWaitUntil:
           visible:
             id: "plan-day-menu"

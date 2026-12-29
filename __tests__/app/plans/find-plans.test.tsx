@@ -2,7 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
-import { Dimensions } from 'react-native';
+import {
+  Dimensions,
+  type MeasureLayoutOnSuccessCallback,
+  Platform,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import PlanShelfScreen from '@/app/plans/shelf/[shelf]';
 import { FindPlans, Topics } from '@/components/reading-plans/find-plans';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
@@ -15,7 +22,7 @@ const PHONE = { width: 390, height: 844, scale: 3, fontScale: 1 };
 let mockShelf = '';
 
 jest.mock('expo-router', () => ({
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
   router: { push: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: () => ({ shelf: mockShelf }),
 }));
@@ -82,6 +89,37 @@ beforeEach(() => {
   Dimensions.set({ window: PHONE });
 });
 
+describe('the order of the page', () => {
+  it('goes from the pictures to the search field, the topics and the rows, with no empty row', async () => {
+    serve(
+      shelf('by-book', 1, 'By book'),
+      shelf('empty', 0, 'Empty'),
+      shelf('by-theme', 1),
+      shelf('featured', 1)
+    );
+    show('find');
+    await screen.findByTestId('plans-featured');
+
+    const page = JSON.stringify(screen.toJSON());
+    const places = ['featured 1, 7 days', '"plans-search"', 'Topics', 'By book'].map((part) =>
+      page.indexOf(part)
+    );
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(screen.queryByText('Empty')).toBeNull();
+  });
+
+  it('holds the place of the pictures while the plans load, and lets it go when they cannot', async () => {
+    server.use(http.get(`${BASE}/catalog`, () => HttpResponse.error()));
+    show('find');
+    expect(screen.getByTestId('plans-featured-loading')).toBeTruthy();
+
+    expect(await screen.findByTestId('plans-retry')).toBeTruthy();
+    expect(screen.queryByTestId('plans-featured-loading')).toBeNull();
+    expect(screen.getByTestId('plans-search')).toBeTruthy();
+  });
+});
+
 describe('Featured', () => {
   it('tells a screen reader each plan with its length and place, and opens it', async () => {
     serve(shelf('featured', 4));
@@ -114,6 +152,33 @@ describe('Featured', () => {
     expect(screen.getByTestId('plans-featured-at-2')).toBeTruthy();
     scrollTo(card * 4 + 68 - PHONE.width);
     expect(screen.getByTestId('plans-featured-at-4')).toBeTruthy();
+  });
+
+  it('brings the picture a keyboard reaches into view', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    serve(shelf('featured', 4));
+    show('find');
+    const fourth = await screen.findByTestId('plans-featured-featured-4');
+    const card = fourth.props.style.width;
+
+    fireEvent(fourth, 'focus', { target: 1 });
+
+    expect(scrollTo).toHaveBeenCalledWith({ x: 3 * (card + 12), animated: false });
+  });
+
+  it('stays still under a mouse on the web, so that the click opens the plan', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    scrollTo.mockClear();
+    serve(shelf('featured', 4));
+    show('find');
+    const second = await screen.findByTestId('plans-featured-featured-2');
+    const web = jest.replaceProperty(Platform, 'OS', 'web');
+
+    fireEvent(second, 'focus', { target: { matches: () => false } });
+    expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent(second, 'focus', { target: { matches: () => true } });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    web.restore();
   });
 
   it('shows one plan with no dots and no place', async () => {
@@ -215,7 +280,10 @@ describe('Shelves', () => {
     const card = screen.getByLabelText('new-this-month 1, 7 days');
     expect(within(card).queryByTestId('plan-cover-image')).toBeNull();
     fireEvent.press(card);
-    expect(router.push).toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/plans/[slug]',
+      params: { slug: 'new-this-month-1', source: 'catalog' },
+    });
   });
 
   it('lists every plan of a shelf with their number, and goes back to Find Plans', async () => {
@@ -229,10 +297,10 @@ describe('Shelves', () => {
     expect(router.dismissTo).toHaveBeenCalledWith(FIND_PLANS);
   });
 
-  it.each(['nothing-here', 'featured', 'by-theme'])(
+  it.each(['nothing-here', 'featured', 'by-theme', 'empty'])(
     'sends the address of %s to Find Plans',
     async (slug) => {
-      serve(shelf('featured', 4), shelf('by-theme', 4), shelf('by-book', 4));
+      serve(shelf('featured', 4), shelf('by-theme', 4), shelf('by-book', 4), shelf('empty', 0));
       open(slug);
 
       await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith(FIND_PLANS));
@@ -273,6 +341,85 @@ describe('Search', () => {
     }
     fireEvent.changeText(screen.getByTestId('plans-search'), 'hope');
     expect(screen.getByTestId('plans-result-jesus-2')).toBeTruthy();
+  });
+
+  describe('where the page stands', () => {
+    const FIELD_AT = 420;
+    const AT_FIELD = FIELD_AT - 12;
+    let scrollTo: jest.SpyInstance;
+    let focus: jest.SpyInstance;
+
+    beforeEach(() => {
+      scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+      focus = jest.spyOn(TextInput.prototype, 'focus').mockImplementation(() => {});
+      jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReturnValue({} as never);
+      jest
+        .spyOn(View.prototype, 'measureLayout')
+        .mockImplementation((_page, place) =>
+          (place as MeasureLayoutOnSuccessCallback)(0, FIELD_AT, 390, 48)
+        );
+    });
+
+    afterEach(() => {
+      for (const spy of [scrollTo, focus]) spy.mockReset();
+      jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReset();
+      jest.spyOn(View.prototype, 'measureLayout').mockReset();
+    });
+
+    const page = () => screen.getByTestId('plans-find-page');
+    const grows = () => fireEvent(page(), 'contentSizeChange', 390, 900);
+
+    it('brings the field to the top when it is tapped', async () => {
+      show('find');
+      await screen.findByTestId('plans-featured');
+
+      fireEvent(screen.getByTestId('plans-search'), 'focus');
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: AT_FIELD, animated: true });
+    });
+
+    it('keeps the field at the top as the results take the place of the pictures, and once only', async () => {
+      answer(...plans(2, 'jesus'));
+      show('find');
+      await screen.findByTestId('plans-featured');
+      grows();
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      send('jesus');
+      grows();
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: AT_FIELD, animated: false });
+
+      grows();
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the page to a reader who scrolls before the results come', async () => {
+      answer(...plans(2, 'jesus'));
+      show('find');
+      await screen.findByTestId('plans-featured');
+
+      send('jesus');
+      fireEvent(page(), 'scrollBeginDrag');
+      grows();
+
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('clears back to the field, ready to type, with the field still at the top', async () => {
+      answer(...plans(1, 'jesus'));
+      show('find');
+      await screen.findByTestId('plans-featured');
+      send('jesus');
+      await screen.findByTestId('plans-result-jesus-1');
+      grows();
+      scrollTo.mockClear();
+
+      fireEvent.press(screen.getByTestId('plans-search-clear'));
+      grows();
+
+      expect(focus).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: AT_FIELD, animated: false });
+    });
   });
 
   it('says that no plan matches', async () => {

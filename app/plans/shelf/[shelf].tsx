@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { PlanResults, useShelfTitle } from '@/components/reading-plans/plan-results';
@@ -18,9 +18,11 @@ export default function PlanShelfScreen() {
   const catalog = usePlanCatalog();
   const list = catalog.data && planListOf(catalog.data.shelves, shelf);
   const unknown = catalog.isSuccess && !list;
-  useEffect(() => {
-    if (unknown) toFindPlans();
-  }, [unknown]);
+  useFocusEffect(
+    useCallback(() => {
+      if (unknown) toFindPlans();
+    }, [unknown])
+  );
   return (
     <View style={[styles.flex, { backgroundColor: colors.backgroundPage }]}>
       <Header title={list ? titleOf(list) : t('reading_plans.common.title')} onBack={toFindPlans} />

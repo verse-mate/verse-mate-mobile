@@ -203,7 +203,7 @@ function CompleteHead({ run }: { run: Run }) {
   return (
     <>
       <View style={styles.centerSelf}>
-        <PlanCover slug={run.slug} title={run.title} size="card" />
+        <PlanCover slug={run.slug} title={run.title} size="moment" />
       </View>
       <Animated.View
         entering={ZoomIn.duration(320)}

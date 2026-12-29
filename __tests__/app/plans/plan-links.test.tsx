@@ -20,9 +20,11 @@ import * as NativeIntent from '@/app/+native-intent';
 import Start from '@/app/index';
 import * as PlansLayout from '@/app/plans/_layout';
 import Devotional from '@/app/plans/devotional';
+import PlansHome from '@/app/plans/index';
 import PlanDay from '@/app/plans/run/[subscriptionId]';
 import PlanSettings from '@/app/plans/run/[subscriptionId]/settings';
 import { returnToPlanDay } from '@/components/reading-plans/open-segment';
+import * as Announce from '@/lib/announce';
 import * as TokenStorage from '@/lib/auth/token-storage';
 import { OPENED_FROM_OUTSIDE } from '@/utils/open-from-outside';
 import {
@@ -42,6 +44,7 @@ jest.mock('@/lib/audio/expoAudioEngine', () => ({
 jest.mock('@/services/offline/forget-user-data', () => ({
   adoptKeptSyncQueue: async () => {},
   forgetOfflineUserData: async () => {},
+  forgetReadingHistory: async () => {},
 }));
 jest.mock('@/lib/perf', () => ({
   ...jest.requireActual('@/lib/perf'),
@@ -114,6 +117,7 @@ const SCREENS = {
   'plans/_layout': PlansLayout as never,
   'plans/index': at('home'),
   'plans/[slug]': at('plan'),
+  'plans/shelf/[shelf]': at('list'),
   'plans/devotional': at('devotional'),
   'plans/streak': at('streak'),
   'plans/run/[subscriptionId]': at('day'),
@@ -166,6 +170,7 @@ beforeEach(async () => {
 const LINKS: [string, string, Record<string, string>][] = [
   ['/plans?tab=find', '/plans', { tab: 'find' }],
   ['/plans/hope', '/plans/hope', { slug: 'hope' }],
+  ['/plans/shelf/by-book', '/plans/shelf/by-book', { shelf: 'by-book' }],
   ['/plans/run/r1?day=2', '/plans/run/r1', { subscriptionId: 'r1', day: '2' }],
   ['/plans/run/r1/settings', '/plans/run/r1/settings', { subscriptionId: 'r1' }],
   [
@@ -305,6 +310,7 @@ const CHAPTER = 'bible/[bookId]/[chapterNumber]';
 const CHAIN: Record<string, string[]> = {
   '/plans': [HOME],
   '/plans/hope': [HOME, '[slug]'],
+  '/plans/shelf/by-book': [HOME, 'shelf/[shelf]'],
   '/plans/run/r1?day=2': [HOME, 'run/[subscriptionId]'],
   '/plans/run/r1/settings': [HOME, 'run/[subscriptionId]/settings'],
   '/plans/devotional?plan=r1&day=1&seg=0': [HOME, 'devotional'],
@@ -513,4 +519,39 @@ describe('a link to a run, on the real plan screens', () => {
     await screen.findByTestId('plan-day-strip', {}, { timeout: 10000 });
     expect(here.path).not.toBe('/plans');
   }, 20000);
+
+  describe('and the real plans home', () => {
+    const WITH_HOME = { ...REAL, 'plans/index': PlansHome };
+    const tabOpen = (tab: string) =>
+      screen.getByTestId(`plans-tab-${tab}`).props.accessibilityState.selected;
+
+    it('opens Find Plans in silence behind a linked plan, for a reader with no plan', async () => {
+      resetMockReadingPlans();
+      jest.spyOn(TokenStorage, 'getAccessToken').mockResolvedValue('saved');
+      server.use(
+        http.get('*/auth/session', () =>
+          HttpResponse.json({ id: MOCK_ACCOUNT, email: 'a@example.com' })
+        )
+      );
+      const announce = jest.spyOn(Announce, 'announce').mockImplementation(() => {});
+      await launch('versemate:///plans/hope', '/plans/hope', WITH_HOME);
+      expect(here.path).toBe('/plans/hope');
+
+      await back();
+
+      await waitFor(() => expect(tabOpen('find')).toBe(true));
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it('moves an open home from Find Plans to My Plans when a run needs the reader to sign in', async () => {
+      setMockReadingPlansAccount(null);
+      await launch(null, '/plans', WITH_HOME);
+      await waitFor(() => expect(tabOpen('find')).toBe(true));
+
+      await receive(`versemate:///plans/run/${RUN}?day=1`);
+
+      await waitFor(() => expect(tabOpen('my')).toBe(true));
+      expect(screen.getByText('Sign in to start a plan')).toBeTruthy();
+    });
+  });
 });

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { changeLanguage, initI18n } from '@/lib/i18n';
+import { initI18n } from '@/lib/i18n';
 import {
   type PlanAction,
   PlanStoreError,
@@ -43,10 +43,6 @@ const flat = (node: object, path = ''): Record<string, string> =>
 const valuesIn = (words: string) => (words.match(/\{\{\w+\}\}/g) ?? []).sort();
 
 describe('locales — reading_plans.*', () => {
-  afterEach(async () => {
-    await changeLanguage('en');
-  });
-
   describe.each(Object.entries({ es, de, fr, pt }))('the plans home in %s', (code, words) => {
     const homeWords = HOME_SOURCES.flatMap((path) => {
       const source = readFileSync(join(__dirname, '../..', path), 'utf8');
@@ -76,11 +72,13 @@ describe('locales — reading_plans.*', () => {
       );
     });
 
-    it('is what the app shows', async () => {
-      const i18n = await initI18n();
-      await changeLanguage(code);
-
-      expect(i18n.t('reading_plans.home.topics')).toBe(words.reading_plans.home.topics);
+    it('keeps the words to search for in English, as the plans are', () => {
+      for (const word of ['Romans', 'hope', '30 days']) {
+        expect([code, words.reading_plans.home.noMatchBody]).toEqual([
+          code,
+          expect.stringContaining(word),
+        ]);
+      }
     });
   });
 

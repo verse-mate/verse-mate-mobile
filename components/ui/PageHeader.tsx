@@ -3,8 +3,8 @@
  *
  * The one top bar for pages opened from the menu (Bookmarks, Notes, Highlights, Settings,
  * Downloads, About, Giving, Help and their sub-pages): a back arrow on the page margin, the
- * title centred between two equal side slots, an optional slot on the right, and the app's
- * hairline underneath.
+ * title centred while there is room, an optional slot on the right, and the app's hairline
+ * underneath.
  *
  * It has no background of its own unless one is passed, so it always sits on the page's surface
  * and never reads as a band of a different colour. Sizes and colours come from the header and
@@ -30,7 +30,7 @@ export interface PageHeaderProps {
   backTestID?: string;
   /** Defaults to the app's "Go back" */
   backAccessibilityLabel?: string;
-  /** Something on the right (an action, a counter). The title stays centred */
+  /** Something on the right (an action, a counter). The title stays centred while there is room */
   right?: ReactNode;
   /** Only when the header must differ from the page under it */
   backgroundColor?: string;

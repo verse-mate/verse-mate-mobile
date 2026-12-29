@@ -3,10 +3,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import PlansHome from '@/app/plans/index';
 import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { announce } from '@/lib/announce';
+import { changeLanguage, initI18n } from '@/lib/i18n';
 import type { GetReadingPlansMeResponse } from '@/src/api/generated/types.gen';
 import {
   mockRunId,
@@ -447,6 +449,25 @@ describe('Reading Plans home', () => {
       await stays('my');
     });
 
+    it.each([
+      ['a reader with no plan, with its notice', true, 'You no longer follow that plan'],
+      ['a signed-out reader, with its invitation', false, 'Sign in to start a plan'],
+    ])(
+      'opens My Plans when sent back to it from the page in front, for %s',
+      async (_who, signedIn, words) => {
+        mockInFront = false;
+        const home = renderHome(signedIn);
+        await findPlansOpen();
+
+        mockInFront = true;
+        mockParams = signedIn ? { notice: 'no-longer-followed' } : { tab: 'my' };
+        home.rerender(<PlansHome />);
+
+        expect(await screen.findByText(words)).toBeTruthy();
+        await stays('my');
+      }
+    );
+
     it('opens the tab a link names and keeps it when the plans come', async () => {
       await startPlan();
       mockParams = { tab: 'find' };
@@ -495,6 +516,72 @@ describe('Reading Plans home', () => {
     });
   });
 
+  it('speaks the language of the reader', async () => {
+    await initI18n();
+    await changeLanguage('pt');
+    try {
+      follow(
+        { slug: 'first', title: 'First', day_due: 12 },
+        { slug: 'later', title: 'Later', start_date: '2027-01-04', completed_days: 0 }
+      );
+      server.use(
+        http.get(`${BASE}/catalog`, () =>
+          HttpResponse.json({
+            language_code: 'en',
+            shelves: ['by-theme', 'by-book'].map((slug) => ({
+              slug,
+              title: slug,
+              plans: [1, 2, 3, 4].map((n) => ({
+                slug: `${slug}-${n}`,
+                title: `${slug} ${n}`,
+                duration_days: 7,
+                cover_style: 'ink',
+              })),
+            })),
+          })
+        )
+      );
+      renderHome(true);
+
+      const leading = await screen.findByTestId('plans-leading-first');
+      expect(within(leading).getByText('Dia 12 de 30')).toBeTruthy();
+      expect(within(leading).getByText('Ir para hoje')).toBeTruthy();
+      expect(screen.getByText(/^Começa em 4 de janeiro/)).toBeTruthy();
+
+      fireEvent.press(screen.getByText('Buscar planos'));
+      expect(await screen.findByText('Temas')).toBeTruthy();
+      expect(screen.getByText('Ver todos')).toBeTruthy();
+      expect(screen.getByText('Por livro')).toBeTruthy();
+      expect(screen.getByLabelText('by-book 1, 7 dias')).toBeTruthy();
+    } finally {
+      await changeLanguage('en');
+    }
+  });
+
+  describe('the tabs on a narrow phone', () => {
+    const PHONE = Dimensions.get('window');
+    afterEach(() => act(() => Dimensions.set({ window: PHONE })));
+
+    it.each([
+      [320, 1, 'auto', 1.2],
+      [390, 1.3, 'auto', 1.3],
+      [390, 1, 0, 1.3],
+    ])(
+      'at %d wide and text at %d give each name %s to start from',
+      (width, fontScale, basis, most) => {
+        Dimensions.set({ window: { ...PHONE, width, fontScale } });
+        renderHome(false);
+
+        const tab = screen.getByTestId('plans-tab-find');
+        expect(StyleSheet.flatten(tab.props.style)).toMatchObject({
+          flexGrow: 1,
+          flexBasis: basis,
+        });
+        expect(within(tab).getByText('Find Plans').props.maxFontSizeMultiplier).toBe(most);
+      }
+    );
+  });
+
   describe('the plan that leads', () => {
     it('leads with the first begun plan and lists the others, each opening its run', async () => {
       follow(
@@ -510,6 +597,10 @@ describe('Reading Plans home', () => {
         'plans-active-later',
         'plans-active-second',
       ]);
+      const [later, second] = screen.getAllByTestId(/^plans-active-/);
+      expect(within(later).getByText('Starts January 4')).toBeTruthy();
+      expect(within(second).getByText('Day 8 of 30')).toBeTruthy();
+      expect(within(second).getByRole('progressbar').props.accessibilityValue.now).toBe(10);
       fireEvent.press(within(leading).getByText('Go to Today'));
       expect(router.push).toHaveBeenLastCalledWith(`/plans/run/${mockRunId(2)}`);
       fireEvent.press(screen.getByTestId('plans-active-second'));
@@ -525,6 +616,18 @@ describe('Reading Plans home', () => {
       expect(within(leading).queryByRole('progressbar')).toBeNull();
       fireEvent.press(within(leading).getByText('Open Day 1'));
       expect(router.push).toHaveBeenLastCalledWith(`/plans/run/${mockRunId(1)}`);
+    });
+
+    it('takes a plan that starts today as begun', async () => {
+      follow(
+        { slug: 'later', start_date: '2026-12-09', completed_days: 0 },
+        { slug: 'new', start_date: TODAY, day_due: 1, completed_days: 0, progress_percent: 0 }
+      );
+      renderHome(true);
+
+      const leading = await screen.findByTestId('plans-leading-new');
+      expect(within(leading).getByText('Day 1 of 30')).toBeTruthy();
+      expect(within(leading).getByText('Go to Today')).toBeTruthy();
     });
 
     it('shows the bar of a plan that has not begun once one of its days is read', async () => {

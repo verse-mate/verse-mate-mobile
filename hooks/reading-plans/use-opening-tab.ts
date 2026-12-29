@@ -22,14 +22,14 @@ export function useOpeningTab({
   }, [named]);
 
   useEffect(() => {
-    if (!inFront || chosen) return;
+    if (!inFront || chosen || named) return;
     if (!answer) {
       waited.current = true;
       return;
     }
     if (waited.current && answer !== 'my') onLateSwitch();
     setChosen(answer);
-  }, [inFront, chosen, answer, onLateSwitch]);
+  }, [inFront, chosen, named, answer, onLateSwitch]);
 
   const keep = useCallback(() => setChosen((current) => current ?? tab), [tab]);
 

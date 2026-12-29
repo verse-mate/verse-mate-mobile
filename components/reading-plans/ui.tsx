@@ -166,6 +166,8 @@ export function Tabs<T extends string>({
   const { width, fontScale } = useWindowDimensions();
   const hydrated = useSyncExternalStore(neverChanges, inTheApp, inTheWebExport);
   const tight = hydrated && width / Math.min(fontScale, header.maxFontScale) < TIGHT_TABS_BELOW;
+  const labelScale =
+    tight && width < TIGHT_TABS_BELOW ? TIGHT_TABS_FONT_SCALE : header.maxFontScale;
   // The gold pill slides to the tab that was tapped
   const slide = useSwitcherSlide(
     Math.max(
@@ -207,7 +209,7 @@ export function Tabs<T extends string>({
                   activeColor={colors.onGold}
                   inactiveColor={colors.textPrimary}
                   numberOfLines={1}
-                  maxFontSizeMultiplier={tight ? TIGHT_TABS_FONT_SCALE : header.maxFontScale}
+                  maxFontSizeMultiplier={labelScale}
                   style={[
                     styles.tabText,
                     on
@@ -236,6 +238,7 @@ export const PLAN_BAR_CIRCLE = 44;
 
 const COVER_SIZES = {
   card: { width: 216, height: 144 },
+  moment: { width: 148, height: 96 },
   // The picture at the start of a plan's row in a card. Its corners are tighter than the card's
   // (8 inside 14), so the card's corner wraps it: a corner inside another has to be the smaller
   row: { width: 64, height: 64, borderRadius: radii.md },
@@ -294,7 +297,7 @@ export function PlanCover({
       ) : (
         <Icon
           name="book-outline"
-          size={size === 'card' ? iconSizes.dialog : iconSizes.control}
+          size={size === 'card' || size === 'moment' ? iconSizes.dialog : iconSizes.control}
           color={colors.textTertiary}
         />
       )}
@@ -771,7 +774,7 @@ const styles = StyleSheet.create({
     paddingBottom: pillSpecs.switcher.bandGap,
   },
   tabTrack: {
-    // Full width, the tabs sharing it equally, like every other tab switcher
+    // Full width, like every other tab switcher
     flex: 1,
     flexDirection: 'row',
     gap: pillSpecs.switcher.inset,
@@ -780,7 +783,9 @@ const styles = StyleSheet.create({
     borderRadius: pillSpecs.radius,
   },
   tabArea: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     height: pillSpecs.switcher.height,
     marginVertical: -pillSpecs.switcher.inset,
     justifyContent: 'center',

@@ -42,6 +42,18 @@ const FEATURED_MAX_SHARE_OF_HEIGHT = 0.4;
 const FEATURED_MIN_HEIGHT = 120;
 const AROUND_FEATURED = 252;
 const COVER_RATIO = 3 / 2;
+const DOT = 8;
+
+const KEEPS_FOCUS_AFTER_SEARCH =
+  Platform.OS === 'web' &&
+  typeof window !== 'undefined' &&
+  window.matchMedia('(pointer: fine)').matches;
+
+const reachedByKeyboard = (target: unknown) =>
+  Platform.OS !== 'web' || (target as HTMLElement).matches(':focus-visible');
+
+const windowLostFocus = (target: unknown) =>
+  Platform.OS === 'web' && document.activeElement === target;
 
 const openList = (slug: string) =>
   router.push({ pathname: '/plans/shelf/[shelf]', params: { shelf: slug } });
@@ -54,6 +66,7 @@ export function FindPlans() {
   const input = useRef<TextInputInstance>(null);
   const field = useRef<ViewInstance>(null);
   const holdFieldAtTop = useRef(false);
+  const windowLeft = useRef(false);
   const reduceMotion = useReducedMotion();
   const catalog = usePlanCatalog();
   const search = usePlanSearch(query);
@@ -115,8 +128,13 @@ export function FindPlans() {
             setTyped(value);
             if (!value.trim() && searching) clear();
           }}
-          onFocus={() => showField(!reduceMotion)}
-          blurOnSubmit={Platform.OS !== 'web'}
+          onFocus={() => {
+            if (!windowLeft.current) showField(!reduceMotion);
+          }}
+          onBlur={({ target }) => {
+            windowLeft.current = windowLostFocus(target);
+          }}
+          blurOnSubmit={!KEEPS_FOCUS_AFTER_SEARCH}
           onSubmitEditing={() => typed.trim() && show(typed)}
           onClear={clear}
           placeholder={t('reading_plans.home.searchPlans')}
@@ -199,9 +217,10 @@ function Carousel({ plans }: { plans: PlanCard[] }) {
   const [at, setAt] = useState(0);
   const row = useRef<ScrollViewInstance>(null);
   const step = card + pageSpecs.itemGap;
+  const minHeight = useFeaturedWidth(false) / COVER_RATIO + spacing.md + DOT;
   const allShown = plans.length * step + pageSpecs.sidePadding * 2 - pageSpecs.itemGap <= width;
   return (
-    <View style={styles.carousel}>
+    <View style={[styles.carousel, { minHeight }]}>
       <ScrollView
         ref={row}
         horizontal
@@ -227,7 +246,11 @@ function Carousel({ plans }: { plans: PlanCard[] }) {
               accessibilityRole="button"
               accessibilityLabel={one ? name : `${name}, ${place}`}
               onPress={() => openPlan(plan.slug, 'catalog')}
-              onFocus={() => row.current?.scrollTo({ x: i * step, animated: false })}
+              onFocus={({ target }) => {
+                if (reachedByKeyboard(target)) {
+                  row.current?.scrollTo({ x: i * step, animated: false });
+                }
+              }}
               style={{ width: card }}
               testID={`plans-featured-${plan.slug}`}
             >
@@ -371,7 +394,7 @@ const styles = StyleSheet.create({
   carousel: { gap: spacing.md },
   waiting: { marginHorizontal: pageSpecs.sidePadding, borderRadius: radii.lg },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
-  dot: { width: 8, height: 8, borderRadius: radii.full },
+  dot: { width: DOT, height: DOT, borderRadius: radii.full },
   dotOn: { width: 24 },
   tiles: { flexDirection: 'column', paddingHorizontal: pageSpecs.sidePadding, gap: spacing.sm },
   tileRow: { flexDirection: 'row', gap: pageSpecs.itemGap },

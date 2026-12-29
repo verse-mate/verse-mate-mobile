@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
+import { type MeasureLayoutOnSuccessCallback, ScrollView, View } from 'react-native';
 import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
@@ -153,6 +154,50 @@ describe('day screen status', () => {
   });
 });
 
+describe('the strip of days', () => {
+  const CELL = 80;
+  const STEP = 90;
+  const placeOf = (day: number) => 20 + (day - 1) * STEP;
+  let scrollTo: jest.SpyInstance;
+
+  beforeEach(() => {
+    scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReturnValue({} as never);
+    jest.spyOn(View.prototype, 'measureLayout').mockImplementation(function (
+      this: { props: { testID?: string } },
+      ...[, place]: unknown[]
+    ) {
+      const day = Number(this.props.testID?.replace('plan-strip-day-', ''));
+      (place as MeasureLayoutOnSuccessCallback)(placeOf(day), 0, CELL, CELL);
+    });
+  });
+
+  afterEach(() => {
+    scrollTo.mockReset();
+    jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReset();
+    jest.spyOn(View.prototype, 'measureLayout').mockReset();
+  });
+
+  it('opens at the selected day wherever its cell stands, and moves to the next one chosen', async () => {
+    await startRun('2026-12-08');
+    mockParams = { subscriptionId: RUN, day: '7' };
+    const { rerender } = renderScreen();
+    const strip = await screen.findByTestId('plan-day-strip');
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    fireEvent(strip, 'contentSizeChange', 3000, 90);
+
+    const [{ x, animated }] = scrollTo.mock.lastCall;
+    expect(animated).toBe(false);
+    expect(x).toBeGreaterThan(placeOf(4));
+    expect(x).toBeLessThan(placeOf(7));
+
+    mockParams = { subscriptionId: RUN, day: '20' };
+    rerender(<PlanDayScreen />);
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: x + 13 * STEP, animated: true });
+  });
+});
+
 describe('ticking on the day screen', () => {
   it('ticks a missed day late, recording the segment and the late day once', async () => {
     await startRun('2026-12-04');
@@ -160,9 +205,11 @@ describe('ticking on the day screen', () => {
     mockParams = { subscriptionId: RUN, day: '3' };
     renderScreen();
 
-    fireEvent.press(await screen.findByLabelText('Mark Luke 3 as read'));
+    expect(await screen.findByLabelText('Day 3, Sunday, December 6, missed')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Mark Luke 3 as read'));
 
     await waitFor(() => expect(screen.getByLabelText('Mark Luke 3 as read')).toBeChecked());
+    expect(await screen.findByLabelText('Day 3, Sunday, December 6, finished')).toBeTruthy();
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toEqual([
       [
         AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED,

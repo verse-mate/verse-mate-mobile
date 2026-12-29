@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
@@ -127,6 +127,19 @@ describe('plan settings', () => {
     expect(screen.getByText('Mon, Jan 4, 2027')).toBeTruthy();
     expect(screen.getByText('Day 3 of 30 · 7% read')).toBeTruthy();
     expect(screen.getByText('2 of 30 days finished')).toBeTruthy();
+  });
+
+  it('says nothing of the schedule to a reader who is behind, and On track to one who is not', async () => {
+    await startRun('2026-12-04');
+    renderScreen();
+    expect(await screen.findByText('0 of 30 days finished')).toBeTruthy();
+    expect(screen.queryByTestId('plan-status')).toBeNull();
+    screen.unmount();
+
+    resetMockReadingPlans();
+    await startRun(TODAY);
+    renderScreen();
+    expect(within(await screen.findByTestId('plan-status')).getByText('On track')).toBeTruthy();
   });
 
   it('stops the plan once confirmed, records it once and leaves for My Plans', async () => {
