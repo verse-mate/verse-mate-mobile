@@ -28,11 +28,26 @@ export function goBack() {
   else router.replace('/memorize');
 }
 
+/** A Memorize page's scrolling body: the page margins, and room under the last item. */
+export function MemorizeScroll({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView
+      style={styles.flex}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 export function MemorizePage({
   title,
   children,
   missing,
   band,
+  scroll = true,
   testID,
 }: {
   title: string;
@@ -41,11 +56,15 @@ export function MemorizePage({
   band?: ReactNode;
   /** The verse this page is for is not on the list (removed, or never there) */
   missing?: boolean;
+  /**
+   * false: the children fill the page and scroll themselves (in MemorizeScroll), as the picker's
+   * chapters do inside the chapter pager. The notices below still scroll here.
+   */
+  scroll?: boolean;
   testID?: string;
 }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
-  const insets = useSafeAreaInsets();
   const enabled = useMemorizeEnabled();
   const loaded = useMemorizeLoaded();
 
@@ -79,18 +98,16 @@ export function MemorizePage({
         backAccessibilityLabel={t('reading_plans.common.goBack')}
       />
       {enabled ? band : null}
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
+      {!scroll && body === children ? (
+        <View style={styles.flex}>{children}</View>
+      ) : (
+        <KeyboardAvoidingView
           style={styles.flex}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          {body}
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <MemorizeScroll>{body}</MemorizeScroll>
+        </KeyboardAvoidingView>
+      )}
     </View>
   );
 }

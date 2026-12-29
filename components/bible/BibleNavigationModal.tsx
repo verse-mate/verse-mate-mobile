@@ -33,6 +33,7 @@ import {
   SectionList,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -116,6 +117,12 @@ const SWITCHER_HIT_SLOP = { top: pillSpecs.switcher.inset, bottom: pillSpecs.swi
 
 /** The back arrow beside the search field in search mode: a square as tall as the field. */
 const SEARCH_BACK_SIZE = pillSpecs.search.height;
+
+/**
+ * Below this window height the drawer fills the screen instead of 80% of it: iPhone Duo folded
+ * (678pt) and open (669pt), iPhone SE (667pt). The next phone up is 812pt tall.
+ */
+const SHORT_SCREEN_MAX_HEIGHT = 720;
 
 /** A chapter number tile on a tablet is never narrower than this; the grid widens it to fill the row */
 const CHAPTER_TILE_MIN_WIDTH = 75;
@@ -207,9 +214,17 @@ function BibleNavigationModalComponent({
   const insets = useSafeAreaInsets();
   const { useSplitView, isTablet } = useDeviceInfo();
   const modalSpecs = useMemo(() => getModalSpecs(mode), [mode]); // Define modalSpecs here
+  // On a short screen the drawer runs to the bottom edge: at 80% the strip of dimmed reader left
+  // under it read as a black bar (Andy, iPhone Duo, 2026-12-29). Its handle still closes it.
+  const { height: windowHeight } = useWindowDimensions();
+  const reachesBottom = !useSplitView && windowHeight < SHORT_SCREEN_MAX_HEIGHT;
   const styles = useMemo(
-    () => createStyles(colors, mode, insets.top, modalSpecs, useSplitView, isTablet),
-    [colors, mode, insets.top, modalSpecs, useSplitView, isTablet]
+    () =>
+      createStyles(colors, mode, insets.top, modalSpecs, useSplitView, isTablet, {
+        reachesBottom,
+        bottomInset: insets.bottom,
+      }),
+    [colors, mode, insets.top, insets.bottom, modalSpecs, useSplitView, isTablet, reachesBottom]
   );
 
   // State for tab type: 'OT', 'NT', or 'TOPICS'
@@ -1861,7 +1876,8 @@ const createStyles = (
   topInset: number,
   modalSpecs: ReturnType<typeof getModalSpecs>,
   useSplitView: boolean,
-  isTablet: boolean
+  isTablet: boolean,
+  drawer: { reachesBottom: boolean; bottomInset: number } = { reachesBottom: false, bottomInset: 0 }
 ) => {
   return StyleSheet.create({
     backdrop: {
@@ -1874,7 +1890,8 @@ const createStyles = (
       ...StyleSheet.absoluteFill,
     },
     container: {
-      height: modalSpecs.height,
+      height: drawer.reachesBottom ? '100%' : modalSpecs.height,
+      paddingBottom: drawer.reachesBottom ? drawer.bottomInset : 0,
       // Edge to edge on a phone and on an upright tablet, like every drawer; a centred column only
       // in the two-panel view
       width: useSplitView ? '60%' : '100%',
