@@ -632,6 +632,14 @@ describe('Reading Plans home', () => {
     act(() => Dimensions.set({ window: phone }));
   });
 
+  it('grows the number of the streak no further than the title beside it', async () => {
+    await startPlan();
+    renderHome(true);
+
+    const count = within(await screen.findByTestId('plans-streak')).getByText(/^\d+$/);
+    expect(count.props.maxFontSizeMultiplier).toBe(1.3);
+  });
+
   describe('the plan that leads', () => {
     it('leads with the first begun plan and lists the others, each opening its run', async () => {
       follow(

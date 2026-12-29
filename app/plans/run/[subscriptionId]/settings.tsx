@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { formatPlanDate } from '@/components/reading-plans/format';
 import { ReminderCard } from '@/components/reading-plans/reminder-card';
 import {
@@ -175,14 +175,19 @@ export default function PlanSettingsScreen() {
   );
 }
 
+const LARGE_TEXT = 1.4;
+
 function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   const { colors } = usePalette();
+  const under = useWindowDimensions().fontScale > LARGE_TEXT;
   return (
     <RowCard last={last}>
-      <Text style={[text.body, { color: colors.textSecondary }]}>{label}</Text>
-      <Text numberOfLines={2} style={[text.body, styles.value, { color: colors.textPrimary }]}>
-        {value}
-      </Text>
+      <View style={under ? styles.under : styles.beside}>
+        <Text style={[text.body, { color: colors.textSecondary }]}>{label}</Text>
+        <Text style={[text.body, !under && styles.value, { color: colors.textPrimary }]}>
+          {value}
+        </Text>
+      </View>
     </RowCard>
   );
 }
@@ -191,7 +196,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   progress: { padding: spacing.lg, gap: spacing.sm },
-  value: { flex: 1, textAlign: 'right', paddingVertical: spacing.md },
+  beside: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  under: { flex: 1, flexDirection: 'column', paddingVertical: spacing.md },
+  value: { flex: 1, textAlign: 'right' },
   // The page puts a section's gap above it
   stop: { gap: spacing.sm },
 });

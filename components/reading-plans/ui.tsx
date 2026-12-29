@@ -118,7 +118,12 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
   const content = (
     <>
       <Icon name="flame-outline" size={pageSpecs.rowIconSize} color={header.iconColor} />
-      <Text style={[styles.streakCount, { color: header.titleColor }]}>{count}</Text>
+      <Text
+        maxFontSizeMultiplier={header.maxFontScale}
+        style={[styles.streakCount, { color: header.titleColor }]}
+      >
+        {count}
+      </Text>
     </>
   );
   const label = t('reading_plans.common.streakLabel', { count });
