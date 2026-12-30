@@ -44,6 +44,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { ThemeBridge, useTheme } from '@/contexts/ThemeContext';
 import { useBundledLexEntry } from '@/hooks/use-bundled-lex-entry';
 import { useDrawerFrame } from '@/hooks/use-drawer-frame';
@@ -86,6 +87,7 @@ function modalLayer(onBack: () => void) {
         statusBarTranslucent
         navigationBarTranslucent
         onRequestClose={onBack}
+        supportedOrientations={MODAL_ORIENTATIONS}
       >
         <GestureHandlerRootView style={StyleSheet.absoluteFill}>{children}</GestureHandlerRootView>
       </Modal>
