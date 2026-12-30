@@ -394,19 +394,22 @@ function BadgeDetailsBody({ tile }: { tile: Tile }) {
               testID={`plans-badge-step-${step.tier}`}
             >
               <BadgeMedal kind={tile.kind} tier={step.tier} size={40} />
-              <View style={styles.flex}>
-                <Text style={[text.body, styles.stepName, { color: colors.textPrimary }]}>
-                  {name}
-                </Text>
-                <Text style={[text.label, { color: colors.textSecondary }]}>{amount}</Text>
+              <View style={styles.stepWords}>
+                <View>
+                  <Text style={[text.body, styles.stepName, { color: colors.textPrimary }]}>
+                    {name}
+                  </Text>
+                  <Text style={[text.label, { color: colors.textSecondary }]}>{amount}</Text>
+                </View>
+                {step.reached ? null : (
+                  <Text style={[text.label, { color: colors.textSecondary }]}>{toGo}</Text>
+                )}
               </View>
               {step.reached ? (
                 <View style={[styles.tick, { backgroundColor: colors.gold }]}>
                   <Icon name="checkmark" size={iconSizes.small} color={colors.onGold} />
                 </View>
-              ) : (
-                <Text style={[text.label, { color: colors.textSecondary }]}>{toGo}</Text>
-              )}
+              ) : null}
             </View>
           );
         })}
@@ -523,6 +526,14 @@ const styles = StyleSheet.create({
     marginHorizontal: -drawerSpecs.sidePadding,
     paddingHorizontal: drawerSpecs.sidePadding,
     paddingVertical: spacing.md,
+  },
+  stepWords: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: spacing.md,
   },
   stepName: { fontWeight: fontWeights.semibold },
   tick: {

@@ -57,9 +57,7 @@ export function DrawerWideButton({
       testID={testID}
     >
       <Icon name={icon} size={iconSizes.control} color={tint} />
-      <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={[styles.label, { color: tint }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -76,6 +74,8 @@ const styles = StyleSheet.create({
     borderRadius: controlSpecs.radius,
   },
   label: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: controlSpecs.labelFontSize,
     fontWeight: controlSpecs.labelFontWeight,
   },
