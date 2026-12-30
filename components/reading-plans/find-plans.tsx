@@ -180,8 +180,16 @@ function Heading({ children }: { children: string }) {
   );
 }
 
+/** The width a page has: the window less the side insets every page keeps clear (iPhone Duo's rail) */
+function usePageWidth() {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return width - insets.left - insets.right;
+}
+
 function useFeaturedWidth(one: boolean) {
-  const { width, height, fontScale } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
+  const width = usePageWidth();
   const insets = useSafeAreaInsets();
   const left = height - insets.top - insets.bottom - AROUND_FEATURED;
   const tallest =
@@ -211,7 +219,7 @@ function CarouselLoading() {
 function Carousel({ plans }: { plans: PlanCard[] }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const one = plans.length === 1;
   const card = useFeaturedWidth(one);
   const [at, setAt] = useState(0);

@@ -291,6 +291,10 @@ export function PlanCover({
 }) {
   const { colors } = usePalette();
   const shadeId = useId();
+  // The shade is drawn again whenever its width changes: left alone it keeps the width it was first
+  // drawn at, so a banner that grows (a rotated tablet, an iPhone Duo being opened) is left with
+  // part of its bottom edge unshaded
+  const [shadeWidth, setShadeWidth] = useState(0);
   const hero = size === 'hero';
   const picture: number | undefined = planCovers[slug];
   return (
@@ -329,8 +333,12 @@ export function PlanCover({
               ) : null}
             </View>
             <View style={styles.coverWords}>
-              <View pointerEvents="none" style={styles.coverShade}>
-                <Svg width="100%" height="100%">
+              <View
+                pointerEvents="none"
+                style={styles.coverShade}
+                onLayout={({ nativeEvent }) => setShadeWidth(nativeEvent.layout.width)}
+              >
+                <Svg key={shadeWidth} width="100%" height="100%">
                   <Defs>
                     <LinearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
                       <Stop offset="0" stopColor={colors.black} stopOpacity={0} />

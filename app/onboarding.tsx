@@ -155,7 +155,7 @@ const slides: {
     ),
   },
   {
-    words: 'topics',
+    words: 'plans',
     picture: phonePicture(require('../assets/images/onboarding/phone5.webp'), 724, 1782),
     tabletPicture: require('../assets/images/onboarding/tablet5.webp'),
     duoPictures: duoPictures(
@@ -173,7 +173,7 @@ const slides: {
     ),
   },
   {
-    words: 'listen',
+    words: 'memorize',
     picture: phonePicture(require('../assets/images/onboarding/phone7.webp'), 724, 1782),
     tabletPicture: require('../assets/images/onboarding/tablet7.webp'),
     duoPictures: duoPictures(

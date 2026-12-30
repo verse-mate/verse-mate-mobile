@@ -59,17 +59,17 @@
         "title": "Videos und Grafiken.\nBuch für Buch.",
         "body": "Tippe auf <b>Visuals</b> für Überblicke\nzu jedem Buch und Kapitel."
       },
-      "topics": {
-        "title": "Entdecke die größere\nGeschichte.",
-        "body": "Tippe auf <b>Themen</b> und folge der Schrift\nnach Thema und Ereignis."
+      "plans": {
+        "title": "Wähle einen Plan.\nLies jeden Tag.",
+        "body": "Tippe auf <b>Lesepläne</b> für tägliche Lesungen\nzu Themen wie Hoffnung und Vergebung."
       },
       "jesus": {
         "title": "Begegne Jesus.\nFolge seinem Leben.",
         "body": "Tippe auf <b>Jesus</b> und entdecke sein Leben,\nseine Worte und Taten."
       },
-      "listen": {
-        "title": "Lies es.\nOder hör es dir an.",
-        "body": "Tippe bei einem Kapitel auf Play und\nlass es dir freihändig vorlesen."
+      "memorize": {
+        "title": "Lerne Verse.\nAuswendig.",
+        "body": "Tippe bei einem Vers auf <b>Auswendig lernen</b>\nund übe, bis du ihn kannst."
       },
       "widget": {
         "title": "Ein Vers pro Tag.\nAuf dem Homescreen.",

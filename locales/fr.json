@@ -59,17 +59,17 @@
         "title": "Vidéos et schémas.\nLivre par livre.",
         "body": "Touchez <b>Visuals</b> pour un aperçu de\nchaque livre et chapitre."
       },
-      "topics": {
-        "title": "Explorez la grande\nhistoire.",
-        "body": "Touchez <b>Thèmes</b> pour suivre l'Écriture\npar thème et par événement."
+      "plans": {
+        "title": "Choisissez un plan.\nLisez chaque jour.",
+        "body": "Touchez <b>Plans de lecture</b> pour des lectures\nquotidiennes sur l'espérance, le pardon et plus."
       },
       "jesus": {
         "title": "Rencontrez Jésus.\nSuivez sa vie.",
         "body": "Touchez <b>Jésus</b> pour explorer sa vie,\nses paroles et ses actes."
       },
-      "listen": {
-        "title": "Lisez-le.\nOu écoutez-le.",
-        "body": "Touchez lecture sur un chapitre pour\nl'écouter à voix haute, mains libres."
+      "memorize": {
+        "title": "Apprenez des versets.\nPar cœur.",
+        "body": "Touchez <b>Mémoriser</b> sur un verset et\nentraînez-vous jusqu'à le connaître."
       },
       "widget": {
         "title": "Un verset par jour.\nSur votre écran d'accueil.",
