@@ -185,8 +185,10 @@ export default function SettingsScreen() {
   // Track if we need to save on blur
   const hasPendingChangesRef = useRef(false);
 
-  // Delete account state
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const loggingOutRef = useRef(false);
+
+  // Delete account state
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showFinalModal, setShowFinalModal] = useState(false);
@@ -558,8 +560,14 @@ export default function SettingsScreen() {
 
   const logOut = async () => {
     setConfirmingLogout(false);
-    await logout();
-    router.back();
+    if (loggingOutRef.current) return;
+    loggingOutRef.current = true;
+    try {
+      await logout();
+      router.back();
+    } finally {
+      loggingOutRef.current = false;
+    }
   };
 
   const handleLogout = () => {

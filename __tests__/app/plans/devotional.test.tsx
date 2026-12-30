@@ -95,6 +95,8 @@ describe('a devotional day', () => {
 
       expect(await screen.findByText('Devocional')).toBeTruthy();
       expect(screen.queryByText('Devotional')).toBeNull();
+      expect(screen.getAllByLabelText(/Devocional/)).toHaveLength(2);
+      expect(screen.queryByLabelText(/Devotional/)).toBeNull();
     } finally {
       await changeLanguage('en');
     }

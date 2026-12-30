@@ -734,7 +734,7 @@
       "title": "Rattraper votre retard ?",
       "message": "Les dates de votre plan sont décalées pour que le premier jour non terminé soit aujourd’hui. Les jours déjà lus restent cochés. Il se terminera le {{newEnd}} au lieu du {{oldEnd}}.",
       "cancel": "Annuler",
-      "confirm": "Décaler les dates"
+      "confirm": "Décaler"
     },
     "finish": {
       "title": "Terminer ce plan ?",
@@ -791,8 +791,8 @@
       "region": "Lecture du jour",
       "regionOtherDay": "Lecture de ce jour",
       "backToDay": "Retour au jour du plan",
-      "position": "{{position}} sur {{total}} dans la lecture du jour",
-      "positionOtherDay": "{{position}} sur {{total}} dans la lecture de ce jour",
+      "position": "{{position}} sur {{total}} du jour",
+      "positionOtherDay": "{{position}} sur {{total}} de ce jour",
       "nextUp": "Suite : {{reading}}",
       "finishDay": "Terminer le jour {{day}}",
       "nextLabel": "Suivant, marquer {{segment}} comme lu",

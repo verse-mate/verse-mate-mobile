@@ -80,6 +80,7 @@ export function createButtonStyles(theme: RecipeTheme) {
     text: {
       fontSize: controlSpecs.labelFontSize,
       fontWeight: controlSpecs.labelFontWeight,
+      textAlign: 'center',
     },
     primaryText: {
       color: colors.onGold,

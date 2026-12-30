@@ -6,7 +6,15 @@
  */
 
 import * as Haptics from 'expo-haptics';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
@@ -20,6 +28,7 @@ import {
   fontWeights,
   type getColors,
   iconSizes,
+  LARGE_TEXT,
   shadowsOf,
   spacing,
   typography,
@@ -52,6 +61,7 @@ export function ConfirmationModal({
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
   // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const stacked = useWindowDimensions().fontScale > LARGE_TEXT || buttons.length > 2;
   const modalSideInsets = useModalSideInsets(spacing.xl);
 
   const handleButtonPress = (button: ConfirmationButton) => {
@@ -99,9 +109,11 @@ export function ConfirmationModal({
             {title}
           </Text>
 
-          <Text style={styles.message}>{message}</Text>
+          <ScrollView style={styles.messageScroll}>
+            <Text style={styles.message}>{message}</Text>
+          </ScrollView>
 
-          <View style={buttons.length > 2 ? styles.actionsVertical : styles.actionsHorizontal}>
+          <View style={stacked ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
               <Tappable
                 key={button.text}
@@ -110,6 +122,7 @@ export function ConfirmationModal({
                 accessibilityRole="button"
                 style={[
                   styles.button,
+                  stacked && styles.stackedButton,
                   button.style === 'destructive' && styles.destructiveButton,
                   button.style === 'cancel' && styles.cancelButton,
                   button.style === 'default' && styles.defaultButton,
@@ -149,6 +162,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       padding: spacing.xxl,
       width: '100%',
       maxWidth: dialogSpecs.maxWidth,
+      maxHeight: '100%',
       alignItems: 'center',
       ...shadowsOf(colors).dialog,
     },
@@ -161,6 +175,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       marginBottom: spacing.sm,
       textAlign: 'center',
     },
+    messageScroll: { flexGrow: 0, flexShrink: 1, alignSelf: 'stretch' },
     message: {
       ...typography.body,
       color: colors.textSecondary,
@@ -180,12 +195,14 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
     button: {
       flex: 1,
       paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
       borderRadius: controlSpecs.radius,
       minHeight: controlSpecs.height,
       alignItems: 'center',
       justifyContent: 'center',
       minWidth: 100,
     },
+    stackedButton: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     defaultButton: {
       backgroundColor: colors.gold,
     },
@@ -200,6 +217,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       ...typography.body,
       fontSize: controlSpecs.labelFontSize,
       fontWeight: controlSpecs.labelFontWeight,
+      textAlign: 'center',
     },
     defaultButtonText: {
       color: colors.onGold,

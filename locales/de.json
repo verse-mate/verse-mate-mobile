@@ -713,7 +713,7 @@
       "moreOptions": "Weitere Optionen",
       "readAgain": "Noch einmal lesen",
       "continueWith": "Weiter mit {{segment}}",
-      "startReading": "Mit dem Lesen beginnen",
+      "startReading": "Jetzt lesen",
       "dayHeading": "Tag {{day}} von {{total}} · {{date}}",
       "stripDay": "Tag {{day}}, {{date}}",
       "stripFinished": ", abgeschlossen",
@@ -734,7 +734,7 @@
       "title": "Aufholen?",
       "message": "Die Daten deines Plans verschieben sich, sodass der erste nicht abgeschlossene Tag heute ist. Gelesene Tage behalten ihre Häkchen. Er endet dann am {{newEnd}} statt am {{oldEnd}}.",
       "cancel": "Abbrechen",
-      "confirm": "Daten verschieben"
+      "confirm": "Verschieben"
     },
     "finish": {
       "title": "Diesen Plan abschließen?",
@@ -791,8 +791,8 @@
       "region": "Heutige Lesung",
       "regionOtherDay": "Lesung dieses Tages",
       "backToDay": "Zurück zum Plantag",
-      "position": "{{position}} von {{total}} in der heutigen Lesung",
-      "positionOtherDay": "{{position}} von {{total}} in der Lesung dieses Tages",
+      "position": "{{position}} von {{total}} heute",
+      "positionOtherDay": "{{position}} von {{total}} dieses Tages",
       "nextUp": "Weiter: {{reading}}",
       "finishDay": "Tag {{day}} abschließen",
       "nextLabel": "Weiter, {{segment}} als gelesen markieren",

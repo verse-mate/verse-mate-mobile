@@ -489,6 +489,49 @@ describe('SettingsScreen', () => {
       }
     });
 
+    it('closes the web window and stays signed in on Cancel', async () => {
+      const web = jest.replaceProperty(Platform, 'OS', 'web');
+      try {
+        const mockLogout = jest.fn();
+        mockUseAuth.mockReturnValue({ ...mockUseAuth(), logout: mockLogout });
+        renderWithProviders(<SettingsScreen />);
+        fireEvent.press(screen.getByTestId('settings-logout-button'));
+        await screen.findByTestId('settings-logout-confirm');
+        fireEvent.press(screen.getByText('Cancel'));
+
+        await waitFor(() => expect(screen.queryByTestId('settings-logout-confirm')).toBeNull());
+        expect(mockLogout).not.toHaveBeenCalled();
+        expect(router.back).not.toHaveBeenCalled();
+      } finally {
+        web.restore();
+      }
+    });
+
+    it('logs out and goes back once when it is confirmed again while the first is still going', async () => {
+      const web = jest.replaceProperty(Platform, 'OS', 'web');
+      try {
+        let finish = () => {};
+        const mockLogout = jest.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              finish = resolve;
+            })
+        );
+        mockUseAuth.mockReturnValue({ ...mockUseAuth(), logout: mockLogout });
+        renderWithProviders(<SettingsScreen />);
+        for (let press = 0; press < 2; press++) {
+          fireEvent.press(screen.getByTestId('settings-logout-button'));
+          fireEvent.press(await screen.findByTestId('settings-logout-confirm'));
+        }
+        await act(async () => finish());
+
+        expect(mockLogout).toHaveBeenCalledTimes(1);
+        expect(router.back).toHaveBeenCalledTimes(1);
+      } finally {
+        web.restore();
+      }
+    });
+
     it('warns about unsaved changes instead, and Review opens them without logging out', async () => {
       const mockLogout = jest.fn();
       mockUseAuth.mockReturnValue({ ...mockUseAuth(), logout: mockLogout });

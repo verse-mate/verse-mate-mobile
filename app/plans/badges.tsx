@@ -508,7 +508,12 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.xs },
   heroTier: { marginTop: spacing.sm },
   detailProgress: { marginTop: spacing.xl, marginBottom: spacing.lg, gap: spacing.sm },
-  detailLine: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  detailLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
   step: {
     flexDirection: 'row',
     alignItems: 'center',
