@@ -13,6 +13,7 @@
  * - Navigation
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -145,7 +146,7 @@ const mockGetBibleLanguages = sdk.getBibleLanguages as jest.MockedFunction<
   typeof sdk.getBibleLanguages
 >;
 const mockPutAuthProfile = sdk.putAuthProfile as jest.MockedFunction<typeof sdk.putAuthProfile>;
-const _mockPatchUserPreferences = sdk.patchUserPreferences as jest.MockedFunction<
+const mockPatchUserPreferences = sdk.patchUserPreferences as jest.MockedFunction<
   typeof sdk.patchUserPreferences
 >;
 
@@ -534,6 +535,84 @@ describe('SettingsScreen', () => {
       renderWithProviders(<SettingsScreen />);
 
       expect(screen.queryByText('Language Preferences')).toBeTruthy();
+    });
+  });
+
+  describe('Choosing a language', () => {
+    const KEY = '@versemate:preferred_language';
+    const spanish = {
+      language_code: 'es-MX',
+      name: 'Mexican Spanish',
+      native_name: 'Español de México',
+      explanation_count: 5,
+    };
+
+    const offline = useOfflineContext as jest.Mock;
+    const offlineDefault = offline();
+
+    beforeEach(() => {
+      jest.useRealTimers();
+      offline.mockReturnValue({ ...offlineDefault, isOnline: true });
+      i18next.addResourceBundle('es', 'translation', es, true, true);
+      mockGetBibleLanguages.mockResolvedValue({
+        data: [
+          {
+            language_code: 'en-US',
+            name: 'English',
+            native_name: 'English',
+            explanation_count: 10,
+          },
+          spanish,
+        ],
+        error: undefined,
+        request: {} as Request,
+        response: {} as Response,
+      });
+      mockPatchUserPreferences.mockResolvedValue({ data: {}, error: undefined } as never);
+    });
+
+    afterEach(async () => {
+      offline.mockReturnValue(offlineDefault);
+      await AsyncStorage.removeItem(KEY);
+      await AsyncStorage.removeItem(`${KEY}:unsent`);
+      await act(async () => {
+        await i18next.changeLanguage('en');
+      });
+    });
+
+    const pickSpanish = async () => {
+      fireEvent.press(await screen.findByText('English'));
+      fireEvent.press(await screen.findByText('Español (Spanish)'));
+    };
+
+    it('changes the words of the app at once', async () => {
+      renderWithProviders(<SettingsScreen />);
+      await pickSpanish();
+      expect(await screen.findByText(es.settings.language_preferences)).toBeTruthy();
+    });
+
+    it('stays on the device after the account has it', async () => {
+      const page = () => (
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <SettingsScreen />
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      );
+      render(page());
+      await pickSpanish();
+      await waitFor(() =>
+        expect(mockPatchUserPreferences).toHaveBeenCalledWith({
+          body: { preferred_language: 'es-MX' },
+        })
+      );
+      mockUseAuth.mockReturnValue({ ...mockUseAuth(), restoreSession: jest.fn() });
+      screen.rerender(page());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(await AsyncStorage.getItem(KEY)).toBe('es-MX');
+      expect(mockPatchUserPreferences).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -41,6 +41,7 @@ import { ThemeProvider as CustomThemeProvider, useTheme } from '@/contexts/Theme
 import { ToastProvider } from '@/contexts/ToastContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { preloadAllTopicsCache } from '@/hooks/topics/use-cached-topics';
+import { useLanguageSync } from '@/hooks/use-language-sync';
 import { usePlanReminders } from '@/hooks/use-plan-reminders';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
@@ -123,6 +124,7 @@ function RootLayoutInner() {
   // tap routing (incl. cold-start).
   usePushNotifications();
   usePlanReminders();
+  useLanguageSync();
   const [upgradeState, setUpgradeState] = useState<{
     mustUpgrade: boolean;
     currentVersion: string;
