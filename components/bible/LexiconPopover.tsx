@@ -28,17 +28,20 @@ import {
   useBottomSheetSpringConfigs,
 } from '@gorhom/bottom-sheet';
 import type { AlignedToken, LexEntry } from '@versemate/lexicon';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
+  Modal,
   Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { ThemeBridge, useTheme } from '@/contexts/ThemeContext';
@@ -68,6 +71,28 @@ import { WordChoiceChips } from './WordChoiceChips';
 const HEBREW_RE = /[֐-׿]/;
 const isHebrew = (text: string): boolean => HEBREW_RE.test(text);
 
+function FullWindowLayer({ children }: { children?: ReactNode }) {
+  return <FullWindowOverlay>{children}</FullWindowOverlay>;
+}
+
+/** Android draws nothing over a native Modal but another one, which takes the back button too. */
+function modalLayer(onBack: () => void) {
+  return function ModalLayer({ children }: { children?: ReactNode }) {
+    return (
+      <Modal
+        transparent
+        visible
+        animationType="none"
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={onBack}
+      >
+        <GestureHandlerRootView style={StyleSheet.absoluteFill}>{children}</GestureHandlerRootView>
+      </Modal>
+    );
+  };
+}
+
 export interface LexiconPopoverProps {
   visible: boolean;
   onClose: () => void;
@@ -93,6 +118,8 @@ export interface LexiconPopoverProps {
   wordChoices?: string[];
   activeWordChoice?: number;
   onChooseWord?: (index: number) => void;
+  /** Opened from a screen shown in a native Modal: the sheet is drawn above it. */
+  overNativeModal?: boolean;
   testID?: string;
 }
 
@@ -108,6 +135,7 @@ export function LexiconPopover({
   wordChoices,
   activeWordChoice = 0,
   onChooseWord,
+  overNativeModal = false,
   testID = 'lexicon-popover',
 }: LexiconPopoverProps) {
   const { colors } = useElevatedTheme();
@@ -151,6 +179,13 @@ export function LexiconPopover({
   // declarative `visible` prop so the call sites in ChapterReader don't
   // have to change.
   const sheetRef = useRef<BottomSheetModal>(null);
+
+  const [androidLayer] = useState(() => modalLayer(() => sheetRef.current?.dismiss()));
+  const container = !overNativeModal
+    ? undefined
+    : Platform.OS === 'ios'
+      ? FullWindowLayer
+      : androidLayer;
 
   // As tall as its content, up to the height every drawer stops at
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -252,6 +287,7 @@ export function LexiconPopover({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      containerComponent={container}
       onDismiss={handleDismiss}
       enablePanDownToClose
       enableDynamicSizing
