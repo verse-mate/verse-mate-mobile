@@ -49,6 +49,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { importJesusSeed } from '@/services/offline/jesus-store';
 import { syncBadgeActivity } from '@/lib/badges/activity';
+import { syncMemorize } from '@/lib/memorize/sync';
 import { perfSpan } from '@/lib/perf';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useQueryClient } from '@tanstack/react-query';
@@ -419,7 +420,10 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       let nextRetryAt: number | null = null;
 
       try {
-        if (isAuthenticated) void syncBadgeActivity();
+        if (isAuthenticated) {
+          void syncBadgeActivity();
+          void syncMemorize();
+        }
         if (isAuthenticated && dbReady.current) {
           const queueResult = await processSyncQueue();
           nextRetryAt = typeof queueResult.nextRetryAt === 'number' ? queueResult.nextRetryAt : null;
@@ -478,7 +482,9 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isAuthenticated) return;
     const subscription = AppState.addEventListener('change', (next) => {
-      if (next === 'active') void syncBadgeActivity();
+      if (next !== 'active') return;
+      void syncBadgeActivity();
+      void syncMemorize();
     });
     return () => subscription.remove();
   }, [isAuthenticated]);

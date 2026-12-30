@@ -1,9 +1,25 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { Linking } from 'react-native';
 import CoachScreen from '@/app/coach';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { getAccessToken } from '@/lib/auth/token-storage';
 
+const mockGoBack = jest.fn();
+// A WebView whose ref can go back, like the real one (the shared mock is a plain View without methods).
+jest.mock('react-native-webview', () => {
+  const { View } = jest.requireActual('react-native');
+  const { forwardRef, useImperativeHandle } = jest.requireActual('react');
+  const WebView = forwardRef((props: object, ref: unknown) => {
+    useImperativeHandle(ref, () => ({ goBack: mockGoBack }));
+    return <View {...props} />;
+  });
+  return { WebView };
+});
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: 'light' },
+}));
 jest.mock('expo-router', () => ({
   router: { back: jest.fn() },
   Stack: { Screen: () => null },
@@ -46,7 +62,10 @@ describe('Coaching screen', () => {
   it("opens the portal in the app, signed in with the app's session, kept off disk", async () => {
     token.mockResolvedValue('app-session');
     const portal = await openPortal();
-    expect(portal.props.source).toEqual({ uri: 'https://app.versemate.org/coach?in_app=1' });
+    // The portal opens in the app's theme (the test theme is light)
+    expect(portal.props.source).toEqual({
+      uri: 'https://app.versemate.org/coach?in_app=1&theme=light',
+    });
     expect(portal.props.incognito).toBe(true);
     expect(portal.props.injectedJavaScriptBeforeContentLoaded).toContain('"app-session"');
     expect(portal.props.injectedJavaScriptBeforeContentLoaded).toContain(
@@ -113,6 +132,25 @@ describe('Coaching screen', () => {
 
     fireEvent.press(screen.getByTestId('coach-portal-retry'));
     expect(await screen.findByTestId('coach-portal')).toBeTruthy();
+  });
+
+  it("goes back through the portal's pages before leaving Coaching", async () => {
+    token.mockResolvedValue(null);
+    mockGoBack.mockClear();
+    (router.back as jest.Mock).mockClear();
+    const portal = await openPortal();
+
+    // On a portal page with a page before it: the header's back arrow goes to that page.
+    await act(async () => portal.props.onNavigationStateChange({ canGoBack: true }));
+    await act(async () => fireEvent.press(screen.getByTestId('coach-back-button')));
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+    expect(router.back).not.toHaveBeenCalled();
+
+    // Back on the portal's first page: it leaves Coaching.
+    await act(async () => portal.props.onNavigationStateChange({ canGoBack: false }));
+    await act(async () => fireEvent.press(screen.getByTestId('coach-back-button')));
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   it('says it cannot open the portal when no web address is set', async () => {

@@ -65,8 +65,10 @@ jest.mock('@/contexts/AudioPlayerContext', () => {
   };
 });
 
+const mockReportDockHeight = jest.fn();
 jest.mock('@/contexts/BottomBarInsetContext', () => ({
   useBottomBarInset: () => 0,
+  useReportAudioDockHeight: () => mockReportDockHeight,
 }));
 
 jest.mock('@/src/api', () => ({
@@ -106,6 +108,17 @@ describe('AudioDockBar route visibility', () => {
     mockPathname = '/bible/43/19';
     renderDock();
     expect(screen.queryByTestId('audio-dock-play-toggle')).toBeTruthy();
+  });
+
+  it('tells the page how much of it the player covers, and nothing once it is gone', () => {
+    mockPathname = '/bible/43/19';
+    const { rerender } = renderDock();
+    screen.getByTestId('audio-dock').props.onLayout({ nativeEvent: { layout: { height: 101 } } });
+    expect(mockReportDockHeight).toHaveBeenLastCalledWith(101);
+
+    mockPlayer.dockVisible = false;
+    rerender(dockTree());
+    expect(mockReportDockHeight).toHaveBeenLastCalledWith(0);
   });
 
   it('disappears on a Jesus event — the reported bug', () => {

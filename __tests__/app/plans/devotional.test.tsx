@@ -3,19 +3,28 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactElement, ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import PlanDevotional from '@/app/plans/devotional';
 import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
+import { analytics } from '@/lib/analytics/analytics';
+import { AnalyticsEvent } from '@/lib/analytics/types';
 import {
   mockGospelsPlan,
   mockRunId,
   resetMockReadingPlans,
 } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
+import { deliberatePull, pull } from '../../utils/pull-on';
 
 const BASE = 'http://localhost:4000/reading-plans';
 const TODAY = '2026-12-08';
 const RUN = mockRunId(1);
+
+let mockCovered = 0;
+jest.mock('@/contexts/BottomBarInsetContext', () => ({
+  useCoveredBottom: () => mockCovered,
+}));
 
 let mockParams: Record<string, string | undefined> = {};
 
@@ -83,11 +92,11 @@ describe('a devotional day', () => {
     expect(await screen.findByText('In the beginning was the Word.')).toBeTruthy();
     expect(screen.getByText('VerseMate')).toBeTruthy();
     expect(screen.queryByText('Meditation')).toBeNull();
-    expect(screen.getByText('1 of 3 in today’s reading')).toBeTruthy();
+    expect(screen.queryByTestId('plan-bar')).toBeNull();
 
-    fireEvent.press(screen.getByTestId('plan-bar-next'));
+    fireEvent.press(screen.getByText('Next: Luke 1:5-25'));
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith({
+      expect(router.push).toHaveBeenCalledWith({
         pathname: '/bible/[bookId]/[chapterNumber]',
         params: {
           bookId: '42',
@@ -100,6 +109,116 @@ describe('a devotional day', () => {
         },
       })
     );
+  });
+});
+
+describe('a devotional with the audio player docked', () => {
+  afterEach(() => {
+    mockCovered = 0;
+  });
+
+  it('can be scrolled until its button is clear of the player', async () => {
+    mockParams = { plan: RUN, day: '1', seg: '0' };
+    mockCovered = 101;
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+
+    const { contentContainerStyle } = screen.getByTestId('plan-devotional').props;
+    expect(StyleSheet.flatten(contentContainerStyle).paddingBottom).toBeGreaterThan(101);
+  });
+});
+
+describe('pulling on past the end of a devotional', () => {
+  const size = (content: number) => {
+    const scroll = screen.getByTestId('plan-devotional');
+    fireEvent(scroll, 'layout', { nativeEvent: { layout: { height: 700 } } });
+    fireEvent(scroll, 'contentSizeChange', 390, content);
+    return scroll;
+  };
+
+  beforeEach(() => {
+    mockParams = { plan: RUN, day: '1', seg: '0' };
+  });
+
+  it('ticks it and opens the first passage, once, however often it is pulled', async () => {
+    const puts: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'PUT') puts.push(request.url);
+    });
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+    size(500);
+
+    await pull(deliberatePull);
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+    await pull(deliberatePull);
+    fireEvent.press(screen.getByTestId('plan-next-reading'));
+    await waitFor(() => expect(screen.getByTestId('plan-next-reading')).toBeEnabled());
+    server.events.removeAllListeners();
+
+    expect(router.push).toHaveBeenCalledTimes(1);
+
+    expect(router.push).toHaveBeenCalledWith(
+      expect.objectContaining({ params: expect.objectContaining({ bookId: '42', seg: '1' }) })
+    );
+    expect(puts).toHaveLength(1);
+    expect(jest.mocked(analytics.track).mock.calls).toEqual([
+      [
+        AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED,
+        { slug: 'gospels-in-30-days', day: 1, position: 0, how: 'read' },
+      ],
+    ]);
+  });
+
+  it('takes no pull or press while it is being saved', async () => {
+    let save = () => {};
+    const saved = new Promise<void>((resolve) => {
+      save = resolve;
+    });
+    server.use(
+      http.put(`${BASE}/me/:id/progress`, async () => {
+        await saved;
+      })
+    );
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+    size(500);
+
+    await pull(deliberatePull);
+    expect(screen.getByTestId('plan-next-reading')).toBeDisabled();
+    await pull(deliberatePull, { release: false });
+    expect(screen.queryByTestId('plan-pull-hint', { includeHiddenElements: true })).toBeNull();
+
+    save();
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+  });
+
+  it('waits for a long text to be scrolled to its end', async () => {
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+    const scroll = size(2000);
+
+    await pull(deliberatePull);
+    expect(screen.getByTestId('plan-next-reading')).toBeEnabled();
+    expect(router.push).not.toHaveBeenCalled();
+
+    fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 1300 } } });
+    await pull(deliberatePull);
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
+  });
+
+  it('says a pull that could not be saved was undone, and stays', async () => {
+    server.use(http.put(`${BASE}/me/:id/progress`, () => HttpResponse.json({}, { status: 500 })));
+    renderWithPlans(<PlanDevotional />);
+    await screen.findByText('Next: Luke 1:5-25');
+    size(500);
+
+    await pull(deliberatePull);
+
+    expect(
+      await screen.findByText("Couldn't save your check. It has been undone, so try again.")
+    ).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });
 
@@ -168,14 +287,16 @@ describe('the devotional of a sampled day', () => {
     server.events.removeAllListeners();
   });
 
-  it('shows the day’s devotional with no plan bar and records nothing, even beside a run', async () => {
+  it('shows the day’s devotional with nothing to go on to and records nothing, even beside a run', async () => {
     mockParams = { sample: SAMPLE, day: '1', plan: RUN, seg: '0' };
     renderWithPlans(<PlanDevotional />);
 
     expect(await screen.findByText('In the beginning was the Word.')).toBeTruthy();
     expect(screen.getByText('VerseMate')).toBeTruthy();
     expect(screen.getByText('Day 1 · The Gospels in 30 Days')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByTestId('plan-bar-next')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('plan-next-reading')).toBeNull());
+    await pull(deliberatePull, { release: false });
+    expect(screen.queryByTestId('plan-pull-hint', { includeHiddenElements: true })).toBeNull();
     expect(writes).toEqual([]);
   });
 
@@ -229,7 +350,7 @@ describe('the devotional of a run that is no longer followed', () => {
     renderWithPlans(<PlanDevotional />);
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
+      expect(router.dismissTo).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
     );
     expect(screen.queryByTestId('plans-retry')).toBeNull();
   });

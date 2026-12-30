@@ -22,6 +22,7 @@ import {
   isPortalPage,
   isSignOut,
   opensOutside,
+  portalThemeScript,
   sessionCookieScript,
 } from '@/lib/coach/portal';
 import { fontSizes, fontWeights, type getColors, spacing } from '@/theme/tokens';
@@ -31,9 +32,15 @@ type Session = { token: string | null } | undefined;
 export default function CoachScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, mode } = useTheme();
   const styles = createStyles(colors);
-  const portal = coachPortal(process.env.EXPO_PUBLIC_WEB_URL, { allowHttp: __DEV__ });
+  // The portal opens in the app's theme; a change while it is open switches it in place (below), so
+  // its address, and the page shown, stay as they are
+  const [openedIn] = useState(mode);
+  const portal = coachPortal(process.env.EXPO_PUBLIC_WEB_URL, {
+    allowHttp: __DEV__,
+    theme: openedIn,
+  });
   const [session, setSession] = useState<Session>(undefined);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -53,6 +60,10 @@ export default function CoachScreen() {
   }, []);
 
   useEffect(() => {
+    web.current?.injectJavaScript(portalThemeScript(mode));
+  }, [mode]);
+
+  useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!canGoBack.current || !web.current) return false;
       web.current.goBack();
@@ -61,8 +72,14 @@ export default function CoachScreen() {
     return () => sub.remove();
   }, []);
 
+  // The header's back arrow steps back through the portal's own pages first, like Android's back
+  // button above; from the portal's first page it leaves Coaching.
   const handleBackPress = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (canGoBack.current && web.current) {
+      web.current.goBack();
+      return;
+    }
     router.back();
   };
 
