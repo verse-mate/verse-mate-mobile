@@ -73,9 +73,7 @@ export function DrawerHeader({
       {showHandle && <DrawerHandle />}
       <View style={[styles.row, showHandle && styles.rowBelowHandle]}>
         {typeof title === 'string' ? (
-          <Text style={[styles.title, { color: colors.goldText }]} numberOfLines={1}>
-            {title}
-          </Text>
+          <Text style={[styles.title, { color: colors.goldText }]}>{title}</Text>
         ) : (
           title
         )}

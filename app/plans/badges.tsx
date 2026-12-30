@@ -319,6 +319,7 @@ function BadgeTile({ tile, onPress }: { tile: Tile; onPress: () => void }) {
         <Text
           style={[styles.level, { color: colors.goldText }, !level && styles.hidden]}
           numberOfLines={1}
+          adjustsFontSizeToFit
         >
           {level ?? ' '}
         </Text>
