@@ -19,6 +19,12 @@
  */
 
 import { type BibleReference, ReferenceParser } from '@versemate/bible-search';
+import {
+  type AlignedToken,
+  entryForBook,
+  type LexEntry,
+  loadStrongsIndex,
+} from '@versemate/lexicon';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -60,25 +66,31 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusNavTab } from '@/components/bible/JesusNavTab';
+import { LexiconPopover } from '@/components/bible/LexiconPopover';
 import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
 import { SwitcherLabel, stretchTo } from '@/components/ui/SwitcherSlide';
 import { Tappable } from '@/components/ui/Tappable';
+import { bibleVersions } from '@/constants/bible-versions';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useRecentBooks } from '@/hooks/bible/use-recent-books';
 import { useVerseSearch } from '@/hooks/bible/use-verse-search';
 import { useCachedTopics } from '@/hooks/topics/use-cached-topics';
 import { useBibleVersion } from '@/hooks/use-bible-version';
+import { isEnglishVersion } from '@/hooks/use-chapter-alignment';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
 import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { analytics } from '@/lib/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
-import type { VerseSearchResult } from '@/lib/bible-search/types';
+import type { OriginalWord, VerseSearchResult } from '@/lib/bible-search/types';
 import { jesusDrawerReturn } from '@/lib/jesus/drawer-return';
+import { canonicalStrongs } from '@/lib/lexicon/lemma-card';
+import * as Dictionary from '@/modules/dictionary';
+import { lookupWord } from '@/services/dictionary-service';
 import { useBibleTestaments } from '@/src/api';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -197,6 +209,20 @@ const isSearchRow = (row: ListRow): row is SearchRow => 'kind' in row;
 /**
  * BibleNavigationModal - Bottom sheet for book/chapter selection
  */
+const DICTIONARY_CHECK_DELAY_MS = 250;
+
+/** Whether the Definition sheet would find anything: the bundled dictionaries, then Android's own. */
+async function definedInDictionaries(word: string): Promise<boolean> {
+  try {
+    const result = await lookupWord(word);
+    if (result.source !== 'none') return true;
+    if (Platform.OS !== 'android' || !Dictionary.isNativeDictionaryAvailable()) return false;
+    return await Dictionary.hasDefinition(word);
+  } catch {
+    return false;
+  }
+}
+
 function BibleNavigationModalComponent({
   visible,
   currentBookId,
@@ -261,6 +287,13 @@ function BibleNavigationModalComponent({
   // The word looked up from the search (the Definition chip); kept after closing for the exit animation
   const [definitionWord, setDefinitionWord] = useState('');
   const [definitionOpen, setDefinitionOpen] = useState(false);
+  // A Greek or Hebrew word the search names opens the reader's lexicon card instead
+  const [lexicon, setLexicon] = useState<{
+    entry: LexEntry;
+    token: AlignedToken;
+    opening: number;
+  } | null>(null);
+  const [lexiconOpen, setLexiconOpen] = useState(false);
 
   // Search mode: tapping the search field folds the title and the tabs away
   // so the field sits at the top, with an arrow beside it to come back. It
@@ -422,6 +455,64 @@ function BibleNavigationModalComponent({
     wordChosenFor.current = text;
     setFilters({ word: originalWords[0].strongs });
   }, [verseSearch, searchedText]);
+
+  // Definition is offered for an English word only when a dictionary has it
+  const [dictionaryHit, setDictionaryHit] = useState<{ word: string; found: boolean } | null>(null);
+  const searchedWordForDictionary = searchedText.trim();
+  useEffect(() => {
+    const word = searchedWordForDictionary;
+    if (!word || !/^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(word)) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      definedInDictionaries(word).then((found) => {
+        if (!cancelled) setDictionaryHit({ word, found });
+      });
+    }, DICTIONARY_CHECK_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchedWordForDictionary]);
+
+  const lexiconApiLang = isEnglishVersion(bibleVersion)
+    ? undefined
+    : bibleVersions.find((v) => v.key === bibleVersion)?.language;
+
+  // The bundled lexicon takes a moment to load the first time: start before Definition is tapped
+  const offersOriginalWord = verseSearch.originalWords.length > 0;
+  useEffect(() => {
+    if (offersOriginalWord && !lexiconApiLang) loadStrongsIndex().catch(() => {});
+  }, [offersOriginalWord, lexiconApiLang]);
+
+  const openLexicon = (word: OriginalWord, surface: string) => {
+    const stub: LexEntry = {
+      lemma: word.lemma,
+      translit: word.translit ?? word.lemma,
+      strongs: word.strongs,
+      pos: '',
+      basicGloss: word.gloss ?? '',
+    };
+    setLexicon((current) => ({
+      entry: stub,
+      token: { surface, lemma: word.strongs } as AlignedToken,
+      opening: (current?.opening ?? 0) + 1,
+    }));
+    setLexiconOpen(true);
+    if (lexiconApiLang) return;
+    const key = canonicalStrongs(word.strongs);
+    if (!key) return;
+    loadStrongsIndex()
+      .then((index) => {
+        const full = index[key];
+        if (!full) return;
+        setLexicon((current) =>
+          current && canonicalStrongs(current.entry.strongs) === key
+            ? { ...current, entry: { ...entryForBook(full, 0), strongs: current.entry.strongs } }
+            : current
+        );
+      })
+      .catch(() => {});
+  };
 
   // Fetch topics data - always enabled for instant cache access
   const hasSearchText = topicFilterText.trim().length > 0;
@@ -1384,7 +1475,12 @@ function BibleNavigationModalComponent({
     const total = filters.word ? (wordTotal ?? chosenWord?.verseCount ?? 0) : textTotal;
     // A single word (not a reference or a phrase) can be looked up in the dictionaries
     const searchedWord = searchedText.trim();
-    const definable = /^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(searchedWord);
+    const definitionOriginal = chosenWord ?? originalWords[0];
+    const englishDefinable =
+      /^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(searchedWord) &&
+      dictionaryHit?.word === searchedWord &&
+      dictionaryHit.found;
+    const definable = Boolean(definitionOriginal) || englishDefinable;
     const otCount = (books ?? [])
       .filter((b) => b.testament === 'OT')
       .reduce((n, b) => n + b.count, 0);
@@ -1462,6 +1558,11 @@ function BibleNavigationModalComponent({
               <Tappable
                 hitSlop={{ top: 6, bottom: 6 }}
                 onPress={() => {
+                  Keyboard.dismiss();
+                  if (definitionOriginal) {
+                    openLexicon(definitionOriginal, searchedWord);
+                    return;
+                  }
                   setDefinitionWord(searchedWord);
                   setDefinitionOpen(true);
                 }}
@@ -1839,6 +1940,20 @@ function BibleNavigationModalComponent({
       onClose={() => setDefinitionOpen(false)}
     />
   );
+  const lexiconSheet = lexicon ? (
+    <LexiconPopover
+      key={lexicon.opening}
+      visible={lexiconOpen}
+      onClose={() => setLexiconOpen(false)}
+      surface={lexicon.token.surface as string}
+      entry={lexicon.entry}
+      token={lexicon.token}
+      bookId={0}
+      apiLang={lexiconApiLang}
+      overNativeModal={useModalComponent}
+      testID="search-lexicon-popover"
+    />
+  ) : null;
 
   if (!useModalComponent) {
     // If not using Modal, we return the view directly (absolute positioned by parent or styles)
@@ -1850,6 +1965,7 @@ function BibleNavigationModalComponent({
       >
         {ModalContent}
         {definitionSheet}
+        {lexiconSheet}
       </View>
     );
   }
@@ -1864,6 +1980,7 @@ function BibleNavigationModalComponent({
     >
       {ModalContent}
       {definitionSheet}
+      {lexiconSheet}
     </Modal>
   );
 }

@@ -37,6 +37,7 @@ jest.mock('@/hooks/bible/use-verse-search', () => ({
     isLoadingMore: false,
     loadMore: jest.fn(),
     filters: {},
+    originalWords: [],
     setFilters: jest.fn(),
   }),
 }));
