@@ -2,130 +2,165 @@
  * GH-281 (T-605 / R-002) — push-registration lifecycle gating.
  *
  * Guards the R-001 fix (opted-in users get prompted once on login so the
- * default-ON opt-in actually delivers) and the D-15 logout-unregister.
- * expo-notifications + push-api + storage are mocked inline (no device);
- * notification-permission runs for real against the expo-notifications mock.
+ * default-ON opt-in actually delivers) and the D-15 logout-unregister, on a
+ * made-up phone and backend. The verse beside friends' activity is in
+ * friends-activity.test.ts.
  */
-import * as Notifications from 'expo-notifications';
-import { registerDeviceToken, unregisterDeviceToken } from './push-api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { waitFor } from '@testing-library/react-native';
+import { Platform } from 'react-native';
+import { mockNotifications, mockPhone, phoneHandlers, resetMockPhone } from '@/__tests__/mocks/phone';
+import { server } from '@/__tests__/mocks/server';
 import {
-  getStoredPushToken,
-  isDailyVerseNotificationEnabled,
-} from './push-token-storage';
-import {
+  disableDailyVerseNotifications,
   maybeRegisterOnLogin,
+  registerThisPhone,
+  stopFriendsNoticesOf,
+  TOKEN_LIMIT_MS,
   unregisterPushOnLogout,
 } from './push-registration';
+import { setFriendsActivityChoice } from './push-token-storage';
 
-jest.mock('./push-api', () => ({
-  registerDeviceToken: jest.fn().mockResolvedValue(true),
-  unregisterDeviceToken: jest.fn().mockResolvedValue(true),
-  syncPreferredBibleVersion: jest.fn().mockResolvedValue(true),
-}));
+jest.mock('expo-notifications', () => jest.requireActual('@/__tests__/mocks/phone').mockNotifications);
+jest.mock('@/lib/analytics/analytics', () => ({ analytics: { track: jest.fn() } }));
 
-jest.mock('./push-token-storage', () => ({
-  isDailyVerseNotificationEnabled: jest.fn(),
-  getStoredPushToken: jest.fn(),
-  setStoredPushToken: jest.fn().mockResolvedValue(undefined),
-  clearStoredPushToken: jest.fn().mockResolvedValue(undefined),
-  setDailyVerseNotificationEnabled: jest.fn().mockResolvedValue(undefined),
-}));
+const READER = 'reader';
+const stopTakingPushes = jest.spyOn(mockNotifications, 'unregisterForNotificationsAsync');
+const registerAtEveryStart = jest.spyOn(mockNotifications, 'setAutoServerRegistrationEnabledAsync');
+const askForToken = jest.spyOn(mockNotifications, 'getExpoPushTokenAsync');
+const appleNeverAnswers = () => askForToken.mockReturnValueOnce(new Promise(() => {}));
 
-// Inline factory (must not reference outer vars — jest.mock is hoisted).
-jest.mock('expo-notifications', () => ({
-  getPermissionsAsync: jest.fn(),
-  requestPermissionsAsync: jest.fn(),
-  getExpoPushTokenAsync: jest
-    .fn()
-    .mockResolvedValue({ data: 'ExponentPushToken[test]' }),
-  setNotificationChannelAsync: jest.fn().mockResolvedValue(undefined),
-  AndroidImportance: { DEFAULT: 3 },
-  IosAuthorizationStatus: { AUTHORIZED: 2, PROVISIONAL: 3, EPHEMERAL: 4 },
-  PermissionStatus: {
-    GRANTED: 'granted',
-    DENIED: 'denied',
-    UNDETERMINED: 'undetermined',
-  },
-}));
-jest.mock('@/lib/analytics', () => ({
-  analytics: { track: jest.fn() },
-  AnalyticsEvent: {
-    NOTIFICATION_PERMISSION_DENIED: 'NOTIFICATION_PERMISSION_DENIED',
-  },
-}));
-
-const mockGetPerms = Notifications.getPermissionsAsync as jest.Mock;
-const mockReqPerms = Notifications.requestPermissionsAsync as jest.Mock;
-const mockIsEnabled = isDailyVerseNotificationEnabled as jest.Mock;
-const mockRegister = registerDeviceToken as jest.Mock;
-const mockUnregister = unregisterDeviceToken as jest.Mock;
-const mockGetStoredToken = getStoredPushToken as jest.Mock;
-
-const granted = { granted: true, status: 'granted', ios: { status: 2 } };
-const undetermined = {
-  granted: false,
-  status: 'undetermined',
-  ios: { status: 0 },
-};
-const denied = { granted: false, status: 'denied', ios: { status: 1 } };
-
-beforeEach(() => {
-  jest.clearAllMocks();
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  resetMockPhone();
+  stopTakingPushes.mockClear();
+  registerAtEveryStart.mockClear();
+  askForToken.mockClear();
+  server.use(...phoneHandlers);
 });
 
 describe('maybeRegisterOnLogin', () => {
   it('does nothing when the user has opted out', async () => {
-    mockIsEnabled.mockResolvedValue(false);
-    await maybeRegisterOnLogin();
-    expect(mockGetPerms).not.toHaveBeenCalled();
-    expect(mockRegister).not.toHaveBeenCalled();
+    await disableDailyVerseNotifications(READER);
+    await maybeRegisterOnLogin(READER);
+    expect(mockPhone).toMatchObject({ timesAsked: 0, sends: null });
   });
 
   it('registers without prompting when permission is already granted', async () => {
-    mockIsEnabled.mockResolvedValue(true);
-    mockGetPerms.mockResolvedValue(granted);
-    await maybeRegisterOnLogin();
-    expect(mockReqPerms).not.toHaveBeenCalled();
-    expect(mockRegister).toHaveBeenCalledTimes(1);
+    resetMockPhone({ permission: 'granted' });
+    await maybeRegisterOnLogin(READER);
+    expect(mockPhone).toMatchObject({ timesAsked: 0, sends: { dailyVerse: true } });
   });
 
   it('prompts once when permission is undetermined, then registers if granted (R-001)', async () => {
-    mockIsEnabled.mockResolvedValue(true);
-    mockGetPerms.mockResolvedValue(undetermined);
-    mockReqPerms.mockResolvedValue(granted);
-    await maybeRegisterOnLogin();
-    expect(mockReqPerms).toHaveBeenCalledTimes(1);
-    expect(mockRegister).toHaveBeenCalledTimes(1);
+    await maybeRegisterOnLogin(READER);
+    await maybeRegisterOnLogin(READER);
+    expect(mockPhone).toMatchObject({ timesAsked: 1, sends: { dailyVerse: true } });
   });
 
-  it('prompts but does not register when the user declines', async () => {
-    mockIsEnabled.mockResolvedValue(true);
-    mockGetPerms.mockResolvedValue(undetermined);
-    mockReqPerms.mockResolvedValue(denied);
-    await maybeRegisterOnLogin();
-    expect(mockReqPerms).toHaveBeenCalledTimes(1);
-    expect(mockRegister).not.toHaveBeenCalled();
-  });
-
-  it('does not prompt when permission was previously denied', async () => {
-    mockIsEnabled.mockResolvedValue(true);
-    mockGetPerms.mockResolvedValue(denied);
-    await maybeRegisterOnLogin();
-    expect(mockReqPerms).not.toHaveBeenCalled();
-    expect(mockRegister).not.toHaveBeenCalled();
+  it('prompts but does not register when the user declines, and never asks again', async () => {
+    resetMockPhone({ answer: 'denied' });
+    await maybeRegisterOnLogin(READER);
+    await maybeRegisterOnLogin(READER);
+    expect(mockPhone).toMatchObject({ timesAsked: 1, sends: null });
   });
 });
 
 describe('unregisterPushOnLogout (D-15)', () => {
-  it('unregisters the stored token', async () => {
-    mockGetStoredToken.mockResolvedValue('ExponentPushToken[test]');
+  it('takes the phone off the backend’s list', async () => {
+    resetMockPhone({ permission: 'granted' });
+    await maybeRegisterOnLogin(READER);
     await unregisterPushOnLogout();
-    expect(mockUnregister).toHaveBeenCalledWith('ExponentPushToken[test]');
+    expect(mockPhone.sends).toBeNull();
+    expect(stopTakingPushes).not.toHaveBeenCalled();
+  });
+
+  it('has the phone itself stop taking pushes when the backend cannot be told', async () => {
+    resetMockPhone({ permission: 'granted' });
+    await maybeRegisterOnLogin(READER);
+    mockPhone.serverDown = true;
+    await unregisterPushOnLogout();
+    expect(stopTakingPushes).toHaveBeenCalledTimes(1);
+    expect(registerAtEveryStart).toHaveBeenCalledWith(false);
+    expect(registerAtEveryStart.mock.invocationCallOrder[0]).toBeLessThan(
+      stopTakingPushes.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('does not wait for a token the phone is still asking for', async () => {
+    resetMockPhone({ permission: 'granted' });
+    appleNeverAnswers();
+    const registering = [registerThisPhone(READER), registerThisPhone(READER)];
+    await waitFor(() => expect(askForToken).toHaveBeenCalled());
+    await unregisterPushOnLogout();
+    expect(await Promise.all(registering)).toEqual([false, false]);
+    expect(mockPhone.sends).toBeNull();
+
+    expect(await registerThisPhone(READER)).toBe(true);
+    expect(mockPhone.sends).toMatchObject({ dailyVerse: true });
+  });
+
+  it('asks for no token when it comes while the phone is still getting ready', async () => {
+    resetMockPhone({ permission: 'granted' });
+    await setFriendsActivityChoice(READER, 'on');
+    const android = jest.replaceProperty(Platform, 'OS', 'android');
+    let ready = () => {};
+    const makeChannel = jest
+      .spyOn(mockNotifications, 'setNotificationChannelAsync')
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          ready = () => resolve(null);
+        }),
+      );
+    const registering = registerThisPhone(READER);
+    await waitFor(() => expect(makeChannel).toHaveBeenCalled());
+    const signingOut = unregisterPushOnLogout();
+    ready();
+    await signingOut;
+    android.restore();
+    expect(await registering).toBe(false);
+    expect(askForToken).not.toHaveBeenCalled();
   });
 
   it('no-ops when there is no stored token', async () => {
-    mockGetStoredToken.mockResolvedValue(null);
     await unregisterPushOnLogout();
-    expect(mockUnregister).not.toHaveBeenCalled();
+    expect(stopTakingPushes).not.toHaveBeenCalled();
+  });
+});
+
+it('gives up on a token that never comes, so that what is chosen next is not held up', async () => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  resetMockPhone({ permission: 'granted' });
+  appleNeverAnswers();
+  const registering = registerThisPhone(READER);
+  const next = registerThisPhone(READER);
+  await jest.advanceTimersByTimeAsync(TOKEN_LIMIT_MS);
+  jest.useRealTimers();
+  expect(await registering).toBe(false);
+  expect(await next).toBe(true);
+});
+
+describe('a session that ended on its own', () => {
+  it('does nothing with what still waited its turn', async () => {
+    resetMockPhone({ permission: 'granted' });
+    await setFriendsActivityChoice(READER, 'on');
+    appleNeverAnswers();
+    const registering = [registerThisPhone(READER), registerThisPhone(READER)];
+    await waitFor(() => expect(askForToken).toHaveBeenCalled());
+    await stopFriendsNoticesOf(READER);
+    expect(await Promise.all(registering)).toEqual([false, false]);
+    expect(askForToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops the pushes of a phone that told of friends', async () => {
+    await setFriendsActivityChoice(READER, 'on');
+    await stopFriendsNoticesOf(READER);
+    expect(stopTakingPushes).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the verse of the day to a phone that did not', async () => {
+    await setFriendsActivityChoice(READER, 'off');
+    await stopFriendsNoticesOf(READER);
+    expect(stopTakingPushes).not.toHaveBeenCalled();
   });
 });

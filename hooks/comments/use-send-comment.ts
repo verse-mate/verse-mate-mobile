@@ -45,7 +45,7 @@ export function useSendComment({
 }) {
   const { t } = useTranslation();
   const { showToast } = useToast();
-  const { offerHelp, setWaiting, timesClosed } = useHelpOffer();
+  const { offerHelp, expectLateAnswer, timesClosed } = useHelpOffer();
   const [closedBefore] = useState(timesClosed);
   const box = useRef<TextInputInstance>(null);
   const [draft, setDraft] = useState('');
@@ -75,7 +75,7 @@ export function useSendComment({
     announce(t('comments.box.checking'));
     const refusal = await send(text).then(
       ({ waiting }) => {
-        if (waiting) setWaiting(true);
+        if (waiting) expectLateAnswer();
         announce(t(waiting ? 'comments.status.waiting' : 'comments.box.sent'));
         return null;
       },

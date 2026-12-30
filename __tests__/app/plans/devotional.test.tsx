@@ -29,6 +29,7 @@ jest.mock('@/contexts/BottomBarInsetContext', () => ({
 let mockParams: Record<string, string | undefined> = {};
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: jest.fn(),
   router: {
     push: jest.fn(),
@@ -43,6 +44,10 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/lib/analytics/analytics', () => ({
   analytics: { track: jest.fn() },
+}));
+
+jest.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'reader' }, isAuthenticated: true }),
 }));
 
 jest.mock('react-native-safe-area-context', () => ({

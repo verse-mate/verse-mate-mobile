@@ -23,6 +23,7 @@ let mockParams: Record<string, string | undefined> = {};
 let mockPickedTime = new Date(2026, 11, 8, 7, 30);
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: jest.fn(),
   router: {
     push: jest.fn(),
@@ -69,6 +70,10 @@ jest.mock('@react-native-community/datetimepicker', () => {
     DateTimePickerAndroid: { open: jest.fn() },
   };
 });
+
+jest.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'reader' }, isAuthenticated: true }),
+}));
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),

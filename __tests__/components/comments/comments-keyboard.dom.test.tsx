@@ -20,7 +20,7 @@ jest.mock('expo-localization', () => ({
 jest.mock('@/components/ui/BlurredBackdrop', () => ({ BlurredBackdrop: () => null }));
 jest.mock('@/components/ui/Icon', () => ({ Icon: () => null }));
 jest.mock('@/contexts/HelpOfferContext', () => ({
-  useHelpOffer: () => ({ offerHelp: jest.fn(), setWaiting: jest.fn(), timesClosed: 0 }),
+  useHelpOffer: () => ({ offerHelp: jest.fn(), expectLateAnswer: jest.fn(), timesClosed: 0 }),
 }));
 
 jest.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));

@@ -105,6 +105,13 @@ function isAnswerAboutAPerson(path: string, status: number): boolean {
   return status < 500 && COMMENT_ROUTE.test(path);
 }
 
+const ANSWER_STATUSES = [403, 404, 409];
+
+/** An invitation that ended, a plan that is full, a person who is not in it: the screens say each one */
+function isAnswerOfASharedPlan(path: string, status: number): boolean {
+  return ANSWER_STATUSES.includes(status) && path.startsWith('/plan-groups/');
+}
+
 /**
  * Response interceptor: Handle 401 responses with token refresh and retry,
  * and track 4xx/5xx errors with PostHog
@@ -125,7 +132,8 @@ async function responseInterceptor(
       !(
         isAuthEndpoint(path) ||
         isCoachDenial(path, response.status) ||
-        isAnswerAboutAPerson(path, response.status)
+        isAnswerAboutAPerson(path, response.status) ||
+        isAnswerOfASharedPlan(path, response.status)
       )
     ) {
       const endpoint = reportedAs(path);

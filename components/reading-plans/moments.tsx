@@ -333,11 +333,16 @@ function CompletedBadgeRow({ count, tier }: { count: number; tier: BadgeTier }) 
 export function PlanCompleteModal({
   run,
   badges,
+  friends,
+  onReadAnother,
   onSeeCompleted,
   onClose,
 }: {
   run: Run;
   badges: BadgeEarned[];
+  /** Those of a shared plan who have finished too */
+  friends?: ReactNode;
+  onReadAnother?: () => void;
   onSeeCompleted: () => void;
   onClose: () => void;
 }) {
@@ -347,6 +352,7 @@ export function PlanCompleteModal({
   const level = completedLevels.length > 0 ? Math.max(...completedLevels) : null;
   // Only a plan that reaches a new level shows the badge (the server also marks 5, which is none)
   const tier = level !== null ? planTierAt(level) : null;
+  const SeeCompleted = onReadAnother ? SecondaryButton : PrimaryButton;
   return (
     <MomentCard onRequestClose={onClose} testID="plan-complete">
       <CompleteHead run={run} />
@@ -357,8 +363,16 @@ export function PlanCompleteModal({
         {t('reading_plans.complete.planBody', { total: run.durationDays, plan: run.title })}
       </Text>
       {level !== null && tier ? <CompletedBadgeRow count={level} tier={tier} /> : null}
+      {friends}
       <View style={styles.actions}>
-        <PrimaryButton
+        {onReadAnother ? (
+          <PrimaryButton
+            title={t('reading_plans.friends.readAnother')}
+            onPress={onReadAnother}
+            testID="plan-complete-read-another"
+          />
+        ) : null}
+        <SeeCompleted
           title={t('reading_plans.complete.seeCompleted')}
           onPress={onSeeCompleted}
           testID="plan-complete-see-completed"

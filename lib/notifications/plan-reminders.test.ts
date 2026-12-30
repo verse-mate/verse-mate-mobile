@@ -85,6 +85,9 @@ function makeRun(
     subscriptionId,
     status,
     startDate: start,
+    startsOn: null,
+    groupId: null,
+    removedFrom: null,
     endDate: dateOf(start, duration - 1),
     today: iso(NOW),
     dayDue: 1,
@@ -223,6 +226,53 @@ describe('the reminder window', () => {
 
     expect(datesFor('run-1')).toHaveLength(7);
     expect(pendingFor('run-1')[0].content.body).toBe('Day 3 reading');
+  });
+
+  it('waits for the first day of a plan that starts in three days, and opens with day 1', async () => {
+    await setPlanReminder(makeRun('run-a', '2026-12-11'), AT_7_30, NOW);
+
+    expect(datesFor('run-a')).toEqual([
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13',
+      '2026-12-14',
+      '2026-12-15',
+      '2026-12-16',
+      '2026-12-17',
+    ]);
+    expect(pendingFor('run-a')[0]).toMatchObject({
+      content: { title: TITLE, body: 'Day 1 reading' },
+      trigger: { date: new Date(2026, 11, 11, 7, 30) },
+    });
+  });
+
+  it.each([
+    ['midnight', { hour: 0, minute: 0 }],
+    ['night', { hour: 21, minute: 0 }],
+  ])('covers the first seven days of a plan that starts in twelve, at %s', async (_when, time) => {
+    await setPlanReminder(makeRun('run-a', '2026-12-20'), time, NOW);
+
+    expect(datesFor('run-a')).toHaveLength(7);
+    expect(datesFor('run-a')[0]).toBe('2026-12-20');
+    expect(datesFor('run-a')[6]).toBe('2026-12-26');
+  });
+
+  it('starts tomorrow, not today, for a plan that starts tomorrow', async () => {
+    await setPlanReminder(makeRun('run-a', '2026-12-09'), { hour: 21, minute: 0 }, NOW);
+
+    expect(datesFor('run-a')[0]).toBe('2026-12-09');
+    expect(datesFor('run-a')).toHaveLength(7);
+  });
+
+  it('moves to the shared dates when the reader joins a shared plan of it', async () => {
+    await setPlanReminder(makeRun('run-a', '2026-12-05'), AT_7_30, NOW);
+    expect(datesFor('run-a')[0]).toBe('2026-12-09');
+
+    await syncPlanReminder(makeRun('run-a', '2026-12-11'), NOW);
+
+    expect(datesFor('run-a')[0]).toBe('2026-12-11');
+    expect(datesFor('run-a')).toHaveLength(7);
+    expect(pendingFor('run-a')[0].content.body).toBe('Day 1 reading');
   });
 
   it('allows eight plans, 56 reminders, and refuses a ninth', async () => {

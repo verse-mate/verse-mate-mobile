@@ -6,7 +6,8 @@
  */
 
 import * as Haptics from 'expo-haptics';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DialogBackdrop } from '@/components/ui/DialogBackdrop';
 import { DialogTitle } from '@/components/ui/DialogTitle';
@@ -15,6 +16,7 @@ import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -30,6 +32,8 @@ import {
 
 interface ConfirmationButton {
   text: string;
+  /** The whole name for a screen reader, when the text leaves out whom it is about */
+  label?: string;
   onPress: () => void;
   style?: 'default' | 'cancel' | 'destructive';
   testID?: string;
@@ -44,6 +48,10 @@ interface ConfirmationModalProps {
   onClose?: () => void;
   /** Keeps the dialog out of the screen recordings: its words name a person */
   masked?: boolean;
+  /** A choice to make before the buttons */
+  children?: ReactNode;
+  /** One button above the other, for names too long to stand side by side */
+  stacked?: boolean;
 }
 
 export function ConfirmationModal({
@@ -54,7 +62,10 @@ export function ConfirmationModal({
   buttons,
   onClose,
   masked = false,
+  children,
+  stacked = buttons.length > 2,
 }: ConfirmationModalProps) {
+  const oneBelowTheOther = useLargeText() || stacked;
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
   const Dialog = masked ? Private : View;
@@ -87,27 +98,39 @@ export function ConfirmationModal({
         <BlurredBackdrop />
         <DialogBackdrop onPress={handleBackdropPress} testID="confirmation-modal-backdrop" />
         <Dialog style={styles.dialog}>
-          <View
-            style={styles.iconContainer}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
+          <ScrollView
+            style={styles.words}
+            contentContainerStyle={styles.wordsContent}
+            alwaysBounceVertical={false}
           >
-            <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
-          </View>
+            <View
+              style={styles.iconContainer}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
+            </View>
 
-          <DialogTitle style={styles.title}>{title}</DialogTitle>
+            <DialogTitle key={title} style={styles.title}>
+              {title}
+            </DialogTitle>
 
-          <Text style={styles.message}>{message}</Text>
+            <Text style={styles.message}>{message}</Text>
 
-          <View style={buttons.length > 2 ? styles.actionsVertical : styles.actionsHorizontal}>
+            {children ? <View style={styles.extra}>{children}</View> : null}
+          </ScrollView>
+
+          <View style={oneBelowTheOther ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
               <Tappable
                 key={button.text}
                 onPress={() => handleButtonPress(button)}
                 testID={button.testID}
                 accessibilityRole="button"
+                accessibilityLabel={button.label}
                 style={[
                   styles.button,
+                  !oneBelowTheOther && styles.sideBySide,
                   button.style === 'destructive' && styles.destructiveButton,
                   button.style === 'cancel' && styles.cancelButton,
                   button.style === 'default' && styles.defaultButton,
@@ -147,9 +170,12 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       padding: spacing.xxl,
       width: '100%',
       maxWidth: dialogSpecs.maxWidth,
+      maxHeight: '100%',
       alignItems: 'center',
       ...shadowsOf(colors).dialog,
     },
+    words: { flexGrow: 0, flexShrink: 1, width: '100%' },
+    wordsContent: { alignItems: 'center' },
     iconContainer: {
       marginBottom: spacing.lg,
     },
@@ -165,6 +191,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       textAlign: 'center',
       marginBottom: spacing.xl,
     },
+    extra: { width: '100%', marginBottom: spacing.xl },
     actionsHorizontal: {
       flexDirection: 'row',
       width: '100%',
@@ -175,9 +202,10 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       width: '100%',
       gap: controlSpecs.gap,
     },
+    sideBySide: { flex: 1 },
     button: {
-      flex: 1,
       paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
       borderRadius: controlSpecs.radius,
       minHeight: controlSpecs.height,
       alignItems: 'center',

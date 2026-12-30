@@ -205,7 +205,7 @@ export default function SettingsScreen() {
     setDailyVerseNotifBusy(true);
     try {
       if (next) {
-        const granted = await enableDailyVerseNotifications();
+        const granted = await enableDailyVerseNotifications(user?.id ?? null);
         setDailyVerseNotif(granted);
         if (!granted) {
           showToast(
@@ -214,7 +214,7 @@ export default function SettingsScreen() {
           );
         }
       } else {
-        await disableDailyVerseNotifications();
+        await disableDailyVerseNotifications(user?.id ?? null);
         setDailyVerseNotif(false);
       }
     } finally {

@@ -2,10 +2,15 @@ import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
+  createContext,
   type ReactNode,
+  type Ref,
   useCallback,
+  useContext,
   useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -13,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Animated,
+  type HostInstance,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -66,6 +72,7 @@ import {
   spacing,
   typography,
 } from '@/theme/tokens';
+import { announce } from '@/utils/announce';
 import { planCovers } from './covers';
 
 // Inside a `Sheet` the colours are the ones for a floating surface (`useSurfaceTheme`)
@@ -404,21 +411,27 @@ export function StatusChip({
   schedule: Exclude<NonNullable<RunSchedule>, { kind: 'behind' }>;
 }) {
   const { t } = useTranslation();
+  return schedule.kind === 'on_track' ? (
+    <Tag
+      icon="checkmark-circle-outline"
+      label={t('reading_plans.common.onTrack')}
+      testID="plan-status"
+    />
+  ) : (
+    <Tag
+      icon="arrow-forward-circle-outline"
+      label={t('reading_plans.common.daysAhead', { count: schedule.count })}
+      testID="plan-status"
+    />
+  );
+}
+
+/** A label, not a choice: the quiet tag */
+export function Tag({ icon, label, testID }: { icon: IconName; label: string; testID: string }) {
   const { colors } = usePalette();
-  const label =
-    schedule.kind === 'on_track'
-      ? t('reading_plans.common.onTrack')
-      : t('reading_plans.common.daysAhead', { count: schedule.count });
   return (
-    // A label, not a choice: the quiet tag
-    <View style={[styles.chip, { backgroundColor: colors.control }]} testID="plan-status">
-      <Icon
-        name={
-          schedule.kind === 'on_track' ? 'checkmark-circle-outline' : 'arrow-forward-circle-outline'
-        }
-        size={iconSizes.caption}
-        color={colors.textSecondary}
-      />
+    <View style={[styles.chip, { backgroundColor: colors.control }]} testID={testID}>
+      <Icon name={icon} size={iconSizes.caption} color={colors.textSecondary} />
       <Text style={[styles.chipText, { color: colors.textSecondary }]}>{label}</Text>
     </View>
   );
@@ -432,6 +445,7 @@ export function RowCard({
   last,
   bare,
   cover,
+  ref,
   testID,
 }: {
   children: ReactNode;
@@ -449,31 +463,47 @@ export function RowCard({
    * top and bottom edges, so the card's corner wraps it evenly
    */
   cover?: boolean;
+  /** To move the focus to the row, also to one that is not pressed */
+  ref?: Ref<HostInstance>;
   testID?: string;
 }) {
   const { colors } = usePalette();
+  const row = [
+    styles.row,
+    bare && styles.rowBare,
+    cover && styles.rowCover,
+    // A line inside a card is `border`, one step lighter than the page's hairline
+    {
+      borderBottomColor: colors.border,
+      borderBottomWidth: last || bare ? 0 : StyleSheet.hairlineWidth,
+    },
+  ];
+  if (!onPress) {
+    return (
+      <View
+        ref={ref}
+        tabIndex={ref ? -1 : undefined}
+        accessible={!!label}
+        role={label ? 'group' : undefined}
+        accessibilityLabel={label}
+        testID={testID}
+        style={row}
+      >
+        {children}
+      </View>
+    );
+  }
   return (
-    <Pressable
-      accessible={!!onPress}
-      accessibilityRole={onPress ? role : undefined}
+    <Tappable
+      ref={ref}
+      accessibilityRole={role}
       accessibilityLabel={label}
       onPress={onPress}
-      disabled={!onPress}
       testID={testID}
-      style={({ pressed }) => [
-        styles.row,
-        bare && styles.rowBare,
-        cover && styles.rowCover,
-        {
-          // A line inside a card is `border`, one step lighter than the page's hairline
-          borderBottomColor: colors.border,
-          borderBottomWidth: last || bare ? 0 : StyleSheet.hairlineWidth,
-          opacity: pressed ? interaction.pressedOpacity : 1,
-        },
-      ]}
+      style={row}
     >
       {children}
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -519,13 +549,24 @@ export function PrimaryButton({
 export function SecondaryButton({
   title,
   onPress,
+  disabled,
   testID,
 }: {
   title: string;
   onPress: () => void;
+  disabled?: boolean;
   testID?: string;
 }) {
-  return <Button title={title} variant="quiet" fullWidth onPress={onPress} testID={testID} />;
+  return (
+    <Button
+      title={title}
+      variant="quiet"
+      fullWidth
+      onPress={onPress}
+      disabled={disabled}
+      testID={testID}
+    />
+  );
 }
 
 export function DangerButton({
@@ -653,12 +694,15 @@ export function Loading() {
   );
 }
 
+/** Takes the place of what was loading, so a screen reader is told */
 export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
   const { t } = useTranslation();
+  const title = t('reading_plans.errors.loadTitle', { what });
+  useEffect(() => announce(title), [title]);
   return (
     <Notice
       icon="cloud-offline-outline"
-      title={t('reading_plans.errors.loadTitle', { what })}
+      title={title}
       body={t('reading_plans.errors.loadBody')}
       action={
         <SecondaryButton
@@ -695,13 +739,29 @@ export function FailureLine({ message }: { message: string }) {
   );
 }
 
+type Heading = { title: string; onBack?: () => void };
+
+const SheetHeading = createContext<(heading: Heading | null) => void>(() => {});
+
+/** A step inside a sheet that stays open: it has its own title, and may go back to the one before */
+export function SheetStep({ title, onBack, children }: Heading & { children: ReactNode }) {
+  const show = useContext(SheetHeading);
+  const back = useRef(onBack);
+  back.current = onBack;
+  const goesBack = !!onBack;
+  useLayoutEffect(() => {
+    show({ title, onBack: goesBack ? () => back.current?.() : undefined });
+    return () => show(null);
+  }, [show, title, goesBack]);
+  return children;
+}
+
 /**
- * A bottom sheet. One with several steps stays open while its owner changes the title, `onBack`
- * and the content; the focus moves to the new title. It stays above the phone's keyboard.
+ * A bottom sheet. One with several steps stays open while a `SheetStep` inside it changes the
+ * heading; the focus moves to the new title. It stays above the phone's keyboard.
  */
 export function Sheet({
   title,
-  onBack,
   onClose,
   onClosing,
   masked = false,
@@ -709,7 +769,6 @@ export function Sheet({
   children,
 }: {
   title: string;
-  onBack?: () => void;
   onClose: () => void;
   /** It begins to leave the screen, and is still there until `onClose` */
   onClosing?: () => void;
@@ -727,6 +786,7 @@ export function Sheet({
   // button, the backdrop and a drag down animate it out first (`motion.dismiss`).
   const motion = useDrawerMotion(true, onClose, onClosing);
   const close = () => motion.dismiss();
+  const [step, setStep] = useState<Heading | null>(null);
   const Content = masked ? Private : View;
   if (!motion.mounted) return null;
   const Layer = overOthers ? LayerOverOthers : DialogLayer;
@@ -755,9 +815,9 @@ export function Sheet({
         >
           <Content style={styles.sheetSteps}>
             <DrawerHeader
-              title={title}
+              title={step?.title ?? title}
               titleTakesFocus
-              onBack={onBack}
+              onBack={step?.onBack}
               backAccessibilityLabel={t('common.back')}
               backTestID="plans-sheet-back"
               onClose={close}
@@ -766,7 +826,9 @@ export function Sheet({
               closeTestID="plans-sheet-close"
             />
             <ElevatedSurface>
-              <View style={styles.sheetContent}>{children}</View>
+              <SheetHeading.Provider value={setStep}>
+                <View style={styles.sheetContent}>{children}</View>
+              </SheetHeading.Provider>
             </ElevatedSurface>
           </Content>
         </Animated.View>

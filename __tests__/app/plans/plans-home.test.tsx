@@ -260,6 +260,14 @@ describe('Reading Plans home', () => {
     ).toBeTruthy();
   });
 
+  it('says no word of a reminder when it was a notice about a friend that led here', async () => {
+    mockParams = { notice: 'not-followed' };
+    renderHome(true);
+
+    expect(await screen.findByText('You no longer follow that plan')).toBeTruthy();
+    expect(screen.queryByText(/reminder/)).toBeNull();
+  });
+
   it('lists each finished run with its finish date, the same plan finished twice listed twice', async () => {
     await startPlan();
     await finishRun(mockRunId(1));

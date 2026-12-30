@@ -456,7 +456,7 @@ describe('reading plan progress', () => {
 
     let failure: unknown;
     await act(async () => {
-      failure = await hooks.result.current.stop.mutateAsync(subscriptionId).catch((e) => e);
+      failure = await hooks.result.current.stop.mutateAsync({ subscriptionId }).catch((e) => e);
     });
 
     expect(planActionFailureMessage('stop', failure)).toBe('reading_plans.errors.stopFailed');
@@ -469,7 +469,7 @@ describe('reading plan progress', () => {
     const { hooks, subscriptionId } = await startedRun();
 
     await act(async () => {
-      await hooks.result.current.stop.mutateAsync(subscriptionId);
+      await hooks.result.current.stop.mutateAsync({ subscriptionId });
     });
 
     await waitFor(() => expect(hooks.result.current.list.data?.active).toEqual([]));
@@ -591,7 +591,7 @@ describe('with the device offline', () => {
 
     let failure: unknown;
     act(() => {
-      hooks.result.current.stop.mutateAsync(subscriptionId).catch((error: unknown) => {
+      hooks.result.current.stop.mutateAsync({ subscriptionId }).catch((error: unknown) => {
         failure = error;
       });
     });

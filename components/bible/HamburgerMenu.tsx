@@ -163,7 +163,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const readingPlansOn = useFeature(FEATURES.readingPlans);
   const memorizeOn = useMemorizeEnabled();
   const plans = usePlanList({ enabled: isAuthenticated });
-  const followsAPlan = isAuthenticated && (plans.data?.active.length ?? 0) > 0;
+  const followsAPlan =
+    isAuthenticated &&
+    ((plans.data?.active.length ?? 0) > 0 ||
+      !!plans.data?.completed.some(({ groupId }) => groupId !== null));
   const visibleRegularItems = useMemo(
     () =>
       regularMenuItems.filter(

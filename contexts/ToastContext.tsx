@@ -7,6 +7,8 @@ export interface ToastOptions {
   kind?: ToastKind;
   /** Milliseconds; leave it out to use the kind's own time */
   duration?: number;
+  /** The message names a person: it stays out of the screen recordings */
+  masked?: boolean;
 }
 
 interface ToastContextType {
@@ -19,6 +21,7 @@ interface Shown {
   message: string;
   kind: ToastKind;
   duration?: number;
+  masked?: boolean;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
@@ -37,6 +40,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       message,
       kind: options?.kind ?? 'success',
       duration: options?.duration,
+      masked: options?.masked,
     }));
   }, []);
 
@@ -53,6 +57,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         message={shown?.message ?? ''}
         kind={shown?.kind}
         duration={shown?.duration}
+        masked={shown?.masked}
         onHide={hideToast}
       />
     </ToastContext.Provider>

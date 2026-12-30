@@ -23,6 +23,7 @@ import { featuresHandlers } from './features.handlers';
 import { highlightHandlers } from './highlights.handlers';
 import { languagesHandlers } from './languages';
 import { notesHandlers } from './notes.handlers';
+import { planGroupsHandlers } from './plan-groups.handlers';
 import { readingPlansHandlers } from './reading-plans.handlers';
 import { recentlyViewedBooksHandlers } from './recently-viewed-books.handlers';
 import { topicsHandlers } from './topics.handlers';
@@ -52,6 +53,7 @@ export const handlers = [
   ...bibleBrainHandlers,
   ...bibleSearchHandlers,
   ...readingPlansHandlers,
+  ...planGroupsHandlers,
   ...coachHandlers,
   ...commentsHandlers,
   ...bibleHandlers,
@@ -72,6 +74,7 @@ export {
   highlightHandlers,
   languagesHandlers,
   notesHandlers,
+  planGroupsHandlers,
   readingPlansHandlers,
   recentlyViewedBooksHandlers,
   topicsHandlers,

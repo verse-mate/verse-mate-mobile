@@ -14,15 +14,19 @@ const API_BASE = resolveApiBaseUrl();
 
 export type DevicePlatform = 'ios' | 'android';
 
+/** What the server may send to this device */
+export type DeviceWishes = { dailyVerse: boolean; friendsActivity: boolean };
+
 /** Register/refresh this device's Expo push token for the current user. */
 export async function registerDeviceToken(
   token: string,
   platform: DevicePlatform,
+  wishes: DeviceWishes,
 ): Promise<boolean> {
   try {
     const res = await authenticatedFetch(`${API_BASE}/notifications/device`, {
       method: 'PUT',
-      body: JSON.stringify({ token, platform }),
+      body: JSON.stringify({ token, platform, ...wishes }),
     });
     return res.ok;
   } catch (error) {

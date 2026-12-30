@@ -15,7 +15,15 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as NavigationBar from 'expo-navigation-bar';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  usePathname,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -57,10 +65,12 @@ import { ExpoAudioEngine } from '@/lib/audio/expoAudioEngine';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
 import { recordChapterHeard } from '@/lib/badges/activity';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
-import { resolveJesusDeepLink } from '@/lib/jesus/deep-link';
 import { claimLaunchAnimation } from '@/lib/launch/launch-animation-once';
 import { installPerfSession, perfSpan } from '@/lib/perf';
+import { interruptByIntroduction, invitationRoute } from '@/lib/plan-groups/invitation-link';
+import { noteReadOnThePage } from '@/lib/plan-groups/opened-invitations';
 import { queryClient } from '@/lib/query-client';
+import { screenRoute } from '@/lib/screen-route';
 import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
@@ -113,6 +123,7 @@ function RootLayoutInner() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const segments = useSegments();
+  const pathname = usePathname();
   const onboardingShowing = segments[0] === 'onboarding';
   const hasInitialized = useRef(false);
   // On a tablet-sized window the sign-in screens are a dialog over the app, not the page sheet
@@ -200,6 +211,7 @@ function RootLayoutInner() {
       try {
         const hasSeenOnboarding = await AsyncStorage.getItem(ONBOARDING_KEY);
         if (hasSeenOnboarding !== 'true') {
+          interruptByIntroduction(pathname);
           router.replace('/onboarding');
         }
       } catch (error) {
@@ -243,22 +255,11 @@ function RootLayoutInner() {
       }
 
       try {
-        // Handle names-of-god deep links: versemate://names-of-god/:nameId
-        const namesOfGodMatch = url.match(
-          /(?:versemate:\/\/\/?|https?:\/\/[^/]+\/)names-of-god\/([^/?#]+)/
-        );
-        if (namesOfGodMatch) {
-          const nameId = namesOfGodMatch[1];
-          router.replace(`/names-of-god/${nameId}`);
-          return;
-        }
-
-        // Handle Jesus deep links: the hub, /jesus/life, and the slug-bearing
-        // sections (event, browse, theme, study, entry). The matching lives in lib/jesus/deep-link so
-        // the routing table can be tested without mounting the root layout.
-        const jesusRoute = resolveJesusDeepLink(url);
-        if (jesusRoute) {
-          router.replace(jesusRoute);
+        const screen = screenRoute(url);
+        if (screen) {
+          noteReadOnThePage(url);
+          if (launched && invitationRoute(url)) openAtLaunch(screen);
+          else openFromOutside(screen);
           return;
         }
 
@@ -372,7 +373,10 @@ function RootLayoutInner() {
 
     // On web, Expo Router handles URL routing natively — skip deep link handling
     // to avoid parsing localhost URLs as deep links and causing redirect loops.
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === 'web') {
+      noteReadOnThePage(window.location.href);
+      return;
+    }
 
     // Handle initial URL (app opened from link)
     const getInitialURL = async () => {
@@ -649,6 +653,12 @@ function RootLayoutInner() {
             />
             <Stack.Screen
               name="plans"
+              options={{
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
+              name="join/[code]"
               options={{
                 headerShown: false,
               }}

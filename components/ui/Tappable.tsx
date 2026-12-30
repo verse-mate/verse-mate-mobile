@@ -13,14 +13,17 @@
  *    not flicker.
  *
  * On the web build a radio, a checkbox, a switch and a tab also answer the space bar, which
- * react-native-web gives to buttons only.
+ * react-native-web gives to buttons only. Every control also says there whether it is checked,
+ * chosen, open or busy: react-native-web leaves `accessibilityState` out of the page.
  *
  * A style function still works: `style={({ pressed }) => …}`; the fade is added on top.
  */
 
 import type { Ref } from 'react';
 import {
+  type AccessibilityProps,
   type AccessibilityRole,
+  type HostInstance,
   type KeyDownEvent,
   Platform,
   Pressable,
@@ -42,6 +45,23 @@ const PRESSED: ViewStyle = { opacity: interaction.pressedOpacity };
 const DISABLED: ViewStyle = { opacity: interaction.disabledOpacity };
 
 const CHOICES: AccessibilityRole[] = ['radio', 'checkbox', 'switch', 'tab'];
+
+const SAYS_CHOSEN: Partial<Record<AccessibilityRole, string>> = {
+  tab: 'aria-selected',
+  radio: 'aria-checked',
+};
+
+function stateOnThePage({ accessibilityRole, accessibilityState }: AccessibilityProps) {
+  if (Platform.OS !== 'web' || !accessibilityState) return null;
+  const { checked, selected, expanded, busy } = accessibilityState;
+  const chosen = (accessibilityRole && SAYS_CHOSEN[accessibilityRole]) ?? 'aria-pressed';
+  return {
+    'aria-checked': checked,
+    'aria-expanded': expanded,
+    'aria-busy': busy,
+    ...(selected === undefined ? null : { [chosen]: selected }),
+  };
+}
 
 export function Tappable({
   style,
@@ -74,6 +94,7 @@ export function Tappable({
       disabled={disabled}
       style={resolve}
       {...(answersSpace ? { onKeyDown: pressWithSpace } : null)}
+      {...stateOnThePage(rest)}
       {...rest}
     />
   );

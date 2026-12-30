@@ -11,14 +11,17 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   type TextInputInstance,
   type TextInputProps,
+  useWindowDimensions,
   View,
   type ViewProps,
 } from 'react-native';
@@ -164,6 +167,11 @@ export function MessageCard({
 const FIELD_LINES = 5;
 const BORDERS = 2;
 
+/** Longer texts scroll inside the box */
+const useTallest = () => ({
+  maxHeight: FIELD_LINES * lineHeights.body * useWindowDimensions().fontScale + spacing.xxl,
+});
+
 export function GrowingField({
   ref,
   value,
@@ -172,9 +180,11 @@ export function GrowingField({
   ...rest
 }: TextInputProps & { ref?: Ref<TextInputInstance>; value: string; invalid?: boolean }) {
   const { colors } = usePalette();
+  const tallest = useTallest();
   const input = useRef<TextInputInstance>(null);
   useImperativeHandle(ref, () => input.current as TextInputInstance);
 
+  const emptied = useRemeasuredWhenEmptied(value);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the height follows the text
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || !input.current) return;
@@ -196,29 +206,48 @@ export function GrowingField({
         styles.field,
         { color: colors.textPrimary, borderColor: colors.borderSecondary },
         fieldSurfaceOf(colors, colors.card),
+        tallest,
         invalid && { borderColor: colors.error },
+        emptied,
         style,
       ]}
     />
   );
 }
 
+/**
+ * An iPhone keeps the height of the text a box had when the app empties it, until something else
+ * in its layout changes. This changes it right after, by nothing that can be seen.
+ */
+function useRemeasuredWhenEmptied(value: string) {
+  const [empty, setEmpty] = useState(value === '');
+  useEffect(() => setEmpty(value === ''), [value]);
+  return Platform.OS === 'ios' && empty ? styles.emptied : null;
+}
+
 /** What was written, when it can no longer be changed but can still be copied */
 export function WrittenText({ value, label }: { value: string; label: string }) {
   const { colors } = usePalette();
+  const tallest = useTallest();
   return (
-    <Text
-      selectable
-      accessibilityLabel={`${label}. ${value}`}
+    <ScrollView
       style={[
-        styles.field,
-        { color: colors.textPrimary, borderColor: colors.borderSecondary },
+        styles.kept,
+        { borderColor: colors.borderSecondary },
         fieldSurfaceOf(colors, colors.card),
+        tallest,
       ]}
-      testID="comment-box-kept"
+      contentContainerStyle={styles.keptText}
     >
-      {value}
-    </Text>
+      <Text
+        selectable
+        accessibilityLabel={`${label}. ${value}`}
+        style={[text.body, { color: colors.textPrimary }]}
+        testID="comment-box-kept"
+      >
+        {value}
+      </Text>
+    </ScrollView>
   );
 }
 
@@ -247,7 +276,9 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.body,
     lineHeight: lineHeights.body,
     minHeight: controlSpecs.height,
-    maxHeight: FIELD_LINES * lineHeights.body + spacing.xxl,
     textAlignVertical: 'top',
   },
+  emptied: { minWidth: 0 },
+  kept: { flexGrow: 0, borderWidth: 1, borderRadius: controlSpecs.radius },
+  keptText: { paddingVertical: spacing.md - 1, paddingHorizontal: spacing.lg },
 });

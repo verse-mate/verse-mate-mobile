@@ -30,6 +30,9 @@ import {
 const SIDE_BY_SIDE_FROM = 600;
 const SIDE_COVER = 320;
 
+/** Why the reader is here and not in the plan they tapped: only the first is about a reminder */
+export type WhyHere = 'no-longer-followed' | 'not-followed';
+
 export type ListQuery = ReturnType<typeof usePlanList>;
 
 const openRun = (run: RunSummary) => router.push(`/plans/run/${run.subscriptionId}`);
@@ -46,13 +49,13 @@ export function MyPlans({
   list,
   signedIn,
   restoring,
-  noLongerFollowed,
+  notice,
   onFind,
 }: {
   list: ListQuery;
   signedIn: boolean;
   restoring: boolean;
-  noLongerFollowed: boolean;
+  notice: WhyHere | undefined;
   onFind: () => void;
 }) {
   const { t } = useTranslation();
@@ -83,9 +86,9 @@ export function MyPlans({
   if (active.length === 0)
     return (
       <View style={styles.flex}>
-        {noLongerFollowed ? (
+        {notice ? (
           <View style={styles.emptyBanner}>
-            <NoLongerFollowed />
+            <NoLongerFollowed notice={notice} />
           </View>
         ) : null}
         <Notice
@@ -106,7 +109,7 @@ export function MyPlans({
   const others = active.filter((run) => run !== leading);
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      {noLongerFollowed ? <NoLongerFollowed /> : null}
+      {notice ? <NoLongerFollowed notice={notice} /> : null}
       <Leading run={leading} begun={leading.startDate <= today} />
       {others.length > 0 ? (
         <Card>
@@ -124,7 +127,7 @@ export function MyPlans({
   );
 }
 
-function NoLongerFollowed() {
+function NoLongerFollowed({ notice }: { notice: WhyHere }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   return (
@@ -138,9 +141,11 @@ function NoLongerFollowed() {
         <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
           {t('reading_plans.home.noLongerFollowedTitle')}
         </Text>
-        <Text style={[text.label, { color: colors.textSecondary }]}>
-          {t('reading_plans.home.noLongerFollowedBody')}
-        </Text>
+        {notice === 'no-longer-followed' ? (
+          <Text style={[text.label, { color: colors.textSecondary }]}>
+            {t('reading_plans.home.noLongerFollowedBody')}
+          </Text>
+        ) : null}
       </View>
     </Card>
   );

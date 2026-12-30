@@ -7,7 +7,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { featuresHandler } from '../../mocks/handlers/features.handlers';
-import { resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
+import { shareMockRun } from '../../mocks/handlers/plan-groups.handlers';
+import { MOCK_ACCOUNT, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
 jest.mock('expo-router', () => ({
@@ -119,6 +120,14 @@ describe('HamburgerMenu Reading Plans entry', () => {
   it('is shown when the flag is off but a plan is running', async () => {
     server.use(featuresHandler({ 'reading-plans': false }));
     await startAPlan();
+    openMenu(true);
+    expect(await screen.findByTestId('menu-item-reading-plans')).toBeTruthy();
+  });
+
+  it('is shown when the flag is off to a reader still in a shared plan they finished', async () => {
+    server.use(featuresHandler({ 'reading-plans': false }));
+    const { run } = shareMockRun(MOCK_ACCOUNT, 'gospels-in-30-days', '2026-11-01');
+    run.status = 'completed';
     openMenu(true);
     expect(await screen.findByTestId('menu-item-reading-plans')).toBeTruthy();
   });

@@ -29,7 +29,7 @@ export function BlockDialog({
     try {
       await putPeopleByPersonIdBlock({ path: { personId: person.id }, throwOnError: true });
     } catch {
-      showToast(t('comments.block.failed', { name }), { kind: 'error' });
+      showToast(t('comments.block.failed', { name }), { kind: 'error', masked: true });
       return;
     }
     void queryClient.invalidateQueries({ queryKey: BLOCKED_PEOPLE });

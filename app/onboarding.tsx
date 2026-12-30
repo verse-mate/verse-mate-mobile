@@ -22,6 +22,7 @@ import { useFold } from '@/contexts/FoldContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
+import { takeInterrupted } from '@/lib/plan-groups/invitation-link';
 import {
   controlSpecs,
   fontWeights,
@@ -594,8 +595,9 @@ export default function OnboardingScreen() {
 
   const completeOnboarding = async (
     method: 'skipped' | 'completed' | 'login' = 'completed',
-    targetPath = '/bible/1/1'
+    otherwise = '/bible/1/1'
   ) => {
+    const targetPath = takeInterrupted() ?? otherwise;
     try {
       // Track completion
       analytics.track(AnalyticsEvent.ONBOARDING_COMPLETED, {

@@ -16,16 +16,18 @@ const flat = (tree: Tree, at = ''): Record<string, string> =>
 
 const slots = (words: string) => (words.match(/{{\w+}}|<\/?\w+>/g) ?? []).sort();
 
-const english = flat(en.comments);
+type Section = 'comments' | 'invitation';
 
-describe('the comment texts', () => {
+describe.each<Section>(['comments', 'invitation'])('the texts of %s', (section) => {
+  const english = flat(en[section]);
+
   it.each([
     ['pt', pt],
     ['es', es],
     ['fr', fr],
     ['de', de],
   ])('are all in %s, with the same names and numbers in them', (_, catalog) => {
-    const translated = flat(catalog.comments);
+    const translated = flat(catalog[section]);
     const untranslated = Object.keys(english).filter(
       (key) => !translated[key] || translated[key] === english[key]
     );

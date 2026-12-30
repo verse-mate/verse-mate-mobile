@@ -64,6 +64,7 @@ import { __iconData as iInfo } from 'lucide-react-native/icons/info';
 import { __iconData as iKeyRound } from 'lucide-react-native/icons/key-round';
 import { __iconData as iLifeBuoy } from 'lucide-react-native/icons/life-buoy';
 import { __iconData as iLightbulb } from 'lucide-react-native/icons/lightbulb';
+import { __iconData as iLink } from 'lucide-react-native/icons/link';
 import { __iconData as iList } from 'lucide-react-native/icons/list';
 import { __iconData as iLock } from 'lucide-react-native/icons/lock';
 import { __iconData as iLogIn } from 'lucide-react-native/icons/log-in';
@@ -93,6 +94,8 @@ import { __iconData as iSunrise } from 'lucide-react-native/icons/sunrise';
 import { __iconData as iTrash } from 'lucide-react-native/icons/trash';
 import { __iconData as iTriangleExclamationPoint } from 'lucide-react-native/icons/triangle-exclamation-point';
 import { __iconData as iUser } from 'lucide-react-native/icons/user';
+import { __iconData as iUserPlus } from 'lucide-react-native/icons/user-plus';
+import { __iconData as iUserX } from 'lucide-react-native/icons/user-x';
 import { __iconData as iVolume2 } from 'lucide-react-native/icons/volume-2';
 import { __iconData as iX } from 'lucide-react-native/icons/x';
 import type { ComponentType } from 'react';
@@ -162,6 +165,7 @@ const ICONS = {
   'highlighter-outline': { drawing: iHighlighter },
   'information-circle-outline': { drawing: iInfo },
   'key-outline': { drawing: iKeyRound },
+  'link-outline': { drawing: iLink },
   list: { drawing: iList },
   'lock-closed': { drawing: iLock },
   'lock-closed-outline': { drawing: iLock },
@@ -176,7 +180,9 @@ const ICONS = {
   pause: { drawing: iPause, solid: true },
   play: { drawing: iPlay, solid: true },
   person: { drawing: iUser },
+  'person-add-outline': { drawing: iUserPlus },
   'person-outline': { drawing: iUser },
+  'person-remove-outline': { drawing: iUserX },
   'phone-portrait-outline': { drawing: iSmartphone },
   refresh: { drawing: iRotateCw },
   'refresh-outline': { drawing: iRotateCw },

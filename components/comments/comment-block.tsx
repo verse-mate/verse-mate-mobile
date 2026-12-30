@@ -11,6 +11,7 @@ import { text, usePalette } from '@/components/reading-plans/ui';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
+import { useLargeText } from '@/hooks/use-large-text';
 import { type Comment, type CommentStatus, commentTime } from '@/lib/comments/comment';
 import { firstNameOf } from '@/lib/comments/person';
 import { CONTACT, TERMS_URL } from '@/lib/comments/rules';
@@ -44,6 +45,7 @@ export function CommentBlock({
 }) {
   const { t, i18n } = useTranslation();
   const { colors } = usePalette();
+  const large = useLargeText();
   const { person, status } = comment;
   const name = firstNameOf(person, t);
   const openPerson = person.you || !onPerson ? undefined : () => onPerson(comment);
@@ -68,7 +70,7 @@ export function CommentBlock({
         <PersonPicture person={person} size={FACE} />
       </Tappable>
       <View style={styles.words}>
-        <View style={styles.head}>
+        <View style={[styles.head, large && styles.headInLines]}>
           <Text
             numberOfLines={1}
             accessibilityRole={openPerson ? 'button' : undefined}
@@ -200,6 +202,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingRight: controlSpecs.height - spacing.md,
   },
+  headInLines: { flexWrap: 'wrap', columnGap: spacing.sm, rowGap: 0 },
   name: { fontWeight: fontWeights.semibold, flexShrink: 1 },
   options: {
     position: 'absolute',

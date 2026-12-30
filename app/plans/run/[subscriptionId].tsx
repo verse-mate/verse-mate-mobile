@@ -3,7 +3,19 @@ import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScrollViewInstance, ViewInstance } from 'react-native';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FriendsActivityOffer } from '@/components/plan-groups/friends-activity';
+import {
+  FinishedToo,
+  NobodyYet,
+  PeopleFailure,
+  PeopleRow,
+  PeopleSpace,
+} from '@/components/plan-groups/people';
+import { type PeopleStep, PeopleSteps } from '@/components/plan-groups/people-steps';
+import { RemovedDialog } from '@/components/plan-groups/removed-dialog';
+import { TalkDoor } from '@/components/plan-groups/talk-door';
 import { planTierAt } from '@/components/reading-plans/badge-tiers';
+import { MenuSheet } from '@/components/reading-plans/day-sheets';
 import { addDays, formatPlanDate } from '@/components/reading-plans/format';
 import {
   BadgeMoment,
@@ -22,17 +34,17 @@ import {
   PrimaryButton,
   RowCard,
   Section,
-  Sheet,
   StatusChip,
+  Tag,
   text,
   usePalette,
   WrongDate,
 } from '@/components/reading-plans/ui';
 import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
-import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { Toast } from '@/components/ui/Toast';
+import { useDayTalk, useInviting, usePlanGroup } from '@/hooks/plan-groups';
 import {
   planActionFailureMessage,
   planLoadFailure,
@@ -46,20 +58,15 @@ import {
   trackReadingPlanCaughtUp,
   trackReadingPlanTick,
 } from '@/lib/analytics/reading-plan-events';
+import { finishedToo, startsLabel, withOwnDays } from '@/lib/plan-groups/group';
+import { dayAsked, meditationOf } from '@/lib/reading-plans/day';
 import type { BadgeEarned, PlanDay, PlanSegment, Run, RunDay } from '@/lib/reading-plans/types';
-import {
-  drawerSpecs,
-  fontSizes,
-  fontWeights,
-  iconSizes,
-  pageSpecs,
-  radii,
-  spacing,
-} from '@/theme/tokens';
+import { fontSizes, fontWeights, iconSizes, pageSpecs, radii, spacing } from '@/theme/tokens';
 
 type Overlay = 'menu' | 'catch-up' | 'finish' | null;
 
 const CELL = 52;
+const CELL_MAX_FONT_SCALE = 1.8;
 const BEFORE_SELECTED = pageSpecs.sidePadding + 2 * (CELL + spacing.sm);
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
@@ -91,6 +98,7 @@ export default function PlanDayScreen() {
     day?: string;
     done?: string;
     earned?: string;
+    invite?: string;
   }>();
   const subscriptionId = params.subscriptionId ?? '';
   const runQuery = usePlanRun(subscriptionId);
@@ -105,6 +113,19 @@ export default function PlanDayScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
   const gone = useLeaveGoneRun(subscriptionId, runQuery.error);
+  const groupQuery = usePlanGroup(run?.groupId ?? null);
+  const dayNumber = run ? dayAsked(run, params.day) : 0;
+  const commentCount = (run?.groupId && groupQuery.data?.comments?.get(dayNumber)) || 0;
+  const talkQuery = useDayTalk(commentCount > 0 ? (run?.groupId ?? null) : null, dayNumber, {
+    live: false,
+  });
+  const [people, setPeople] = useState<PeopleStep | null>(null);
+  const inviting = useInviting({
+    run,
+    group: groupQuery.data,
+    atOnce: params.invite === '1',
+    onFailed: (error) => setToast(t(planActionFailureMessage('invite', error))),
+  });
 
   const runFailed = runQuery.isError && !run;
   const planFailed = planQuery.isError && !plan;
@@ -133,17 +154,15 @@ export default function PlanDayScreen() {
     );
   }
 
-  const requested = Number(params.day);
-  const dayNumber =
-    Number.isInteger(requested) && requested >= 1 && requested <= run.durationDays
-      ? requested
-      : run.dayDue;
   const day = plan.days.find((d) => d.dayNumber === dayNumber);
   const progress = run.days.find((d) => d.dayNumber === dayNumber);
   if (!day || !progress) return null;
 
   const active = run.status === 'active';
   const behind = run.schedule?.kind === 'behind';
+  const group = groupQuery.data && withOwnDays(groupQuery.data, run);
+  if (people && !group) setPeople(null);
+  const sharesDates = !!run.groupId && group?.people.length !== 1;
   const nextSegment = day.segments.find((s) => !progress.ticked.includes(s.position));
   const actionTitle = progress.complete
     ? t('reading_plans.day.readAgain')
@@ -202,7 +221,10 @@ export default function PlanDayScreen() {
         trackReadingPlanCaughtUp({ slug: run.slug, missed_days: missed });
         router.setParams({ day: undefined });
       },
-      onError: (error) => setToast(t(planActionFailureMessage('catchUp', error))),
+      onError: (error) => {
+        setToast(t(planActionFailureMessage('catchUp', error)));
+        if (error.code === 'shared_dates') void groupQuery.refetch();
+      },
     });
   };
 
@@ -211,14 +233,28 @@ export default function PlanDayScreen() {
   const startedBadge = params.done
     ? undefined
     : earned.find((b) => b.kind === 'plan_started' && planTierAt(b.level) !== null);
+  const showsMoment = !!params.done || !!finishedByHand || (!!startedBadge && !inviting.busy);
+  const nothingOpen = !overlay && !people && !showsMoment && !inviting.busy;
   const clearMoment = () => {
     setFinishedByHand(null);
     router.setParams({ done: undefined, earned: undefined });
   };
 
+  const openPlans = (tab: string) => {
+    setFinishedByHand(null);
+    router.dismissTo({ pathname: '/plans', params: { tab } });
+  };
+
   const dates = catchUpEndDates(run);
   const longDate = (value: string) =>
     formatPlanDate(value, i18n.language, { month: 'long', day: 'numeric' });
+
+  const { invite } = inviting;
+  /** iOS opens no share sheet over one that is leaving, so the menu stays until it closes */
+  const inviteFromMenu =
+    invite &&
+    (() => void invite().finally(() => setOverlay((shown) => (shown === 'menu' ? null : shown))));
+  const offerCatchUp = sharesDates ? undefined : () => setOverlay('catch-up');
 
   const more = active ? (
     <Tappable
@@ -247,6 +283,23 @@ export default function PlanDayScreen() {
         }
       >
         <Section>
+          {group?.people.length === 1 ? (
+            <NobodyYet person={group.people[0]} day={dayNumber} onInvite={invite} />
+          ) : null}
+          {group && group.people.length > 1 ? (
+            <PeopleRow
+              people={group.people}
+              day={dayNumber}
+              onPress={() => setPeople({ kind: 'people' })}
+            />
+          ) : null}
+          {run.groupId && !group ? (
+            groupQuery.isError ? (
+              <PeopleFailure onRetry={() => void groupQuery.refetch()} />
+            ) : (
+              <PeopleSpace />
+            )
+          ) : null}
           <View style={styles.titleBlock}>
             <Text style={[text.label, { color: colors.textSecondary }]}>
               {t('reading_plans.day.dayHeading', {
@@ -263,9 +316,7 @@ export default function PlanDayScreen() {
               {progress.title}
             </Text>
           </View>
-          {run.schedule && run.schedule.kind !== 'behind' ? (
-            <StatusChip schedule={run.schedule} />
-          ) : null}
+          <Status run={run} />
           <Checklist
             day={day}
             progress={progress}
@@ -274,11 +325,24 @@ export default function PlanDayScreen() {
             onOpen={(segment) => openPlanSegment(subscriptionId, dayNumber, segment)}
           />
         </Section>
+        {run.groupId && group?.comments ? (
+          <TalkDoor
+            question={meditationOf(day) ?? t('comments.talk.question')}
+            count={commentCount}
+            comments={talkQuery.data}
+            onPress={() =>
+              router.push({
+                pathname: '/plans/run/[subscriptionId]/talk',
+                params: { subscriptionId, day: String(dayNumber) },
+              })
+            }
+          />
+        ) : null}
       </Page>
       {overlay === 'menu' ? (
         <MenuSheet
-          behind={behind}
           onClose={() => setOverlay(null)}
+          onInvite={inviteFromMenu}
           onSettings={() => {
             setOverlay(null);
             router.push({
@@ -286,7 +350,7 @@ export default function PlanDayScreen() {
               params: { subscriptionId },
             });
           }}
-          onCatchUp={() => setOverlay('catch-up')}
+          onCatchUp={behind ? offerCatchUp : undefined}
           onStop={() => {
             setOverlay(null);
             router.push({
@@ -358,14 +422,16 @@ export default function PlanDayScreen() {
         <PlanCompleteModal
           run={run}
           badges={finishedByHand ?? earned}
-          onSeeCompleted={() => {
-            setFinishedByHand(null);
-            router.dismissTo({ pathname: '/plans', params: { tab: 'completed' } });
-          }}
+          friends={group ? <FinishedToo people={finishedToo(group, run.durationDays)} /> : null}
+          onReadAnother={run.groupId ? () => openPlans('find') : undefined}
+          onSeeCompleted={() => openPlans('completed')}
           onClose={clearMoment}
         />
       ) : null}
-      {startedBadge ? (
+      {group ? <PeopleSteps step={people} onStep={setPeople} group={group} run={run} /> : null}
+      <RemovedDialog run={run} waits={!nothingOpen} />
+      {group && nothingOpen ? <FriendsActivityOffer group={group} plan={run.title} /> : null}
+      {startedBadge && !inviting.busy ? (
         <BadgeMoment
           badge={startedBadge}
           onContinue={() => router.setParams({ earned: undefined })}
@@ -391,6 +457,8 @@ function DayStrip({
   const selectedCell = useRef<ViewInstance>(null);
   const { width: window } = useWindowDimensions();
   const laidOut = useRef(false);
+  const missed = (d: RunDay) =>
+    !d.complete && run.missedDays.some((day) => day.dayNumber === d.dayNumber);
   const showSelected = useCallback(
     (animated: boolean) => {
       const strip = scroller.current?.getInnerViewRef();
@@ -435,7 +503,7 @@ function DayStrip({
             day={d}
             on={d.dayNumber === selected}
             today={d.date === run.today}
-            missed={!d.complete && d.date < run.today}
+            missed={missed(d)}
             label={`${t('reading_plans.day.stripDay', {
               day: d.dayNumber,
               date: formatPlanDate(d.date, i18n.language, {
@@ -444,7 +512,7 @@ function DayStrip({
                 day: 'numeric',
               }),
             })}${d.complete ? t('reading_plans.day.stripFinished') : ''}${
-              !d.complete && d.date < run.today ? t('reading_plans.day.stripMissed') : ''
+              missed(d) ? t('reading_plans.day.stripMissed') : ''
             }${d.date === run.today ? t('reading_plans.day.stripToday') : ''}`}
             shortDate={formatPlanDate(d.date, i18n.language, { month: 'short', day: 'numeric' })}
             colors={colors}
@@ -508,6 +576,7 @@ function StripCell({
         ]}
       >
         <Text
+          maxFontSizeMultiplier={CELL_MAX_FONT_SCALE}
           style={[
             styles.cellNumber,
             {
@@ -552,6 +621,21 @@ function StripCell({
       </Text>
     </Tappable>
   );
+}
+
+function Status({ run }: { run: Run }) {
+  const { t, i18n } = useTranslation();
+  if (run.startsOn) {
+    return (
+      <Tag
+        icon="calendar-outline"
+        label={startsLabel(run.startsOn, run.today, i18n.language, t)}
+        testID="plan-starts"
+      />
+    );
+  }
+  if (!run.schedule || run.schedule.kind === 'behind') return null;
+  return <StatusChip schedule={run.schedule} />;
 }
 
 function CheckControl({
@@ -644,68 +728,6 @@ function Checklist({
   );
 }
 
-function MenuSheet({
-  behind,
-  onClose,
-  onSettings,
-  onCatchUp,
-  onStop,
-}: {
-  behind: boolean;
-  onClose: () => void;
-  onSettings: () => void;
-  onCatchUp: () => void;
-  onStop: () => void;
-}) {
-  const { t } = useTranslation();
-  const { colors } = usePalette();
-  return (
-    <Sheet title={t('reading_plans.menu.title')} onClose={onClose}>
-      <RowCard
-        bare
-        label={t('reading_plans.menu.settings')}
-        onPress={onSettings}
-        testID="plan-menu-settings"
-      >
-        <Icon name="settings-outline" size={pageSpecs.rowIconSize} color={colors.textSecondary} />
-        <Text style={[text.rowTitle, styles.flex, { color: colors.textPrimary }]}>
-          {t('reading_plans.menu.settings')}
-        </Text>
-        <Chevron />
-      </RowCard>
-      {behind ? (
-        <RowCard
-          bare
-          label={t('reading_plans.menu.catchUp')}
-          onPress={onCatchUp}
-          testID="plan-menu-catch-up"
-        >
-          <Icon name="calendar-outline" size={pageSpecs.rowIconSize} color={colors.textSecondary} />
-          <View style={[styles.flex, styles.rowText]}>
-            <Text style={[text.rowTitle, { color: colors.textPrimary }]}>
-              {t('reading_plans.menu.catchUp')}
-            </Text>
-            <Text style={[text.label, { color: colors.textSecondary }]}>
-              {t('reading_plans.menu.catchUpHint')}
-            </Text>
-          </View>
-          <Chevron />
-        </RowCard>
-      ) : null}
-      {/* Ends the plan: the app's delete pattern, red icon and label on the grey button, last */}
-      <View style={styles.sheetAction}>
-        <DrawerWideButton
-          icon="stop-circle-outline"
-          label={t('reading_plans.menu.stop')}
-          destructive
-          onPress={onStop}
-          testID="plan-menu-stop"
-        />
-      </View>
-    </Sheet>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -745,5 +767,4 @@ const styles = StyleSheet.create({
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 52 },
   // A row with a supporting line under its title
   rowText: { paddingVertical: spacing.sm },
-  sheetAction: { paddingTop: drawerSpecs.contentToActions },
 });

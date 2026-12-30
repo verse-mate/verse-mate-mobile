@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
-import { dropPlanStart, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
+import { dropHeld, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
 import { mockRunId, resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
 
@@ -20,6 +20,7 @@ let mockParams: Record<string, string | undefined> = {};
 const mockFocused = new Set<() => void>();
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: (effect: () => void) => {
     const { useEffect, useRef } = jest.requireActual<typeof import('react')>('react');
     const latest = useRef(effect);
@@ -86,7 +87,7 @@ const eventsNamed = (name: AnalyticsEvent) => track.mock.calls.filter(([event]) 
 
 beforeEach(() => {
   jest.clearAllMocks();
-  dropPlanStart();
+  dropHeld();
   resetMockReadingPlans();
   server.events.removeAllListeners();
   mockParams = { slug: SLUG, source: 'search' };

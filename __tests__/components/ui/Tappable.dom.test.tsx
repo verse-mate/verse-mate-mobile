@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { AccessibilityRole } from 'react-native';
+import type { AccessibilityRole, AccessibilityState } from 'react-native';
 import { Tappable } from '@/components/ui/Tappable';
 
 let host: HTMLElement;
@@ -74,4 +74,19 @@ it('leaves the space bar to a control inside it', async () => {
 it('leaves the space bar alone on a link and on a choice that is off', async () => {
   expect(await pressSpaceOn('link')).toEqual({ presses: 0, scrolls: true });
   expect(await pressSpaceOn('radio', true)).toEqual({ presses: 0, scrolls: true });
+});
+
+it.each<[AccessibilityRole, AccessibilityState, string]>([
+  ['checkbox', { checked: true }, 'aria-checked'],
+  ['radio', { selected: true }, 'aria-checked'],
+  ['tab', { selected: true }, 'aria-selected'],
+  ['button', { selected: true }, 'aria-pressed'],
+  ['button', { expanded: true }, 'aria-expanded'],
+  ['button', { busy: true }, 'aria-busy'],
+])('says on the page that a %s is %p', async (role, state, attribute) => {
+  await act(async () =>
+    root.render(<Tappable accessibilityRole={role} accessibilityState={state} />)
+  );
+
+  expect(host.firstElementChild?.getAttribute(attribute)).toBe('true');
 });

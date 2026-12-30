@@ -3,8 +3,8 @@
  *
  * It opens when a comment comes back with an offer of help, and also when that answer arrived
  * late: the app asks for late answers when it opens, when it returns to the front, and every
- * minute while a comment of this account waits to be checked, for a little over a day. A late
- * answer counts as shown only once the person closes the message.
+ * minute for a little over a day after a comment of this account was left waiting to be checked,
+ * the longest it can wait. A late answer counts as shown only once the person closes the message.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -21,8 +21,8 @@ const WAITING_SINCE = '@versemate:comment_waiting_since';
 
 type HelpOffer = {
   offerHelp: () => void;
-  /** Says whether a comment of this account waits to be checked, so a late offer of help is asked for */
-  setWaiting: (waiting: boolean) => void;
+  /** A comment of this account waits to be checked, and the answer may be an offer of help */
+  expectLateAnswer: () => void;
   timesClosed: number;
 };
 
@@ -48,22 +48,18 @@ function useWaiting(account: string | undefined) {
     };
   }, [account, key]);
 
-  const setWaiting = useCallback(
-    (waiting: boolean) => {
-      const now = Date.now();
-      setSince(waiting ? now : null);
-      const saved = waiting ? AsyncStorage.setItem(key, String(now)) : AsyncStorage.removeItem(key);
-      saved.catch(() => {});
-    },
-    [key]
-  );
+  const wait = useCallback(() => {
+    const now = Date.now();
+    setSince(now);
+    AsyncStorage.setItem(key, String(now)).catch(() => {});
+  }, [key]);
 
-  return [since, setWaiting] as const;
+  return [since, wait] as const;
 }
 
 export function HelpOfferProvider({ children }: { children: ReactNode }) {
   const account = useAuth().user?.id;
-  const [waitingSince, setWaiting] = useWaiting(account);
+  const [waitingSince, expectLateAnswer] = useWaiting(account);
   const [offered, setOffered] = useState(false);
   const [timesClosed, setTimesClosed] = useState(0);
   const [seen, setSeen] = useState<string[]>([]);
@@ -98,8 +94,8 @@ export function HelpOfferProvider({ children }: { children: ReactNode }) {
 
   const offerHelp = useCallback(() => setOffered(true), []);
   const value = useMemo(
-    () => ({ offerHelp, setWaiting, timesClosed }),
-    [offerHelp, setWaiting, timesClosed]
+    () => ({ offerHelp, expectLateAnswer, timesClosed }),
+    [offerHelp, expectLateAnswer, timesClosed]
   );
 
   return (

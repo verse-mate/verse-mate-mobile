@@ -111,6 +111,7 @@ const SCREENS = {
   index: at('start'),
   'bible/[bookId]/[chapterNumber]': at('chapter'),
   'jesus/life': at('life'),
+  'join/[code]': at('invitation'),
   'names-of-god/[nameId]': at('name'),
   settings: at('app settings'),
   'topics/[topicId]': at('topic'),
@@ -272,6 +273,7 @@ const OTHER_LINKS: [string, string, Record<string, string>][] = [
     { bookId: '43', chapterNumber: '3', verse: '16', src: 'widget' },
   ],
   ['versemate:///jesus/life', '/jesus/life', {}],
+  ['https://app.versemate.org/join/k3v9', '/join/k3v9', { code: 'k3v9' }],
   ['versemate:///names-of-god/elohim', '/names-of-god/elohim', { nameId: 'elohim' }],
   ['https://app.versemate.org/topic/events/the-flood', '/topics/t1', { topicId: 't1' }],
 ];
@@ -318,6 +320,7 @@ const CHAIN: Record<string, string[]> = {
   '/bible/40/1?plan=r1&day=1&seg=1': [CHAPTER],
   '/bible/43/3': [CHAPTER],
   '/jesus/life': ['jesus/life'],
+  '/join/k3v9': ['join/[code]'],
 };
 const CHAIN_LINKS = Object.keys(CHAIN);
 

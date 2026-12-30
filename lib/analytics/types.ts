@@ -94,6 +94,13 @@ export enum AnalyticsEvent {
   READING_PLAN_REMINDER_PERMISSION_DENIED = 'READING_PLAN_REMINDER_PERMISSION_DENIED',
   READING_PLAN_REMINDER_OPENED = 'READING_PLAN_REMINDER_OPENED',
 
+  // Plans read with friends
+  PLAN_GROUP_STARTED = 'PLAN_GROUP_STARTED',
+  PLAN_INVITATION_SENT = 'PLAN_INVITATION_SENT',
+  PLAN_INVITATION_OPENED = 'PLAN_INVITATION_OPENED',
+  PLAN_GROUP_JOINED = 'PLAN_GROUP_JOINED',
+  PLAN_GROUP_LEFT = 'PLAN_GROUP_LEFT',
+
   // Memorize (the same event names as the web, so the two can be read together)
   MEMORIZE_VERSE_ADDED = 'memorize_verse_added',
   MEMORIZE_STEP_STARTED = 'memorize_step_started',
@@ -498,6 +505,30 @@ export interface ReadingPlanReminderOpenedProperties {
   slug: string;
 }
 
+export interface PlanGroupStartedProperties {
+  slug: string;
+  from: 'new_plan' | 'running_plan';
+}
+export interface PlanInvitationSentProperties {
+  slug: string;
+  /** Android never says whether something was sent, so there the share sheet counts when it opens */
+  how: 'share_sheet' | 'copied';
+}
+export interface PlanInvitationOpenedProperties {
+  slug: string;
+  /** The invitation page of the site sends the same event as 'page' */
+  where: 'app';
+}
+export interface PlanGroupJoinedProperties {
+  slug: string;
+  /** The account was created in the 24 hours before */
+  new_account: boolean;
+}
+export interface PlanGroupLeftProperties {
+  slug: string;
+  how: 'left' | 'stopped';
+}
+
 export interface MemorizeVerseAddedProperties {
   from: 'reader' | 'verse_of_the_day' | 'top_100' | 'bible_search';
   version: string;
@@ -587,6 +618,11 @@ export interface EventProperties {
   [AnalyticsEvent.READING_PLAN_REMINDER_SET]: ReadingPlanReminderSetProperties;
   [AnalyticsEvent.READING_PLAN_REMINDER_PERMISSION_DENIED]: ReadingPlanReminderPermissionDeniedProperties;
   [AnalyticsEvent.READING_PLAN_REMINDER_OPENED]: ReadingPlanReminderOpenedProperties;
+  [AnalyticsEvent.PLAN_GROUP_STARTED]: PlanGroupStartedProperties;
+  [AnalyticsEvent.PLAN_INVITATION_SENT]: PlanInvitationSentProperties;
+  [AnalyticsEvent.PLAN_INVITATION_OPENED]: PlanInvitationOpenedProperties;
+  [AnalyticsEvent.PLAN_GROUP_JOINED]: PlanGroupJoinedProperties;
+  [AnalyticsEvent.PLAN_GROUP_LEFT]: PlanGroupLeftProperties;
   [AnalyticsEvent.MEMORIZE_VERSE_ADDED]: MemorizeVerseAddedProperties;
   [AnalyticsEvent.MEMORIZE_STEP_STARTED]: MemorizeStepStartedProperties;
   [AnalyticsEvent.MEMORIZE_STEP_FINISHED]: MemorizeStepFinishedProperties;

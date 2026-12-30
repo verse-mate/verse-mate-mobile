@@ -168,6 +168,7 @@ describe('the people an account blocked', () => {
     await waitFor(() =>
       expect(mockShowToast).toHaveBeenCalledWith('Bruno wasn’t unblocked. Try again.', {
         kind: 'error',
+        masked: true,
       })
     );
     expect(screen.getByText('Bruno Lima')).toBeTruthy();

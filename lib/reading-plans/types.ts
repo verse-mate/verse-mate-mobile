@@ -50,6 +50,10 @@ export type RunSummary = PlanCard & {
   subscriptionId: string;
   status: 'active' | 'completed';
   startDate: string;
+  /** The first day of a plan that has not begun; null once it has */
+  startsOn: string | null;
+  /** The people this plan is read with; null when it is read alone */
+  groupId: string | null;
   dayDue: number;
   completedDays: number;
   progressPercent: number;
@@ -75,6 +79,8 @@ export type RunDay = {
 export type Run = Omit<RunSummary, 'lastReadAt'> & {
   endDate: string;
   today: string;
+  /** The shared plan the host took the reader out of, until they are told once */
+  removedFrom: string | null;
   missedDays: { dayNumber: number; date: string; title: string }[];
   days: RunDay[];
 };

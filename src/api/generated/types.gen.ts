@@ -11397,6 +11397,8 @@ export type PutNotificationsDeviceData = {
     body: {
         token: string;
         platform: 'ios' | 'android';
+        dailyVerse?: boolean;
+        friendsActivity?: boolean;
     };
     path?: never;
     query?: never;
@@ -17576,6 +17578,10 @@ export type GetReadingPlansMeResponses = {
             cover_style: string;
             status: 'active' | 'completed';
             start_date: string;
+            /**
+             * The plan's first day while it has not come, otherwise null.
+             */
+            starts_on: string | null;
             day_due: string | number;
             completed_days: string | number;
             progress_percent: string | number;
@@ -17588,6 +17594,10 @@ export type GetReadingPlansMeResponses = {
                 kind: 'ahead';
                 count: string | number;
             } | null;
+            /**
+             * The shared plan this run is in, or null when read alone.
+             */
+            group_id: string | null;
             last_read_at: string | null;
             completed_at: string | null;
         }[];
@@ -17599,6 +17609,10 @@ export type GetReadingPlansMeResponses = {
             cover_style: string;
             status: 'active' | 'completed';
             start_date: string;
+            /**
+             * The plan's first day while it has not come, otherwise null.
+             */
+            starts_on: string | null;
             day_due: string | number;
             completed_days: string | number;
             progress_percent: string | number;
@@ -17611,6 +17625,10 @@ export type GetReadingPlansMeResponses = {
                 kind: 'ahead';
                 count: string | number;
             } | null;
+            /**
+             * The shared plan this run is in, or null when read alone.
+             */
+            group_id: string | null;
             last_read_at: string | null;
             completed_at: string | null;
         }[];
@@ -17749,6 +17767,10 @@ export type PostReadingPlansMeResponses = {
             cover_style: string;
             status: 'active' | 'completed';
             start_date: string;
+            /**
+             * The plan's first day while it has not come, otherwise null.
+             */
+            starts_on: string | null;
             end_date: string;
             today: string;
             day_due: string | number;
@@ -17763,6 +17785,14 @@ export type PostReadingPlansMeResponses = {
                 kind: 'ahead';
                 count: string | number;
             } | null;
+            /**
+             * The shared plan this run is in, or null when read alone.
+             */
+            group_id: string | null;
+            /**
+             * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
+             */
+            removed_from: string | null;
             missed_days: {
                 day_number: string | number;
                 date: string;
@@ -17981,6 +18011,7 @@ export type DeleteReadingPlansMeBySubscriptionIdData = {
     };
     query: {
         today: string;
+        delete_comments?: boolean;
     };
     url: '/reading-plans/me/{subscriptionId}';
 };
@@ -18189,6 +18220,10 @@ export type GetReadingPlansMeBySubscriptionIdResponses = {
         cover_style: string;
         status: 'active' | 'completed';
         start_date: string;
+        /**
+         * The plan's first day while it has not come, otherwise null.
+         */
+        starts_on: string | null;
         end_date: string;
         today: string;
         day_due: string | number;
@@ -18203,6 +18238,14 @@ export type GetReadingPlansMeBySubscriptionIdResponses = {
             kind: 'ahead';
             count: string | number;
         } | null;
+        /**
+         * The shared plan this run is in, or null when read alone.
+         */
+        group_id: string | null;
+        /**
+         * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
+         */
+        removed_from: string | null;
         missed_days: {
             day_number: string | number;
             date: string;
@@ -18461,6 +18504,10 @@ export type PostReadingPlansMeBySubscriptionIdCatchUpResponses = {
         cover_style: string;
         status: 'active' | 'completed';
         start_date: string;
+        /**
+         * The plan's first day while it has not come, otherwise null.
+         */
+        starts_on: string | null;
         end_date: string;
         today: string;
         day_due: string | number;
@@ -18475,6 +18522,14 @@ export type PostReadingPlansMeBySubscriptionIdCatchUpResponses = {
             kind: 'ahead';
             count: string | number;
         } | null;
+        /**
+         * The shared plan this run is in, or null when read alone.
+         */
+        group_id: string | null;
+        /**
+         * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
+         */
+        removed_from: string | null;
         missed_days: {
             day_number: string | number;
             date: string;
@@ -19438,3 +19493,1490 @@ export type PostPeopleByPersonIdReportsResponses = {
 };
 
 export type PostPeopleByPersonIdReportsResponse = PostPeopleByPersonIdReportsResponses[keyof PostPeopleByPersonIdReportsResponses];
+
+export type GetPlanGroupsInvitationsByCodeData = {
+    body?: never;
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/plan-groups/invitations/{code}';
+};
+
+export type GetPlanGroupsInvitationsByCodeErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetPlanGroupsInvitationsByCodeError = GetPlanGroupsInvitationsByCodeErrors[keyof GetPlanGroupsInvitationsByCodeErrors];
+
+export type GetPlanGroupsInvitationsByCodeResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        host_first_name: string | null;
+        plan: {
+            slug: string;
+            title: string;
+            duration_days: string | number;
+            cover_style: string;
+        };
+        start_date: string;
+        people: string | number;
+        state: 'open' | 'full';
+    };
+};
+
+export type GetPlanGroupsInvitationsByCodeResponse = GetPlanGroupsInvitationsByCodeResponses[keyof GetPlanGroupsInvitationsByCodeResponses];
+
+export type PostPlanGroupsData = {
+    body: {
+        slug: string;
+        start_date: string;
+        today: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/plan-groups';
+};
+
+export type PostPlanGroupsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostPlanGroupsError = PostPlanGroupsErrors[keyof PostPlanGroupsErrors];
+
+export type PostPlanGroupsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        group: {
+            id: string;
+            slug: string;
+            start_date: string;
+            host_id: string;
+            people: {
+                id: string;
+                first_name: string | null;
+                full_name: string | null;
+                picture: string | null;
+                hidden: boolean;
+                you: boolean;
+                host: boolean;
+                finished_days: (string | number)[];
+            }[];
+            invite_code: string | null;
+            /**
+             * How many comments the caller can read on each day that has one, or null when this shared plan has no comments.
+             */
+            comments: {
+                day_number: string | number;
+                count: string | number;
+            }[] | null;
+        };
+        run: {
+            subscription_id: string;
+            slug: string;
+            title: string;
+            duration_days: string | number;
+            cover_style: string;
+            status: 'active' | 'completed';
+            start_date: string;
+            /**
+             * The plan's first day while it has not come, otherwise null.
+             */
+            starts_on: string | null;
+            end_date: string;
+            today: string;
+            day_due: string | number;
+            completed_days: string | number;
+            progress_percent: string | number;
+            schedule: {
+                kind: 'on_track';
+            } | {
+                kind: 'behind';
+                count: string | number;
+            } | {
+                kind: 'ahead';
+                count: string | number;
+            } | null;
+            /**
+             * The shared plan this run is in, or null when read alone.
+             */
+            group_id: string | null;
+            /**
+             * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
+             */
+            removed_from: string | null;
+            missed_days: {
+                day_number: string | number;
+                date: string;
+                title: string;
+            }[];
+            completed_at: string | null;
+            days: {
+                day_number: string | number;
+                date: string;
+                title: string;
+                complete: boolean;
+                ticked: (string | number)[];
+            }[];
+        };
+        badges_earned: {
+            kind: 'plan_started' | 'plan_completed';
+            level: string | number;
+        }[];
+    };
+};
+
+export type PostPlanGroupsResponse = PostPlanGroupsResponses[keyof PostPlanGroupsResponses];
+
+export type PostPlanGroupsRunsBySubscriptionIdData = {
+    body: {
+        today: string;
+    };
+    path: {
+        subscriptionId: string;
+    };
+    query?: never;
+    url: '/plan-groups/runs/{subscriptionId}';
+};
+
+export type PostPlanGroupsRunsBySubscriptionIdErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostPlanGroupsRunsBySubscriptionIdError = PostPlanGroupsRunsBySubscriptionIdErrors[keyof PostPlanGroupsRunsBySubscriptionIdErrors];
+
+export type PostPlanGroupsRunsBySubscriptionIdResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        slug: string;
+        start_date: string;
+        host_id: string;
+        people: {
+            id: string;
+            first_name: string | null;
+            full_name: string | null;
+            picture: string | null;
+            hidden: boolean;
+            you: boolean;
+            host: boolean;
+            finished_days: (string | number)[];
+        }[];
+        invite_code: string | null;
+        /**
+         * How many comments the caller can read on each day that has one, or null when this shared plan has no comments.
+         */
+        comments: {
+            day_number: string | number;
+            count: string | number;
+        }[] | null;
+    };
+};
+
+export type PostPlanGroupsRunsBySubscriptionIdResponse = PostPlanGroupsRunsBySubscriptionIdResponses[keyof PostPlanGroupsRunsBySubscriptionIdResponses];
+
+export type PostPlanGroupsInvitationsByCodeJoinData = {
+    body: {
+        today: string;
+        /**
+         * Asks whether the caller is already in the shared plan, and never puts them in it.
+         */
+        only_if_member?: boolean;
+    };
+    path: {
+        code: string;
+    };
+    query?: never;
+    url: '/plan-groups/invitations/{code}/join';
+};
+
+export type PostPlanGroupsInvitationsByCodeJoinErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostPlanGroupsInvitationsByCodeJoinError = PostPlanGroupsInvitationsByCodeJoinErrors[keyof PostPlanGroupsInvitationsByCodeJoinErrors];
+
+export type PostPlanGroupsInvitationsByCodeJoinResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        group: {
+            id: string;
+            slug: string;
+            start_date: string;
+            host_id: string;
+            people: {
+                id: string;
+                first_name: string | null;
+                full_name: string | null;
+                picture: string | null;
+                hidden: boolean;
+                you: boolean;
+                host: boolean;
+                finished_days: (string | number)[];
+            }[];
+            invite_code: string | null;
+            /**
+             * How many comments the caller can read on each day that has one, or null when this shared plan has no comments.
+             */
+            comments: {
+                day_number: string | number;
+                count: string | number;
+            }[] | null;
+        };
+        run: {
+            subscription_id: string;
+            slug: string;
+            title: string;
+            duration_days: string | number;
+            cover_style: string;
+            status: 'active' | 'completed';
+            start_date: string;
+            /**
+             * The plan's first day while it has not come, otherwise null.
+             */
+            starts_on: string | null;
+            end_date: string;
+            today: string;
+            day_due: string | number;
+            completed_days: string | number;
+            progress_percent: string | number;
+            schedule: {
+                kind: 'on_track';
+            } | {
+                kind: 'behind';
+                count: string | number;
+            } | {
+                kind: 'ahead';
+                count: string | number;
+            } | null;
+            /**
+             * The shared plan this run is in, or null when read alone.
+             */
+            group_id: string | null;
+            /**
+             * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
+             */
+            removed_from: string | null;
+            missed_days: {
+                day_number: string | number;
+                date: string;
+                title: string;
+            }[];
+            completed_at: string | null;
+            days: {
+                day_number: string | number;
+                date: string;
+                title: string;
+                complete: boolean;
+                ticked: (string | number)[];
+            }[];
+        };
+        badges_earned: {
+            kind: 'plan_started' | 'plan_completed';
+            level: string | number;
+        }[];
+        joined: boolean;
+        new_account: boolean;
+    };
+};
+
+export type PostPlanGroupsInvitationsByCodeJoinResponse = PostPlanGroupsInvitationsByCodeJoinResponses[keyof PostPlanGroupsInvitationsByCodeJoinResponses];
+
+export type GetPlanGroupsByGroupIdData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query: {
+        today: string;
+    };
+    url: '/plan-groups/{groupId}';
+};
+
+export type GetPlanGroupsByGroupIdErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetPlanGroupsByGroupIdError = GetPlanGroupsByGroupIdErrors[keyof GetPlanGroupsByGroupIdErrors];
+
+export type GetPlanGroupsByGroupIdResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        slug: string;
+        start_date: string;
+        host_id: string;
+        people: {
+            id: string;
+            first_name: string | null;
+            full_name: string | null;
+            picture: string | null;
+            hidden: boolean;
+            you: boolean;
+            host: boolean;
+            finished_days: (string | number)[];
+        }[];
+        invite_code: string | null;
+        /**
+         * How many comments the caller can read on each day that has one, or null when this shared plan has no comments.
+         */
+        comments: {
+            day_number: string | number;
+            count: string | number;
+        }[] | null;
+    };
+};
+
+export type GetPlanGroupsByGroupIdResponse = GetPlanGroupsByGroupIdResponses[keyof GetPlanGroupsByGroupIdResponses];
+
+export type GetPlanGroupsByGroupIdDaysByDayCommentsData = {
+    body?: never;
+    path: {
+        groupId: string;
+        day: string | number;
+    };
+    query?: never;
+    url: '/plan-groups/{groupId}/days/{day}/comments';
+};
+
+export type GetPlanGroupsByGroupIdDaysByDayCommentsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type GetPlanGroupsByGroupIdDaysByDayCommentsError = GetPlanGroupsByGroupIdDaysByDayCommentsErrors[keyof GetPlanGroupsByGroupIdDaysByDayCommentsErrors];
+
+export type GetPlanGroupsByGroupIdDaysByDayCommentsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        comments: {
+            id: string;
+            person: {
+                id: string;
+                first_name: string | null;
+                full_name: string | null;
+                picture: string | null;
+                hidden: boolean;
+                you: boolean;
+            };
+            text: string;
+            sent_at: string;
+            status: 'published' | 'waiting' | 'unsent' | 'refused' | 'removed';
+        }[];
+    };
+};
+
+export type GetPlanGroupsByGroupIdDaysByDayCommentsResponse = GetPlanGroupsByGroupIdDaysByDayCommentsResponses[keyof GetPlanGroupsByGroupIdDaysByDayCommentsResponses];
+
+export type PostPlanGroupsByGroupIdDaysByDayCommentsData = {
+    body: {
+        text: string;
+    };
+    path: {
+        groupId: string;
+        day: string | number;
+    };
+    query?: never;
+    url: '/plan-groups/{groupId}/days/{day}/comments';
+};
+
+export type PostPlanGroupsByGroupIdDaysByDayCommentsErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostPlanGroupsByGroupIdDaysByDayCommentsError = PostPlanGroupsByGroupIdDaysByDayCommentsErrors[keyof PostPlanGroupsByGroupIdDaysByDayCommentsErrors];
+
+export type PostPlanGroupsByGroupIdDaysByDayCommentsResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        person: {
+            id: string;
+            first_name: string | null;
+            full_name: string | null;
+            picture: string | null;
+            hidden: boolean;
+            you: boolean;
+        };
+        text: string;
+        sent_at: string;
+        status: 'published' | 'waiting' | 'unsent' | 'refused' | 'removed';
+    };
+};
+
+export type PostPlanGroupsByGroupIdDaysByDayCommentsResponse = PostPlanGroupsByGroupIdDaysByDayCommentsResponses[keyof PostPlanGroupsByGroupIdDaysByDayCommentsResponses];
+
+export type PostPlanGroupsByGroupIdLeaveData = {
+    body: {
+        delete_comments: boolean;
+    };
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/plan-groups/{groupId}/leave';
+};
+
+export type PostPlanGroupsByGroupIdLeaveErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostPlanGroupsByGroupIdLeaveError = PostPlanGroupsByGroupIdLeaveErrors[keyof PostPlanGroupsByGroupIdLeaveErrors];
+
+export type PostPlanGroupsByGroupIdLeaveResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PostPlanGroupsByGroupIdLeaveResponse = PostPlanGroupsByGroupIdLeaveResponses[keyof PostPlanGroupsByGroupIdLeaveResponses];
+
+export type DeletePlanGroupsByGroupIdMembersByUserIdData = {
+    body?: never;
+    path: {
+        groupId: string;
+        userId: string;
+    };
+    query: {
+        today: string;
+    };
+    url: '/plan-groups/{groupId}/members/{userId}';
+};
+
+export type DeletePlanGroupsByGroupIdMembersByUserIdErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type DeletePlanGroupsByGroupIdMembersByUserIdError = DeletePlanGroupsByGroupIdMembersByUserIdErrors[keyof DeletePlanGroupsByGroupIdMembersByUserIdErrors];
+
+export type DeletePlanGroupsByGroupIdMembersByUserIdResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        slug: string;
+        start_date: string;
+        host_id: string;
+        people: {
+            id: string;
+            first_name: string | null;
+            full_name: string | null;
+            picture: string | null;
+            hidden: boolean;
+            you: boolean;
+            host: boolean;
+            finished_days: (string | number)[];
+        }[];
+        invite_code: string | null;
+        /**
+         * How many comments the caller can read on each day that has one, or null when this shared plan has no comments.
+         */
+        comments: {
+            day_number: string | number;
+            count: string | number;
+        }[] | null;
+    };
+};
+
+export type DeletePlanGroupsByGroupIdMembersByUserIdResponse = DeletePlanGroupsByGroupIdMembersByUserIdResponses[keyof DeletePlanGroupsByGroupIdMembersByUserIdResponses];
+
+export type PostPlanGroupsRemovalsByGroupIdData = {
+    body: {
+        delete_comments: boolean;
+    };
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/plan-groups/removals/{groupId}';
+};
+
+export type PostPlanGroupsRemovalsByGroupIdErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostPlanGroupsRemovalsByGroupIdError = PostPlanGroupsRemovalsByGroupIdErrors[keyof PostPlanGroupsRemovalsByGroupIdErrors];
+
+export type PostPlanGroupsRemovalsByGroupIdResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PostPlanGroupsRemovalsByGroupIdResponse = PostPlanGroupsRemovalsByGroupIdResponses[keyof PostPlanGroupsRemovalsByGroupIdResponses];
+
+export type PostPlanGroupsByGroupIdInvitationData = {
+    body: {
+        today: string;
+    };
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/plan-groups/{groupId}/invitation';
+};
+
+export type PostPlanGroupsByGroupIdInvitationErrors = {
+    /**
+     * Response for status 400
+     */
+    400: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 401
+     */
+    401: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    } | {
+        name: string;
+        message: string;
+    };
+    /**
+     * Response for status 403
+     */
+    403: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 404
+     */
+    404: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 409
+     */
+    409: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 422
+     */
+    422: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 429
+     */
+    429: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+    /**
+     * Response for status 500
+     */
+    500: {
+        error: string;
+        message: string;
+        retryAfter?: number;
+        data?: unknown;
+        details?: {
+            [key: string]: unknown;
+        };
+    };
+};
+
+export type PostPlanGroupsByGroupIdInvitationError = PostPlanGroupsByGroupIdInvitationErrors[keyof PostPlanGroupsByGroupIdInvitationErrors];
+
+export type PostPlanGroupsByGroupIdInvitationResponses = {
+    /**
+     * Response for status 200
+     */
+    200: {
+        id: string;
+        slug: string;
+        start_date: string;
+        host_id: string;
+        people: {
+            id: string;
+            first_name: string | null;
+            full_name: string | null;
+            picture: string | null;
+            hidden: boolean;
+            you: boolean;
+            host: boolean;
+            finished_days: (string | number)[];
+        }[];
+        invite_code: string | null;
+        /**
+         * How many comments the caller can read on each day that has one, or null when this shared plan has no comments.
+         */
+        comments: {
+            day_number: string | number;
+            count: string | number;
+        }[] | null;
+    };
+};
+
+export type PostPlanGroupsByGroupIdInvitationResponse = PostPlanGroupsByGroupIdInvitationResponses[keyof PostPlanGroupsByGroupIdInvitationResponses];

@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FindPlans } from '@/components/reading-plans/find-plans';
 import { formatPlanDate } from '@/components/reading-plans/format';
-import { ListFailure, type ListQuery, MyPlans } from '@/components/reading-plans/my-plans';
+import {
+  ListFailure,
+  type ListQuery,
+  MyPlans,
+  type WhyHere,
+} from '@/components/reading-plans/my-plans';
 import { openPlan } from '@/components/reading-plans/plan-results';
 import {
   Card,
@@ -28,14 +33,15 @@ import type { PlanList } from '@/lib/reading-plans/types';
 import { pageSpecs, pillSpecs, spacing } from '@/theme/tokens';
 
 const TABS: HomeTab[] = ['my', 'find', 'completed'];
+const NOTICES: WhyHere[] = ['no-longer-followed', 'not-followed'];
 
 export default function PlansHome() {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const { isAuthenticated, isLoading: restoring } = useAuth();
   const params = useLocalSearchParams<{ tab?: string; notice?: string }>();
-  const noLongerFollowed = params.notice === 'no-longer-followed';
-  const named = TABS.find((key) => key === params.tab) ?? (noLongerFollowed ? 'my' : null);
+  const notice = NOTICES.find((key) => key === params.notice);
+  const named = TABS.find((key) => key === params.tab) ?? (notice ? 'my' : null);
   const list = usePlanList({ enabled: isAuthenticated });
   const signedIn = isAuthenticated && list.error?.code !== 'unauthorized';
 
@@ -91,7 +97,7 @@ export default function PlansHome() {
           list={list}
           signedIn={signedIn}
           restoring={restoring}
-          noLongerFollowed={noLongerFollowed}
+          notice={notice}
           onFind={() => open('find')}
         />
       ) : null}
