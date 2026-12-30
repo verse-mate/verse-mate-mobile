@@ -12,9 +12,17 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+let mockFlagsOn: string[] = [];
+jest.mock('@/hooks/features/use-feature', () => ({
+  ...jest.requireActual('@/hooks/features/use-feature'),
+  useFeature: (key: string) => mockFlagsOn.includes(key),
+}));
 jest.mock('@/contexts/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 
 beforeAll(() => initI18n('en'));
+beforeEach(() => {
+  mockFlagsOn = ['plan-comments'];
+});
 
 const show = () =>
   render(
@@ -36,6 +44,15 @@ it.each([
 
   expect(opened.mock.calls).toEqual([[url]]);
   opened.mockRestore();
+});
+
+it('links to neither page until comments are on', async () => {
+  mockFlagsOn = [];
+  await changeLanguage('en');
+  show();
+
+  expect(screen.getByText('About')).toBeTruthy();
+  expect(screen.queryByRole('link')).toBeNull();
 });
 
 it('names the two pages in the app’s language', async () => {

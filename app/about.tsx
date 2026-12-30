@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, Chevron, RowCard, text } from '@/components/reading-plans/ui';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { useTheme } from '@/contexts/ThemeContext';
+import { FEATURES, useFeature } from '@/hooks/features/use-feature';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/comments/rules';
 import {
   fontSizes,
@@ -37,6 +38,7 @@ export default function AboutScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = createStyles(colors);
+  const hasComments = useFeature(FEATURES.planComments);
 
   const handleBackPress = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -101,10 +103,12 @@ export default function AboutScreen() {
               </Text>
             </View>
 
-            <Card>
-              <PageRow page="terms" url={TERMS_URL} />
-              <PageRow page="privacy" url={PRIVACY_URL} last />
-            </Card>
+            {hasComments ? (
+              <Card>
+                <PageRow page="terms" url={TERMS_URL} />
+                <PageRow page="privacy" url={PRIVACY_URL} last />
+              </Card>
+            ) : null}
 
             {/* Version */}
             <Text style={styles.version}>Version {Constants.expoConfig?.version || '0.1.1'}</Text>
