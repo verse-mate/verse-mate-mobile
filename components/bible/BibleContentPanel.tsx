@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChapterPage } from '@/components/bible/ChapterPage';
 import { FloatingActionButtons } from '@/components/bible/FloatingActionButtons';
 import { SimpleChapterPager } from '@/components/bible/SimpleChapterPager';
+import type { PullOn } from '@/components/reading-plans/pull-on';
 import { Icon } from '@/components/ui/Icon';
 import { ReadingProgressBar } from '@/components/ui/ReadingProgressBar';
 import { Tappable } from '@/components/ui/Tappable';
@@ -94,6 +95,8 @@ export interface BibleContentPanelProps {
   showChapterButtons?: boolean;
   passageEndVerse?: number;
   onPassageEnd?: () => void;
+  /** See ChapterPage's pullOn. */
+  pullOn?: PullOn | null;
 
   /** Test ID for testing */
   testID?: string;
@@ -127,6 +130,7 @@ export function BibleContentPanel({
   showChapterButtons = true,
   passageEndVerse,
   onPassageEnd,
+  pullOn,
   testID = 'bible-content-panel',
 }: BibleContentPanelProps) {
   const { mode, colors } = useTheme();
@@ -179,6 +183,7 @@ export function BibleContentPanel({
           isPreloading={!isCurrent}
           passageEndVerse={isCurrent ? passageEndVerse : undefined}
           onPassageEnd={onPassageEnd}
+          pullOn={isCurrent || pullOn === undefined ? pullOn : null}
           targetVerse={isCurrent ? targetVerse : undefined}
           targetEndVerse={isCurrent ? targetEndVerse : undefined}
           targetKey={isCurrent ? targetKey : undefined}
@@ -193,6 +198,7 @@ export function BibleContentPanel({
       onTap,
       passageEndVerse,
       onPassageEnd,
+      pullOn,
       bookId,
       chapterNumber,
       targetVerse,

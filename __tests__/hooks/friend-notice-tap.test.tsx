@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { renderHook, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { analytics } from '@/lib/analytics/analytics';
+import { openFromOutside } from '@/utils/open-from-outside';
 import {
   MOCK_ACCOUNT,
   openMockRun,
@@ -13,7 +13,7 @@ import { mockNotifications, phoneHandlers, resetMockPhone } from '../mocks/phone
 import { server } from '../mocks/server';
 
 jest.mock('expo-notifications', () => jest.requireActual('../mocks/phone').mockNotifications);
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+jest.mock('@/utils/open-from-outside', () => ({ openFromOutside: jest.fn() }));
 jest.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
 jest.mock('@/lib/analytics/analytics', () => ({ analytics: { track: jest.fn() } }));
 
@@ -32,9 +32,8 @@ function tap(data: Record<string, unknown>) {
 }
 
 const wentTo = async () => {
-  await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
-  expect(router.replace).not.toHaveBeenCalled();
-  return jest.mocked(router.push).mock.calls[0][0];
+  await waitFor(() => expect(openFromOutside).toHaveBeenCalledTimes(1));
+  return jest.mocked(openFromOutside).mock.calls[0][0];
 };
 
 const notice = (subscriptionId: string, dayNumber?: number) => ({
@@ -81,7 +80,7 @@ describe('a tap on a notice about a friend', () => {
       )
     );
     tap(notice(subscriptionId, 3));
-    expect(await wentTo()).toBe('/plans');
+    expect(await wentTo()).toBe('/plans?tab=my');
   });
 
   it('opens Reading Plans when the notice names no plan', async () => {

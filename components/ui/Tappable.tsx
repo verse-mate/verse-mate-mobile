@@ -30,12 +30,13 @@ import {
   type PressableProps,
   type PressableStateCallbackType,
   type StyleProp,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native';
 import { interaction } from '@/theme/tokens';
 
 export interface TappableProps extends PressableProps {
-  ref?: Ref<HostInstance>;
+  ref?: Ref<ViewInstance>;
   feedback?: 'fade' | 'none';
   dimWhenDisabled?: boolean;
 }

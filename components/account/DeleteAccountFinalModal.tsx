@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -39,6 +40,8 @@ export function DeleteAccountFinalModal({
 }: DeleteAccountFinalModalProps) {
   const { colors } = useElevatedTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const modalSideInsets = useModalSideInsets(spacing.xl);
 
   return (
     <Modal
@@ -48,7 +51,7 @@ export function DeleteAccountFinalModal({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      <View style={styles.overlay}>
+      <View style={[styles.overlay, modalSideInsets]}>
         <BlurredBackdrop />
         <View style={styles.modalContainer}>
           <View style={styles.header}>

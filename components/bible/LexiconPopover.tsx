@@ -28,19 +28,23 @@ import {
   useBottomSheetSpringConfigs,
 } from '@gorhom/bottom-sheet';
 import type { AlignedToken, LexEntry } from '@versemate/lexicon';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
+  Modal,
   Platform,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
+import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { ThemeBridge, useTheme } from '@/contexts/ThemeContext';
 import { useBundledLexEntry } from '@/hooks/use-bundled-lex-entry';
 import { useDrawerFrame } from '@/hooks/use-drawer-frame';
@@ -68,6 +72,29 @@ import { WordChoiceChips } from './WordChoiceChips';
 const HEBREW_RE = /[֐-׿]/;
 const isHebrew = (text: string): boolean => HEBREW_RE.test(text);
 
+function FullWindowLayer({ children }: { children?: ReactNode }) {
+  return <FullWindowOverlay>{children}</FullWindowOverlay>;
+}
+
+/** Android draws nothing over a native Modal but another one, which takes the back button too. */
+function modalLayer(onBack: () => void) {
+  return function ModalLayer({ children }: { children?: ReactNode }) {
+    return (
+      <Modal
+        transparent
+        visible
+        animationType="none"
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={onBack}
+        supportedOrientations={MODAL_ORIENTATIONS}
+      >
+        <GestureHandlerRootView style={StyleSheet.absoluteFill}>{children}</GestureHandlerRootView>
+      </Modal>
+    );
+  };
+}
+
 export interface LexiconPopoverProps {
   visible: boolean;
   onClose: () => void;
@@ -93,6 +120,8 @@ export interface LexiconPopoverProps {
   wordChoices?: string[];
   activeWordChoice?: number;
   onChooseWord?: (index: number) => void;
+  /** Opened from a screen shown in a native Modal: the sheet is drawn above it. */
+  overNativeModal?: boolean;
   testID?: string;
 }
 
@@ -108,12 +137,13 @@ export function LexiconPopover({
   wordChoices,
   activeWordChoice = 0,
   onChooseWord,
+  overNativeModal = false,
   testID = 'lexicon-popover',
 }: LexiconPopoverProps) {
   const { colors } = useElevatedTheme();
   // The sheet and its backdrop draw through a portal above ThemeProvider; see ThemeBridge.
   const theme = useTheme();
-  const { bottom: bottomInset } = useSafeAreaInsets();
+  const { bottom: bottomInset, left: leftInset, right: rightInset } = useSafeAreaInsets();
 
   // Non-English: resolve the real card from the API on tap. The hook is
   // disabled when apiLang isn't set (English path uses the bundled entry
@@ -152,6 +182,13 @@ export function LexiconPopover({
   // have to change.
   const sheetRef = useRef<BottomSheetModal>(null);
 
+  const [androidLayer] = useState(() => modalLayer(() => sheetRef.current?.dismiss()));
+  const container = !overNativeModal
+    ? undefined
+    : Platform.OS === 'ios'
+      ? FullWindowLayer
+      : androidLayer;
+
   // As tall as its content, up to the height every drawer stops at
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const maxSheetHeight = (windowHeight * Number.parseFloat(drawerSpecs.maxHeight)) / 100;
@@ -160,12 +197,17 @@ export function LexiconPopover({
   const frame = useDrawerFrame({ overPanel: true });
   const styles = useMemo(() => createStyles(colors, bottomInset), [colors, bottomInset]);
   const landscapeSheetStyle = useMemo(() => {
-    if (!frame.width) return undefined;
+    if (!frame.width) {
+      // Full width. The sheet is hosted at the app's root, which the root layout's side insets do
+      // not reach, so it keeps clear of them itself (iPhone Duo's rail). See `useModalSideInsets`.
+      if (leftInset === 0 && rightInset === 0) return undefined;
+      return { width: windowWidth - leftInset - rightInset, marginLeft: leftInset };
+    }
     // gorhom's sheet container is absolutely positioned (left:0), so alignSelf
     // can't place it: offset it by hand.
     const free = Math.max(0, windowWidth - frame.width);
     return { width: frame.width, marginLeft: frame.panelX ?? free / 2 };
-  }, [frame.width, frame.panelX, windowWidth]);
+  }, [frame.width, frame.panelX, windowWidth, leftInset, rightInset]);
 
   // Open + close spring physics that match AutoHighlightTooltip (the
   // verse-insight modal). User explicitly asked for parity on both
@@ -247,6 +289,7 @@ export function LexiconPopover({
   return (
     <BottomSheetModal
       ref={sheetRef}
+      containerComponent={container}
       onDismiss={handleDismiss}
       enablePanDownToClose
       enableDynamicSizing
@@ -281,6 +324,8 @@ export function LexiconPopover({
             <DrawerHeader
               title={
                 <Text
+                  selectable
+                  selectionColor={colors.selection}
                   style={styles.surface}
                   accessibilityRole="header"
                   testID={`${testID}-surface`}
@@ -304,10 +349,18 @@ export function LexiconPopover({
                 />
               ) : null}
               <View style={styles.headerRow}>
-                <Text style={styles.translit}>{entry.translit}</Text>
-                <Text style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}>{entry.lemma}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.translit}>
+                  {entry.translit}
+                </Text>
+                <Text
+                  selectable
+                  selectionColor={colors.selection}
+                  style={[styles.lemma, lemmaIsHebrew && styles.lemmaRtl]}
+                >
+                  {entry.lemma}
+                </Text>
               </View>
-              <Text style={styles.metaLine}>
+              <Text selectable selectionColor={colors.selection} style={styles.metaLine}>
                 {entry.pos} • {entry.strongs}
                 {entry.pronunciation ? ` • ${entry.pronunciation}` : ''}
                 {typeof entry.otFrequency === 'number' && entry.otFrequency > 0
@@ -329,7 +382,9 @@ export function LexiconPopover({
                 styles={styles}
                 testID={`${testID}-contextual`}
               >
-                <Text style={styles.bodyText}>{contextual}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.bodyText}>
+                  {contextual}
+                </Text>
               </Section>
             ) : null}
 
@@ -339,7 +394,9 @@ export function LexiconPopover({
                   {entry.semanticRange.map((s) => (
                     <View key={s} style={styles.listRow}>
                       <Text style={styles.listBullet}>•</Text>
-                      <Text style={styles.listText}>{s}</Text>
+                      <Text selectable selectionColor={colors.selection} style={styles.listText}>
+                        {s}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -361,12 +418,28 @@ export function LexiconPopover({
                     return (
                       <View key={`${r.lemma}-${i}`} style={styles.relatedItem}>
                         <View style={styles.relatedHeadRow}>
-                          <Text style={[styles.relatedLemma, rIsHebrew && styles.lemmaRtl]}>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={[styles.relatedLemma, rIsHebrew && styles.lemmaRtl]}
+                          >
                             {r.lemma}
                           </Text>
-                          <Text style={styles.relatedTranslit}>{r.translit}</Text>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={styles.relatedTranslit}
+                          >
+                            {r.translit}
+                          </Text>
                         </View>
-                        <Text style={styles.relatedNote}>{r.note}</Text>
+                        <Text
+                          selectable
+                          selectionColor={colors.selection}
+                          style={styles.relatedNote}
+                        >
+                          {r.note}
+                        </Text>
                       </View>
                     );
                   })}
@@ -377,14 +450,16 @@ export function LexiconPopover({
             {/* LEXICAL NOTE */}
             {entry.notes ? (
               <Section label="Lexical note" styles={styles} testID={`${testID}-notes`}>
-                <Text style={styles.notesText}>{entry.notes}</Text>
+                <Text selectable selectionColor={colors.selection} style={styles.notesText}>
+                  {entry.notes}
+                </Text>
               </Section>
             ) : null}
 
             {/* LOADED CAVEAT — last row */}
             {entry.loaded ? (
               <View style={styles.caveatBlock} testID={`${testID}-loaded`}>
-                <Text style={styles.caveatText}>
+                <Text selectable selectionColor={colors.selection} style={styles.caveatText}>
                   Context-sensitive: this word carries multiple senses across the NT. Meaning is
                   governed by usage, not a single gloss.
                 </Text>

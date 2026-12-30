@@ -37,6 +37,20 @@ export interface VerseSearchPage {
 export interface VerseSearchFilters {
   testament?: 'OT' | 'NT';
   book?: number;
+  /** A Greek or Hebrew word (Strong's number, G0026): its verses instead of the text search */
+  word?: string;
+}
+
+/** A Greek or Hebrew word a search names (GET /bible/search/original-words). */
+export interface OriginalWord {
+  strongs: string;
+  lemma: string;
+  translit: string | null;
+  gloss: string | null;
+  /** The English the KJV translates it with, most frequent first (agapē: love, charity) */
+  kjvWords: string[];
+  language: 'greek' | 'hebrew';
+  verseCount: number;
 }
 
 export const VERSE_SEARCH_PAGE_SIZE = 20;

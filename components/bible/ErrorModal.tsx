@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -39,6 +40,8 @@ export function ErrorModal({
 }: ErrorModalProps) {
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const modalSideInsets = useModalSideInsets(spacing.xl);
 
   return (
     <Modal
@@ -50,7 +53,7 @@ export function ErrorModal({
       presentationStyle="overFullScreen"
       hardwareAccelerated
     >
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable style={[styles.backdrop, modalSideInsets]} onPress={onClose}>
         <BlurredBackdrop />
         <Pressable style={styles.dialog} onPress={(e) => e?.stopPropagation?.()}>
           {/* Icon */}

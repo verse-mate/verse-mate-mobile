@@ -27,6 +27,7 @@ import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   animationDurations,
@@ -94,6 +95,7 @@ export function VerseJumpButton({
   const { mode, colors } = useElevatedTheme();
   const [open, setOpen] = useState(false);
   const bottomInset = useSafeAreaInsets().bottom;
+  const modalSideInsets = useModalSideInsets();
   // The number tiles fill the sheet's width: as many columns as fit at the least tile size, then
   // each tile grows to share out what is left, so both sides line up with the sheet's margins
   const gridWidth = useWindowDimensions().width - drawerSpecs.sidePadding * 2;
@@ -162,7 +164,7 @@ export function VerseJumpButton({
         testID={`${testID}-modal`}
       >
         <Pressable
-          style={styles.backdrop}
+          style={[styles.backdrop, modalSideInsets]}
           onPress={handleClose}
           accessibilityLabel="Close verse list"
           testID={`${testID}-backdrop`}

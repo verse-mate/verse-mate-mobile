@@ -45,6 +45,7 @@ import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { useNativeDictionary } from '@/hooks/use-native-dictionary';
 import { lookupWord } from '@/services/dictionary-service';
 import { floatingEdge } from '@/theme/recipes';
@@ -127,6 +128,7 @@ export function WordDefinitionTooltip({
 
   // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
   const frame = useDrawerFrame({ overPanel: true });
+  const modalSideInsets = useModalSideInsets();
   const tooltipWidth = frame.width;
 
   const styles = useMemo(
@@ -298,7 +300,9 @@ export function WordDefinitionTooltip({
   /**
    * Get verse reference
    */
-  const verseReference = `${bookName} ${chapterNumber}:${verseNumber}`;
+  // None when the word was looked up on its own (from the search), not from a verse
+  const verseReference =
+    bookName && verseNumber ? `${bookName} ${chapterNumber}:${verseNumber}` : null;
 
   /**
    * Build content for copy/share
@@ -322,7 +326,7 @@ export function WordDefinitionTooltip({
       }
     }
 
-    content += `\n\n- ${verseReference} (${bibleVersion})`;
+    if (verseReference) content += `\n\n- ${verseReference} (${bibleVersion})`;
 
     return content;
   };
@@ -393,7 +397,7 @@ export function WordDefinitionTooltip({
   if (!word) return null;
 
   const content = (
-    <View style={styles.overlay} pointerEvents="box-none">
+    <View style={[styles.overlay, useModal && modalSideInsets]} pointerEvents="box-none">
       {/* Over a panel only that panel is blurred. In its own window the rest of the screen cannot
           be reached, so a tap there closes the drawer, like a tap on the blur. */}
       {useModal && frame.panelX !== undefined ? (
@@ -495,7 +499,9 @@ export function WordDefinitionTooltip({
                 state.hasNative) && (
                 <View>
                   {/* Word Title */}
-                  <Text style={styles.wordTitle}>{displayWord}</Text>
+                  <Text selectable selectionColor={colors.selection} style={styles.wordTitle}>
+                    {displayWord}
+                  </Text>
 
                   {/* Easton's Bible Dictionary Definition */}
                   {state.source === 'easton' && state.eastonEntry && (
@@ -503,7 +509,13 @@ export function WordDefinitionTooltip({
                       {/* Definition (scrollable) */}
                       <View style={styles.definitionScroll}>
                         <View style={styles.definitionBox}>
-                          <Text style={styles.definitionText}>{state.eastonEntry.definition}</Text>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={styles.definitionText}
+                          >
+                            {state.eastonEntry.definition}
+                          </Text>
                         </View>
                       </View>
 
@@ -512,7 +524,12 @@ export function WordDefinitionTooltip({
                         state.eastonEntry.scriptureRefs.length > 0 && (
                           <View style={styles.refsContainer} testID="easton-scripture-refs">
                             <Text style={styles.refsLabel}>Scripture References</Text>
-                            <Text style={styles.refsText} numberOfLines={3}>
+                            <Text
+                              selectable
+                              selectionColor={colors.selection}
+                              style={styles.refsText}
+                              numberOfLines={3}
+                            >
                               {state.eastonEntry.scriptureRefs.join(', ')}
                             </Text>
                           </View>
@@ -547,19 +564,31 @@ export function WordDefinitionTooltip({
                       )}
 
                       {/* Original Word (Lemma) */}
-                      <Text style={styles.lemmaText}>{state.strongsEntry.lemma}</Text>
+                      <Text selectable selectionColor={colors.selection} style={styles.lemmaText}>
+                        {state.strongsEntry.lemma}
+                      </Text>
 
                       {/* Definition */}
                       <View style={styles.definitionScroll}>
                         <View style={styles.definitionBox}>
-                          <Text style={styles.definitionText}>{state.strongsEntry.definition}</Text>
+                          <Text
+                            selectable
+                            selectionColor={colors.selection}
+                            style={styles.definitionText}
+                          >
+                            {state.strongsEntry.definition}
+                          </Text>
                         </View>
 
                         {/* Derivation */}
                         {state.strongsEntry.derivation && (
                           <View style={styles.derivationContainer}>
                             <Text style={styles.derivationLabel}>Derivation</Text>
-                            <Text style={styles.derivationText}>
+                            <Text
+                              selectable
+                              selectionColor={colors.selection}
+                              style={styles.derivationText}
+                            >
                               {state.strongsEntry.derivation}
                             </Text>
                           </View>
@@ -569,7 +598,13 @@ export function WordDefinitionTooltip({
                         {state.strongsEntry.kjvTranslation && (
                           <View style={styles.kjvContainer}>
                             <Text style={styles.kjvLabel}>KJV</Text>
-                            <Text style={styles.kjvText}>{state.strongsEntry.kjvTranslation}</Text>
+                            <Text
+                              selectable
+                              selectionColor={colors.selection}
+                              style={styles.kjvText}
+                            >
+                              {state.strongsEntry.kjvTranslation}
+                            </Text>
                           </View>
                         )}
                       </View>
@@ -580,13 +615,27 @@ export function WordDefinitionTooltip({
                   {state.source === 'webster' && state.websterEntry && (
                     <View style={styles.definitionScroll}>
                       <View style={styles.definitionBox}>
-                        <Text style={styles.definitionText}>{state.websterEntry.definition}</Text>
+                        <Text
+                          selectable
+                          selectionColor={colors.selection}
+                          style={styles.definitionText}
+                        >
+                          {state.websterEntry.definition}
+                        </Text>
                       </View>
                     </View>
                   )}
 
                   {/* Verse Reference */}
-                  <Text style={styles.verseReference}>{verseReference}</Text>
+                  {verseReference ? (
+                    <Text
+                      selectable
+                      selectionColor={colors.selection}
+                      style={styles.verseReference}
+                    >
+                      {verseReference}
+                    </Text>
+                  ) : null}
                 </View>
               )}
           </ScrollView>

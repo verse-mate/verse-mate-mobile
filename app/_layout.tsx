@@ -12,6 +12,7 @@
 
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClientProvider } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as NavigationBar from 'expo-navigation-bar';
 import {
@@ -64,8 +65,9 @@ import { ExpoAudioEngine } from '@/lib/audio/expoAudioEngine';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
 import { recordChapterHeard } from '@/lib/badges/activity';
 import { I18nProvider } from '@/lib/i18n/I18nProvider';
+import { claimLaunchAnimation } from '@/lib/launch/launch-animation-once';
 import { installPerfSession, perfSpan } from '@/lib/perf';
-import { interruptByIntroduction } from '@/lib/plan-groups/invitation-link';
+import { interruptByIntroduction, invitationRoute } from '@/lib/plan-groups/invitation-link';
 import { noteReadOnThePage } from '@/lib/plan-groups/opened-invitations';
 import { queryClient } from '@/lib/query-client';
 import { screenRoute } from '@/lib/screen-route';
@@ -73,6 +75,8 @@ import { setNavigationBarButtonStyle } from '@/modules/system-bars';
 import { UpgradePromptScreen } from '@/src/screens/UpgradePromptScreen';
 import { checkVersionPolicy } from '@/src/services/versionPolicy';
 import { runAfterInteractions } from '@/utils/after-interactions';
+import { openAtLaunch, openFromOutside, openOverBible } from '@/utils/open-from-outside';
+import { planLinkRoute, screenLinkRoute } from '@/utils/plan-link';
 import {
   buildWidgetVerseRoute,
   parseChapterShareUrl,
@@ -91,6 +95,10 @@ const PLAYS_LAUNCH_ANIMATION =
   Platform.OS === 'ios' &&
   process.env.APP_ENV !== 'e2e-test' &&
   process.env.EXPO_PUBLIC_APP_ENV !== 'e2e-test';
+
+const launchAnimationPlays = PLAYS_LAUNCH_ANIMATION
+  ? claimLaunchAnimation(AsyncStorage)
+  : Promise.resolve(false);
 
 // TASK-009 / TASK-017: single AudioPlayerProvider instance, app-lifecycle.
 // E2E test runs use the in-memory StubAudioEngine to avoid native deps;
@@ -116,6 +124,7 @@ function RootLayoutInner() {
   const router = useRouter();
   const segments = useSegments();
   const pathname = usePathname();
+  const onboardingShowing = segments[0] === 'onboarding';
   const hasInitialized = useRef(false);
   // On a tablet-sized window the sign-in screens are a dialog over the app, not the page sheet
   // that stretches across most of a landscape screen: they draw their own card and blurred
@@ -175,8 +184,7 @@ function RootLayoutInner() {
   useEffect(() => {
     async function runVersionCheck() {
       if (Platform.OS === 'web') return;
-      const currentVersion =
-        (await import('expo-constants')).default.expoConfig?.version ?? '0.0.0';
+      const currentVersion = Constants.expoConfig?.version ?? '0.0.0';
       const result = await checkVersionPolicy(currentVersion);
       if (result.mustUpgrade) {
         setUpgradeState({
@@ -224,6 +232,8 @@ function RootLayoutInner() {
    * Falls back to Genesis 1 for invalid links.
    */
   useEffect(() => {
+    const router = { replace: openFromOutside };
+
     /**
      * Process a deep link URL
      *
@@ -232,15 +242,24 @@ function RootLayoutInner() {
      * - Topics: /topic/{category-slug}/{topic-slug}
      *
      * @param url - The incoming deep link URL
+     * @param launched - Whether the link started the app
      */
-    const handleDeepLink = async (url: string | null) => {
+    const handleDeepLink = async (url: string | null, launched = false) => {
       if (!url) return;
+
+      const planRoute = planLinkRoute(url);
+      if (planRoute) {
+        if (launched) openAtLaunch(planRoute);
+        else openFromOutside(planRoute);
+        return;
+      }
 
       try {
         const screen = screenRoute(url);
         if (screen) {
           noteReadOnThePage(url);
-          router.replace(screen as never);
+          if (launched && invitationRoute(url)) openAtLaunch(screen);
+          else openFromOutside(screen);
           return;
         }
 
@@ -291,6 +310,11 @@ function RootLayoutInner() {
         const chapterParsed = parseChapterShareUrl(url);
 
         if (!chapterParsed) {
+          const screen = launched ? null : screenLinkRoute(url);
+          if (screen) {
+            openOverBible(screen);
+            return;
+          }
           // TODO: Track analytics - deep_link_failed with { url, error: 'invalid_format' }
           if (__DEV__) console.warn('Failed to parse deep link URL:', url);
           // Fallback to Genesis 1
@@ -337,10 +361,8 @@ function RootLayoutInner() {
           return;
         }
 
-        // Navigate to the chapter (preserving a deep-linked insight tab)
-        router.replace(
-          tab ? `/bible/${bookId}/${chapterNumber}?tab=${tab}` : `/bible/${bookId}/${chapterNumber}`
-        );
+        // Navigate to the chapter: its text, or the insight tab the link names
+        router.replace(`/bible/${bookId}/${chapterNumber}?tab=${tab ?? 'bible'}`);
       } catch (error) {
         // TODO: Track analytics - deep_link_failed with { url, error: error.message }
         console.error('Error handling deep link:', error);
@@ -360,7 +382,7 @@ function RootLayoutInner() {
     const getInitialURL = async () => {
       const initialUrl = await Linking.getInitialURL();
       if (initialUrl) {
-        handleDeepLink(initialUrl);
+        handleDeepLink(initialUrl, true);
       }
     };
 
@@ -387,7 +409,7 @@ function RootLayoutInner() {
         (Linking as any).removeEventListener('url', listener);
       }
     };
-  }, [router]);
+  }, []);
 
   // Best-effort Android widget-install detection (GH-265, Task 18.4).
   // On every foreground, query whether the Verse-of-the-Day widget is on the
@@ -494,6 +516,7 @@ function RootLayoutInner() {
   useEffect(() => {
     if (!themeLoading) {
       async function hideSplash() {
+        if (!(await launchAnimationPlays)) setLaunch('done');
         try {
           // Wait for interactions to complete before hiding splash
           await new Promise((resolve) => {
@@ -526,12 +549,14 @@ function RootLayoutInner() {
       <ThemeProvider value={navigationTheme}>
         {/* Every screen keeps clear of the side safe-area insets: iPhone Duo's system rail (84pt,
             folded and open) and the notch on a landscape iPhone. Applied once here, so screens and
-            SplitView size against the inset width. */}
+            SplitView size against the inset width. Onboarding is the one exception: it keeps its
+            slides clear itself and runs its sand on under the rail, which otherwise showed the
+            app's background colour beside the sand, with the clock and battery dark on it. */}
         <View
           style={{
             flex: 1,
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
+            paddingLeft: onboardingShowing ? 0 : insets.left,
+            paddingRight: onboardingShowing ? 0 : insets.right,
             backgroundColor: colors.background,
           }}
         >
@@ -639,6 +664,12 @@ function RootLayoutInner() {
               }}
             />
             <Stack.Screen
+              name="memorize"
+              options={{
+                headerShown: false,
+              }}
+            />
+            <Stack.Screen
               name="jesus"
               options={{
                 headerShown: false,
@@ -671,8 +702,12 @@ function RootLayoutInner() {
 }
 
 function PlansOfSignedInAccount({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  return <PlanProgressProvider account={user?.id ?? null}>{children}</PlanProgressProvider>;
+  const { user, isLoading } = useAuth();
+  return (
+    <PlanProgressProvider account={user?.id ?? null} signedOut={!isLoading && !user}>
+      {children}
+    </PlanProgressProvider>
+  );
 }
 
 /**

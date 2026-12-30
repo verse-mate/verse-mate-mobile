@@ -108,12 +108,12 @@ export function ProgressBar({
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       ownHeight.current = event.nativeEvent.layout.height;
-      reportInset(ownHeight.current + extraBottomInset);
+      reportInset(ownHeight.current + extraBottomInset, ownHeight.current);
     },
     [reportInset, extraBottomInset]
   );
   useEffect(() => {
-    if (ownHeight.current > 0) reportInset(ownHeight.current + extraBottomInset);
+    if (ownHeight.current > 0) reportInset(ownHeight.current + extraBottomInset, ownHeight.current);
   }, [reportInset, extraBottomInset]);
 
   return (

@@ -5,6 +5,10 @@ import { initI18n } from '@/lib/i18n';
 import { announce } from '@/utils/announce';
 
 jest.mock('@/utils/announce', () => ({ announce: jest.fn() }));
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default
+);
 jest.mock('@/components/ui/BlurredBackdrop', () => ({ BlurredBackdrop: () => null }));
 
 const WORDS = {

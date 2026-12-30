@@ -60,7 +60,14 @@ export function DrawerActionButton({
       testID={testID}
     >
       <Icon name={icon} size={iconSizes.control} color={tint} />
-      <Text style={[styles.label, { color: tint }]} numberOfLines={1}>
+      {/* Shrinks to fit rather than cutting off: five buttons share the row, and on the closed iPhone
+          Duo "Memorize" came out as "Memor…" (Alexandr, 2026-12-29) */}
+      <Text
+        style={[styles.label, { color: tint }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
         {label}
       </Text>
     </Pressable>

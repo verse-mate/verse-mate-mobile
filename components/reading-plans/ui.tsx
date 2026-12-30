@@ -12,6 +12,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -26,6 +27,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,6 +47,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { ElevatedSurface, useSurfaceTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { useTabletWindow } from '@/hooks/use-page-margin';
 import type { RunSchedule } from '@/lib/reading-plans/types';
 import { floatingEdge } from '@/theme/recipes';
@@ -137,7 +140,12 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
   const content = (
     <>
       <Icon name="flame-outline" size={pageSpecs.rowIconSize} color={header.iconColor} />
-      <Text style={[styles.streakCount, { color: header.titleColor }]}>{count}</Text>
+      <Text
+        maxFontSizeMultiplier={header.maxFontScale}
+        style={[styles.streakCount, { color: header.titleColor }]}
+      >
+        {count}
+      </Text>
     </>
   );
   const label = t('reading_plans.common.streakLabel', { count });
@@ -162,16 +170,47 @@ export function StreakCounter({ count, onPress }: { count: number; onPress?: () 
   );
 }
 
+const TIGHT_TABS_BELOW = 390;
+const TAB_PADDING = 2;
+const LETTER_WIDTH = 0.55;
+
+function tightLabelScale(labels: string[], width: number) {
+  const { inset, labelFontSize } = pillSpecs.switcher;
+  const around =
+    pageSpecs.sidePadding * 2 + inset * (labels.length + 1) + TAB_PADDING * 2 * labels.length;
+  const names = labels.join('').length * LETTER_WIDTH * labelFontSize;
+  return Math.max(1, (width - around) / names);
+}
+
+const neverChanges = () => () => {};
+const inTheApp = () => true;
+const inTheWebExport = () => false;
+
 export function Tabs<T extends string>({
   items,
   active,
   onChange,
+  testIDPrefix = 'plans-tab',
 }: {
   items: { key: T; label: string }[];
   active: T;
   onChange: (key: T) => void;
+  /** Each tab's testID is this prefix and the tab's key */
+  testIDPrefix?: string;
 }) {
-  const { colors } = usePalette();
+  const { colors, header } = usePalette();
+  const { width, fontScale } = useWindowDimensions();
+  const hydrated = useSyncExternalStore(neverChanges, inTheApp, inTheWebExport);
+  const tight = hydrated && width / Math.min(fontScale, header.maxFontScale) < TIGHT_TABS_BELOW;
+  const labelScale = tight
+    ? Math.min(
+        header.maxFontScale,
+        tightLabelScale(
+          items.map((item) => item.label),
+          width
+        )
+      )
+    : header.maxFontScale;
   // The gold pill slides to the tab that was tapped
   const slide = useSwitcherSlide(
     Math.max(
@@ -197,8 +236,8 @@ export function Tabs<T extends string>({
               accessibilityState={{ selected: on }}
               onPress={() => onChange(item.key)}
               onLayout={slide.onTabLayout(index)}
-              style={styles.tabArea}
-              testID={`plans-tab-${item.key}`}
+              style={[styles.tabArea, tight && styles.tabAreaTight]}
+              testID={`${testIDPrefix}-${item.key}`}
             >
               <View style={[styles.tab, on && !slide.ready && { backgroundColor: colors.gold }]}>
                 <SwitcherLabel
@@ -207,6 +246,7 @@ export function Tabs<T extends string>({
                   activeColor={colors.onGold}
                   inactiveColor={colors.textPrimary}
                   numberOfLines={1}
+                  maxFontSizeMultiplier={labelScale}
                   style={[
                     styles.tabText,
                     on
@@ -225,14 +265,15 @@ export function Tabs<T extends string>({
   );
 }
 
-// How dark the shadow under the banner's words gets at the bottom edge
 const COVER_SHADE = 0.6;
+const COVER_SHADE_EDGE = 0.8;
 
 /** The round cover and the round button at the two ends of the plan bar: one tap target */
 export const PLAN_BAR_CIRCLE = 44;
 
 const COVER_SIZES = {
-  card: { width: 148, height: 96 },
+  card: { width: 216, height: 144 },
+  moment: { width: 148, height: 96 },
   // The picture at the start of a plan's row in a card. Its corners are tighter than the card's
   // (8 inside 14), so the card's corner wraps it: a corner inside another has to be the smaller
   row: { width: 64, height: 64, borderRadius: radii.md },
@@ -241,7 +282,7 @@ const COVER_SIZES = {
   mini: { width: PLAN_BAR_CIRCLE, height: PLAN_BAR_CIRCLE, borderRadius: radii.full },
   // The banner on a plan's own page has the pictures' own shape, so the whole picture shows and
   // the words sit under its subject rather than across it
-  hero: { width: '100%' as const, aspectRatio: 3 / 2 },
+  hero: { width: '100%' as const, flexGrow: 1, flexDirection: 'row' as const },
 };
 
 /**
@@ -288,33 +329,44 @@ export function PlanCover({
           pointerEvents="none"
           style={[styles.coverPicture, { backgroundColor: colors.black, opacity: COVER_SHADE }]}
         />
-      ) : null}
+      ) : (
+        <Icon
+          name="book-outline"
+          size={size === 'card' || size === 'moment' ? iconSizes.dialog : iconSizes.control}
+          color={colors.textTertiary}
+        />
+      )}
       {hero ? (
         <>
-          <View pointerEvents="none" style={styles.coverShade}>
-            <Svg width="100%" height="100%">
-              <Defs>
-                <LinearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={colors.black} stopOpacity={0} />
-                  <Stop offset="1" stopColor={colors.black} stopOpacity={COVER_SHADE} />
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
-            </Svg>
-          </View>
-          {detail ? (
-            <View style={styles.coverChip}>
-              <Text style={[text.label, { color: colors.white }]}>{detail}</Text>
+          <View style={styles.coverShape} />
+          <View style={styles.coverContent}>
+            <View style={styles.coverTop}>
+              {detail ? (
+                <View style={styles.coverChip}>
+                  <Text style={[text.label, { color: colors.white }]}>{detail}</Text>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-          <View style={styles.coverWords}>
-            <Text
-              accessibilityRole="header"
-              numberOfLines={2}
-              style={[styles.coverTitleHero, { color: colors.white }]}
-            >
-              {title}
-            </Text>
+            <View style={styles.coverWords}>
+              <View pointerEvents="none" style={styles.coverShade}>
+                <Svg width="100%" height="100%">
+                  <Defs>
+                    <LinearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor={colors.black} stopOpacity={0} />
+                      <Stop offset="0.35" stopColor={colors.black} stopOpacity={COVER_SHADE} />
+                      <Stop offset="1" stopColor={colors.black} stopOpacity={COVER_SHADE_EDGE} />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
+                </Svg>
+              </View>
+              <Text
+                accessibilityRole="header"
+                style={[styles.coverTitleHero, { color: colors.white }]}
+              >
+                {title}
+              </Text>
+            </View>
           </View>
         </>
       ) : null}
@@ -380,9 +432,7 @@ export function Tag({ icon, label, testID }: { icon: IconName; label: string; te
   return (
     <View style={[styles.chip, { backgroundColor: colors.control }]} testID={testID}>
       <Icon name={icon} size={iconSizes.caption} color={colors.textSecondary} />
-      <Text numberOfLines={1} style={[styles.chipText, { color: colors.textSecondary }]}>
-        {label}
-      </Text>
+      <Text style={[styles.chipText, { color: colors.textSecondary }]}>{label}</Text>
     </View>
   );
 }
@@ -731,6 +781,7 @@ export function Sheet({
   const { t } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
+  const modalSideInsets = useModalSideInsets();
   // Rises on the shared spring. Its owner takes it away the moment `onClose` runs, so the close
   // button, the backdrop and a drag down animate it out first (`motion.dismiss`).
   const motion = useDrawerMotion(true, onClose, onClosing);
@@ -743,7 +794,7 @@ export function Sheet({
     <Layer onRequestClose={close}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.sheetHolder}
+        style={[styles.sheetHolder, modalSideInsets]}
       >
         <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
           <DialogBackdrop accessibilityLabel={t('common.close')} onPress={close}>
@@ -859,7 +910,7 @@ const styles = StyleSheet.create({
     paddingBottom: pillSpecs.switcher.bandGap,
   },
   tabTrack: {
-    // Full width, the tabs sharing it equally, like every other tab switcher
+    // Full width, like every other tab switcher
     flex: 1,
     flexDirection: 'row',
     gap: pillSpecs.switcher.inset,
@@ -868,14 +919,17 @@ const styles = StyleSheet.create({
     borderRadius: pillSpecs.radius,
   },
   tabArea: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     height: pillSpecs.switcher.height,
     marginVertical: -pillSpecs.switcher.inset,
     justifyContent: 'center',
   },
+  tabAreaTight: { flexBasis: 'auto' },
   tab: {
     height: pillSpecs.switcher.tabHeight,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: TAB_PADDING,
     borderRadius: pillSpecs.radius,
     alignItems: 'center',
     justifyContent: 'center',
@@ -887,22 +941,17 @@ const styles = StyleSheet.create({
   cover: {
     borderRadius: radii.lg,
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   coverPicture: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  // The lower half of the banner, where the words sit
-  coverShade: { position: 'absolute', right: 0, bottom: 0, left: 0, height: '50%' },
-  coverWords: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    left: 0,
-    padding: pageSpecs.boxPadding,
-  },
+  coverShade: { position: 'absolute', top: 0, right: 0, bottom: -1, left: 0 },
+  coverShape: { paddingTop: '66.67%' },
+  coverContent: { flex: 1, alignSelf: 'stretch', justifyContent: 'space-between' },
+  coverTop: { zIndex: 1, padding: spacing.md, alignItems: 'flex-end' },
+  coverWords: { padding: pageSpecs.boxPadding, paddingTop: spacing.huge, marginTop: -spacing.xxxl },
   coverTitleHero: { ...typography.title },
   coverChip: {
-    position: 'absolute',
-    top: spacing.md,
-    right: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.full,
@@ -929,6 +978,7 @@ const styles = StyleSheet.create({
     borderRadius: pillSpecs.radius,
   },
   chipText: {
+    flexShrink: 1,
     fontSize: pillSpecs.tag.labelFontSize,
     fontWeight: pillSpecs.tag.labelFontWeight,
   },

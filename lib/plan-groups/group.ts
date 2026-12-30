@@ -96,6 +96,6 @@ export const describePerson = (person: Member, t: TFunction) =>
 export const startsLabel = (start: string, today: string, language: string, t: TFunction) =>
   start === addDays(today, 1)
     ? t('reading_plans.friends.startsTomorrow')
-    : t('reading_plans.friends.startsOn', {
+    : t('reading_plans.home.starts', {
         date: formatPlanDate(start, language, { month: 'long', day: 'numeric' }),
       });

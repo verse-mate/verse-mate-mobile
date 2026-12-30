@@ -116,17 +116,13 @@ describe('Design Tokens', () => {
         ],
         ['goldText on background', palette.goldText, palette.background],
         ['goldText on grouped background', palette.goldText, palette.backgroundSecondary],
+        ['a missed day', palette.textTertiary, palette.backgroundTint],
         ['onError on error', palette.onError, palette.error],
         ['error on background', palette.error, palette.background],
         ['error on a card', palette.error, palette.card],
         ['error on a button', palette.error, palette.control],
         ['error on a drawer', lifted.error, lifted.backgroundElevated],
         ['error on a button in a drawer', lifted.error, lifted.control],
-        [
-          'the number of a finished day',
-          palette.goldText,
-          over(palette.goldTile, palette.background),
-        ],
       ])('%s reaches WCAG AA (4.5:1)', (_pair, foreground, background) => {
         expect(getContrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
       });

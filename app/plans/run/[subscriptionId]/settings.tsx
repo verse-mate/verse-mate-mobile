@@ -298,12 +298,12 @@ export default function PlanSettingsScreen() {
 
 function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   const { colors } = usePalette();
-  const large = useLargeText();
+  const under = useLargeText();
   return (
     <RowCard last={last}>
-      <View style={large ? styles.oneBelowTheOther : styles.sideBySide}>
+      <View style={under ? styles.under : styles.beside}>
         <Text style={[text.body, { color: colors.textSecondary }]}>{label}</Text>
-        <Text style={[text.body, large ? null : styles.value, { color: colors.textPrimary }]}>
+        <Text style={[text.body, !under && styles.value, { color: colors.textPrimary }]}>
           {value}
         </Text>
       </View>
@@ -315,9 +315,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   progress: { padding: spacing.lg, gap: spacing.sm },
-  sideBySide: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  oneBelowTheOther: { flex: 1, paddingVertical: spacing.md },
-  value: { flex: 1, textAlign: 'right', paddingVertical: spacing.md },
+  beside: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  under: { flex: 1, flexDirection: 'column', paddingVertical: spacing.md },
+  value: { flex: 1, textAlign: 'right' },
   ends: { gap: spacing.xxl },
   stop: { gap: spacing.sm },
 });

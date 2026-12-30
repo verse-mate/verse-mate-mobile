@@ -35,9 +35,14 @@ describe('resolveNotificationRoute', () => {
     );
   });
 
-  it('routes to the chapter (no verse params) when no verseStart', () => {
+  it('opens the text of a chapter when no verseStart', () => {
     const result = resolveNotificationRoute('versemate:///bible/43/3');
-    expect(result?.route).toBe('/bible/43/3?src=notification');
+    expect(result?.route).toBe('/bible/43/3?tab=bible&src=notification');
+  });
+
+  it('opens the insight the link names', () => {
+    const result = resolveNotificationRoute('versemate:///bible/43/3?tab=summary');
+    expect(result?.route).toBe('/bible/43/3?tab=summary&src=notification');
   });
 
   it('returns null for a non-bible / unparseable link (caller uses fallback)', () => {

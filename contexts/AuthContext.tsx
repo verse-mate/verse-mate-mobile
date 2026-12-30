@@ -18,6 +18,7 @@ import {
 import { clearTokenCache } from '@/lib/api/client-interceptors';
 import { analytics, AnalyticsEvent } from '@/lib/analytics';
 import { setBadgeActivityOwner } from '@/lib/badges/activity';
+import { setMemorizeOwner } from '@/lib/memorize/store';
 import { backfillPreferredBibleVersion } from '@/hooks/use-bible-version';
 import { syncWidgetStrings, syncWidgetUserId } from '@/hooks/use-shared-widget-prefs';
 import { clearPlanReminders } from '@/lib/notifications/plan-reminders';
@@ -277,6 +278,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   useLayoutEffect(() => {
     setBadgeActivityOwner(widgetUserId);
+    void setMemorizeOwner(widgetUserId);
   }, [widgetUserId]);
 
   /**
@@ -491,6 +493,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Reset state
     setBadgeActivityOwner(null);
+    void setMemorizeOwner(null);
     setUser(null);
   };
 
@@ -511,6 +514,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     forgetPlanCaches(queryClient);
     forgetCoachCaches(queryClient);
     setBadgeActivityOwner(null);
+    void setMemorizeOwner(null);
     setUser(null);
   };
 

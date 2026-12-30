@@ -272,7 +272,7 @@ export async function routeForRun(
     }
     if (toPlanStoreError(error).code === 'unauthorized') {
       await clearPlanReminders();
-      return '/plans';
+      return '/plans?tab=my';
     }
     return route;
   }

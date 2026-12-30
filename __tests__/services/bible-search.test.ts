@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { mockEastAndWest } from '@/__tests__/mocks/handlers/bible-search.handlers';
 import { server } from '@/__tests__/mocks/server';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
-import { searchVerses } from '@/services/bible-search';
+import { findOriginalWords, searchOriginalWordVerses, searchVerses } from '@/services/bible-search';
 import { hasOfflineVerses, searchVersesOffline } from '@/services/offline/verse-search';
 
 jest.mock('@/services/offline/verse-search', () => ({
@@ -100,5 +100,75 @@ describe('searchVerses', () => {
 
     await expect(pending).rejects.toThrow();
     expect(searchVersesOffline).not.toHaveBeenCalled();
+  });
+});
+
+describe('Greek and Hebrew words', () => {
+  it('asks for the words a search names', async () => {
+    let asked = '';
+    server.use(
+      http.get(`${SEARCH_URL}/original-words`, ({ request: req }) => {
+        asked = new URL(req.url).searchParams.get('q') ?? '';
+        return HttpResponse.json({
+          words: [
+            {
+              strongs: 'G0026',
+              lemma: 'ἀγάπη',
+              translit: 'agapē',
+              gloss: 'love',
+              kjvWords: ['love', 'charity'],
+              language: 'greek',
+              verseCount: 106,
+            },
+          ],
+        });
+      })
+    );
+    const words = await findOriginalWords('agape');
+    expect(asked).toBe('agape');
+    expect(words.map((w) => w.strongs)).toEqual(['G0026']);
+  });
+
+  it('turns a word’s verses into a search page, leaving out verses the version lacks', async () => {
+    let url = new URL('http://x');
+    server.use(
+      http.get(`${SEARCH_URL}/original-words/:strongs`, ({ request: req }) => {
+        url = new URL(req.url);
+        return HttpResponse.json({
+          strongs: 'G0026',
+          total: 106,
+          results: [
+            { bookId: 40, bookName: 'Matthew', chapter: 24, verse: 12, text: 'the love of many' },
+            { bookId: 45, bookName: 'Romans', chapter: 16, verse: 24, text: null },
+          ],
+          nextCursor: '45.16.24',
+        });
+      })
+    );
+    const page = await searchOriginalWordVerses({
+      strongs: 'G0026',
+      versionKey: 'NASB1995',
+      cursor: '40.1.1',
+    });
+    expect(url.pathname).toMatch(/\/bible\/search\/original-words\/G0026$/);
+    expect(url.searchParams.get('bible_version')).toBe('NASB1995');
+    expect(url.searchParams.get('cursor')).toBe('40.1.1');
+    expect(page).toEqual({
+      results: [
+        {
+          match: 'words',
+          bookId: 40,
+          bookName: 'Matthew',
+          chapter: 24,
+          verse: 12,
+          text: 'the love of many',
+          highlights: [],
+        },
+      ],
+      nextCursor: '45.16.24',
+      totals: { exact: 0, words: 106 },
+      books: null,
+      source: 'online',
+    });
   });
 });

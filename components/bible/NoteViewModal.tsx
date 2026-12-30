@@ -43,6 +43,7 @@ import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   drawerSpecs,
@@ -88,6 +89,7 @@ export function NoteViewModal({
 }: NoteViewModalProps) {
   const { colors, mode } = useElevatedTheme();
   const insets = useSafeAreaInsets();
+  const modalSideInsets = useModalSideInsets();
   const styles = createStyles(colors, mode, insets.bottom);
 
   // Animation state for swipe-to-dismiss
@@ -187,7 +189,7 @@ export function NoteViewModal({
       transparent={true}
       onRequestClose={handleDismiss}
     >
-      <View style={styles.modalContainer}>
+      <View style={[styles.modalContainer, modalSideInsets]}>
         <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
           <BlurredBackdrop />
           <Pressable style={StyleSheet.absoluteFill} onPress={handleDismiss} />

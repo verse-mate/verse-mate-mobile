@@ -59,7 +59,7 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
-import { FEATURES, useFeature } from '@/hooks/features/use-feature';
+import { FEATURES, useFeature, useMemorizeEnabled } from '@/hooks/features/use-feature';
 import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
 import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
 import { getSupportConversations } from '@/lib/api/support';
@@ -101,6 +101,7 @@ interface MenuItem {
     | 'giving'
     | 'help'
     | 'reading-plans'
+    | 'memorize'
     | 'coaching';
 }
 
@@ -111,6 +112,7 @@ const regularMenuItems: MenuItem[] = [
     icon: 'calendar-check-outline',
     action: 'reading-plans',
   },
+  { id: 'memorize', labelKey: 'menu.memorize', icon: 'book-heart-outline', action: 'memorize' },
   { id: 'bookmarks', labelKey: 'bookmarks.title', icon: 'bookmark-outline', action: 'bookmarks' },
   { id: 'notes', labelKey: 'notes.title', icon: 'document-text-outline', action: 'notes' },
   {
@@ -141,10 +143,17 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const { showToast } = useToast();
   const { colors, mode } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
-  // As wide as the screen allows, so a long email fits on one line, leaving a strip of the page
-  // to tap on to close it
-  const menuWidth = Math.min(windowWidth - drawerSpecs.menuPageStrip, drawerSpecs.menuMaxWidth);
   const insets = useSafeAreaInsets();
+  // As wide as the screen allows, so a long email fits on one line, leaving a strip of the page
+  // to tap on to close it.
+  // The menu opens in its own window, which the root layout's side insets do not reach. Its rows
+  // keep clear of the right inset (iPhone Duo's rail, the notch on a landscape iPhone) and its
+  // surface runs on under it to the screen's edge, so the menu stays attached to that edge.
+  const rowsWidth = Math.min(
+    windowWidth - insets.left - insets.right - drawerSpecs.menuPageStrip,
+    drawerSpecs.menuMaxWidth
+  );
+  const menuWidth = rowsWidth + insets.right;
   const styles = useMemo(
     () => createStyles(colors, menuWidth, insets),
     [colors, menuWidth, insets]
@@ -152,6 +161,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const { user, isAuthenticated, logout } = useAuth();
   const logoutWithUnsavedChanges = useLogoutWithUnsavedChanges();
   const readingPlansOn = useFeature(FEATURES.readingPlans);
+  const memorizeOn = useMemorizeEnabled();
   const plans = usePlanList({ enabled: isAuthenticated });
   const followsAPlan =
     isAuthenticated &&
@@ -160,9 +170,11 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const visibleRegularItems = useMemo(
     () =>
       regularMenuItems.filter(
-        (item) => item.id !== 'reading-plans' || readingPlansOn || followsAPlan
+        (item) =>
+          (item.id !== 'reading-plans' || readingPlansOn || followsAPlan) &&
+          (item.id !== 'memorize' || memorizeOn)
       ),
-    [readingPlansOn, followsAPlan]
+    [readingPlansOn, followsAPlan, memorizeOn]
   );
 
   const webUrl = process.env.EXPO_PUBLIC_WEB_URL?.replace(/\/+$/, '');
@@ -297,6 +309,9 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
     if (item.action === 'reading-plans') {
       onClose();
       router.push('/plans');
+    } else if (item.action === 'memorize') {
+      onClose();
+      router.push('/memorize' as never);
     } else if (item.action === 'bookmarks') {
       onClose();
       router.push('/bookmarks');
@@ -361,6 +376,10 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const panGesture = useMemo(
     () =>
       Gesture.Pan()
+        // Only a drag to the right closes the menu; a vertical drag belongs to the list, which
+        // scrolls when its rows do not fit (a coach's menu on a smaller phone)
+        .activeOffsetX(10)
+        .failOffsetY([-12, 12])
         .onUpdate((event) => {
           translateX.value = Math.max(0, event.translationX);
         })
@@ -546,6 +565,7 @@ const createStyles = (
     },
     menuContainer: {
       width: menuWidth,
+      paddingRight: insets.right,
       height: '100%',
       // Side menu: one step darker than its #222222 rows
       backgroundColor: colors.backgroundSecondary,

@@ -37,7 +37,6 @@ import { Button } from '@/components/Button';
 import { ScriptureVoiceSetting } from '@/components/bible-brain/ScriptureVoiceSetting';
 import { BlockedPeopleRow } from '@/components/settings/BlockedPeopleRow';
 import { FontSizeSelector } from '@/components/settings/FontSizeSelector';
-import { LexiconUnderlineToggle } from '@/components/settings/LexiconUnderlineToggle';
 import { NativeTextToggle } from '@/components/settings/NativeTextToggle';
 import { ThemeSelector } from '@/components/settings/ThemeSelector';
 import { UnsyncedChangesRow } from '@/components/settings/UnsyncedChangesRow';
@@ -938,9 +937,6 @@ export default function SettingsScreen() {
 
         {/* Font Size Section */}
         <FontSizeSelector />
-
-        {/* Reading — lexicon underline toggle (#7) */}
-        <LexiconUnderlineToggle />
 
         {/* Dev-only: drives the native-text-renderer A/B. Renders nothing in
             release builds or where the native module is absent. */}

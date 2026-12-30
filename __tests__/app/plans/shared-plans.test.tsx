@@ -352,8 +352,7 @@ describe('the day of a shared plan', () => {
     run.countsFrom = 4;
     read(run, 5);
     openDay(run);
-    expect(await screen.findByText('1 missed day')).toBeTruthy();
-    expect(screen.getByLabelText('Day 3, Saturday, December 5')).toBeTruthy();
+    expect(await screen.findByLabelText('Day 3, Saturday, December 5')).toBeTruthy();
     expect(screen.getByLabelText('Day 4, Sunday, December 6, missed')).toBeTruthy();
   });
 
@@ -361,13 +360,9 @@ describe('the day of a shared plan', () => {
     const { run } = shared('2026-12-06', { Bruno: [] });
     openDay(run);
     await screen.findByTestId('plan-people');
-    expect(screen.getByText('Read them when you can.')).toBeTruthy();
+    expect(screen.getByLabelText('Day 1, Sunday, December 6, missed')).toBeTruthy();
     await press('plan-day-menu');
     expect(screen.queryByTestId('plan-menu-catch-up')).toBeNull();
-    await press('plans-sheet-close');
-    fireEvent.press(await screen.findByText('2 missed days'));
-    expect(await screen.findByText(/a shared plan’s days don’t move/)).toBeTruthy();
-    expect(screen.queryByTestId('plan-missed-catch-up')).toBeNull();
   });
 
   it('says that the dates stay when a friend joins just before Catch Me Up', async () => {
@@ -415,14 +410,14 @@ describe('a plan that has not begun', () => {
   it('is listed with its first date, and with its progress only once a day is read', async () => {
     const { run } = shared('2026-12-10');
     open('/plans');
-    const row = await screen.findByTestId(`plans-active-${SLUG}`);
-    expect(row).toHaveAccessibleName(`${PLAN}, Starts December 10`);
-    expect(within(row).queryByRole('progressbar')).toBeNull();
+    const plan = await screen.findByTestId(`plans-leading-${SLUG}`);
+    expect(within(plan).getByText('Starts December 10')).toBeTruthy();
+    expect(within(plan).queryByRole('progressbar')).toBeNull();
     screen.unmount();
 
     read(run, 1);
     open('/plans');
-    const again = await screen.findByTestId(`plans-active-${SLUG}`);
+    const again = await screen.findByTestId(`plans-leading-${SLUG}`);
     expect(within(again).getByText('Starts December 10')).toBeTruthy();
     expect(within(again).getByRole('progressbar')).toBeTruthy();
   });
@@ -688,7 +683,6 @@ describe('leaving a shared plan', () => {
     expect(await screen.findByText('You left the shared plan')).toBeTruthy();
     expect(mockTrip.here().path).toBe('/plans/run/[subscriptionId]');
     expect(screen.queryByTestId('plan-people')).toBeNull();
-    expect(await screen.findByText('2 missed days')).toBeTruthy();
     expect(mockGroupsServer.deletedCommentsIn).toEqual([]);
     expect(told('PLAN_GROUP_LEFT')).toEqual([{ slug: SLUG, how: 'left' }]);
     await press('plan-day-menu');
