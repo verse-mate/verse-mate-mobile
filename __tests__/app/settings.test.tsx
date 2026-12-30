@@ -57,6 +57,10 @@ jest.mock('@/contexts/OfflineContext', () => ({
     downloadedTopicLanguages: [],
   }),
 }));
+const mockShowToast = jest.fn();
+jest.mock('@/contexts/ToastContext', () => ({
+  useToast: () => ({ showToast: mockShowToast }),
+}));
 jest.mock('@/hooks/use-bible-version');
 jest.mock('@/services/offline', () => ({
   getUnsyncedSummary: jest.fn().mockResolvedValue({ entries: [], waiting: 0 }),
@@ -589,9 +593,38 @@ describe('SettingsScreen', () => {
     };
 
     it('changes the words of the app at once', async () => {
+      let answer = (_: { data: object; error: undefined }) => {};
+      mockPatchUserPreferences.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }) as never
+      );
       renderWithProviders(<SettingsScreen />);
       await pickSpanish();
       expect(await screen.findByText(es.settings.language_preferences)).toBeTruthy();
+      expect(await screen.findByText('Español (Spanish)')).toBeTruthy();
+      answer({ data: {}, error: undefined });
+    });
+
+    it('keeps a choice made offline for the account of the reader who made it', async () => {
+      offline.mockReturnValue({ ...offlineDefault, isOnline: false, isDeviceOffline: true });
+      renderWithProviders(<SettingsScreen />);
+      await pickSpanish();
+      expect(await screen.findByText(es.settings.language_preferences)).toBeTruthy();
+      expect(await AsyncStorage.getItem(`${KEY}:unsent`)).toBe(mockUser.id);
+      expect(mockPatchUserPreferences).not.toHaveBeenCalled();
+    });
+
+    it('says so when the account refuses the choice, and keeps it to send again', async () => {
+      mockPatchUserPreferences.mockResolvedValueOnce({ error: { message: 'down' } } as never);
+      renderWithProviders(<SettingsScreen />);
+      await pickSpanish();
+      await waitFor(() =>
+        expect(mockShowToast).toHaveBeenCalledWith(es.settings.errors.save_language, {
+          kind: 'error',
+        })
+      );
+      expect(await AsyncStorage.getItem(`${KEY}:unsent`)).toBe(mockUser.id);
     });
 
     it('stays on the device after the account has it', async () => {

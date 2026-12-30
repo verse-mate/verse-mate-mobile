@@ -58,6 +58,7 @@ import { useBibleVersion } from '@/hooks/use-bible-version';
 import { chooseLanguage, sendUnsentLanguage } from '@/hooks/use-language-sync';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
+import { i18n } from '@/lib/i18n';
 import {
   disableDailyVerseNotifications,
   enableDailyVerseNotifications,
@@ -547,7 +548,7 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Failed to save language preference:', error);
-      showToast(t('settings.errors.save_language'), { kind: 'error' });
+      showToast(i18n.t('settings.errors.save_language'), { kind: 'error' });
     }
   };
 

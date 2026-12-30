@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { chooseLanguage, sendUnsentLanguage, useLanguageSync } from '@/hooks/use-language-sync';
+import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { getAccessToken } from '@/lib/auth/token-storage';
 import { i18n } from '@/lib/i18n';
 import { patchUserPreferences } from '@/src/api/generated/sdk.gen';
@@ -47,8 +48,12 @@ describe('useLanguageSync', () => {
 
   it("uses the account's language on a device that has none", async () => {
     signedIn('ana', 'es-MX');
-    renderHook(() => useLanguageSync());
+    const { result } = renderHook(() => {
+      useLanguageSync();
+      return usePreferredLanguage();
+    });
     await waitFor(() => expect(i18n.language).toBe('es-MX'));
+    await waitFor(() => expect(result.current).toBe('es-MX'));
     expect(await AsyncStorage.getItem(KEY)).toBe('es-MX');
     expect(patch).not.toHaveBeenCalled();
   });
@@ -61,7 +66,7 @@ describe('useLanguageSync', () => {
     expect(patch).not.toHaveBeenCalled();
   });
 
-  it('keeps the language after signing out, and after signing in again', async () => {
+  it('keeps the language after signing out, and follows the account at the next sign-in', async () => {
     signedIn('ana', 'es-MX');
     const { rerender } = renderHook(() => useLanguageSync());
     await waitFor(() => expect(i18n.language).toBe('es-MX'));
@@ -69,7 +74,54 @@ describe('useLanguageSync', () => {
     rerender({});
     await settled();
     expect(await AsyncStorage.getItem(KEY)).toBe('es-MX');
-    signedIn('ana', 'es-MX');
+    signedIn('ana', 'fr-FR');
+    rerender({});
+    await waitFor(() => expect(i18n.language).toBe('fr-FR'));
+  });
+
+  it('sends a choice once, so a newer one from another device wins later', async () => {
+    signedIn('ana', 'en-US');
+    await chooseLanguage('es-MX', 'ana');
+    await sendUnsentLanguage('ana');
+    signedIn('ana', 'fr-FR');
+    renderHook(() => useLanguageSync());
+    await waitFor(() => expect(i18n.language).toBe('fr-FR'));
+    expect(sent()).toEqual(['es-MX']);
+  });
+
+  it('sends a second choice made while the first is on its way, after it', async () => {
+    let answer = (_: { error: undefined }) => {};
+    patch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    signedIn('ana', 'en-US');
+    await chooseLanguage('es-MX', 'ana');
+    const first = sendUnsentLanguage('ana');
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await chooseLanguage('fr-FR', 'ana');
+    const second = sendUnsentLanguage('ana');
+    await settled();
+    expect(sent()).toEqual(['es-MX']);
+    answer({ error: undefined });
+    await Promise.all([first, second]);
+    expect(sent()).toEqual(['es-MX', 'fr-FR']);
+  });
+
+  it('keeps a sent choice when the app comes back to the front or the connection returns', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    signedIn('ana', 'en-US');
+    const { rerender } = renderHook(() => useLanguageSync());
+    await waitFor(async () => expect(await AsyncStorage.getItem(KEY)).toBe('en-US'));
+    await chooseLanguage('es-MX', 'ana');
+    await sendUnsentLanguage('ana');
+    listen.mock.calls.at(-1)?.[1]('active');
+    await settled();
+    expect(i18n.language).toBe('es-MX');
+    online(false);
+    rerender({});
+    online(true);
     rerender({});
     await settled();
     expect(i18n.language).toBe('es-MX');
@@ -105,6 +157,7 @@ describe('useLanguageSync', () => {
     renderHook(() => useLanguageSync());
     await waitFor(() => expect(i18n.language).toBe('pt-BR'));
     expect(patch).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem(`${KEY}:unsent`)).toBeNull();
   });
 
   it('keeps a sent choice when the next start only has the saved profile', async () => {

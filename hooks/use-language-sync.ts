@@ -87,21 +87,23 @@ export function useLanguageSync(): void {
     const sessionStarts = userId !== null && settledFor.current !== userId;
     settledFor.current = userId;
     if (!userId) return;
-    const settle = async () => {
+    const settle = async (adoptAccountLanguage: boolean) => {
       const sentNow = await sendUnsentLanguage(userId);
       if (settledFor.current !== userId) return;
       if (sentNow) {
         await restoreSession();
-      } else if (sessionStarts && accountLanguage) {
+      } else if (adoptAccountLanguage && accountLanguage) {
         await AsyncStorage.setItem(LANGUAGE_KEY, accountLanguage);
         await showLanguage(accountLanguage);
       }
     };
-    const settleAndReport = () =>
-      settle().catch((error) => console.warn('[language] Could not settle the language:', error));
-    void settleAndReport();
+    const settleAndReport = (adoptAccountLanguage: boolean) =>
+      settle(adoptAccountLanguage).catch((error) =>
+        console.warn('[language] Could not settle the language:', error)
+      );
+    void settleAndReport(sessionStarts);
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void settleAndReport();
+      if (state === 'active') void settleAndReport(false);
     });
     return () => subscription.remove();
   }, [userId, isOnline]);
