@@ -46,6 +46,7 @@ import {
   trackReadingPlanCaughtUp,
   trackReadingPlanTick,
 } from '@/lib/analytics/reading-plan-events';
+import { segmentLabel } from '@/lib/reading-plans/segment-label';
 import type { BadgeEarned, PlanDay, PlanSegment, Run, RunDay } from '@/lib/reading-plans/types';
 import {
   drawerSpecs,
@@ -148,7 +149,7 @@ export default function PlanDayScreen() {
   const actionTitle = progress.complete
     ? t('reading_plans.day.readAgain')
     : nextSegment && progress.ticked.length > 0
-      ? t('reading_plans.day.continueWith', { segment: nextSegment.label })
+      ? t('reading_plans.day.continueWith', { segment: segmentLabel(t, nextSegment) })
       : t('reading_plans.day.startReading');
   const actionSegment = progress.complete ? day.segments[0] : (nextSegment ?? day.segments[0]);
 
@@ -614,13 +615,13 @@ function Checklist({
         <RowCard key={s.position} last={i === day.segments.length - 1}>
           <CheckControl
             ticked={progress.ticked.includes(s.position)}
-            label={s.label}
+            label={segmentLabel(t, s)}
             editable={editable}
             onPress={() => onToggle(s.position)}
           />
           <Tappable
             accessibilityRole="button"
-            accessibilityLabel={t('reading_plans.day.openSegment', { segment: s.label })}
+            accessibilityLabel={t('reading_plans.day.openSegment', { segment: segmentLabel(t, s) })}
             onPress={() => onOpen(s)}
             style={styles.segment}
             testID={`plan-segment-${s.position}`}
@@ -629,7 +630,7 @@ function Checklist({
               <Text
                 style={[text.body, { color: colors.textPrimary, fontWeight: fontWeights.regular }]}
               >
-                {s.label}
+                {segmentLabel(t, s)}
               </Text>
               {s.kind === 'devotional' ? (
                 <Text style={[text.label, { color: colors.textSecondary }]}>

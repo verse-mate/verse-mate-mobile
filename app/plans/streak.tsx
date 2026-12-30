@@ -50,13 +50,13 @@ function StreakBody({ streak }: { streak: Streak }) {
       <View style={styles.numbers}>
         <View style={styles.number}>
           <Text style={[styles.big, { color: colors.textPrimary }]}>{streak.current}</Text>
-          <Text style={[text.label, { color: colors.textSecondary }]}>
+          <Text style={[text.label, styles.unit, { color: colors.textSecondary }]}>
             {t('reading_plans.streak.daysInARow', { count: streak.current })}
           </Text>
         </View>
         <View style={styles.number}>
           <Text style={[styles.big, { color: colors.textPrimary }]}>{streak.best}</Text>
-          <Text style={[text.label, { color: colors.textSecondary }]}>
+          <Text style={[text.label, styles.unit, { color: colors.textSecondary }]}>
             {t('reading_plans.streak.best')}
           </Text>
         </View>
@@ -79,8 +79,9 @@ function StreakBody({ streak }: { streak: Streak }) {
 const styles = StyleSheet.create({
   // The drawer sets the side margin and the gap under its title
   body: { gap: drawerSpecs.sectionGap },
-  numbers: { flexDirection: 'row', alignItems: 'center' },
+  numbers: { flexDirection: 'row', alignItems: 'flex-start' },
   number: { flex: 1, alignItems: 'center', gap: 2 },
+  unit: { textAlign: 'center' },
   big: {
     fontSize: fontSizes.displayMedium,
     fontWeight: fontWeights.semibold,

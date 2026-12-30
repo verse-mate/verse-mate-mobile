@@ -179,7 +179,7 @@ export default function PlanDevotional() {
               onPress={reading.onward.onPull}
               accessibilityHint={t(
                 reading.bar?.last ? 'reading_plans.bar.doneLabel' : 'reading_plans.bar.nextLabel',
-                { segment: reading.segment?.label }
+                { segment: reading.bar?.label }
               )}
               testID="plan-next-reading"
             />

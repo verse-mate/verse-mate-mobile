@@ -35,6 +35,7 @@ import {
 } from '@/lib/analytics/reading-plan-events';
 import type { ReadingPlanViewedProperties } from '@/lib/analytics/types';
 import { dropPlanStart, holdPlanStart, takePlanStart } from '@/lib/reading-plans/pending-start';
+import { segmentLabel } from '@/lib/reading-plans/segment-label';
 import type { PlanDetail, PlanSegment } from '@/lib/reading-plans/types';
 import { drawerSpecs, fontWeights, iconSpecs, pageSpecs, spacing } from '@/theme/tokens';
 
@@ -377,7 +378,7 @@ function SampleSheet({
         <RowCard
           key={s.position}
           bare
-          label={s.label}
+          label={segmentLabel(t, s)}
           onPress={() => onOpen(s)}
           testID={`plan-sample-segment-${s.position}`}
         >
@@ -386,7 +387,9 @@ function SampleSheet({
             size={pageSpecs.rowIconSize}
             color={colors.textSecondary}
           />
-          <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>{s.label}</Text>
+          <Text style={[text.body, styles.flex, { color: colors.textPrimary }]}>
+            {segmentLabel(t, s)}
+          </Text>
         </RowCard>
       ))}
       {/* The drawer's close button closes it; the only button here is the action */}
