@@ -55,13 +55,14 @@ let sending: Promise<unknown> = Promise.resolve();
 export function sendUnsentLanguage(userId: string): Promise<boolean> {
   const sessionToken = getAccessToken();
   const send = async () => {
+    const token = await sessionToken;
+    if (token !== (await getAccessToken())) return false;
     const { chosen, chosenBy } = await readChoice();
     if (!chosenBy) return false;
     if (!chosen || (chosenBy !== SIGNED_OUT && chosenBy !== userId)) {
       await forgetUnsentLanguage();
       return false;
     }
-    const token = await sessionToken;
     if (!token) throw new Error('No session to save the language with');
     await saveToAccount(chosen, token);
     await cacheAccountLanguage(userId, chosen);

@@ -210,6 +210,32 @@ describe('useLanguageSync', () => {
     expect(new Set(sessions)).toEqual(new Set(['Bearer token-of-ana']));
   });
 
+  it.each([
+    ['another account', 'rui'],
+    ['nobody', null],
+  ])('leaves alone a choice made after the session ended, by %s', async (_, next) => {
+    let dropConnection = (_: Error) => {};
+    patch.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        dropConnection = reject;
+      })
+    );
+    signedIn('ana', 'en-US');
+    await chooseLanguage('es-MX', 'ana');
+    const first = sendUnsentLanguage('ana').catch(() => 'failed');
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    const queued = sendUnsentLanguage('ana');
+    signedIn(next);
+    await chooseLanguage('fr-FR', next);
+    dropConnection(new TypeError('Network request failed'));
+    expect(await first).toBe('failed');
+    expect(await queued).toBe(false);
+    expect(sent()).toEqual(['es-MX']);
+    signedIn('rui', 'pt-BR');
+    expect(await sendUnsentLanguage('rui')).toBe(true);
+    expect(sent()).toEqual(['es-MX', 'fr-FR']);
+  });
+
   it('gives up on a send that never answers, and keeps the choice', async () => {
     jest.useFakeTimers();
     try {
