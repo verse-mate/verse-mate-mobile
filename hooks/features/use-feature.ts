@@ -10,6 +10,7 @@ import { getFeatures } from '@/src/api/generated/sdk.gen';
 export const FEATURES = {
   readingPlans: 'reading-plans',
   planGroups: 'plan-groups',
+  planComments: 'plan-comments',
   memorize: 'memorize',
 } as const;
 
