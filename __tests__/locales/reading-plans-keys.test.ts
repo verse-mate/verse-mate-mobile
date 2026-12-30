@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { initI18n } from '@/lib/i18n';
 import {
   type PlanAction,
@@ -16,22 +14,6 @@ jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageCode: 'en' }]),
 }));
 
-const HOME_SOURCES = [
-  'app/plans/index.tsx',
-  'app/plans/shelf/[shelf].tsx',
-  'components/reading-plans/find-plans.tsx',
-  'components/reading-plans/my-plans.tsx',
-  'components/reading-plans/plan-results.tsx',
-  'components/reading-plans/ui.tsx',
-];
-
-const PLAN_SCREENS_ONLY = [
-  'common.onTrack',
-  'common.daysAhead',
-  'common.close',
-  'common.closeSheet',
-];
-
 const flat = (node: object, path = ''): Record<string, string> =>
   Object.assign(
     {},
@@ -43,32 +25,24 @@ const flat = (node: object, path = ''): Record<string, string> =>
 const valuesIn = (words: string) => (words.match(/\{\{\w+\}\}/g) ?? []).sort();
 
 describe('locales — reading_plans.*', () => {
-  describe.each(Object.entries({ es, de, fr, pt }))('the plans home in %s', (code, words) => {
-    const homeWords = HOME_SOURCES.flatMap((path) => {
-      const source = readFileSync(join(__dirname, '../..', path), 'utf8');
-      return [...source.matchAll(/'reading_plans\.((?:common|home|errors|plan)\.\w+)'/g)].map(
-        ([, key]) => key
-      );
-    });
-
-    it('has every word of the home, with the same values to fill in', () => {
-      const english = flat(en.reading_plans);
+  describe.each(Object.entries({ es, de, fr, pt }))('in %s', (code, words) => {
+    it('has every word, with the same values to fill in', () => {
       const translated = flat(words.reading_plans);
-      const wanted = Object.keys(english).filter((key) => {
-        const word = key.replace(/_(one|other)$/, '');
-        return homeWords.includes(word) && !PLAN_SCREENS_ONLY.includes(word);
-      });
+      const valuesByKey = (all: Record<string, string>) =>
+        Object.keys(flat(en.reading_plans)).map((key) => [key, all[key] && valuesIn(all[key])]);
 
-      expect(wanted.length).toBeGreaterThan(40);
-      expect(wanted.filter((key) => !translated[key])).toEqual([]);
-      for (const key of wanted) {
-        expect([key, valuesIn(translated[key])]).toEqual([key, valuesIn(english[key])]);
-      }
+      expect(valuesByKey(translated)).toEqual(valuesByKey(flat(en.reading_plans)));
     });
 
-    it('names the three shelves the home shows as rows', () => {
+    it('names every shelf', () => {
       expect(Object.keys(words.reading_plans.shelves)).toEqual(
-        expect.arrayContaining(['by-book', 'short-plans', 'bible-in-a-year'])
+        expect.arrayContaining([
+          'featured',
+          'by-theme',
+          'by-book',
+          'short-plans',
+          'bible-in-a-year',
+        ])
       );
     });
 

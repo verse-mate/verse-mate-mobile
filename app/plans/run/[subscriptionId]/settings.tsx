@@ -29,7 +29,7 @@ import {
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
 import { trackReadingPlanStopped } from '@/lib/analytics/reading-plan-events';
-import { spacing } from '@/theme/tokens';
+import { LARGE_TEXT, spacing } from '@/theme/tokens';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/plans'));
 
@@ -174,8 +174,6 @@ export default function PlanSettingsScreen() {
     </View>
   );
 }
-
-const LARGE_TEXT = 1.4;
 
 function Row({ label, value, last }: { label: string; value: string; last?: boolean }) {
   const { colors } = usePalette();

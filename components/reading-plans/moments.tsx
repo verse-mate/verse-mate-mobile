@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
@@ -12,7 +12,7 @@ import { ElevatedSurface } from '@/hooks/use-elevated-theme';
 import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import type { BadgeEarned, BadgeKind, Run, Streak } from '@/lib/reading-plans/types';
 import { floatingEdge } from '@/theme/recipes';
-import { dialogSpecs, iconSizes, radii, spacing } from '@/theme/tokens';
+import { dialogSpecs, iconSizes, LARGE_TEXT, radii, spacing } from '@/theme/tokens';
 import {
   type BadgeEmblemKind,
   BLANK_OPACITY,
@@ -116,7 +116,13 @@ function MomentCard({
           ]}
           testID={testID}
         >
-          <ElevatedSurface>{children}</ElevatedSurface>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.cardContent}
+            alwaysBounceVertical={false}
+          >
+            <ElevatedSurface>{children}</ElevatedSurface>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -130,20 +136,22 @@ function MomentCard({
 function BadgeLevels({ kind, reached }: { kind: BadgeKind; reached: number }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
+  const twoByTwo = useWindowDimensions().fontScale > LARGE_TEXT;
   return (
     <View style={[styles.levels, { borderColor: colors.borderSecondary }]}>
       {tierSteps(TIER_AMOUNTS[kind], reached).map((step) => (
-        <View key={step.tier} style={styles.level}>
+        <View key={step.tier} style={[styles.level, twoByTwo && styles.levelHalf]}>
           <BadgeMedal kind={kind} tier={step.reached ? step.tier : null} size={40} />
           <Text
             style={[
               text.label,
+              styles.center,
               { color: step.reached ? colors.textPrimary : colors.textSecondary },
             ]}
           >
             {t(`reading_plans.badges.tiers.${step.tier}`)}
           </Text>
-          <Text style={[text.caption, { color: colors.textSecondary }]}>
+          <Text style={[text.caption, styles.center, { color: colors.textSecondary }]}>
             {t('reading_plans.badges.tile.plans', { count: step.amount })}
           </Text>
         </View>
@@ -386,6 +394,8 @@ const styles = StyleSheet.create({
   momentHead: { gap: spacing.xs },
   // The four levels side by side, set off by a hairline above
   levels: {
+    flexWrap: 'wrap',
+    rowGap: spacing.md,
     flexDirection: 'row',
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: spacing.lg,
@@ -393,10 +403,13 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   level: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  levelHalf: { flexBasis: '45%' },
   coin: { position: 'absolute', left: 0, top: 0 },
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.xxl },
   // The corner of every dialog, which is the drawer's
-  card: { borderRadius: dialogSpecs.radius, padding: dialogSpecs.padding, gap: spacing.md },
+  card: { borderRadius: dialogSpecs.radius, maxHeight: '100%', overflow: 'hidden' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  cardContent: { padding: dialogSpecs.padding, gap: spacing.md },
   check: {
     alignSelf: 'center',
     width: 56,

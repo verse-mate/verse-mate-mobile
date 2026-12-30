@@ -9,6 +9,7 @@ import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
+import { changeLanguage, initI18n } from '@/lib/i18n';
 import {
   mockGospelsPlan,
   mockRunId,
@@ -83,6 +84,22 @@ describe('a devotional day', () => {
       'plan-segment-2',
     ]);
     expect(screen.getByText('Devotional')).toBeTruthy();
+  });
+
+  it('names the devotional in the app’s language', async () => {
+    await initI18n();
+    await changeLanguage('es');
+    try {
+      mockParams = { subscriptionId: RUN, day: '1' };
+      renderWithPlans(<PlanDayScreen />);
+
+      expect(await screen.findByText('Devocional')).toBeTruthy();
+      expect(screen.queryByText('Devotional')).toBeNull();
+      expect(screen.getAllByLabelText(/Devocional/)).toHaveLength(2);
+      expect(screen.queryByLabelText(/Devotional/)).toBeNull();
+    } finally {
+      await changeLanguage('en');
+    }
   });
 
   it('shows the devotional text followed by its credit, and Next opens the first passage', async () => {

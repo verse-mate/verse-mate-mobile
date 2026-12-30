@@ -18,6 +18,7 @@ import {
   useSetSegment,
 } from '@/hooks/reading-plans/use-plan-progress';
 import { trackReadingPlanTick } from '@/lib/analytics/reading-plan-events';
+import { segmentLabel } from '@/lib/reading-plans/segment-label';
 import type { PlanSegment, SegmentResult } from '@/lib/reading-plans/types';
 
 export type PlanReadingParams = { plan?: string; day?: string; seg?: string };
@@ -166,7 +167,7 @@ export function usePlanReading(
     !!day?.segments.every((s) => s.position === position || progress?.ticked.includes(s.position));
   const next = finishesDay ? undefined : day?.segments[index + 1];
   const label = next
-    ? t('reading_plans.bar.nextUp', { reading: next.label })
+    ? t('reading_plans.bar.nextUp', { reading: segmentLabel(t, next) })
     : finishesDay
       ? t('reading_plans.bar.finishDay', { day: dayNumber })
       : t('reading_plans.bar.backToDay');
@@ -178,7 +179,7 @@ export function usePlanReading(
   const bar: PlanBarProps | null =
     day && segment
       ? {
-          label: segment.label,
+          label: segmentLabel(t, segment),
           slug: run?.slug,
           position: index + 1,
           total: day.segments.length,

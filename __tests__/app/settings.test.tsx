@@ -19,7 +19,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { router, useFocusEffect } from 'expo-router';
 import i18next from 'i18next';
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import SettingsScreen from '@/app/settings';
 import type { User } from '@/contexts/AuthContext';
@@ -468,6 +468,68 @@ describe('SettingsScreen', () => {
 
       expect(mockLogout).toHaveBeenCalled();
       expect(router.back).toHaveBeenCalled();
+    });
+
+    it('asks in a window of its own on the web, where the system alert shows nothing', async () => {
+      const web = jest.replaceProperty(Platform, 'OS', 'web');
+      try {
+        const mockLogout = jest.fn();
+        mockUseAuth.mockReturnValue({ ...mockUseAuth(), logout: mockLogout });
+        renderWithProviders(<SettingsScreen />);
+        fireEvent.press(screen.getByTestId('settings-logout-button'));
+
+        const confirm = await screen.findByTestId('settings-logout-confirm');
+        expect(mockLogout).not.toHaveBeenCalled();
+        fireEvent.press(confirm);
+
+        await waitFor(() => expect(router.back).toHaveBeenCalled());
+        expect(mockLogout).toHaveBeenCalledTimes(1);
+      } finally {
+        web.restore();
+      }
+    });
+
+    it('closes the web window and stays signed in on Cancel', async () => {
+      const web = jest.replaceProperty(Platform, 'OS', 'web');
+      try {
+        const mockLogout = jest.fn();
+        mockUseAuth.mockReturnValue({ ...mockUseAuth(), logout: mockLogout });
+        renderWithProviders(<SettingsScreen />);
+        fireEvent.press(screen.getByTestId('settings-logout-button'));
+        await screen.findByTestId('settings-logout-confirm');
+        fireEvent.press(screen.getByText('Cancel'));
+
+        await waitFor(() => expect(screen.queryByTestId('settings-logout-confirm')).toBeNull());
+        expect(mockLogout).not.toHaveBeenCalled();
+        expect(router.back).not.toHaveBeenCalled();
+      } finally {
+        web.restore();
+      }
+    });
+
+    it('logs out and goes back once when it is confirmed again while the first is still going', async () => {
+      const web = jest.replaceProperty(Platform, 'OS', 'web');
+      try {
+        let finish = () => {};
+        const mockLogout = jest.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              finish = resolve;
+            })
+        );
+        mockUseAuth.mockReturnValue({ ...mockUseAuth(), logout: mockLogout });
+        renderWithProviders(<SettingsScreen />);
+        for (let press = 0; press < 2; press++) {
+          fireEvent.press(screen.getByTestId('settings-logout-button'));
+          fireEvent.press(await screen.findByTestId('settings-logout-confirm'));
+        }
+        await act(async () => finish());
+
+        expect(mockLogout).toHaveBeenCalledTimes(1);
+        expect(router.back).toHaveBeenCalledTimes(1);
+      } finally {
+        web.restore();
+      }
     });
 
     it('warns about unsaved changes instead, and Review opens them without logging out', async () => {

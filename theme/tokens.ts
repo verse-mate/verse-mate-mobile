@@ -277,6 +277,8 @@ export const fontSizes = {
   caption: 12,
 } as const;
 
+export const LARGE_TEXT = 1.4;
+
 /**
  * Font weights: regular and semibold only.
  */

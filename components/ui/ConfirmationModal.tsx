@@ -6,7 +6,15 @@
  */
 
 import * as Haptics from 'expo-haptics';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Tappable } from '@/components/ui/Tappable';
@@ -20,6 +28,7 @@ import {
   fontWeights,
   type getColors,
   iconSizes,
+  LARGE_TEXT,
   shadowsOf,
   spacing,
   typography,
@@ -51,6 +60,7 @@ export function ConfirmationModal({
 }: ConfirmationModalProps) {
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
+  const stacked = useWindowDimensions().fontScale > LARGE_TEXT || buttons.length > 2;
   // A dialog opens in its own window: keep it clear of the side insets (see the hook)
   const modalSideInsets = useModalSideInsets(spacing.xl);
 
@@ -87,21 +97,27 @@ export function ConfirmationModal({
           testID="confirmation-modal-backdrop"
         />
         <View style={styles.dialog}>
-          <View
-            style={styles.iconContainer}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
+          <ScrollView
+            style={styles.words}
+            contentContainerStyle={styles.wordsContent}
+            alwaysBounceVertical={false}
           >
-            <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
-          </View>
+            <View
+              style={styles.iconContainer}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
+            </View>
 
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
+            <Text style={styles.title} accessibilityRole="header">
+              {title}
+            </Text>
 
-          <Text style={styles.message}>{message}</Text>
+            <Text style={styles.message}>{message}</Text>
+          </ScrollView>
 
-          <View style={buttons.length > 2 ? styles.actionsVertical : styles.actionsHorizontal}>
+          <View style={stacked ? styles.actionsVertical : styles.actionsHorizontal}>
             {buttons.map((button) => (
               <Tappable
                 key={button.text}
@@ -110,6 +126,7 @@ export function ConfirmationModal({
                 accessibilityRole="button"
                 style={[
                   styles.button,
+                  !stacked && styles.sideBySideButton,
                   button.style === 'destructive' && styles.destructiveButton,
                   button.style === 'cancel' && styles.cancelButton,
                   button.style === 'default' && styles.defaultButton,
@@ -149,6 +166,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       padding: spacing.xxl,
       width: '100%',
       maxWidth: dialogSpecs.maxWidth,
+      maxHeight: '100%',
       alignItems: 'center',
       ...shadowsOf(colors).dialog,
     },
@@ -161,6 +179,8 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       marginBottom: spacing.sm,
       textAlign: 'center',
     },
+    words: { flexGrow: 0, flexShrink: 1, alignSelf: 'stretch' },
+    wordsContent: { alignItems: 'center' },
     message: {
       ...typography.body,
       color: colors.textSecondary,
@@ -178,14 +198,15 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       gap: controlSpecs.gap,
     },
     button: {
-      flex: 1,
       paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
       borderRadius: controlSpecs.radius,
       minHeight: controlSpecs.height,
       alignItems: 'center',
       justifyContent: 'center',
       minWidth: 100,
     },
+    sideBySideButton: { flex: 1 },
     defaultButton: {
       backgroundColor: colors.gold,
     },
@@ -200,6 +221,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       ...typography.body,
       fontSize: controlSpecs.labelFontSize,
       fontWeight: controlSpecs.labelFontWeight,
+      textAlign: 'center',
     },
     defaultButtonText: {
       color: colors.onGold,

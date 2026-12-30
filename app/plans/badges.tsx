@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { BadgeEmblemKind } from '@/components/reading-plans/badge-emblems';
 import {
@@ -267,6 +267,8 @@ function tierName(t: (key: string) => string, tier: BadgeTier | null) {
   return tier ? t(`reading_plans.badges.tiers.${tier}`) : null;
 }
 
+const TILE_TEXT_LINES = Platform.OS === 'web' ? 2 : 1;
+
 function BadgeTile({ tile, onPress }: { tile: Tile; onPress: () => void }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
@@ -296,7 +298,7 @@ function BadgeTile({ tile, onPress }: { tile: Tile; onPress: () => void }) {
         <BadgeMedal kind={tile.kind} tier={tier} size={MEDAL_SIZE} />
         <Text
           style={[text.label, styles.name, { color: colors.textPrimary }]}
-          numberOfLines={1}
+          numberOfLines={TILE_TEXT_LINES}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >
@@ -304,7 +306,7 @@ function BadgeTile({ tile, onPress }: { tile: Tile; onPress: () => void }) {
         </Text>
         <Text
           style={[text.caption, styles.line, { color: colors.textSecondary }]}
-          numberOfLines={1}
+          numberOfLines={TILE_TEXT_LINES}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >
@@ -350,7 +352,7 @@ function BadgeDetailsBody({ tile }: { tile: Tile }) {
         <BadgeMedal kind={tile.kind} tier={tier} size={BADGE_HERO_SIZE} />
         <Text
           accessibilityRole="header"
-          style={[text.title, styles.heroTier, { color: colors.textPrimary }]}
+          style={[text.title, styles.center, styles.heroTier, { color: colors.textPrimary }]}
         >
           {tierName(t, tier) ?? t('reading_plans.badges.notEarned')}
         </Text>
@@ -506,7 +508,12 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.xs },
   heroTier: { marginTop: spacing.sm },
   detailProgress: { marginTop: spacing.xl, marginBottom: spacing.lg, gap: spacing.sm },
-  detailLine: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  detailLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
   step: {
     flexDirection: 'row',
     alignItems: 'center',
