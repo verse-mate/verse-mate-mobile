@@ -59,17 +59,17 @@
         "title": "Vídeos e gráficos.\nLivro por livro.",
         "body": "Toque em <b>Visuals</b> para ver resumos de\ncada livro e capítulo."
       },
-      "topics": {
-        "title": "Explore a grande\nhistória.",
-        "body": "Toque em <b>Temas</b> para seguir a Escritura\npor tema e acontecimento."
+      "plans": {
+        "title": "Escolha um plano.\nLeia todos os dias.",
+        "body": "Toque em <b>Planos de leitura</b> para leituras\ndiárias sobre esperança, perdão e mais."
       },
       "jesus": {
         "title": "Conheça Jesus.\nSiga a sua vida.",
         "body": "Toque em <b>Jesus</b> para explorar a sua vida,\nsuas palavras e ações."
       },
-      "listen": {
-        "title": "Leia.\nOu ouça.",
-        "body": "Toque em reproduzir em qualquer capítulo\npara ouvi-lo em voz alta, sem as mãos."
+      "memorize": {
+        "title": "Aprenda versículos.\nDe cor.",
+        "body": "Toque em <b>Memorizar</b> em qualquer versículo\ne pratique até sabê-lo."
       },
       "widget": {
         "title": "Um versículo por dia.\nNa sua tela de início.",
