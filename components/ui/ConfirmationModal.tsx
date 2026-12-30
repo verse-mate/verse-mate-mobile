@@ -60,8 +60,8 @@ export function ConfirmationModal({
 }: ConfirmationModalProps) {
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
-  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT || buttons.length > 2;
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
   const modalSideInsets = useModalSideInsets(spacing.xl);
 
   const handleButtonPress = (button: ConfirmationButton) => {
@@ -122,7 +122,7 @@ export function ConfirmationModal({
                 accessibilityRole="button"
                 style={[
                   styles.button,
-                  stacked && styles.stackedButton,
+                  !stacked && styles.sideBySideButton,
                   button.style === 'destructive' && styles.destructiveButton,
                   button.style === 'cancel' && styles.cancelButton,
                   button.style === 'default' && styles.defaultButton,
@@ -193,7 +193,6 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       gap: controlSpecs.gap,
     },
     button: {
-      flex: 1,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm,
       borderRadius: controlSpecs.radius,
@@ -202,7 +201,7 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       justifyContent: 'center',
       minWidth: 100,
     },
-    stackedButton: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+    sideBySideButton: { flex: 1 },
     defaultButton: {
       backgroundColor: colors.gold,
     },
