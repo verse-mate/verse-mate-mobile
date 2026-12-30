@@ -35,7 +35,11 @@ export function StreakWeek({ streak, compact }: { streak: Streak; compact?: bool
             key={d.date}
             accessible
             accessibilityLabel={label}
-            style={[styles.dayCol, compact && styles.dayColCompact]}
+            style={[
+              styles.dayCol,
+              compact && styles.dayColCompact,
+              compact && (today ? styles.todayCompact : styles.flex),
+            ]}
           >
             <View
               style={[
@@ -78,7 +82,9 @@ export function StreakWeek({ streak, compact }: { streak: Streak; compact?: bool
 const styles = StyleSheet.create({
   week: { flexDirection: 'row', justifyContent: 'space-between' },
   dayCol: { alignItems: 'center', gap: spacing.sm, minWidth: 40 },
-  dayColCompact: { flex: 1, minWidth: 0, gap: spacing.xs },
+  dayColCompact: { minWidth: 0, gap: spacing.xs },
+  flex: { flex: 1 },
+  todayCompact: { flexShrink: 0 },
   dot: {
     width: 32,
     height: 32,

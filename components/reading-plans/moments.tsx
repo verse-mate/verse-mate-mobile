@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
@@ -116,7 +116,13 @@ function MomentCard({
           ]}
           testID={testID}
         >
-          <ElevatedSurface>{children}</ElevatedSurface>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.cardContent}
+            alwaysBounceVertical={false}
+          >
+            <ElevatedSurface>{children}</ElevatedSurface>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -396,7 +402,9 @@ const styles = StyleSheet.create({
   coin: { position: 'absolute', left: 0, top: 0 },
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.xxl },
   // The corner of every dialog, which is the drawer's
-  card: { borderRadius: dialogSpecs.radius, padding: dialogSpecs.padding, gap: spacing.md },
+  card: { borderRadius: dialogSpecs.radius, maxHeight: '100%', overflow: 'hidden' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  cardContent: { padding: dialogSpecs.padding, gap: spacing.md },
   check: {
     alignSelf: 'center',
     width: 56,
