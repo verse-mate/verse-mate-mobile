@@ -40,6 +40,7 @@ import { NativeTextToggle } from '@/components/settings/NativeTextToggle';
 import { ThemeSelector } from '@/components/settings/ThemeSelector';
 import { UnsyncedChangesRow } from '@/components/settings/UnsyncedChangesRow';
 import { Avatar } from '@/components/ui/Avatar';
+import { ConfirmationModal } from '@/components/ui/ConfirmationModal';
 import { DrawerWideButton } from '@/components/ui/DrawerWideButton';
 import { Icon } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -185,6 +186,7 @@ export default function SettingsScreen() {
   const hasPendingChangesRef = useRef(false);
 
   // Delete account state
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showFinalModal, setShowFinalModal] = useState(false);
@@ -554,16 +556,20 @@ export default function SettingsScreen() {
 
   const logoutWithUnsavedChanges = useLogoutWithUnsavedChanges();
 
+  const logOut = async () => {
+    setConfirmingLogout(false);
+    await logout();
+    router.back();
+  };
+
   const handleLogout = () => {
-    const logOut = async () => {
-      await logout();
-      router.back();
-    };
     logoutWithUnsavedChanges(logOut, () =>
-      Alert.alert(t('settings.logout_confirm_title'), t('settings.logout_confirm_message'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('settings.logout'), style: 'destructive', onPress: logOut },
-      ])
+      Platform.OS === 'web'
+        ? setConfirmingLogout(true)
+        : Alert.alert(t('settings.logout_confirm_title'), t('settings.logout_confirm_message'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('settings.logout'), style: 'destructive', onPress: logOut },
+          ])
     );
   };
 
@@ -1023,6 +1029,27 @@ export default function SettingsScreen() {
           </View>
         )}
       </ScrollView>
+
+      <ConfirmationModal
+        visible={confirmingLogout}
+        title={t('settings.logout_confirm_title')}
+        message={t('settings.logout_confirm_message')}
+        icon="log-out-outline"
+        buttons={[
+          {
+            text: t('common.cancel'),
+            style: 'cancel',
+            onPress: () => setConfirmingLogout(false),
+          },
+          {
+            text: t('settings.logout'),
+            style: 'destructive',
+            onPress: logOut,
+            testID: 'settings-logout-confirm',
+          },
+        ]}
+        onClose={() => setConfirmingLogout(false)}
+      />
 
       {/* Delete Account Modals */}
       <DeleteAccountWarningModal
