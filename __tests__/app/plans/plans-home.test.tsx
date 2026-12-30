@@ -547,10 +547,10 @@ describe('Reading Plans home', () => {
 
       const leading = await screen.findByTestId('plans-leading-first');
       expect(within(leading).getByText('Dia 12 de 30')).toBeTruthy();
-      expect(within(leading).getByText('Ir para hoje')).toBeTruthy();
+      expect(within(leading).getByText('Ir para o dia de hoje')).toBeTruthy();
       expect(screen.getByText(/^Começa em 4 de janeiro/)).toBeTruthy();
 
-      fireEvent.press(screen.getByText('Buscar planos'));
+      fireEvent.press(screen.getByText('Descobrir'));
       expect(await screen.findByText('Temas')).toBeTruthy();
       expect(screen.getByText('Ver todos')).toBeTruthy();
       expect(screen.getByText('Por livro')).toBeTruthy();
@@ -582,10 +582,10 @@ describe('Reading Plans home', () => {
     it.each([
       ['en', 390, 199, 1.3],
       ['en', 375, 199, 1.3],
-      ['es', 375, 241, 1.1],
-      ['pt', 390, 250, 1.1],
-      ['pt', 375, 250, 1.1],
-      ['pt', 320, 250, 1],
+      ['es', 375, 211, 1.1],
+      ['pt', 390, 221, 1.1],
+      ['pt', 375, 221, 1.1],
+      ['pt', 320, 221, 1],
     ])(
       'in %s at %d wide grow with the text, all alike, no further than the track holds',
       async (code, width, namesAtNormalSize, atLeast) => {

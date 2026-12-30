@@ -571,6 +571,7 @@ function CheckControl({
     <Tappable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: ticked, disabled: !editable }}
+      aria-checked={ticked}
       accessibilityLabel={t('reading_plans.day.markAsRead', { segment: label })}
       disabled={!editable}
       hitSlop={8}
