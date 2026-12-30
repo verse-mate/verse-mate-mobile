@@ -6,7 +6,7 @@
  * __tests__/services/bible-search.test.ts.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -21,8 +21,14 @@ import { useBibleTestaments, useTopicsSearch } from '@/src/api';
 jest.mock('@/src/api');
 jest.mock('@/hooks/bible/use-recent-books');
 jest.mock('@/hooks/bible/use-verse-search');
+let mockBibleVersion = 'NASB1995';
 jest.mock('@/hooks/use-bible-version', () => ({
-  useBibleVersion: () => ({ bibleVersion: 'NASB1995', isLoading: false }),
+  useBibleVersion: () => ({ bibleVersion: mockBibleVersion, isLoading: false }),
+}));
+const mockLoadStrongsIndex = jest.fn();
+jest.mock('@versemate/lexicon', () => ({
+  ...jest.requireActual('../../../__mocks__/@versemate/lexicon'),
+  loadStrongsIndex: () => mockLoadStrongsIndex(),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 // The Define sheet looks words up in the dictionaries; here it only says which word it shows
@@ -34,10 +40,24 @@ jest.mock('@/components/bible/WordDefinitionTooltip', () => ({
   },
 }));
 jest.mock('@/components/bible/LexiconPopover', () => ({
-  LexiconPopover: ({ visible, entry }: { visible: boolean; entry: { strongs: string } }) => {
+  LexiconPopover: ({
+    visible,
+    entry,
+    apiLang,
+  }: {
+    visible: boolean;
+    entry: { strongs: string; basicGloss: string };
+    apiLang?: string;
+  }) => {
     const { createElement } = require('react');
     const { Text } = require('react-native');
-    return visible ? createElement(Text, { testID: 'lexicon-card' }, entry.strongs) : null;
+    return visible
+      ? createElement(
+          Text,
+          { testID: 'lexicon-card' },
+          `${entry.strongs} ${entry.basicGloss} ${apiLang ?? 'bundled'}`
+        )
+      : null;
   },
 }));
 jest.mock('@/services/dictionary-service', () => ({
@@ -123,6 +143,9 @@ const renderSheet = (props: Partial<React.ComponentProps<typeof BibleNavigationM
 describe('BibleNavigationModal search', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockBibleVersion = 'NASB1995';
+    mockLoadStrongsIndex.mockReset();
+    mockLoadStrongsIndex.mockReturnValue(new Promise(() => {}));
     jest.mocked(useBibleTestaments).mockReturnValue({ data: books } as never);
     jest.mocked(useTopicsSearch).mockReturnValue({ data: [] } as never);
     jest.mocked(useRecentBooks).mockReturnValue({
@@ -319,7 +342,7 @@ describe('BibleNavigationModal search', () => {
     const { input } = renderSheet();
     fireEvent.changeText(input, 'agape');
     fireEvent.press(await screen.findByTestId('verse-filter-definition'));
-    expect(screen.getByTestId('lexicon-card')).toHaveTextContent('G0026');
+    expect(screen.getByTestId('lexicon-card')).toHaveTextContent(/^G0026 /);
     expect(screen.queryByTestId('definition-sheet')).toBeNull();
   });
 
@@ -336,7 +359,55 @@ describe('BibleNavigationModal search', () => {
     const { input } = renderSheet();
     fireEvent.changeText(input, 'zoe');
     fireEvent.press(await screen.findByTestId('verse-filter-definition'));
-    expect(screen.getByTestId('lexicon-card')).toHaveTextContent('G2222');
+    expect(screen.getByTestId('lexicon-card')).toHaveTextContent(/^G2222 /);
+  });
+
+  it('fills the card from the bundled lexicon, and a late load never lands on another word', async () => {
+    const zoe: OriginalWord = { ...agape, strongs: 'G2222', lemma: 'ζωή', translit: 'zōē' };
+    let resolveIndex: (index: Record<string, unknown>) => void = () => {};
+    mockLoadStrongsIndex.mockReturnValue(
+      new Promise((resolve) => {
+        resolveIndex = resolve;
+      })
+    );
+    const search = {
+      ...inactiveSearch,
+      active: true,
+      totals: { exact: 0, words: 0 },
+      books: [],
+      originalWords: [agape, zoe],
+      filters: { word: 'G0026' },
+    };
+    jest.mocked(useVerseSearch).mockReturnValue(search);
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    jest.mocked(useVerseSearch).mockReturnValue({ ...search, filters: { word: 'G2222' } });
+    fireEvent.changeText(input, 'zoe');
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    await act(async () => {
+      resolveIndex({
+        G0026: { ...agape, strongs: 'G0026', pos: 'Noun', basicGloss: 'divine love' },
+        G2222: { ...zoe, strongs: 'G2222', pos: 'Noun', basicGloss: 'life itself' },
+      });
+    });
+    expect(screen.getByTestId('lexicon-card')).toHaveTextContent('G2222 life itself bundled');
+  });
+
+  it('asks for the card in the reader’s language for a non-English Bible', async () => {
+    mockBibleVersion = 'LSG';
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      totals: { exact: 0, words: 0 },
+      books: [],
+      originalWords: [agape],
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    expect(screen.getByTestId('lexicon-card')).toHaveTextContent('G0026 love fr');
+    expect(mockLoadStrongsIndex).not.toHaveBeenCalled();
   });
 
   it('offers no definition for a word no dictionary has and no Greek or Hebrew word matches', async () => {
@@ -350,7 +421,9 @@ describe('BibleNavigationModal search', () => {
     const { input } = renderSheet();
     fireEvent.changeText(input, 'eastward');
     await screen.findByTestId('verse-filter-all');
-    await new Promise((r) => setTimeout(r, 0));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
     expect(screen.queryByTestId('verse-filter-definition')).toBeNull();
   });
 

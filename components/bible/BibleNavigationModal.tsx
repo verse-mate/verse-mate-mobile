@@ -89,6 +89,7 @@ import { AnalyticsEvent } from '@/lib/analytics/types';
 import type { OriginalWord, VerseSearchResult } from '@/lib/bible-search/types';
 import { jesusDrawerReturn } from '@/lib/jesus/drawer-return';
 import { canonicalStrongs } from '@/lib/lexicon/lemma-card';
+import * as Dictionary from '@/modules/dictionary';
 import { lookupWord } from '@/services/dictionary-service';
 import { useBibleTestaments } from '@/src/api';
 import { floatingEdge } from '@/theme/recipes';
@@ -208,6 +209,20 @@ const isSearchRow = (row: ListRow): row is SearchRow => 'kind' in row;
 /**
  * BibleNavigationModal - Bottom sheet for book/chapter selection
  */
+const DICTIONARY_CHECK_DELAY_MS = 250;
+
+/** Whether the Definition sheet would find anything: the bundled dictionaries, then Android's own. */
+async function definedInDictionaries(word: string): Promise<boolean> {
+  try {
+    const result = await lookupWord(word);
+    if (result.source !== 'none') return true;
+    if (Platform.OS !== 'android' || !Dictionary.isNativeDictionaryAvailable()) return false;
+    return await Dictionary.hasDefinition(word);
+  } catch {
+    return false;
+  }
+}
+
 function BibleNavigationModalComponent({
   visible,
   currentBookId,
@@ -448,21 +463,26 @@ function BibleNavigationModalComponent({
     const word = searchedWordForDictionary;
     if (!word || !/^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(word)) return;
     let cancelled = false;
-    lookupWord(word)
-      .then((result) => {
-        if (!cancelled) setDictionaryHit({ word, found: result.source !== 'none' });
-      })
-      .catch(() => {
-        if (!cancelled) setDictionaryHit({ word, found: false });
+    const timer = setTimeout(() => {
+      definedInDictionaries(word).then((found) => {
+        if (!cancelled) setDictionaryHit({ word, found });
       });
+    }, DICTIONARY_CHECK_DELAY_MS);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [searchedWordForDictionary]);
 
   const lexiconApiLang = isEnglishVersion(bibleVersion)
     ? undefined
     : bibleVersions.find((v) => v.key === bibleVersion)?.language;
+
+  // The bundled lexicon takes a moment to load the first time: start before Definition is tapped
+  const offersOriginalWord = verseSearch.originalWords.length > 0;
+  useEffect(() => {
+    if (offersOriginalWord && !lexiconApiLang) loadStrongsIndex().catch(() => {});
+  }, [offersOriginalWord, lexiconApiLang]);
 
   const openLexicon = (word: OriginalWord, surface: string) => {
     const stub: LexEntry = {
@@ -486,8 +506,8 @@ function BibleNavigationModalComponent({
         const full = index[key];
         if (!full) return;
         setLexicon((current) =>
-          current && current.entry.strongs === word.strongs
-            ? { ...current, entry: entryForBook(full, 0) }
+          current && canonicalStrongs(current.entry.strongs) === key
+            ? { ...current, entry: { ...entryForBook(full, 0), strongs: current.entry.strongs } }
             : current
         );
       })
@@ -1459,7 +1479,7 @@ function BibleNavigationModalComponent({
     const englishDefinable =
       /^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(searchedWord) &&
       dictionaryHit?.word === searchedWord &&
-      (dictionaryHit.found || Platform.OS === 'android');
+      dictionaryHit.found;
     const definable = Boolean(definitionOriginal) || englishDefinable;
     const otCount = (books ?? [])
       .filter((b) => b.testament === 'OT')
