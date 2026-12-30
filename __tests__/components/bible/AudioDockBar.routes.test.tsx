@@ -18,6 +18,7 @@ import {
   claimsDrag,
   dockHiddenOn,
   isDismissDrag,
+  isExpandDrag,
 } from '@/components/bible/AudioDockBar';
 import type { AudioTrack } from '@/contexts/AudioPlayerContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -64,8 +65,10 @@ jest.mock('@/contexts/AudioPlayerContext', () => {
   };
 });
 
+const mockReportDockHeight = jest.fn();
 jest.mock('@/contexts/BottomBarInsetContext', () => ({
   useBottomBarInset: () => 0,
+  useReportAudioDockHeight: () => mockReportDockHeight,
 }));
 
 jest.mock('@/src/api', () => ({
@@ -105,6 +108,17 @@ describe('AudioDockBar route visibility', () => {
     mockPathname = '/bible/43/19';
     renderDock();
     expect(screen.queryByTestId('audio-dock-play-toggle')).toBeTruthy();
+  });
+
+  it('tells the page how much of it the player covers, and nothing once it is gone', () => {
+    mockPathname = '/bible/43/19';
+    const { rerender } = renderDock();
+    screen.getByTestId('audio-dock').props.onLayout({ nativeEvent: { layout: { height: 101 } } });
+    expect(mockReportDockHeight).toHaveBeenLastCalledWith(101);
+
+    mockPlayer.dockVisible = false;
+    rerender(dockTree());
+    expect(mockReportDockHeight).toHaveBeenLastCalledWith(0);
   });
 
   it('disappears on a Jesus event — the reported bug', () => {
@@ -225,11 +239,20 @@ describe('AudioDockBar swipe down to dismiss', () => {
     expect(isDismissDrag(-80, 0)).toBe(false);
   });
 
-  it('only claims clearly vertical downward drags, so taps and sideways moves pass', () => {
+  it('only claims clearly vertical drags, so taps and sideways moves pass', () => {
     expect(claimsDrag(0, 20)).toBe(true);
     expect(claimsDrag(0, 4)).toBe(false);
     expect(claimsDrag(40, 20)).toBe(false);
-    expect(claimsDrag(0, -20)).toBe(false);
+    expect(claimsDrag(0, -20)).toBe(true);
+    expect(claimsDrag(0, -4)).toBe(false);
+    expect(claimsDrag(40, -20)).toBe(false);
+  });
+
+  it('opens the full player on a long or fast upward drag, not a short one', () => {
+    expect(isExpandDrag(-60, 0)).toBe(true);
+    expect(isExpandDrag(-10, -1.2)).toBe(true);
+    expect(isExpandDrag(-20, -0.1)).toBe(false);
+    expect(isExpandDrag(80, 0)).toBe(false);
   });
 
   it('keeps taps working — play does not close the player', () => {

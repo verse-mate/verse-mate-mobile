@@ -666,7 +666,7 @@ function KeywordsStep({ step, styles }: { step: StepKeywords; styles: Styles }) 
       {step.inventory.map((kw, i) => (
         <View key={`${kw.word}-${i}`} style={styles.box}>
           <View style={styles.tagLine}>
-            <Tag label={`×${kw.count}`} styles={styles} onBox />
+            <Tag label={`×${kw.count}`} styles={styles} />
           </View>
           <View style={styles.keywordHeader}>
             <LabelText style={styles.heading}>{kw.word}</LabelText>
@@ -722,7 +722,7 @@ function ListsStep({
               {list.rows.map((row, i) => (
                 <View key={`${row.ref}-${i}`} style={styles.box}>
                   <View style={styles.tagLine}>
-                    <Tag label={row.ref} styles={styles} onBox />
+                    <Tag label={row.ref} styles={styles} />
                   </View>
                   <BodyText style={styles.body}>{inlineEmphasis(row.truth, styles)}</BodyText>
                 </View>
@@ -743,8 +743,8 @@ function ContrastsStep({ step, styles }: { step: StepContrasts; styles: Styles }
       {step.items.map((item, i) => (
         <View key={`${item.verses}-${i}`} style={styles.box}>
           <View style={styles.tagLine}>
-            <Tag label={item.verses} styles={styles} onBox />
-            <Tag label={sentenceCase(String(item.type))} styles={styles} onBox />
+            <Tag label={item.verses} styles={styles} />
+            <Tag label={sentenceCase(String(item.type))} styles={styles} />
           </View>
           <BodyText style={styles.body}>{inlineEmphasis(item.pairing, styles)}</BodyText>
         </View>
@@ -772,7 +772,7 @@ function BulletsStep({
           <View key={`${item.text.slice(0, 30)}-${i}`} style={[styles.box, styles.boxOfProse]}>
             {item.tag ? (
               <View style={styles.tagLine}>
-                <Tag label={sentenceCase(item.tag)} styles={styles} onBox />
+                <Tag label={sentenceCase(item.tag)} styles={styles} />
               </View>
             ) : null}
             <Markdown style={markdownStyles}>{item.text}</Markdown>
@@ -865,7 +865,7 @@ function ApplicationRow({
   return (
     <View style={styles.box} testID={testID}>
       <View style={styles.tagLine}>
-        <Tag label={question.range} styles={styles} onBox />
+        <Tag label={question.range} styles={styles} />
       </View>
       <BodyText style={styles.body}>{inlineEmphasis(question.question, styles)}</BodyText>
     </View>
@@ -925,7 +925,17 @@ function Card({
             they stay level at every reader font size. */}
         <View style={styles.cardHeader}>
           {typeof stepNumber === 'number' ? (
-            <LabelText style={styles.stepNumber}>{stepNumber}</LabelText>
+            <View style={styles.stepNumberSlot}>
+              <View style={styles.stepNumberCircle}>
+                <LabelText
+                  style={styles.stepNumberText}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={TAG_MAX_FONT_SCALE}
+                >
+                  {stepNumber}
+                </LabelText>
+              </View>
+            </View>
           ) : null}
           <View style={styles.cardHeaderContent}>
             <LabelText style={styles.heading} accessibilityRole="header">
@@ -1032,24 +1042,14 @@ function LabelText(props: TextProps) {
 const TAG_MAX_FONT_SCALE = pillSpecs.tag.height / lineHeights.caption;
 
 /**
- * A tag: verse range, count, label. One size (`pillSpecs.tag`) and one quiet look everywhere: a
- * tag labels the text under it and is not an accent. It is UI, so it does not follow the reader
- * font-size setting, and it always sits on its own line above the text it labels.
+ * A tag: verse range, count, label. One size (`pillSpecs.tag`) and one look everywhere: a soft
+ * gold wash with gold text, the page's own colour, so the study does not read as all grey. It is
+ * UI, so it does not follow the reader font-size setting, and it always sits on its own line
+ * above the text it labels.
  */
-function Tag({
-  label,
-  styles,
-  testID,
-  onBox,
-}: {
-  label: string;
-  styles: Styles;
-  testID?: string;
-  /** The tag sits inside a box rather than on the page, so it takes the lighter control grey */
-  onBox?: boolean;
-}) {
+function Tag({ label, styles, testID }: { label: string; styles: Styles; testID?: string }) {
   return (
-    <View style={[styles.tag, onBox ? styles.tagOnBox : null]} testID={testID}>
+    <View style={styles.tag} testID={testID}>
       <LabelText
         style={styles.tagText}
         numberOfLines={1}
@@ -1343,16 +1343,14 @@ const createStyles = (colors: Colors, readerFontSize: number, sideMargin: number
       justifyContent: 'center',
       // As wide as its label, and never wider than the row (a long reference is cut with "…").
       maxWidth: '100%',
-      // On the page itself, so the same grey as the tab track
-      backgroundColor: colors.tabTrack,
+      // The gold wash is see-through, so one fill serves a tag on the page and a tag in a box
+      backgroundColor: colors.goldTint,
     },
-    // Inside a box, which is the tab track's grey itself: one step lighter so the tag still shows
-    tagOnBox: { backgroundColor: colors.control },
     tagText: {
       fontSize: pillSpecs.tag.labelFontSize,
       fontWeight: pillSpecs.tag.labelFontWeight,
       lineHeight: lineHeights.caption,
-      color: colors.textSecondary,
+      color: colors.goldText,
     },
 
     // ── Title icons ──
@@ -1417,13 +1415,27 @@ const createStyles = (colors: Colors, readerFontSize: number, sideMargin: number
     cardBody: {
       paddingBottom: spacing.md,
     },
-    // A plain grey figure in its own narrow column, so every step title starts on the same line
-    stepNumber: {
-      width: headingLine,
-      fontSize: headingSize,
-      fontWeight: fontWeights.regular,
-      lineHeight: headingLine,
-      color: colors.textSecondary,
+    // The step number: a round tag, in its own column so every step title starts on the same line.
+    // Same wash, label and height as a tag, so like a tag it is UI and does not follow the reader
+    // font size; its slot is as tall as the heading's first line, which keeps the two level.
+    stepNumberSlot: {
+      width: pillSpecs.tag.height,
+      height: headingLine,
+      justifyContent: 'center',
+    },
+    stepNumberCircle: {
+      width: pillSpecs.tag.height,
+      height: pillSpecs.tag.height,
+      borderRadius: pillSpecs.radius,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.goldTint,
+    },
+    stepNumberText: {
+      fontSize: pillSpecs.tag.labelFontSize,
+      fontWeight: pillSpecs.tag.labelFontWeight,
+      lineHeight: lineHeights.caption,
+      color: colors.goldText,
       fontVariant: ['tabular-nums'],
     },
 

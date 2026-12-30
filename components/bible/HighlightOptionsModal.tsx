@@ -23,6 +23,7 @@ import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import type { Highlight } from '@/hooks/bible/use-highlights';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
@@ -179,6 +180,7 @@ export function HighlightOptionsModal({
 }: HighlightOptionsModalProps) {
   const { colors } = useElevatedTheme();
   const insets = useSafeAreaInsets();
+  const modalSideInsets = useModalSideInsets();
   const styles = useMemo(() => createThemedStyles(colors, insets), [colors, insets]);
 
   const [internalVisible, setInternalVisible] = useState(false);
@@ -366,7 +368,7 @@ export function HighlightOptionsModal({
       presentationStyle="overFullScreen"
     >
       <View
-        style={[styles.overlay, isDialogActive && { justifyContent: 'center' }]}
+        style={[styles.overlay, modalSideInsets, isDialogActive && { justifyContent: 'center' }]}
         pointerEvents="box-none"
       >
         <Animated.View

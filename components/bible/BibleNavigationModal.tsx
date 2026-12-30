@@ -19,6 +19,12 @@
  */
 
 import { type BibleReference, ReferenceParser } from '@versemate/bible-search';
+import {
+  type AlignedToken,
+  entryForBook,
+  type LexEntry,
+  loadStrongsIndex,
+} from '@versemate/lexicon';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -33,6 +39,7 @@ import {
   SectionList,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {
@@ -59,23 +66,31 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JesusNavTab } from '@/components/bible/JesusNavTab';
+import { LexiconPopover } from '@/components/bible/LexiconPopover';
+import { WordDefinitionTooltip } from '@/components/bible/WordDefinitionTooltip';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
 import { Icon } from '@/components/ui/Icon';
 import { SearchField } from '@/components/ui/SearchField';
 import { SwitcherLabel, stretchTo } from '@/components/ui/SwitcherSlide';
 import { Tappable } from '@/components/ui/Tappable';
+import { bibleVersions } from '@/constants/bible-versions';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useRecentBooks } from '@/hooks/bible/use-recent-books';
 import { useVerseSearch } from '@/hooks/bible/use-verse-search';
 import { useCachedTopics } from '@/hooks/topics/use-cached-topics';
 import { useBibleVersion } from '@/hooks/use-bible-version';
+import { isEnglishVersion } from '@/hooks/use-chapter-alignment';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { analytics } from '@/lib/analytics';
 import { AnalyticsEvent } from '@/lib/analytics/types';
-import type { VerseSearchResult } from '@/lib/bible-search/types';
+import type { OriginalWord, VerseSearchResult } from '@/lib/bible-search/types';
 import { jesusDrawerReturn } from '@/lib/jesus/drawer-return';
+import { canonicalStrongs } from '@/lib/lexicon/lemma-card';
+import * as Dictionary from '@/modules/dictionary';
+import { lookupWord } from '@/services/dictionary-service';
 import { useBibleTestaments } from '@/src/api';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -116,6 +131,12 @@ const SWITCHER_HIT_SLOP = { top: pillSpecs.switcher.inset, bottom: pillSpecs.swi
 /** The back arrow beside the search field in search mode: a square as tall as the field. */
 const SEARCH_BACK_SIZE = pillSpecs.search.height;
 
+/**
+ * Below this window height the drawer fills the screen instead of 80% of it: iPhone Duo folded
+ * (678pt) and open (669pt), iPhone SE (667pt). The next phone up is 812pt tall.
+ */
+const SHORT_SCREEN_MAX_HEIGHT = 720;
+
 /** A chapter number tile on a tablet is never narrower than this; the grid widens it to fill the row */
 const CHAPTER_TILE_MIN_WIDTH = 75;
 
@@ -152,6 +173,8 @@ interface BibleNavigationModalProps {
   initialTopicCategory?: TopicCategory;
   /** Whether to use the native Modal component (default: true) */
   useModalComponent?: boolean;
+  /** Only the Old and New Testament tabs: for picking a verse (Memorize), not for going somewhere */
+  bibleOnly?: boolean;
   /** Optional shared value for vertical translation (for external gesture control) */
   customTranslateY?: SharedValue<number>;
 }
@@ -186,6 +209,20 @@ const isSearchRow = (row: ListRow): row is SearchRow => 'kind' in row;
 /**
  * BibleNavigationModal - Bottom sheet for book/chapter selection
  */
+const DICTIONARY_CHECK_DELAY_MS = 250;
+
+/** Whether the Definition sheet would find anything: the bundled dictionaries, then Android's own. */
+async function definedInDictionaries(word: string): Promise<boolean> {
+  try {
+    const result = await lookupWord(word);
+    if (result.source !== 'none') return true;
+    if (Platform.OS !== 'android' || !Dictionary.isNativeDictionaryAvailable()) return false;
+    return await Dictionary.hasDefinition(word);
+  } catch {
+    return false;
+  }
+}
+
 function BibleNavigationModalComponent({
   visible,
   currentBookId,
@@ -194,6 +231,7 @@ function BibleNavigationModalComponent({
   onSelectChapter,
   onSelectTopic,
   onSelectVerse,
+  bibleOnly = false,
   initialTab,
   initialTopicCategory,
   useModalComponent = true,
@@ -201,11 +239,20 @@ function BibleNavigationModalComponent({
 }: BibleNavigationModalProps) {
   const { colors, mode } = useElevatedTheme();
   const insets = useSafeAreaInsets();
+  const modalSideInsets = useModalSideInsets();
   const { useSplitView, isTablet } = useDeviceInfo();
   const modalSpecs = useMemo(() => getModalSpecs(mode), [mode]); // Define modalSpecs here
+  // On a short screen the drawer runs to the bottom edge: at 80% the strip of dimmed reader left
+  // under it read as a black bar (Andy, iPhone Duo, 2026-12-29). Its handle still closes it.
+  const { height: windowHeight } = useWindowDimensions();
+  const reachesBottom = !useSplitView && windowHeight < SHORT_SCREEN_MAX_HEIGHT;
   const styles = useMemo(
-    () => createStyles(colors, mode, insets.top, modalSpecs, useSplitView, isTablet),
-    [colors, mode, insets.top, modalSpecs, useSplitView, isTablet]
+    () =>
+      createStyles(colors, mode, insets.top, modalSpecs, useSplitView, isTablet, {
+        reachesBottom,
+        bottomInset: insets.bottom,
+      }),
+    [colors, mode, insets.top, insets.bottom, modalSpecs, useSplitView, isTablet, reachesBottom]
   );
 
   // State for tab type: 'OT', 'NT', or 'TOPICS'
@@ -214,7 +261,7 @@ function BibleNavigationModalComponent({
   // order — rather than a chain of ternaries — is what keeps the pill under the
   // right tab when one is added; the previous chain silently parked anything
   // that was not OT or NT on the third stop.
-  const TAB_ORDER: TabType[] = ['OT', 'NT', 'JESUS', 'TOPICS'];
+  const TAB_ORDER: TabType[] = bibleOnly ? ['OT', 'NT'] : ['OT', 'NT', 'JESUS', 'TOPICS'];
   // Four tabs do not fit "Old Testament" / "New Testament" on a narrow phone —
   // they shrank to fit while "Jesus" and "Topics" stayed full size, so the row
   // read as uneven and the long ones were barely legible. Web abbreviates below
@@ -237,6 +284,16 @@ function BibleNavigationModalComponent({
   const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
   const [selectedSection, setSelectedSection] = useState<'RECENTS' | 'ALL_BOOKS' | null>(null);
   const [filterText, setFilterText] = useState('');
+  // The word looked up from the search (the Definition chip); kept after closing for the exit animation
+  const [definitionWord, setDefinitionWord] = useState('');
+  const [definitionOpen, setDefinitionOpen] = useState(false);
+  // A Greek or Hebrew word the search names opens the reader's lexicon card instead
+  const [lexicon, setLexicon] = useState<{
+    entry: LexEntry;
+    token: AlignedToken;
+    opening: number;
+  } | null>(null);
+  const [lexiconOpen, setLexiconOpen] = useState(false);
 
   // Search mode: tapping the search field folds the title and the tabs away
   // so the field sits at the top, with an arrow beside it to come back. It
@@ -384,6 +441,78 @@ function BibleNavigationModalComponent({
     searching && goToRefs.length === 0,
     scope?.bookId
   );
+
+  // A word no English verse has ("agape") brings up its Greek or Hebrew word's verses by itself,
+  // once for each text: choosing All again afterwards stays chosen
+  const wordChosenFor = useRef('');
+  useEffect(() => {
+    const { totals, originalWords, filters, setFilters, isPending } = verseSearch;
+    const text = searchedText.trim().toLowerCase();
+    // Another text since: coming back to this one may choose its word again
+    if (wordChosenFor.current && wordChosenFor.current !== text) wordChosenFor.current = '';
+    if (isPending || !totals || filters.word || originalWords.length === 0) return;
+    if (wordChosenFor.current === text || totals.exact + totals.words > 0) return;
+    wordChosenFor.current = text;
+    setFilters({ word: originalWords[0].strongs });
+  }, [verseSearch, searchedText]);
+
+  // Definition is offered for an English word only when a dictionary has it
+  const [dictionaryHit, setDictionaryHit] = useState<{ word: string; found: boolean } | null>(null);
+  const searchedWordForDictionary = searchedText.trim();
+  useEffect(() => {
+    const word = searchedWordForDictionary;
+    if (!word || !/^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(word)) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      definedInDictionaries(word).then((found) => {
+        if (!cancelled) setDictionaryHit({ word, found });
+      });
+    }, DICTIONARY_CHECK_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchedWordForDictionary]);
+
+  const lexiconApiLang = isEnglishVersion(bibleVersion)
+    ? undefined
+    : bibleVersions.find((v) => v.key === bibleVersion)?.language;
+
+  // The bundled lexicon takes a moment to load the first time: start before Definition is tapped
+  const offersOriginalWord = verseSearch.originalWords.length > 0;
+  useEffect(() => {
+    if (offersOriginalWord && !lexiconApiLang) loadStrongsIndex().catch(() => {});
+  }, [offersOriginalWord, lexiconApiLang]);
+
+  const openLexicon = (word: OriginalWord, surface: string) => {
+    const stub: LexEntry = {
+      lemma: word.lemma,
+      translit: word.translit ?? word.lemma,
+      strongs: word.strongs,
+      pos: '',
+      basicGloss: word.gloss ?? '',
+    };
+    setLexicon((current) => ({
+      entry: stub,
+      token: { surface, lemma: word.strongs } as AlignedToken,
+      opening: (current?.opening ?? 0) + 1,
+    }));
+    setLexiconOpen(true);
+    if (lexiconApiLang) return;
+    const key = canonicalStrongs(word.strongs);
+    if (!key) return;
+    loadStrongsIndex()
+      .then((index) => {
+        const full = index[key];
+        if (!full) return;
+        setLexicon((current) =>
+          current && canonicalStrongs(current.entry.strongs) === key
+            ? { ...current, entry: { ...entryForBook(full, 0), strongs: current.entry.strongs } }
+            : current
+        );
+      })
+      .catch(() => {});
+  };
 
   // Fetch topics data - always enabled for instant cache access
   const hasSearchText = topicFilterText.trim().length > 0;
@@ -592,7 +721,10 @@ function BibleNavigationModalComponent({
     // One word has no "phrase": its exact matches need no label, and the
     // stemmer's matches ("loving" → love, loved) read as other forms of it.
     const singleWord = (searchedText.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).length === 1;
-    const firstWords = results.findIndex((r) => r.match === 'words');
+    // A chosen Greek or Hebrew word's verses are all simply its verses: no group labels
+    const firstWords = verseSearch.filters.word
+      ? -1
+      : results.findIndex((r) => r.match === 'words');
     const rows: SearchRow[] = results.map((result, index) => ({
       kind: 'verse',
       _listKey: `verse-${result.bookId}-${result.chapter}-${result.verse}`,
@@ -1025,51 +1157,55 @@ function BibleNavigationModalComponent({
           </SwitcherLabel>
         </Tappable>
 
-        <Tappable
-          onPress={() => handleTabChange('JESUS')}
-          style={styles.testamentTab}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: selectedTab === 'JESUS' }}
-          testID="tab-jesus"
-          hitSlop={SWITCHER_HIT_SLOP}
-        >
-          <SwitcherLabel
-            slide={mainPill}
-            index={TAB_ORDER.indexOf('JESUS')}
-            activeColor={colors.onGold}
-            inactiveColor={colors.textPrimary}
-            style={[
-              styles.testamentTabText,
-              selectedTab === 'JESUS' && styles.testamentTabTextActive,
-            ]}
-            numberOfLines={1}
-          >
-            {t('navigation.jesus', 'Jesus')}
-          </SwitcherLabel>
-        </Tappable>
+        {bibleOnly ? null : (
+          <>
+            <Tappable
+              onPress={() => handleTabChange('JESUS')}
+              style={styles.testamentTab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: selectedTab === 'JESUS' }}
+              testID="tab-jesus"
+              hitSlop={SWITCHER_HIT_SLOP}
+            >
+              <SwitcherLabel
+                slide={mainPill}
+                index={TAB_ORDER.indexOf('JESUS')}
+                activeColor={colors.onGold}
+                inactiveColor={colors.textPrimary}
+                style={[
+                  styles.testamentTabText,
+                  selectedTab === 'JESUS' && styles.testamentTabTextActive,
+                ]}
+                numberOfLines={1}
+              >
+                {t('navigation.jesus', 'Jesus')}
+              </SwitcherLabel>
+            </Tappable>
 
-        <Tappable
-          onPress={() => handleTabChange('TOPICS')}
-          style={styles.testamentTab}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: selectedTab === 'TOPICS' }}
-          testID="tab-topics"
-          hitSlop={SWITCHER_HIT_SLOP}
-        >
-          <SwitcherLabel
-            slide={mainPill}
-            index={TAB_ORDER.indexOf('TOPICS')}
-            activeColor={colors.onGold}
-            inactiveColor={colors.textPrimary}
-            style={[
-              styles.testamentTabText,
-              selectedTab === 'TOPICS' && styles.testamentTabTextActive,
-            ]}
-            numberOfLines={1}
-          >
-            {t('navigation.topics', 'Topics')}
-          </SwitcherLabel>
-        </Tappable>
+            <Tappable
+              onPress={() => handleTabChange('TOPICS')}
+              style={styles.testamentTab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: selectedTab === 'TOPICS' }}
+              testID="tab-topics"
+              hitSlop={SWITCHER_HIT_SLOP}
+            >
+              <SwitcherLabel
+                slide={mainPill}
+                index={TAB_ORDER.indexOf('TOPICS')}
+                activeColor={colors.onGold}
+                inactiveColor={colors.textPrimary}
+                style={[
+                  styles.testamentTabText,
+                  selectedTab === 'TOPICS' && styles.testamentTabTextActive,
+                ]}
+                numberOfLines={1}
+              >
+                {t('navigation.topics', 'Topics')}
+              </SwitcherLabel>
+            </Tappable>
+          </>
+        )}
       </View>
     </View>
   );
@@ -1332,8 +1468,19 @@ function BibleNavigationModalComponent({
 
   /** The pinned "Verses" header: count, and testament / book filter chips. */
   const renderVersesHeader = (title: string) => {
-    const { totals, books, filters, setFilters, source } = verseSearch;
-    const total = totals ? totals.exact + totals.words : 0;
+    const { totals, books, filters, setFilters, source, originalWords, wordTotal } = verseSearch;
+    const textTotal = totals ? totals.exact + totals.words : 0;
+    // A chosen Greek or Hebrew word lists its verses; the text search's chips keep their counts
+    const chosenWord = originalWords.find((w) => w.strongs === filters.word);
+    const total = filters.word ? (wordTotal ?? chosenWord?.verseCount ?? 0) : textTotal;
+    // A single word (not a reference or a phrase) can be looked up in the dictionaries
+    const searchedWord = searchedText.trim();
+    const definitionOriginal = chosenWord ?? originalWords[0];
+    const englishDefinable =
+      /^\p{L}[\p{L}\p{M}'’-]{1,}$/u.test(searchedWord) &&
+      dictionaryHit?.word === searchedWord &&
+      dictionaryHit.found;
+    const definable = Boolean(definitionOriginal) || englishDefinable;
     const otCount = (books ?? [])
       .filter((b) => b.testament === 'OT')
       .reduce((n, b) => n + b.count, 0);
@@ -1391,21 +1538,59 @@ function BibleNavigationModalComponent({
             </Text>
           </Text>
         ) : null}
-        {total > 0 && !scope && (
+        {(textTotal > 0 || definable || originalWords.length > 0) && !scope && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="always"
             contentContainerStyle={styles.chipsRow}
           >
-            {chip(
-              t('search.all', 'All'),
-              total,
-              !filters.testament && !filters.book,
-              () => setFilters({}),
-              'verse-filter-all'
+            {textTotal > 0 &&
+              chip(
+                t('search.all', 'All'),
+                textTotal,
+                !filters.testament && !filters.book && !filters.word,
+                () => setFilters({}),
+                'verse-filter-all'
+              )}
+            {/* One word searched: its definition (Easton's, Strong's, Webster's) is a tap away */}
+            {definable ? (
+              <Tappable
+                hitSlop={{ top: 6, bottom: 6 }}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  if (definitionOriginal) {
+                    openLexicon(definitionOriginal, searchedWord);
+                    return;
+                  }
+                  setDefinitionWord(searchedWord);
+                  setDefinitionOpen(true);
+                }}
+                style={[styles.chip, styles.definitionChip]}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('search.definition', 'Definition')}: ${searchedWord}`}
+                testID="verse-filter-definition"
+              >
+                <Icon name="book-outline" size={14} color={colors.textPrimary} />
+                <Text style={styles.chipText} numberOfLines={1}>
+                  {t('search.definition', 'Definition')}
+                </Text>
+              </Tappable>
+            ) : null}
+            {/* Greek and Hebrew words the text names ("agape"): each lists the verses that use it */}
+            {originalWords.map((w) =>
+              chip(
+                `${w.translit ?? w.lemma} · ${
+                  w.language === 'greek' ? t('search.greek', 'Greek') : t('search.hebrew', 'Hebrew')
+                }`,
+                w.verseCount,
+                filters.word === w.strongs,
+                () => setFilters(filters.word === w.strongs ? {} : { word: w.strongs }),
+                `verse-filter-word-${w.strongs}`
+              )
             )}
-            {otCount > 0 &&
+            {!filters.word &&
+              otCount > 0 &&
               chip(
                 t('search.oldTestament', 'Old Testament'),
                 otCount,
@@ -1413,7 +1598,8 @@ function BibleNavigationModalComponent({
                 () => setFilters({ testament: 'OT' }),
                 'verse-filter-ot'
               )}
-            {ntCount > 0 &&
+            {!filters.word &&
+              ntCount > 0 &&
               chip(
                 t('search.newTestament', 'New Testament'),
                 ntCount,
@@ -1421,7 +1607,8 @@ function BibleNavigationModalComponent({
                 () => setFilters({ testament: 'NT' }),
                 'verse-filter-nt'
               )}
-            {bookChips.length > 1 &&
+            {!filters.word &&
+              bookChips.length > 1 &&
               bookChips.map((b) =>
                 chip(
                   b.name,
@@ -1438,7 +1625,27 @@ function BibleNavigationModalComponent({
               )}
           </ScrollView>
         )}
-        {source === 'offline' && total > 0 && (
+        {chosenWord ? (
+          <View style={styles.wordSummary} testID="verse-search-word">
+            <Text style={styles.wordLemma}>{chosenWord.lemma}</Text>
+            <Text style={styles.wordMeaning} numberOfLines={2}>
+              <Text style={styles.wordTranslit}>
+                {chosenWord.translit ? `${chosenWord.translit} · ` : ''}
+                {chosenWord.strongs.replace(/^([GH])0+/, '$1')}
+              </Text>
+              {(() => {
+                const meaning =
+                  chosenWord.kjvWords.length > 0
+                    ? t('search.kjvWords', 'KJV: {{words}}', {
+                        words: chosenWord.kjvWords.join(', '),
+                      })
+                    : chosenWord.gloss;
+                return meaning ? ` — ${meaning}` : '';
+              })()}
+            </Text>
+          </View>
+        ) : null}
+        {source === 'offline' && total > 0 && !filters.word && (
           <Text style={styles.offlineNote}>
             {t(
               'search.offlineNote',
@@ -1643,6 +1850,8 @@ function BibleNavigationModalComponent({
       <Animated.View
         style={[
           styles.backdrop,
+          // In its own window the drawer keeps clear of the side insets itself (iPhone Duo's rail)
+          useModalComponent && modalSideInsets,
           animatedBackdropStyle,
           // Ensure touches pass through when hidden/closed if using custom gesture
           customTranslateY ? { pointerEvents: internalVisible ? 'auto' : 'none' } : undefined,
@@ -1720,6 +1929,32 @@ function BibleNavigationModalComponent({
     </GestureHandlerRootView>
   );
 
+  // The searched word's definition, over the search
+  const definitionSheet = (
+    <WordDefinitionTooltip
+      visible={definitionOpen}
+      word={definitionWord}
+      bookName=""
+      chapterNumber={0}
+      verseNumber={0}
+      onClose={() => setDefinitionOpen(false)}
+    />
+  );
+  const lexiconSheet = lexicon ? (
+    <LexiconPopover
+      key={lexicon.opening}
+      visible={lexiconOpen}
+      onClose={() => setLexiconOpen(false)}
+      surface={lexicon.token.surface as string}
+      entry={lexicon.entry}
+      token={lexicon.token}
+      bookId={0}
+      apiLang={lexiconApiLang}
+      overNativeModal={useModalComponent}
+      testID="search-lexicon-popover"
+    />
+  ) : null;
+
   if (!useModalComponent) {
     // If not using Modal, we return the view directly (absolute positioned by parent or styles)
     // We wrap it in a View with absolute positioning to simulate the Modal overlay behavior
@@ -1729,6 +1964,8 @@ function BibleNavigationModalComponent({
         pointerEvents="box-none"
       >
         {ModalContent}
+        {definitionSheet}
+        {lexiconSheet}
       </View>
     );
   }
@@ -1742,6 +1979,8 @@ function BibleNavigationModalComponent({
       onRequestClose={handleClose}
     >
       {ModalContent}
+      {definitionSheet}
+      {lexiconSheet}
     </Modal>
   );
 }
@@ -1758,7 +1997,8 @@ const createStyles = (
   topInset: number,
   modalSpecs: ReturnType<typeof getModalSpecs>,
   useSplitView: boolean,
-  isTablet: boolean
+  isTablet: boolean,
+  drawer: { reachesBottom: boolean; bottomInset: number } = { reachesBottom: false, bottomInset: 0 }
 ) => {
   return StyleSheet.create({
     backdrop: {
@@ -1771,7 +2011,8 @@ const createStyles = (
       ...StyleSheet.absoluteFill,
     },
     container: {
-      height: modalSpecs.height,
+      height: drawer.reachesBottom ? '100%' : modalSpecs.height,
+      paddingBottom: drawer.reachesBottom ? drawer.bottomInset : 0,
       // Edge to edge on a phone and on an upright tablet, like every drawer; a centred column only
       // in the two-panel view
       width: useSplitView ? '60%' : '100%',
@@ -1938,6 +2179,31 @@ const createStyles = (
     },
     chipSelected: {
       backgroundColor: colors.gold,
+    },
+    // The chosen Greek or Hebrew word, under the chips: the word, its Strong's number, its English
+    wordSummary: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: spacing.sm,
+      paddingHorizontal: drawerSpecs.sidePadding,
+    },
+    wordLemma: {
+      fontSize: fontSizes.heading2,
+      color: colors.textPrimary,
+    },
+    wordMeaning: {
+      flex: 1,
+      fontSize: fontSizes.bodySmall,
+      color: colors.textSecondary,
+    },
+    wordTranslit: {
+      color: colors.goldText,
+      fontWeight: fontWeights.semibold,
+    },
+    // The Definition chip opens a card rather than filtering: an icon before its label
+    definitionChip: {
+      flexDirection: 'row',
+      gap: spacing.xs,
     },
     chipText: {
       fontSize: pillSpecs.chip.labelFontSize,

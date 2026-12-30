@@ -443,7 +443,7 @@ describe('a tap on a reminder', () => {
 
     const route = await routeForPlanReminder({ subscriptionId: 'run-1', slug: SLUG }, { now: NOW });
 
-    expect(route).toBe('/plans');
+    expect(route).toBe('/plans?tab=my');
     expect(pending()).toHaveLength(0);
     expect(await loadPlanReminder('run-2')).toBeNull();
   });

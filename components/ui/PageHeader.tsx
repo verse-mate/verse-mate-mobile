@@ -3,15 +3,15 @@
  *
  * The one top bar for pages opened from the menu (Bookmarks, Notes, Highlights, Settings,
  * Downloads, About, Giving, Help and their sub-pages): a back arrow on the page margin, the
- * title centred between two equal side slots, an optional slot on the right, and the app's
- * hairline underneath.
+ * title centred while there is room, an optional slot on the right, and the app's hairline
+ * underneath.
  *
  * It has no background of its own unless one is passed, so it always sits on the page's surface
  * and never reads as a band of a different colour. Sizes and colours come from the header and
  * icon tokens. The safe area at the top is handled here.
  */
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,7 +30,7 @@ export interface PageHeaderProps {
   backTestID?: string;
   /** Defaults to the app's "Go back" */
   backAccessibilityLabel?: string;
-  /** Something on the right (an action, a counter). The title stays centred */
+  /** Something on the right (an action, a counter). The title stays centred while there is room */
   right?: ReactNode;
   /** Only when the header must differ from the page under it */
   backgroundColor?: string;
@@ -56,6 +56,9 @@ export function PageHeader({
   const contentColor = header.iconColor;
   const titleColor = header.titleColor;
   const lineColor = header.lineColor;
+  const [rightWidth, setRightWidth] = useState(TAP_BOX);
+
+  const sideWidth = Math.max(TAP_BOX, right ? rightWidth : 0);
 
   return (
     <View
@@ -67,7 +70,7 @@ export function PageHeader({
       testID={testID}
     >
       <View style={[styles.row, { minHeight: header.height }]}>
-        <View style={[styles.side, right ? styles.sideWide : null]}>
+        <View style={[styles.side, styles.sideStart, { flexBasis: sideWidth }]}>
           {onBack ? (
             <Tappable
               onPress={onBack}
@@ -84,12 +87,19 @@ export function PageHeader({
         <Text
           accessibilityRole="header"
           numberOfLines={1}
+          maxFontSizeMultiplier={header.maxFontScale}
           style={[styles.title, { color: titleColor, fontWeight: header.titleFontWeight }]}
           testID={titleTestID}
         >
           {title}
         </Text>
-        <View style={[styles.side, styles.sideEnd, right ? styles.sideWide : null]}>{right}</View>
+        <View style={[styles.side, styles.sideEnd, { flexBasis: sideWidth }]}>
+          {right ? (
+            <View onLayout={({ nativeEvent }) => setRightWidth(nativeEvent.layout.width)}>
+              {right}
+            </View>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -106,14 +116,15 @@ const styles = StyleSheet.create({
     // The arrow (24 in a 44 tap area) is drawn on the page margin
     paddingHorizontal: pageSpecs.sidePadding - (TAP_BOX - iconSpecs.backSize) / 2,
   },
-  // Both sides are the same width, so the title is centred on the screen
+  // Both sides grow alike, so the title is centred until it needs the room beside it
   side: {
-    width: TAP_BOX,
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  sideWide: {
-    width: TAP_BOX * 2,
+  sideStart: {
+    flexShrink: 1000,
+    minWidth: TAP_BOX,
   },
   sideEnd: {
     justifyContent: 'flex-end',
@@ -125,7 +136,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    flex: 1,
+    flexShrink: 1,
     textAlign: 'center',
     fontSize: typography.screenTitle.fontSize,
     fontWeight: typography.screenTitle.fontWeight,

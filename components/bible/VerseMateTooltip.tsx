@@ -60,6 +60,8 @@ import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
 import { type DrawerFrame, useDrawerFrame } from '@/hooks/use-drawer-frame';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import type { MemorizeVerseAction } from '@/hooks/use-memorize';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
 import type { VersemateTooltipSource } from '@/lib/analytics/types';
@@ -127,6 +129,8 @@ interface VerseMateTooltipProps {
   onCopy?: () => void;
   /** Verse text for copy/share actions */
   verseText?: string;
+  /** The Memorize action for this verse (`useVerseSheetMemorize`); none, no button */
+  memorize?: MemorizeVerseAction;
   /** Whether user is logged in (for save action) */
   isLoggedIn: boolean;
   /** Whether to use a system Modal (true) or a View overlay (false) */
@@ -153,6 +157,7 @@ export function VerseMateTooltip({
   onAddNote,
   onCopy,
   verseText,
+  memorize,
   isLoggedIn,
   useModal = true,
 }: VerseMateTooltipProps) {
@@ -165,6 +170,7 @@ export function VerseMateTooltip({
 
   // Width and place: the one rule every drawer follows. In split view it covers the insights panel.
   const frame = useDrawerFrame({ overPanel: true });
+  const modalSideInsets = useModalSideInsets();
   const tooltipWidth = frame.width;
 
   const { styles, markdownStyles } = useMemo(
@@ -627,7 +633,11 @@ export function VerseMateTooltip({
 
   const content = (
     /* Main Container - positions content at bottom */
-    <View key={`tooltip-${useModal}`} style={styles.overlay} pointerEvents="box-none">
+    <View
+      key={`tooltip-${useModal}`}
+      style={[styles.overlay, useModal && modalSideInsets]}
+      pointerEvents="box-none"
+    >
       {/* Animated Backdrop */}
       <Animated.View
         style={[
@@ -759,6 +769,16 @@ export function VerseMateTooltip({
                   label="Save"
                   onPress={handleSave}
                   disabled={!isLoggedIn}
+                />
+              )}
+
+              {memorize?.enabled && (
+                <DrawerActionButton
+                  icon={memorize.memorized ? 'checkmark' : 'book-heart-outline'}
+                  label={memorize.label}
+                  onPress={memorize.onPress}
+                  disabled={memorize.busy}
+                  testID="tooltip-memorize"
                 />
               )}
             </View>

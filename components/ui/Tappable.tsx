@@ -18,6 +18,7 @@
  * A style function still works: `style={({ pressed }) => …}`; the fade is added on top.
  */
 
+import type { Ref } from 'react';
 import {
   type AccessibilityRole,
   type KeyDownEvent,
@@ -26,11 +27,13 @@ import {
   type PressableProps,
   type PressableStateCallbackType,
   type StyleProp,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native';
 import { interaction } from '@/theme/tokens';
 
 export interface TappableProps extends PressableProps {
+  ref?: Ref<ViewInstance>;
   feedback?: 'fade' | 'none';
   dimWhenDisabled?: boolean;
 }

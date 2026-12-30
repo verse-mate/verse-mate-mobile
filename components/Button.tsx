@@ -24,6 +24,7 @@ export interface ButtonProps {
   loading?: boolean;
   variant?: 'primary' | 'quiet' | 'outlineGold';
   fullWidth?: boolean;
+  accessibilityHint?: string;
   testID?: string;
 }
 
@@ -36,6 +37,7 @@ export const Button: React.FC<ButtonProps> = ({
   loading = false,
   variant = 'primary',
   fullWidth = false,
+  accessibilityHint,
   testID,
 }) => {
   // On a page, the page's colours; inside a drawer or dialog, the ones for a floating surface
@@ -58,6 +60,7 @@ export const Button: React.FC<ButtonProps> = ({
       accessible={true}
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
     >
       {loading ? (

@@ -27,6 +27,7 @@ import { type Highlight, useHighlights } from '@/hooks/bible/use-highlights';
 import type { VersemateTooltipSource } from '@/lib/analytics/types';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { useDeviceInfo } from '@/hooks/use-device-info';
+import { useVerseSheetMemorize } from '@/hooks/use-memorize';
 import {
   collectBookOccurrences,
   HIGHLIGHT_ALL_CONFIRM_ABOVE,
@@ -542,6 +543,15 @@ export function BibleInteractionProvider({
    * Fabric has to diff against the whole live tree, and that diff
    * (`completeRoot`) is the single largest cost in the CPU profile.
    */
+  // The verse sheet's Memorize action: the tapped verse, or its highlight
+  const memorizeVerse = useVerseSheetMemorize({
+    bookId,
+    chapter: chapterNumber,
+    verseNumber: verseTooltipState.verseNumber,
+    highlightGroup: verseTooltipState.highlightGroup,
+    onOpen: () => setVerseTooltipState((prev) => ({ ...prev, visible: false })),
+  });
+
   const value = useMemo(
     () => ({ chapterHighlights, autoHighlights, ...actions }),
     [chapterHighlights, autoHighlights, actions]
@@ -571,6 +581,7 @@ export function BibleInteractionProvider({
         onRemoveHighlight={handleRemoveFromTooltip}
         onChangeColor={handleChangeColorFromTooltip}
         onCopy={() => showToast('Verse copied to clipboard')}
+        memorize={memorizeVerse}
       />
 
       <AutoHighlightTooltip

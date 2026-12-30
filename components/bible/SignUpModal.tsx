@@ -7,6 +7,7 @@ import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useSSOLogin } from '@/hooks/auth/useSSOLogin';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { useSignup } from '@/hooks/useSignup';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -141,11 +142,13 @@ export default function SignUpModal({
   const displayError = validationError || signupError?.message || ssoError;
 
   const styles = createStyles(colors);
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const modalSideInsets = useModalSideInsets(spacing.xl);
 
   if (!visible) return null;
 
   const content = (
-    <View style={styles.modalContainer}>
+    <View style={[styles.modalContainer, useModal && modalSideInsets]}>
       <BlurredBackdrop />
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
       <View style={styles.modalContent}>

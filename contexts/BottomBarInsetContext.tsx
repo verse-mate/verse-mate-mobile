@@ -28,13 +28,31 @@ interface BottomBarInsetValue {
   /** Height in dp of whatever is pinned to the bottom of the current screen. */
   inset: number;
   setInset: (height: number) => void;
+  /** The part of it that lies over the page's text instead of taking room of its own. */
+  overPage: number;
+  setOverPage: (height: number) => void;
+  /** Height in dp of the audio dock, or 0 while it is not on screen. */
+  dock: number;
+  setDock: (height: number) => void;
 }
 
-const Ctx = createContext<BottomBarInsetValue>({ inset: 0, setInset: () => {} });
+const Ctx = createContext<BottomBarInsetValue>({
+  inset: 0,
+  setInset: () => {},
+  overPage: 0,
+  setOverPage: () => {},
+  dock: 0,
+  setDock: () => {},
+});
 
 export function BottomBarInsetProvider({ children }: { children: ReactNode }) {
   const [inset, setInset] = useState(0);
-  const value = useMemo(() => ({ inset, setInset }), [inset]);
+  const [overPage, setOverPage] = useState(0);
+  const [dock, setDock] = useState(0);
+  const value = useMemo(
+    () => ({ inset, setInset, overPage, setOverPage, dock, setDock }),
+    [inset, overPage, dock]
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -43,35 +61,50 @@ export function useBottomBarInset(): number {
   return useContext(Ctx).inset;
 }
 
+/** How much of the foot of the page is covered: the progress bar, and the audio dock on top of it. */
+export function useCoveredBottom(): number {
+  const { overPage, dock } = useContext(Ctx);
+  return overPage + dock;
+}
+
+/** Report the audio dock's height, 0 once it leaves the screen. Used by the audio dock. */
+export function useReportAudioDockHeight(): (height: number) => void {
+  return useContext(Ctx).setDock;
+}
+
 /**
- * Report the height of this screen's bottom furniture.
+ * Report the height of this screen's bottom furniture, and how much of it lies over the page.
  *
  * Published only while the screen is focused, and cleared on blur. Unmount is
  * not enough: expo-router keeps the previous screen mounted underneath, so a
  * reader left behind in the stack went on claiming its progress bar was there
  * and the dock floated ~17dp off the bottom of Settings.
  */
-export function useReportBottomBarInset(): (height: number) => void {
-  const { setInset } = useContext(Ctx);
-  const heightRef = useRef(0);
+export function useReportBottomBarInset(): (height: number, overPage: number) => void {
+  const { setInset, setOverPage } = useContext(Ctx);
+  const heightRef = useRef({ height: 0, overPage: 0 });
   const focusedRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
       focusedRef.current = true;
-      setInset(heightRef.current);
+      setInset(heightRef.current.height);
+      setOverPage(heightRef.current.overPage);
       return () => {
         focusedRef.current = false;
         setInset(0);
+        setOverPage(0);
       };
-    }, [setInset])
+    }, [setInset, setOverPage])
   );
 
   return useCallback(
-    (height: number) => {
-      heightRef.current = height;
-      if (focusedRef.current) setInset(height);
+    (height: number, overPage: number) => {
+      heightRef.current = { height, overPage };
+      if (!focusedRef.current) return;
+      setInset(height);
+      setOverPage(overPage);
     },
-    [setInset]
+    [setInset, setOverPage]
   );
 }

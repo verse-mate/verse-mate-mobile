@@ -48,22 +48,51 @@ import { animations, pillSpecs } from '@/theme/tokens';
 const LEAD_MS = animations.tabSlide.duration;
 const TRAIL_DELAY_MS = animations.tabSlide.trailDelay;
 const TRAIL_SPRING = animations.tabSlide.spring;
+const MAX_OVERSHOOT = animations.tabSlide.overshoot;
+
+/**
+ * The back edge's spring for a move of `distance` points. The token's spring overshoots by a share
+ * of the distance, which is a squeeze on the narrow header toggle but a bounce across a full-width
+ * switcher; past `overshoot` points the damping rises so the edge passes its place by no more.
+ * Unknown distances (0) keep the token's spring.
+ */
+export function trailSpring(distance: number) {
+  'worklet';
+  const { damping, stiffness, mass } = TRAIL_SPRING;
+  const critical = 2 * Math.sqrt(stiffness * mass);
+  const zeta = damping / critical;
+  if (!(distance > 0) || zeta >= 1) return TRAIL_SPRING;
+  // An under-damped spring passes its target by this share of the distance travelled
+  const share = Math.exp((-Math.PI * zeta) / Math.sqrt(1 - zeta * zeta));
+  const allowed = MAX_OVERSHOOT / distance;
+  if (share <= allowed) return TRAIL_SPRING;
+  const ln = Math.log(allowed);
+  return { damping: (critical * -ln) / Math.sqrt(Math.PI * Math.PI + ln * ln), stiffness, mass };
+}
 
 /**
  * Send the pill to tab `index`: the edge facing that tab goes first and eases out, the other edge
  * starts a moment later and springs after it. `left` and `right` are the pill's edges as tab
- * positions.
+ * positions; `tabStep` is the distance between two tabs in points, when known, so the back edge
+ * settles alike at any width (see `trailSpring`).
  */
-export function stretchTo(left: SharedValue<number>, right: SharedValue<number>, index: number) {
+export function stretchTo(
+  left: SharedValue<number>,
+  right: SharedValue<number>,
+  index: number,
+  tabStep = 0
+) {
   'worklet';
   const lead = { duration: LEAD_MS, easing: Easing.out(Easing.cubic) };
   const centre = (left.value + right.value) / 2;
   if (index >= centre) {
     right.value = withTiming(index, lead);
-    left.value = withDelay(TRAIL_DELAY_MS, withSpring(index, TRAIL_SPRING));
+    const spring = trailSpring(Math.abs(index - left.value) * tabStep);
+    left.value = withDelay(TRAIL_DELAY_MS, withSpring(index, spring));
   } else {
     left.value = withTiming(index, lead);
-    right.value = withDelay(TRAIL_DELAY_MS, withSpring(index, TRAIL_SPRING));
+    const spring = trailSpring(Math.abs(right.value - index) * tabStep);
+    right.value = withDelay(TRAIL_DELAY_MS, withSpring(index, spring));
   }
 }
 
@@ -110,12 +139,14 @@ export function useSwitcherSlide(
   const right = useSharedValue(selectedIndex);
   const toggleProgress = options?.toggleProgress;
   const followsProgress = toggleProgress !== undefined;
+  // The distance between two tabs in points, once they are measured (0 until then)
+  const tabStep = useSharedValue(0);
 
   // Driven by React state: the usual case
   useEffect(() => {
     if (followsProgress) return;
-    stretchTo(left, right, selectedIndex);
-  }, [selectedIndex, followsProgress, left, right]);
+    stretchTo(left, right, selectedIndex, tabStep.value);
+  }, [selectedIndex, followsProgress, left, right, tabStep]);
 
   // Driven by a UI-thread value: whichever way it starts to move is where the pill goes
   const target = useSharedValue(selectedIndex);
@@ -127,7 +158,7 @@ export function useSwitcherSlide(
       const next = current > previous ? 1 : 0;
       if (next === target.value) return;
       target.value = next;
-      stretchTo(left, right, next);
+      stretchTo(left, right, next, tabStep.value);
     },
     [toggleProgress]
   );
@@ -155,6 +186,12 @@ export function useSwitcherSlide(
     }
     return list.length > 0 ? list : null;
   }, [measured, count]);
+
+  useEffect(() => {
+    if (boxes && boxes.length > 1) {
+      tabStep.value = (boxes[boxes.length - 1].x - boxes[0].x) / (boxes.length - 1);
+    }
+  }, [boxes, tabStep]);
 
   return { ready: boxes !== null, left, right, boxes, onTabLayout };
 }

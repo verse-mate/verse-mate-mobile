@@ -17,12 +17,14 @@
  * Needs a controlled `value`; without one it falls back to the native placeholder.
  */
 
+import type { Ref } from 'react';
 import {
   type ColorValue,
   type StyleProp,
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   type TextInputProps,
   type TextStyle,
   View,
@@ -30,6 +32,7 @@ import {
 import { inlineInput } from '@/theme/tokens';
 
 interface InlineInputProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
+  ref?: Ref<TextInputInstance>;
   style?: StyleProp<TextStyle>;
   placeholderTextColor: ColorValue;
 }
@@ -39,6 +42,7 @@ export function InlineInput({
   placeholder,
   placeholderTextColor,
   value,
+  maxFontSizeMultiplier,
   ...rest
 }: InlineInputProps) {
   const controlled = value !== undefined;
@@ -54,6 +58,7 @@ export function InlineInput({
             accessibilityElementsHidden
             importantForAccessibility="no"
             numberOfLines={1}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={{
               fontSize: flat.fontSize,
               fontWeight: flat.fontWeight,
@@ -68,6 +73,7 @@ export function InlineInput({
       <TextInput
         value={value}
         placeholder={placeholder}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
         placeholderTextColor={controlled ? 'transparent' : placeholderTextColor}
         style={[inlineInput, style, styles.input]}
         {...rest}

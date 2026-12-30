@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
+import { type MeasureLayoutOnSuccessCallback, ScrollView, View } from 'react-native';
 import PlanDayScreen from '@/app/plans/run/[subscriptionId]';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
@@ -15,7 +16,7 @@ const TODAY = '2026-12-08';
 const SLUG = 'gospels-in-30-days';
 const RUN = mockRunId(1);
 
-let mockParams: Record<string, string | undefined> = {};
+let mockParams: Record<string, string | string[] | undefined> = {};
 
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
@@ -110,15 +111,13 @@ describe('day screen status', () => {
     expect(within(screen.getByTestId('plan-status')).getByText('On track')).toBeTruthy();
   });
 
-  it('counts missed days and lists them with their dates, each opening its day', async () => {
+  it('shows no schedule chip to a reader who is behind', async () => {
     await startRun('2026-12-04');
     await completeDays(1, 2);
     renderScreen();
 
-    fireEvent.press(await screen.findByText('2 missed days'));
-    expect(screen.getByText('Day 3 · Sun, Dec 6')).toBeTruthy();
-    fireEvent.press(screen.getByText('Day 4 · Mon, Dec 7'));
-    expect(router.setParams).toHaveBeenCalledWith({ day: '4' });
+    expect(await screen.findByText('Day 5 of 30 · Tuesday, Dec 8')).toBeTruthy();
+    expect(screen.queryByTestId('plan-status')).toBeNull();
   });
 
   it('counts days ahead even when today is not read', async () => {
@@ -155,6 +154,50 @@ describe('day screen status', () => {
   });
 });
 
+describe('the strip of days', () => {
+  const CELL = 80;
+  const STEP = 90;
+  const placeOf = (day: number) => 20 + (day - 1) * STEP;
+  let scrollTo: jest.SpyInstance;
+
+  beforeEach(() => {
+    scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReturnValue({} as never);
+    jest.spyOn(View.prototype, 'measureLayout').mockImplementation(function (
+      this: { props: { testID?: string } },
+      ...[, place]: unknown[]
+    ) {
+      const day = Number(this.props.testID?.replace('plan-strip-day-', ''));
+      (place as MeasureLayoutOnSuccessCallback)(placeOf(day), 0, CELL, CELL);
+    });
+  });
+
+  afterEach(() => {
+    scrollTo.mockReset();
+    jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReset();
+    jest.spyOn(View.prototype, 'measureLayout').mockReset();
+  });
+
+  it('opens at the selected day wherever its cell stands, and moves to the next one chosen', async () => {
+    await startRun('2026-12-08');
+    mockParams = { subscriptionId: RUN, day: '7' };
+    const { rerender } = renderScreen();
+    const strip = await screen.findByTestId('plan-day-strip');
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    fireEvent(strip, 'contentSizeChange', 3000, 90);
+
+    const [{ x, animated }] = scrollTo.mock.lastCall;
+    expect(animated).toBe(false);
+    expect(x).toBeGreaterThan(placeOf(4));
+    expect(x).toBeLessThan(placeOf(7));
+
+    mockParams = { subscriptionId: RUN, day: '20' };
+    rerender(<PlanDayScreen />);
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: x + 13 * STEP, animated: true });
+  });
+});
+
 describe('ticking on the day screen', () => {
   it('ticks a missed day late, recording the segment and the late day once', async () => {
     await startRun('2026-12-04');
@@ -162,9 +205,11 @@ describe('ticking on the day screen', () => {
     mockParams = { subscriptionId: RUN, day: '3' };
     renderScreen();
 
-    fireEvent.press(await screen.findByLabelText('Mark Luke 3 as read'));
+    expect(await screen.findByLabelText('Day 3, Sunday, December 6, missed')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Mark Luke 3 as read'));
 
-    expect(await screen.findByText('1 missed day')).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText('Mark Luke 3 as read')).toBeChecked());
+    expect(await screen.findByLabelText('Day 3, Sunday, December 6, finished')).toBeTruthy();
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED)).toEqual([
       [
         AnalyticsEvent.READING_PLAN_SEGMENT_COMPLETED,
@@ -268,6 +313,14 @@ describe('moments after reading', () => {
     expect(router.setParams).toHaveBeenCalledWith({ earned: undefined });
   });
 
+  it('opens the day of a link that names its badges twice', async () => {
+    await startRun('2026-12-08');
+    mockParams = { subscriptionId: RUN, earned: ['plan_started:1', 'plan_started:1'] };
+    renderScreen();
+
+    expect(await screen.findByTestId('plan-day-strip')).toBeTruthy();
+  });
+
   it('says a day read to the end is complete and continues to the next open day', async () => {
     await startRun('2026-12-08');
     await completeDays(1, 3, 4);
@@ -329,9 +382,6 @@ describe('reading from the day screen', () => {
       pathname: '/plans/devotional',
       params: { plan: RUN, day: '1', seg: '0' },
     });
-    expect(
-      screen.getByText('You finished this day. Reading it again changes nothing.')
-    ).toBeTruthy();
     expect(puts.count).toBe(0);
   });
 });
@@ -374,7 +424,7 @@ describe('Catch Me Up', () => {
     await completeDays(1, 2, 5);
     renderScreen();
 
-    fireEvent.press(await screen.findByText('3 missed days'));
+    fireEvent.press(await screen.findByLabelText('More options'));
     fireEvent.press(screen.getByText('Catch Me Up'));
     fireEvent.press(screen.getByText('Shift dates'));
 
@@ -393,14 +443,14 @@ describe('Catch Me Up', () => {
     );
     renderScreen();
 
-    fireEvent.press(await screen.findByText('3 missed days'));
+    fireEvent.press(await screen.findByLabelText('More options'));
     fireEvent.press(screen.getByText('Catch Me Up'));
     fireEvent.press(screen.getByText('Shift dates'));
 
     expect(
       await screen.findByText("Couldn't catch up. Your plan's dates haven't changed, so try again.")
     ).toBeTruthy();
-    expect(screen.getByText('3 missed days')).toBeTruthy();
+    expect(screen.getByText('Day 6 of 30 · Tuesday, Dec 8')).toBeTruthy();
     expect(eventsNamed(AnalyticsEvent.READING_PLAN_CAUGHT_UP)).toHaveLength(0);
   });
 });
@@ -420,7 +470,7 @@ describe('a run that is no longer followed', () => {
     renderScreen();
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
+      expect(router.dismissTo).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
     );
     expect(screen.queryByTestId('plans-retry')).toBeNull();
   });

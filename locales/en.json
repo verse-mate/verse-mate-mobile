@@ -418,12 +418,16 @@
     "loadMore": "Load more",
     "verseCount": "{{count}} verses",
     "all": "All",
+    "definition": "Definition",
     "oldTestament": "Old Testament",
     "newTestament": "New Testament",
     "offlineNote": "Offline: exact words in the verses on this device, in Bible order.",
     "inBook": "Searching “{{query}}” in {{book}}",
     "allBooks": "Search all books",
-    "noVersesInBook": "No verses in {{book}} match \"{{query}}\"."
+    "noVersesInBook": "No verses in {{book}} match \"{{query}}\".",
+    "greek": "Greek",
+    "hebrew": "Hebrew",
+    "kjvWords": "KJV: {{words}}"
   },
   "reading_plans": {
     "common": {
@@ -464,7 +468,13 @@
       "resultCount_other": "{{count}} plans",
       "completedEmptyTitle": "No plans finished yet",
       "completedEmptyBody": "Plans you finish are kept here, with the date you finished them.",
-      "finishedOn": "Finished {{date}}"
+      "finishedOn": "Finished {{date}}",
+      "topics": "Topics",
+      "seeAll": "See All",
+      "seeAllOf": "See all, {{shelf}}",
+      "starts": "Starts {{date}}",
+      "openDayOne": "Open Day 1",
+      "position": "{{position}} of {{total}}"
     },
     "plan": {
       "startPlan": "Start Plan",
@@ -489,22 +499,13 @@
       "continueWith": "Continue with {{segment}}",
       "startReading": "Start Reading",
       "dayHeading": "Day {{day}} of {{total}} · {{date}}",
-      "finishedNote": "You finished this day. Reading it again changes nothing.",
       "stripDay": "Day {{day}}, {{date}}",
       "stripFinished": ", finished",
       "stripMissed": ", missed",
       "stripToday": ", today",
-      "missedDays_one": "{{count}} missed day",
-      "missedDays_other": "{{count}} missed days",
-      "missedRowLabel_one": "{{count}} missed day. Show it",
-      "missedRowLabel_other": "{{count}} missed days. Show them",
-      "missedRowHint": "Read them when you can, or catch up.",
       "markAsRead": "Mark {{segment}} as read",
       "openSegment": "Open {{segment}}",
-      "devotionalHint": "Read first · about 2 minutes",
-      "missedSheetIntro": "Open a day to read it now. Its check counts toward your plan whenever you finish it.",
-      "missedDayLabel": "Day {{day}}, {{date}}, {{title}}",
-      "missedDayHeading": "Day {{day}} · {{date}}"
+      "devotionalHint": "Read first · about 2 minutes"
     },
     "menu": {
       "title": "Plan options",
@@ -576,8 +577,8 @@
       "backToDay": "Back to the plan day",
       "position": "{{position}} of {{total}} in today’s reading",
       "positionOtherDay": "{{position}} of {{total}} in this day’s reading",
-      "next": "Next",
-      "done": "Done",
+      "nextUp": "Next: {{reading}}",
+      "finishDay": "Finish Day {{day}}",
       "nextLabel": "Next, mark {{segment}} as read",
       "doneLabel": "Done, finish {{segment}}"
     },
@@ -726,7 +727,8 @@
     "share_message": "Check out VerseMate! Read the Bible with ease.",
     "share_failed": "Could not open share dialog.",
     "coaching_failed": "Could not open the coaching portal. Visit {{url}} in your browser.",
-    "coaching_unavailable": "Could not open the coaching portal."
+    "coaching_unavailable": "Could not open the coaching portal.",
+    "memorize": "Memorize"
   },
   "comments": {
     "you": "You",
@@ -868,6 +870,147 @@
       "none": "You haven’t blocked anyone.",
       "loadTitle": "Couldn’t load the people you blocked",
       "loadBody": "Check your connection and try again."
+    }
+  },
+  "memorize": {
+    "title": "Memorize",
+    "unavailable": "Memorize isn't available right now.",
+    "tabs": {
+      "add": "Add a verse",
+      "mine": "My verses"
+    },
+    "empty": {
+      "title": "Learn a verse by heart",
+      "body": "Choose a verse and take it from reading to writing it from memory in four short steps."
+    },
+    "add": {
+      "verse_of_the_day": "Verse of the Day",
+      "pick_title": "Pick from the Bible",
+      "pick_subtitle": "Search, or choose a book and chapter",
+      "choose_verse": "Tap the verse you want to memorize.",
+      "chapter_failed": "This chapter couldn't be loaded. Check your connection and try again.",
+      "top_100": "Top 100 verses",
+      "popular": "Popular verses",
+      "on_list": "{{count}} on your list",
+      "show_more": "Show more",
+      "not_loaded": "This verse couldn't be loaded.",
+      "load_failed": "The verse couldn't be loaded. Check your connection and try again.",
+      "add_label": "Memorize {{reference}}",
+      "listed_label": "{{reference}} is on your list. Practice it",
+      "on_list_memorized": "{{count}} on your list · {{memorized}} memorized",
+      "memorized_label": "{{reference}} is memorized. Open it",
+      "note_memorized": "Memorized",
+      "note_listed": "On your list"
+    },
+    "mine": {
+      "none": "No verses yet. Choose your first under “Add a verse”.",
+      "up_next": "Up next",
+      "due": "Memorized · Due for a refresh",
+      "refresh": "Refresh",
+      "continue": "Continue",
+      "start": "Start",
+      "learning": "Learning",
+      "memorized": "Memorized",
+      "show_all": "Show all {{count}}",
+      "status_memorized": "Memorized · Refresh {{day}}",
+      "status_step": "Step {{step}} of {{total}} · {{progress}}",
+      "not_started": "Not started",
+      "right": "Right {{times}}"
+    },
+    "times_one": "{{count}} time",
+    "times_other": "{{count}} times",
+    "day": {
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "on": "on {{date}}"
+    },
+    "step_of": "Step {{step}} of {{total}}",
+    "step_named": "Step {{step}} of {{total}}: {{name}}",
+    "methods": {
+      "blanks": "Fill the blanks",
+      "rebuild": "Rebuild it",
+      "letters": "First letters",
+      "write": "Write it out"
+    },
+    "instructions": {
+      "blanks": "Tap the words that fill the blanks.",
+      "rebuild": "Tap the words in order to rebuild the verse.",
+      "letters": "Type each word from its first letter.",
+      "write": "Write the verse from memory."
+    },
+    "verse": {
+      "remove": "Remove from my list",
+      "remove_title": "Remove {{reference}}?",
+      "remove_body": "Its progress and practice counts will be deleted.",
+      "remove_confirm": "Remove",
+      "cancel": "Cancel",
+      "explanation": "Read the explanation",
+      "add_next": "Add verse {{verse}}",
+      "add_previous": "Add verse {{verse}}",
+      "add_next_mid": "This stops mid-sentence. Add verse {{verse}}",
+      "add_next_failed": "Verse {{verse}} couldn't be added. This may be the last verse of the chapter.",
+      "memorized_due": "Memorized · Due for a refresh",
+      "memorized_on": "Memorized · Refresh {{day}}",
+      "go": "{{action}}: {{name}}",
+      "practice": "Practice",
+      "opens_after": "Opens after the step before",
+      "done": "Done",
+      "loading": "Loading {{reference}}…",
+      "not_found": "This verse is no longer on your list.",
+      "remove_verse": "Remove verse {{verse}}",
+      "added_one": "verse {{first}}",
+      "added_other": "verses {{first}} and {{second}}",
+      "remove_added_label": "Remove {{name}}",
+      "remove_added_title": "Remove {{name}}?",
+      "remove_added_body": "{{reference}} stays on your list."
+    },
+    "result": {
+      "memorized_first": "You've memorized this verse",
+      "every_word": "Every word right",
+      "well_done": "Well done",
+      "not_yet": "Not quite there yet",
+      "count": "You've got this step right {{times}}.",
+      "refresh_on": "It comes back for a refresh {{day}}.",
+      "words_right": "{{right}} of {{total}} words right the first time.",
+      "needed": "{{count}} are needed to pass.",
+      "done": "Done",
+      "again": "Practice again",
+      "try_again": "Try again",
+      "next": "Next step: {{name}}",
+      "move_on": "Move on anyway: {{name}}"
+    },
+    "tiles": {
+      "wrong": "“{{word}}” doesn't go there. Try another word.",
+      "part": "Part {{part}} of {{total}}",
+      "blank": "blank",
+      "next_blank": "next blank"
+    },
+    "letters": {
+      "intro": "First, read the verse aloud. Then hide it and say it from memory.",
+      "say": "Say it from memory.",
+      "hide": "Hide verse",
+      "show": "Show verse",
+      "ready": "I'm ready",
+      "was": "That word was “{{word}}”.",
+      "not_quite": "Not quite. Try that word once more.",
+      "starts_with": "This word starts with “{{letter}}”.",
+      "placeholder": "Type the next word",
+      "enter": "Enter",
+      "hint": "{{letter}}, {{count}} letters"
+    },
+    "write": {
+      "placeholder": "Write the whole verse",
+      "check": "Check",
+      "not_quite": "Not quite",
+      "missed": "The words you missed are underlined.",
+      "extra": "Not in the verse: {{words}}.",
+      "try_again": "Try again"
+    },
+    "action": {
+      "memorize": "Memorize",
+      "practice": "Practice",
+      "added": "Added to Memorize",
+      "learned": "Learned"
     }
   }
 }

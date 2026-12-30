@@ -6,7 +6,7 @@
  * __tests__/services/bible-search.test.ts.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,16 +15,57 @@ import { BibleNavigationModal } from '@/components/bible/BibleNavigationModal';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useRecentBooks } from '@/hooks/bible/use-recent-books';
 import { useVerseSearch } from '@/hooks/bible/use-verse-search';
-import type { VerseSearchResult } from '@/lib/bible-search/types';
+import type { OriginalWord, VerseSearchResult } from '@/lib/bible-search/types';
 import { useBibleTestaments, useTopicsSearch } from '@/src/api';
 
 jest.mock('@/src/api');
 jest.mock('@/hooks/bible/use-recent-books');
 jest.mock('@/hooks/bible/use-verse-search');
+let mockBibleVersion = 'NASB1995';
 jest.mock('@/hooks/use-bible-version', () => ({
-  useBibleVersion: () => ({ bibleVersion: 'NASB1995', isLoading: false }),
+  useBibleVersion: () => ({ bibleVersion: mockBibleVersion, isLoading: false }),
+}));
+const mockLoadStrongsIndex = jest.fn();
+jest.mock('@versemate/lexicon', () => ({
+  ...jest.requireActual('../../../__mocks__/@versemate/lexicon'),
+  loadStrongsIndex: () => mockLoadStrongsIndex(),
 }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+// The Define sheet looks words up in the dictionaries; here it only says which word it shows
+jest.mock('@/components/bible/WordDefinitionTooltip', () => ({
+  WordDefinitionTooltip: ({ visible, word }: { visible: boolean; word: string }) => {
+    const { createElement } = require('react');
+    const { Text } = require('react-native');
+    return visible ? createElement(Text, { testID: 'definition-sheet' }, word) : null;
+  },
+}));
+jest.mock('@/components/bible/LexiconPopover', () => ({
+  LexiconPopover: ({
+    visible,
+    entry,
+    apiLang,
+  }: {
+    visible: boolean;
+    entry: { strongs: string; basicGloss: string };
+    apiLang?: string;
+  }) => {
+    const { createElement } = require('react');
+    const { Text } = require('react-native');
+    return visible
+      ? createElement(
+          Text,
+          { testID: 'lexicon-card' },
+          `${entry.strongs} ${entry.basicGloss} ${apiLang ?? 'bundled'}`
+        )
+      : null;
+  },
+}));
+jest.mock('@/services/dictionary-service', () => ({
+  lookupWord: jest.fn(async (word: string) => ({
+    word,
+    source: word === 'east' ? 'easton' : 'none',
+  })),
+}));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
@@ -56,8 +97,20 @@ const inactiveSearch = {
   hasMore: false,
   isLoadingMore: false,
   loadMore: jest.fn(),
-  filters: {},
+  filters: {} as { testament?: 'OT' | 'NT'; book?: number; word?: string },
   setFilters: jest.fn(),
+  originalWords: [] as OriginalWord[],
+  wordTotal: null as number | null,
+};
+
+const agape: OriginalWord = {
+  strongs: 'G0026',
+  lemma: 'ἀγάπη',
+  translit: 'agapē',
+  gloss: 'love',
+  kjvWords: ['love', 'charity'],
+  language: 'greek',
+  verseCount: 106,
 };
 
 const renderSheet = (props: Partial<React.ComponentProps<typeof BibleNavigationModal>> = {}) => {
@@ -90,6 +143,9 @@ const renderSheet = (props: Partial<React.ComponentProps<typeof BibleNavigationM
 describe('BibleNavigationModal search', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockBibleVersion = 'NASB1995';
+    mockLoadStrongsIndex.mockReset();
+    mockLoadStrongsIndex.mockReturnValue(new Promise(() => {}));
     jest.mocked(useBibleTestaments).mockReturnValue({ data: books } as never);
     jest.mocked(useTopicsSearch).mockReturnValue({ data: [] } as never);
     jest.mocked(useRecentBooks).mockReturnValue({
@@ -257,6 +313,214 @@ describe('BibleNavigationModal search', () => {
     fireEvent.changeText(input, 'east and west');
     fireEvent.press(screen.getByTestId('verse-filter-nt'));
     expect(setFilters).toHaveBeenCalledWith({ testament: 'NT' });
+  });
+
+  it('offers the definition of a single searched word, next to All', async () => {
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'east');
+    expect(screen.getByTestId('verse-filter-all')).toBeTruthy();
+    expect(screen.queryByTestId('definition-sheet')).toBeNull();
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    expect(screen.getByTestId('definition-sheet')).toHaveTextContent('east');
+  });
+
+  it('opens the Greek word’s lexicon card from Definition, not the English dictionary', async () => {
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      totals: { exact: 0, words: 0 },
+      books: [],
+      originalWords: [agape],
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    expect(screen.getByTestId('lexicon-card')).toHaveTextContent(/^G0026 /);
+    expect(screen.queryByTestId('definition-sheet')).toBeNull();
+  });
+
+  it('opens the chosen Greek or Hebrew word’s card when several are offered', async () => {
+    const zoe: OriginalWord = { ...agape, strongs: 'G2222', lemma: 'ζωή', translit: 'zōē' };
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      totals: { exact: 0, words: 0 },
+      books: [],
+      originalWords: [agape, zoe],
+      filters: { word: 'G2222' },
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'zoe');
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    expect(screen.getByTestId('lexicon-card')).toHaveTextContent(/^G2222 /);
+  });
+
+  it('fills the card from the bundled lexicon, and a late load never lands on another word', async () => {
+    const zoe: OriginalWord = { ...agape, strongs: 'G2222', lemma: 'ζωή', translit: 'zōē' };
+    let resolveIndex: (index: Record<string, unknown>) => void = () => {};
+    mockLoadStrongsIndex.mockReturnValue(
+      new Promise((resolve) => {
+        resolveIndex = resolve;
+      })
+    );
+    const search = {
+      ...inactiveSearch,
+      active: true,
+      totals: { exact: 0, words: 0 },
+      books: [],
+      originalWords: [agape, zoe],
+      filters: { word: 'G0026' },
+    };
+    jest.mocked(useVerseSearch).mockReturnValue(search);
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    jest.mocked(useVerseSearch).mockReturnValue({ ...search, filters: { word: 'G2222' } });
+    fireEvent.changeText(input, 'zoe');
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    await act(async () => {
+      resolveIndex({
+        G0026: { ...agape, strongs: 'G0026', pos: 'Noun', basicGloss: 'divine love' },
+        G2222: { ...zoe, strongs: 'G2222', pos: 'Noun', basicGloss: 'life itself' },
+      });
+    });
+    expect(screen.getByTestId('lexicon-card')).toHaveTextContent('G2222 life itself bundled');
+  });
+
+  it('asks for the card in the reader’s language for a non-English Bible', async () => {
+    mockBibleVersion = 'LSG';
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      totals: { exact: 0, words: 0 },
+      books: [],
+      originalWords: [agape],
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    fireEvent.press(await screen.findByTestId('verse-filter-definition'));
+    expect(screen.getByTestId('lexicon-card')).toHaveTextContent('G0026 love fr');
+    expect(mockLoadStrongsIndex).not.toHaveBeenCalled();
+  });
+
+  it('offers no definition for a word no dictionary has and no Greek or Hebrew word matches', async () => {
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'eastward');
+    await screen.findByTestId('verse-filter-all');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    expect(screen.queryByTestId('verse-filter-definition')).toBeNull();
+  });
+
+  it('offers no definition for a phrase', () => {
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'east and west');
+    expect(screen.getByTestId('verse-filter-all')).toBeTruthy();
+    expect(screen.queryByTestId('verse-filter-definition')).toBeNull();
+  });
+
+  it('offers the Greek word a search names, and its verses on a tap', () => {
+    const setFilters = jest.fn();
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+      originalWords: [agape],
+      setFilters,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    const chip = screen.getByTestId('verse-filter-word-G0026');
+    expect(chip).toHaveTextContent('agapē · Greek 106');
+    fireEvent.press(chip);
+    expect(setFilters).toHaveBeenCalledWith({ word: 'G0026' });
+  });
+
+  it('lists the Greek word’s verses by itself when no English verse has the word', () => {
+    const setFilters = jest.fn();
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      totals: { exact: 0, words: 0 },
+      books: [],
+      originalWords: [agape],
+      setFilters,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    expect(setFilters).toHaveBeenCalledWith({ word: 'G0026' });
+  });
+
+  it('chooses the word again after the text changed and came back', () => {
+    // Found on the Galaxy: "agape", then "agapeh", then "agape" again chose nothing
+    const setFilters = jest.fn();
+    const answers = new Map<string, ReturnType<typeof useVerseSearch>>();
+    // Only "agape" names a Greek word, as the server answers; one answer object per text
+    jest.mocked(useVerseSearch).mockImplementation((query: string) => {
+      const text = query.trim();
+      if (!answers.has(text)) {
+        answers.set(text, {
+          ...inactiveSearch,
+          active: true,
+          totals: { exact: 0, words: 0 },
+          books: [],
+          originalWords: text === 'agape' ? [agape] : [],
+          setFilters,
+        });
+      }
+      return answers.get(text) as ReturnType<typeof useVerseSearch>;
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    fireEvent.changeText(input, 'agapeh');
+    fireEvent.changeText(input, 'agape');
+    expect(setFilters).toHaveBeenCalledTimes(2);
+    expect(setFilters).toHaveBeenLastCalledWith({ word: 'G0026' });
+  });
+
+  it('shows the chosen word with its English, and leaves out the text search’s book chips', () => {
+    jest.mocked(useVerseSearch).mockReturnValue({
+      ...inactiveSearch,
+      active: true,
+      results: mockEastAndWest.results as VerseSearchResult[],
+      totals: mockEastAndWest.totals,
+      books: mockEastAndWest.books as never,
+      originalWords: [agape],
+      filters: { word: 'G0026' },
+      wordTotal: 106,
+    });
+    const { input } = renderSheet();
+    fireEvent.changeText(input, 'agape');
+    expect(screen.getByTestId('verse-search-word')).toHaveTextContent(
+      'ἀγάπηagapē · G26 — KJV: love, charity'
+    );
+    expect(screen.getByTestId('verse-search-header')).toHaveTextContent(/106 verses/);
+    expect(screen.queryByTestId('verse-filter-nt')).toBeNull();
+    expect(screen.getByTestId('verse-filter-all')).toHaveTextContent('All 2');
   });
 
   it('says so when nothing matches', () => {

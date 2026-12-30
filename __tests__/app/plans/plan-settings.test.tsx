@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState, Dimensions, Linking, StyleSheet } from 'react-native';
 import PlanSettingsScreen from '@/app/plans/run/[subscriptionId]/settings';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
 import { analytics } from '@/lib/analytics/analytics';
@@ -117,6 +117,9 @@ beforeEach(async () => {
 });
 
 describe('plan settings', () => {
+  const window = Dimensions.get('window');
+  afterEach(() => act(() => Dimensions.set({ window })));
+
   it('shows the dates, the day and the share of the plan read', async () => {
     await startRun('2026-12-06');
     await tick(2);
@@ -127,6 +130,39 @@ describe('plan settings', () => {
     expect(screen.getByText('Mon, Jan 4, 2027')).toBeTruthy();
     expect(screen.getByText('Day 3 of 30 · 7% read')).toBeTruthy();
     expect(screen.getByText('2 of 30 days finished')).toBeTruthy();
+  });
+
+  it('puts the name and the dates whole under their labels at large text, beside them at normal text', async () => {
+    const placeOf = (words: string) => {
+      const value = screen.getByText(words);
+      expect(value.props.numberOfLines).toBeUndefined();
+      let row = value.parent;
+      while (row && !StyleSheet.flatten(row.props.style)?.flexDirection) row = row.parent;
+      return StyleSheet.flatten(row?.props.style).flexDirection;
+    };
+    Dimensions.set({ window: { ...window, fontScale: 1 } });
+    await startRun('2026-12-06');
+    renderScreen();
+    await screen.findByText('The Gospels in 30 Days');
+    expect(placeOf('Sun, Dec 6, 2026')).toBe('row');
+
+    act(() => Dimensions.set({ window: { ...window, fontScale: 3.1 } }));
+    for (const words of ['The Gospels in 30 Days', 'Sun, Dec 6, 2026', 'Mon, Jan 4, 2027']) {
+      expect(placeOf(words)).toBe('column');
+    }
+  });
+
+  it('says nothing of the schedule to a reader who is behind, and On track to one who is not', async () => {
+    await startRun('2026-12-04');
+    renderScreen();
+    expect(await screen.findByText('0 of 30 days finished')).toBeTruthy();
+    expect(screen.queryByTestId('plan-status')).toBeNull();
+    screen.unmount();
+
+    resetMockReadingPlans();
+    await startRun(TODAY);
+    renderScreen();
+    expect(within(await screen.findByTestId('plan-status')).getByText('On track')).toBeTruthy();
   });
 
   it('stops the plan once confirmed, records it once and leaves for My Plans', async () => {
@@ -435,7 +471,7 @@ describe('settings of a run that is no longer followed', () => {
     renderScreen();
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
+      expect(router.dismissTo).toHaveBeenCalledWith('/plans?notice=no-longer-followed')
     );
     expect(screen.queryByTestId('plans-retry')).toBeNull();
   });

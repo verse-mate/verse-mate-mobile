@@ -16,6 +16,7 @@ import { useOfflineContext } from '@/contexts/OfflineContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useOfflineStatus } from '@/hooks/bible/use-offline-status';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { getPendingSyncActions } from '@/services/offline';
 import { floatingEdge } from '@/theme/recipes';
 import {
@@ -30,6 +31,8 @@ import {
 
 export function OfflineIndicator() {
   const { colors, mode } = useTheme();
+  // A dialog opens in its own window: keep it clear of the side insets (see the hook)
+  const modalSideInsets = useModalSideInsets();
   // The note is a small dialog, so its divider takes the floating-surface line colour
   const { colors: lifted } = useElevatedTheme();
   const { isOffline } = useOfflineStatus();
@@ -84,7 +87,7 @@ export function OfflineIndicator() {
         animationType="fade"
         onRequestClose={() => setShowInfo(false)}
       >
-        <Pressable style={styles.backdrop} onPress={() => setShowInfo(false)}>
+        <Pressable style={[styles.backdrop, modalSideInsets]} onPress={() => setShowInfo(false)}>
           <BlurredBackdrop />
           <View
             style={[
