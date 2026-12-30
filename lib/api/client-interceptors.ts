@@ -95,6 +95,16 @@ function isCoachDenial(path: string, status: number): boolean {
   return status === 403 && path === '/coach/me';
 }
 
+const COMMENT_ROUTE = /\/(comments|people)(\/|$)/;
+
+/** What an error report calls a route: one about a comment or a person is never named by its ids */
+const reportedAs = (path: string) => (COMMENT_ROUTE.test(path) ? 'comments' : path);
+
+/** A refusal here says something about a person (their comment was refused, they were offered help), so it is not reported */
+function isAnswerAboutAPerson(path: string, status: number): boolean {
+  return status < 500 && COMMENT_ROUTE.test(path);
+}
+
 /**
  * Response interceptor: Handle 401 responses with token refresh and retry,
  * and track 4xx/5xx errors with PostHog
@@ -110,17 +120,25 @@ async function responseInterceptor(
 
   // Track 4xx/5xx errors (except 401) with PostHog
   if (response.status >= 400 && response.status !== 401) {
-    if (response.status >= 500 || !(isAuthEndpoint(path) || isCoachDenial(path, response.status))) {
+    if (
+      response.status >= 500 ||
+      !(
+        isAuthEndpoint(path) ||
+        isCoachDenial(path, response.status) ||
+        isAnswerAboutAPerson(path, response.status)
+      )
+    ) {
+      const endpoint = reportedAs(path);
       const errorContext = {
         context: 'network-error',
         statusCode: response.status,
-        endpoint: path,
+        endpoint,
         method: request.method,
       };
 
       // Create error with status text
       const error = new Error(
-        `HTTP ${response.status}: ${response.statusText || 'Network Error'} - ${request.method} ${path}`
+        `HTTP ${response.status}: ${response.statusText || 'Network Error'} - ${request.method} ${endpoint}`
       );
 
       // Capture with PostHog if available
@@ -137,7 +155,7 @@ const fetchNamingFailures = (request: Request): Promise<Response> =>
   fetch(request).catch((error: unknown) => {
     if (error instanceof Error) {
       Object.assign(error, {
-        request: { url: new URL(request.url).pathname, method: request.method },
+        request: { url: reportedAs(new URL(request.url).pathname), method: request.method },
       });
     }
     throw error;

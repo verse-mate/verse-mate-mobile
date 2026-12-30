@@ -1,12 +1,22 @@
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useCallback, useId, useState, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Animated,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,12 +25,15 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Button } from '@/components/Button';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogBackdrop } from '@/components/ui/DialogBackdrop';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Private } from '@/components/ui/Private';
 import { SectionLabel } from '@/components/ui/SectionLabel';
 import { SwitcherIndicator, SwitcherLabel, useSwitcherSlide } from '@/components/ui/SwitcherSlide';
 import { Tappable } from '@/components/ui/Tappable';
@@ -28,12 +41,13 @@ import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useDrawerMotion } from '@/hooks/use-drawer-motion';
 import { ElevatedSurface, useSurfaceTheme } from '@/hooks/use-elevated-theme';
-import { useModalSheetSides } from '@/hooks/use-modal-side-insets';
+import { useModalSideInsets } from '@/hooks/use-modal-side-insets';
 import { useTabletWindow } from '@/hooks/use-page-margin';
 import type { RunSchedule } from '@/lib/reading-plans/types';
 import { floatingEdge } from '@/theme/recipes';
 import {
   controlSpecs,
+  coverSpecs,
   drawerSpecs,
   fontSizes,
   fontWeights,
@@ -105,7 +119,7 @@ export function Header({
         title={title}
         onBack={onBack}
         backTestID="plans-back"
-        backAccessibilityLabel={t('reading_plans.common.goBack')}
+        backAccessibilityLabel={t('common.go_back')}
         right={right}
         backgroundColor={backgroundColor ?? header.listBackgroundColor}
       />
@@ -246,8 +260,6 @@ export function Tabs<T extends string>({
 
 const COVER_SHADE = 0.6;
 const COVER_SHADE_EDGE = 0.8;
-// The see-through dark pill behind the number of days, so it reads on a pale sky too
-const COVER_CHIP = 'rgba(0, 0, 0, 0.55)';
 
 /** The round cover and the round button at the two ends of the plan bar: one tap target */
 export const PLAN_BAR_CIRCLE = 44;
@@ -423,6 +435,7 @@ export function StatusChip({
 export function RowCard({
   children,
   onPress,
+  role = 'button',
   label,
   last,
   bare,
@@ -431,6 +444,7 @@ export function RowCard({
 }: {
   children: ReactNode;
   onPress?: () => void;
+  role?: 'button' | 'link';
   label?: string;
   last?: boolean;
   /**
@@ -449,7 +463,7 @@ export function RowCard({
   return (
     <Pressable
       accessible={!!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={onPress ? role : undefined}
       accessibilityLabel={label}
       onPress={onPress}
       disabled={!onPress}
@@ -642,10 +656,7 @@ export function Loading() {
   const { colors } = usePalette();
   return (
     <View style={styles.notice}>
-      <ActivityIndicator
-        color={colors.goldText}
-        accessibilityLabel={t('reading_plans.common.loading')}
-      />
+      <ActivityIndicator color={colors.goldText} accessibilityLabel={t('common.loading')} />
     </View>
   );
 }
@@ -692,68 +703,113 @@ export function FailureLine({ message }: { message: string }) {
   );
 }
 
+/**
+ * A bottom sheet. One with several steps stays open while its owner changes the title, `onBack`
+ * and the content; the focus moves to the new title. It stays above the phone's keyboard.
+ */
 export function Sheet({
   title,
+  onBack,
   onClose,
+  onClosing,
+  masked = false,
+  overOthers = false,
   children,
 }: {
   title: string;
+  onBack?: () => void;
   onClose: () => void;
+  /** It begins to leave the screen, and is still there until `onClose` */
+  onClosing?: () => void;
+  /** Keeps the whole sheet, its title included, out of the screen recordings */
+  masked?: boolean;
+  /** For one that opens by itself, whatever is on the screen. It has no field to write in */
+  overOthers?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const { colors } = usePalette();
   const insets = useSafeAreaInsets();
-  const modalSheetSides = useModalSheetSides();
+  const modalSideInsets = useModalSideInsets();
   // Rises on the shared spring. Its owner takes it away the moment `onClose` runs, so the close
   // button, the backdrop and a drag down animate it out first (`motion.dismiss`).
-  const motion = useDrawerMotion(true, onClose);
+  const motion = useDrawerMotion(true, onClose, onClosing);
   const close = () => motion.dismiss();
+  const Content = masked ? Private : View;
   if (!motion.mounted) return null;
+  const Layer = overOthers ? LayerOverOthers : DialogLayer;
+  return (
+    <Layer onRequestClose={close}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={[styles.sheetHolder, modalSideInsets]}
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
+          <DialogBackdrop accessibilityLabel={t('common.close')} onPress={close}>
+            <BlurredBackdrop />
+          </DialogBackdrop>
+        </Animated.View>
+        <Animated.View
+          accessibilityViewIsModal
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.backgroundElevated,
+              paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),
+            },
+            floatingEdge(colors, 'bottom'),
+            motion.sheetStyle,
+          ]}
+        >
+          <Content style={styles.sheetSteps}>
+            <DrawerHeader
+              title={title}
+              titleTakesFocus
+              onBack={onBack}
+              backAccessibilityLabel={t('common.back')}
+              backTestID="plans-sheet-back"
+              onClose={close}
+              panHandlers={motion.panHandlers}
+              closeAccessibilityLabel={t('common.close')}
+              closeTestID="plans-sheet-close"
+            />
+            <ElevatedSurface>
+              <View style={styles.sheetContent}>{children}</View>
+            </ElevatedSurface>
+          </Content>
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </Layer>
+  );
+}
+
+type LayerProps = { onRequestClose: () => void; children: ReactNode };
+
+function DialogLayer({ onRequestClose, children }: LayerProps) {
   return (
     <Modal
       supportedOrientations={MODAL_ORIENTATIONS}
       visible
       transparent
       animationType="none"
-      onRequestClose={close}
+      onRequestClose={onRequestClose}
     >
-      <Animated.View style={[StyleSheet.absoluteFill, motion.backdropStyle]}>
-        <Pressable
-          accessibilityLabel={t('reading_plans.common.closeSheet')}
-          style={styles.backdrop}
-          onPress={close}
-        >
-          <BlurredBackdrop />
-        </Pressable>
-      </Animated.View>
-      <Animated.View
-        accessibilityViewIsModal
-        style={[
-          styles.sheet,
-          modalSheetSides,
-          {
-            backgroundColor: colors.backgroundElevated,
-            paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),
-          },
-          floatingEdge(colors, 'bottom'),
-          motion.sheetStyle,
-        ]}
-      >
-        <DrawerHeader
-          title={title}
-          onClose={close}
-          panHandlers={motion.panHandlers}
-          closeAccessibilityLabel={t('reading_plans.common.close')}
-          closeTestID="plans-sheet-close"
-        />
-        <ElevatedSurface>
-          <View style={styles.sheetContent}>{children}</View>
-        </ElevatedSurface>
-      </Animated.View>
+      {children}
     </Modal>
   );
 }
+
+/** An iPhone refuses a second dialog while one is open, and does not try again when it closes */
+function WindowLayer({ children }: LayerProps) {
+  useEffect(() => Keyboard.dismiss(), []);
+  return (
+    <FullWindowOverlay>
+      <View style={StyleSheet.absoluteFill}>{children}</View>
+    </FullWindowOverlay>
+  );
+}
+
+const LayerOverOthers = Platform.OS === 'ios' ? WindowLayer : DialogLayer;
 
 export const text = StyleSheet.create({
   title: {
@@ -845,7 +901,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.full,
-    backgroundColor: COVER_CHIP,
+    backgroundColor: coverSpecs.chip,
   },
   track: { width: '100%', overflow: 'hidden' },
   row: {
@@ -927,16 +983,13 @@ const styles = StyleSheet.create({
     maxWidth: pageSpecs.emptyActionMaxWidth,
     marginTop: spacing.lg,
   },
-  backdrop: { ...StyleSheet.absoluteFill },
+  sheetHolder: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     maxHeight: '80%',
     borderTopLeftRadius: shapeSpecs.drawerRadius,
     borderTopRightRadius: shapeSpecs.drawerRadius,
   },
+  sheetSteps: { flexShrink: 1 },
   // Callers lay out their own rows; the sheet sets the gap under the header and the drawer's
   // side margin, so nothing inside adds side padding of its own
   sheetContent: {

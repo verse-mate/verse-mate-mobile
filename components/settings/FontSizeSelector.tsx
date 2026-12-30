@@ -56,19 +56,20 @@ export function FontSizeSelector() {
 
         <View style={styles.controlRow}>
           <Tappable
-            hitSlop={4}
             onPress={() => handleChange(-1)}
             testID="font-size-decrease"
             accessibilityRole="button"
             accessibilityLabel="Decrease font size"
             disabled={fontSize <= minFontSize}
-            style={[styles.button, fontSize <= minFontSize && styles.buttonDisabled]}
+            style={styles.buttonArea}
           >
-            <Icon
-              name="remove"
-              size={iconSizes.control}
-              color={fontSize <= minFontSize ? colors.textDisabled : colors.textPrimary}
-            />
+            <View style={[styles.button, fontSize <= minFontSize && styles.buttonDisabled]}>
+              <Icon
+                name="remove"
+                size={iconSizes.control}
+                color={fontSize <= minFontSize ? colors.textDisabled : colors.textPrimary}
+              />
+            </View>
           </Tappable>
 
           <View style={styles.trackContainer}>
@@ -78,19 +79,20 @@ export function FontSizeSelector() {
           </View>
 
           <Tappable
-            hitSlop={4}
             onPress={() => handleChange(1)}
             testID="font-size-increase"
             accessibilityRole="button"
             accessibilityLabel="Increase font size"
             disabled={fontSize >= maxFontSize}
-            style={[styles.button, fontSize >= maxFontSize && styles.buttonDisabled]}
+            style={styles.buttonArea}
           >
-            <Icon
-              name="add"
-              size={20}
-              color={fontSize >= maxFontSize ? colors.textDisabled : colors.textPrimary}
-            />
+            <View style={[styles.button, fontSize >= maxFontSize && styles.buttonDisabled]}>
+              <Icon
+                name="add"
+                size={20}
+                color={fontSize >= maxFontSize ? colors.textDisabled : colors.textPrimary}
+              />
+            </View>
           </Tappable>
         </View>
 
@@ -102,6 +104,8 @@ export function FontSizeSelector() {
     </View>
   );
 }
+
+const BUTTON_CIRCLE = 36;
 
 const createStyles = (colors: ReturnType<typeof getColors>) =>
   StyleSheet.create({
@@ -137,9 +141,16 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       alignItems: 'center',
       gap: spacing.md,
     },
+    buttonArea: {
+      width: interaction.minTapSize,
+      height: interaction.minTapSize,
+      margin: (BUTTON_CIRCLE - interaction.minTapSize) / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     button: {
-      width: 36,
-      height: 36,
+      width: BUTTON_CIRCLE,
+      height: BUTTON_CIRCLE,
       borderRadius: radii.full,
       backgroundColor: colors.control,
       alignItems: 'center',

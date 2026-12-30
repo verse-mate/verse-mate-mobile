@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { type EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { DrawerActionButton } from '@/components/ui/DrawerActionButton';
 import { DrawerHeader } from '@/components/ui/DrawerHeader';
 import { Icon } from '@/components/ui/Icon';
@@ -463,9 +464,7 @@ export function NoteOptionsModal({
                   >
                     <Icon name="trash-outline" size={iconSizes.dialog} color={colors.error} />
                   </View>
-                  <Text style={styles.dialogTitle} accessibilityRole="header">
-                    Delete Note
-                  </Text>
+                  <DialogTitle style={styles.dialogTitle}>Delete Note</DialogTitle>
                   <Text style={styles.dialogMessage}>
                     Are you sure you want to delete this note?
                   </Text>
@@ -501,9 +500,7 @@ export function NoteOptionsModal({
                       color={colors.goldText}
                     />
                   </View>
-                  <Text style={styles.dialogTitle} accessibilityRole="header">
-                    Success
-                  </Text>
+                  <DialogTitle style={styles.dialogTitle}>Success</DialogTitle>
                   <Text style={styles.dialogMessage}>{statusMessage}</Text>
                   <View style={styles.dialogActions}>
                     <Tappable
@@ -526,9 +523,7 @@ export function NoteOptionsModal({
                   >
                     <Icon name="alert-circle-outline" size={iconSizes.empty} color={colors.error} />
                   </View>
-                  <Text style={styles.dialogTitle} accessibilityRole="header">
-                    Error
-                  </Text>
+                  <DialogTitle style={styles.dialogTitle}>Error</DialogTitle>
                   <Text style={styles.dialogMessage}>{statusMessage}</Text>
                   <View style={styles.dialogActions}>
                     <Tappable

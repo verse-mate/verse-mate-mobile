@@ -17,6 +17,7 @@ import { bibleBrainHandlers } from './bible-brain.handlers';
 import { bibleSearchHandlers } from './bible-search.handlers';
 import { bookmarkHandlers } from './bookmarks.handlers';
 import { coachHandlers } from './coach.handlers';
+import { commentsHandlers } from './comments.handlers';
 import { explanationHandlers } from './explanations';
 import { featuresHandlers } from './features.handlers';
 import { highlightHandlers } from './highlights.handlers';
@@ -52,6 +53,7 @@ export const handlers = [
   ...bibleSearchHandlers,
   ...readingPlansHandlers,
   ...coachHandlers,
+  ...commentsHandlers,
   ...bibleHandlers,
 ];
 
@@ -66,6 +68,7 @@ export {
   bibleHandlers,
   bookmarkHandlers,
   coachHandlers,
+  commentsHandlers,
   highlightHandlers,
   languagesHandlers,
   notesHandlers,

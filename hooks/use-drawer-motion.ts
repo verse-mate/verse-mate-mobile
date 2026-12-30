@@ -13,7 +13,8 @@
  *
  * Closing: when `visible` turns false the drawer animates out and only then unmounts, so a close
  * button can keep calling `onClose` directly. `dismiss` is for a drawer whose owner unmounts it the
- * moment `onClose` runs: it animates out first and calls `onClose` afterwards.
+ * moment `onClose` runs: it animates out first and calls `onClose` afterwards. `onClosing` runs as
+ * soon as it begins to leave, for an owner that must not wait for the animation.
  *
  * The numbers live in `drawerSpecs.motion`. Built on React Native's own `Animated`, the same as the
  * insight, note and dictionary drawers.
@@ -38,7 +39,11 @@ export interface DrawerMotion {
 
 const { spring, backdropInMs, backdropOutMs, closeMs, swipeToClose } = drawerSpecs.motion;
 
-export function useDrawerMotion(visible: boolean, onClose: () => void): DrawerMotion {
+export function useDrawerMotion(
+  visible: boolean,
+  onClose: () => void,
+  onClosing?: () => void
+): DrawerMotion {
   const screenHeight = Dimensions.get('window').height;
   const translateY = useRef(new Animated.Value(screenHeight)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
@@ -50,9 +55,11 @@ export function useDrawerMotion(visible: boolean, onClose: () => void): DrawerMo
   const dismissed = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onCloseRef = useRef(onClose);
+  const onClosingRef = useRef(onClosing);
   useEffect(() => {
     onCloseRef.current = onClose;
-  }, [onClose]);
+    onClosingRef.current = onClosing;
+  }, [onClose, onClosing]);
 
   const open = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -73,6 +80,7 @@ export function useDrawerMotion(visible: boolean, onClose: () => void): DrawerMo
     (after?: () => void) => {
       if (closing.current) return;
       closing.current = true;
+      onClosingRef.current?.();
       Animated.parallel([
         Animated.timing(backdropOpacity, {
           toValue: 0,

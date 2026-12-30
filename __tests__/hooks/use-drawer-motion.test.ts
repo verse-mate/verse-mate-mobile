@@ -27,3 +27,22 @@ describe('useDrawerMotion drag', () => {
     );
   });
 });
+
+describe('useDrawerMotion closing', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('tells its owner once when it begins to leave, and closes when it has left', () => {
+    const [onClose, onClosing] = [jest.fn(), jest.fn()];
+    const { result } = renderHook(() => useDrawerMotion(true, onClose, onClosing));
+
+    act(() => result.current.dismiss());
+    act(() => result.current.dismiss());
+    expect(onClosing).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+
+    act(() => jest.runAllTimers());
+    expect(onClosing).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

@@ -156,7 +156,7 @@ export const colors = {
     /** Success green - Contrast ratio: 4.8:1 on #121212 (WCAG AA) */
     success: '#66BB6A',
     /** Error red - Contrast ratio: 4.7:1 on #121212 (WCAG AA) */
-    error: '#EF5350',
+    error: '#F26B68',
     /** Warning orange - Contrast ratio: 5.1:1 on #121212 (WCAG AA) */
     warning: '#FFA726',
     /** Info blue - Contrast ratio: 5.5:1 on #121212 (WCAG AA) */
@@ -644,6 +644,12 @@ export const dialogSpecs = {
   padding: 24,
   /** The same corner as a drawer (`shapeSpecs.drawerRadius`): both are surfaces that float over a page */
   radius: 32,
+} as const;
+
+/** What sits on a plan's cover picture */
+export const coverSpecs = {
+  /** The see-through dark pill behind the number of days: white on it reads over any picture (4.7:1 over white) */
+  chip: 'rgba(0, 0, 0, 0.55)',
 } as const;
 
 export const pageSpecs = {

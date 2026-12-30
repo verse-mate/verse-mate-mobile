@@ -47,4 +47,5 @@ export function MockPostHogProvider({ children }: { children: ReactNode }) {
 jest.mock('posthog-react-native', () => ({
   PostHogProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
   usePostHog: () => mockPostHog,
+  PostHogMaskView: 'PostHogMaskView',
 }));

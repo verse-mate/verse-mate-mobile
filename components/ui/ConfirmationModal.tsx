@@ -6,9 +6,12 @@
  */
 
 import * as Haptics from 'expo-haptics';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import { BlurredBackdrop } from '@/components/ui/BlurredBackdrop';
+import { DialogBackdrop } from '@/components/ui/DialogBackdrop';
+import { DialogTitle } from '@/components/ui/DialogTitle';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { Private } from '@/components/ui/Private';
 import { Tappable } from '@/components/ui/Tappable';
 import { MODAL_ORIENTATIONS } from '@/constants/modal';
 import { useElevatedTheme } from '@/hooks/use-elevated-theme';
@@ -39,6 +42,8 @@ interface ConfirmationModalProps {
   icon?: IconName;
   buttons: ConfirmationButton[];
   onClose?: () => void;
+  /** Keeps the dialog out of the screen recordings: its words name a person */
+  masked?: boolean;
 }
 
 export function ConfirmationModal({
@@ -48,9 +53,11 @@ export function ConfirmationModal({
   icon = 'help-circle-outline',
   buttons,
   onClose,
+  masked = false,
 }: ConfirmationModalProps) {
   const { colors } = useElevatedTheme();
   const styles = createStyles(colors);
+  const Dialog = masked ? Private : View;
   // A dialog opens in its own window: keep it clear of the side insets (see the hook)
   const modalSideInsets = useModalSideInsets(spacing.xl);
 
@@ -78,15 +85,8 @@ export function ConfirmationModal({
     >
       <View style={[styles.backdrop, modalSideInsets]} onAccessibilityEscape={handleBackdropPress}>
         <BlurredBackdrop />
-        <Pressable
-          accessible={false}
-          focusable={false}
-          importantForAccessibility="no"
-          style={StyleSheet.absoluteFill}
-          onPress={handleBackdropPress}
-          testID="confirmation-modal-backdrop"
-        />
-        <View style={styles.dialog}>
+        <DialogBackdrop onPress={handleBackdropPress} testID="confirmation-modal-backdrop" />
+        <Dialog style={styles.dialog}>
           <View
             style={styles.iconContainer}
             accessibilityElementsHidden
@@ -95,9 +95,7 @@ export function ConfirmationModal({
             <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
           </View>
 
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
+          <DialogTitle style={styles.title}>{title}</DialogTitle>
 
           <Text style={styles.message}>{message}</Text>
 
@@ -128,7 +126,7 @@ export function ConfirmationModal({
               </Tappable>
             ))}
           </View>
-        </View>
+        </Dialog>
       </View>
     </Modal>
   );
