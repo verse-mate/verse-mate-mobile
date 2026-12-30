@@ -695,10 +695,13 @@ export function FailureLine({ message }: { message: string }) {
 export function Sheet({
   title,
   onClose,
+  scrolls = true,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** False for content that is a list with its own scroll */
+  scrolls?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -710,6 +713,10 @@ export function Sheet({
   const motion = useDrawerMotion(true, onClose);
   const close = () => motion.dismiss();
   if (!motion.mounted) return null;
+  const contentStyle = [
+    styles.sheetContent,
+    { paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap) },
+  ];
   return (
     <Modal
       supportedOrientations={MODAL_ORIENTATIONS}
@@ -732,10 +739,7 @@ export function Sheet({
         style={[
           styles.sheet,
           modalSheetSides,
-          {
-            backgroundColor: colors.backgroundElevated,
-            paddingBottom: Math.max(insets.bottom, drawerSpecs.bottomGap),
-          },
+          { backgroundColor: colors.backgroundElevated },
           floatingEdge(colors, 'bottom'),
           motion.sheetStyle,
         ]}
@@ -748,7 +752,18 @@ export function Sheet({
           closeTestID="plans-sheet-close"
         />
         <ElevatedSurface>
-          <View style={styles.sheetContent}>{children}</View>
+          {scrolls ? (
+            <ScrollView
+              style={styles.sheetScroll}
+              contentContainerStyle={contentStyle}
+              alwaysBounceVertical={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={[styles.sheetScroll, contentStyle]}>{children}</View>
+          )}
         </ElevatedSurface>
       </Animated.View>
     </Modal>
@@ -937,10 +952,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: shapeSpecs.drawerRadius,
     borderTopRightRadius: shapeSpecs.drawerRadius,
   },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
   // Callers lay out their own rows; the sheet sets the gap under the header and the drawer's
   // side margin, so nothing inside adds side padding of its own
   sheetContent: {
-    flexShrink: 1,
     paddingTop: drawerSpecs.titleToContent,
     paddingHorizontal: drawerSpecs.sidePadding,
   },

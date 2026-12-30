@@ -176,7 +176,7 @@ describe('badges view', () => {
     const started = await screen.findByTestId('plans-badge-plan_started');
     expect(within(started).getByText('1 plan')).toBeTruthy();
     expect(within(started).getByLabelText('Bronze')).toBeTruthy();
-    expect(within(started).getByText('Bronze')).toBeTruthy();
+    expect(within(started).getByText('Bronze').props.adjustsFontSizeToFit).toBe(true);
     expect(started.props.accessibilityLabel).toBe('Plan Started, Bronze, 1 plan, 2 more to Silver');
     expect(screen.queryByTestId('plans-badges-find')).toBeNull();
   });
