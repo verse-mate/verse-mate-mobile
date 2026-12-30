@@ -684,11 +684,11 @@
       "wrongDateBody": "La date de votre téléphone ne correspond pas à celle d’aujourd’hui. Réglez-la sur automatique dans les réglages, puis revenez.",
       "wrongDateAction": "Vérifiez la date de votre appareil. Elle ne correspond pas à aujourd’hui : rien n’a été enregistré.",
       "offlineAction": "Pas de connexion. Vérifiez votre accès à Internet et réessayez.",
-      "signedOutAction": "Vous avez été déconnecté(e). Reconnectez-vous, puis réessayez.",
+      "signedOutAction": "Votre session est terminée. Reconnectez-vous, puis réessayez.",
       "tooManyRequests": "Trop d’essais à la suite. Patientez un instant et réessayez.",
       "startFailed": "Impossible de commencer le plan. Rien n’a changé, réessayez.",
       "notAvailableYet": "Les plans de lecture ne sont pas encore disponibles pour ce compte.",
-      "tickFailed": "Impossible d’enregistrer votre coche. Elle a été annulée, réessayez.",
+      "tickFailed": "Impossible d’enregistrer cette lecture. La case a été décochée, réessayez.",
       "catchUpFailed": "Impossible de rattraper le retard. Les dates de votre plan n’ont pas changé, réessayez.",
       "stopFailed": "Impossible d’arrêter le plan. Il est toujours dans Mes plans, réessayez."
     },
@@ -696,9 +696,9 @@
       "goToToday": "Aller à aujourd’hui",
       "startPlan": "Commencer le plan",
       "startPlanAgain": "Recommencer le plan",
-      "goToCurrentRun": "Aller à votre lecture en cours (Jour {{day}})",
-      "earlierRun": "Ceci est une lecture précédente, conservée pour référence. Vous relisez ce plan : Jour {{day}} sur {{total}}.",
-      "finishedRun": "Cette lecture est terminée et ne peut plus être modifiée. Si vous recommencez le plan, vous repartez du Jour 1.",
+      "goToCurrentRun": "Aller à votre lecture en cours (jour {{day}})",
+      "earlierRun": "Ceci est une lecture précédente du plan, conservée pour référence. Vous le relisez : jour {{day}} sur {{total}}.",
+      "finishedRun": "Vous avez déjà terminé ce plan : il ne peut plus être modifié. Si vous le recommencez, vous repartez du jour 1.",
       "readingThisPlan": "Vous lisez ce plan. {{percent}}% terminé.",
       "credit": "Plan de {{publisher}}",
       "days": "Jours",
@@ -707,7 +707,7 @@
       "dayNumber": "Jour {{day}}",
       "showAllDays": "Voir les {{count}} jours",
       "sampleNote": "Un aperçu de ce jour. Le consulter ne commence pas le plan.",
-      "signInToStart": "Connectez-vous pour commencer {{plan}}. Le jour 1 s’ouvre dès que vous êtes connecté(e)."
+      "signInToStart": "Connectez-vous pour commencer {{plan}}. Le jour 1 s’ouvre dès votre connexion."
     },
     "day": {
       "moreOptions": "Plus d’options",
@@ -753,7 +753,7 @@
       "percentRead": "{{percent}}% lu",
       "daysFinished": "{{done}} jours terminés sur {{total}}",
       "reminderSection": "Rappel",
-      "stopNote": "Si vous l’arrêtez, le plan et ses coches sont supprimés. Vos badges et votre série restent."
+      "stopNote": "Si vous l’arrêtez, le plan et votre progression sont supprimés. Vos badges et votre série restent."
     },
     "reminder": {
       "dailyReminder": "Rappel quotidien",
@@ -780,11 +780,11 @@
       "badgeTier": "{{badge}}, {{tier}}",
       "seeCompleted": "Voir les plans terminés",
       "dayTitle": "Jour {{day}} terminé",
-      "stillToRead": "Il vous reste le Jour {{day}} à lire. Continuez par celui-ci.",
+      "stillToRead": "Il vous reste le jour {{day}} à lire. Continuez par celui-ci.",
       "daysRead": "{{done}} jours lus sur {{total}}.",
       "streak_one": "Série de {{count}} jour",
       "streak_other": "Série de {{count}} jours",
-      "continueTo": "Continuer au Jour {{day}}",
+      "continueTo": "Continuer au jour {{day}}",
       "backToPlan": "Retour au plan"
     },
     "bar": {
@@ -794,14 +794,14 @@
       "position": "{{position}} sur {{total}} dans la lecture du jour",
       "positionOtherDay": "{{position}} sur {{total}} dans la lecture de ce jour",
       "nextUp": "Suite : {{reading}}",
-      "finishDay": "Terminer le Jour {{day}}",
+      "finishDay": "Terminer le jour {{day}}",
       "nextLabel": "Suivant, marquer {{segment}} comme lu",
       "doneLabel": "Terminé, finir {{segment}}"
     },
     "devotional": {
       "title": "Méditation",
       "header": "Jour {{day}} · {{plan}}",
-      "meditation": "Réflexion",
+      "meditation": "À méditer",
       "missingTitle": "Pas de méditation pour ce jour",
       "missingBody": "Revenez au plan pour voir les lectures de ce jour."
     },
@@ -874,15 +874,15 @@
         "chaptersHeard_other": "{{count}} écoutés",
         "words_one": "{{count}} mot",
         "words_other": "{{count}} mots",
-        "startPlan": "Un plan commencé",
-        "finishPlan": "Un plan terminé",
+        "startPlan": "Commencer un plan",
+        "finishPlan": "Terminer un plan",
         "streakGoal": "{{count}} jours d’affilée",
-        "firstHighlight": "Un verset surligné",
-        "firstBookmark": "Un signet ajouté",
-        "firstNote": "Une note écrite",
-        "firstChapter": "Un chapitre lu",
-        "firstListen": "Un chapitre écouté",
-        "firstWord": "Un mot consulté"
+        "firstHighlight": "Surligner un verset",
+        "firstBookmark": "Ajouter un signet",
+        "firstNote": "Écrire une note",
+        "firstChapter": "Lire un chapitre",
+        "firstListen": "Écouter un chapitre",
+        "firstWord": "Chercher un mot"
       },
       "earnPlanStarted": "Commencez votre premier plan pour l’obtenir.",
       "earnPlanCompleted": "Terminez votre premier plan pour l’obtenir.",
@@ -894,7 +894,7 @@
       "highest": "Niveau le plus haut atteint",
       "moreToNext": "Encore {{count}} pour le niveau suivant",
       "levelsNote": "Chaque badge va de Bronze à Platine. Touchez-en un pour voir comment. Les badges de plans restent dans votre compte, même si vous arrêtez un plan.",
-      "goToDay1": "Aller au Jour 1",
+      "goToDay1": "Aller au jour 1",
       "finishedPlansTier_one": "Vous avez terminé {{count}} plan. Encore {{remaining}} pour atteindre {{tier}}.",
       "finishedPlansTier_other": "Vous avez terminé {{count}} plans. Encore {{remaining}} pour atteindre {{tier}}.",
       "finishedPlansHighest": "Vous avez terminé {{count}} plans. C’est le niveau le plus haut.",

@@ -531,16 +531,16 @@
       "tooManyRequests": "Demasiados intentos seguidos. Espera un momento e inténtalo de nuevo.",
       "startFailed": "No se pudo empezar el plan. No cambió nada, inténtalo de nuevo.",
       "tickFailed": "No se pudo guardar tu marca. Se deshizo, inténtalo de nuevo.",
-      "catchUpFailed": "No se pudo poner al día. Las fechas de tu plan no cambiaron, inténtalo de nuevo.",
+      "catchUpFailed": "No se pudo poner el plan al día. Sus fechas no cambiaron, inténtalo de nuevo.",
       "stopFailed": "No se pudo detener el plan. Sigue en Mis planes, inténtalo de nuevo."
     },
     "plan": {
       "goToToday": "Ir al día de hoy",
       "startPlan": "Empezar plan",
       "startPlanAgain": "Empezar de nuevo",
-      "goToCurrentRun": "Ir a tu lectura actual (Día {{day}})",
-      "earlierRun": "Esta es una lectura anterior, guardada como referencia. Estás leyendo este plan otra vez: Día {{day}} de {{total}}.",
-      "finishedRun": "Esta lectura está terminada y no se puede cambiar. Si empiezas el plan de nuevo, vuelves al Día 1.",
+      "goToCurrentRun": "Ir a tu lectura actual (día {{day}})",
+      "earlierRun": "Esta es una lectura anterior del plan, guardada como referencia. Lo estás leyendo otra vez: día {{day}} de {{total}}.",
+      "finishedRun": "Ya terminaste este plan y no se puede cambiar. Si lo empiezas de nuevo, vuelves al día 1.",
       "readingThisPlan": "Estás leyendo este plan. {{percent}}% terminado.",
       "credit": "Plan de {{publisher}}",
       "days": "Días",
@@ -548,7 +548,7 @@
       "dayLabel": "Día {{day}}, {{title}}",
       "dayNumber": "Día {{day}}",
       "showAllDays": "Ver los {{count}} días",
-      "sampleNote": "Una muestra de este día. Verla no empieza el plan.",
+      "sampleNote": "Una muestra de este día. Puedes verla sin empezar el plan.",
       "signInToStart": "Inicia sesión para empezar {{plan}}. El día 1 se abre en cuanto entres."
     },
     "day": {
@@ -595,7 +595,7 @@
       "percentRead": "{{percent}}% leído",
       "daysFinished": "{{done}} de {{total}} días terminados",
       "reminderSection": "Recordatorio",
-      "stopNote": "Si detienes el plan, se borran el plan y sus marcas. Tus insignias y tu racha se quedan."
+      "stopNote": "Si detienes el plan, se borran el plan y tu progreso. Tus insignias y tu racha se quedan."
     },
     "reminder": {
       "dailyReminder": "Recordatorio diario",
@@ -608,7 +608,7 @@
       "limit": "Puedes tener recordatorios para un máximo de 8 planes. Desactiva uno en los ajustes de otro plan para añadir este.",
       "keepOpening": "Los recordatorios siguen llegando si abres la app al menos una vez por semana.",
       "appsOnly": "Los recordatorios están disponibles en las apps para iOS y Android.",
-      "timeFailed": "No se pudo guardar la nueva hora, así que el recordatorio sigue a las {{time}}. Inténtalo de nuevo."
+      "timeFailed": "No se pudo guardar la nueva hora; la hora del recordatorio sigue siendo {{time}}. Inténtalo de nuevo."
     },
     "stop": {
       "title": "¿Detener este plan?",
@@ -622,11 +622,11 @@
       "badgeTier": "{{badge}}, {{tier}}",
       "seeCompleted": "Ver planes terminados",
       "dayTitle": "Día {{day}} terminado",
-      "stillToRead": "Aún te falta leer el Día {{day}}. Sigue por ahí.",
+      "stillToRead": "Aún te falta leer el día {{day}}. Sigue por ahí.",
       "daysRead": "{{done}} de {{total}} días leídos.",
       "streak_one": "Racha de {{count}} día",
       "streak_other": "Racha de {{count}} días",
-      "continueTo": "Continuar al Día {{day}}",
+      "continueTo": "Continuar al día {{day}}",
       "backToPlan": "Volver al plan"
     },
     "bar": {
@@ -636,7 +636,7 @@
       "position": "{{position}} de {{total}} en la lectura de hoy",
       "positionOtherDay": "{{position}} de {{total}} en la lectura de este día",
       "nextUp": "Sigue: {{reading}}",
-      "finishDay": "Terminar Día {{day}}",
+      "finishDay": "Terminar el día {{day}}",
       "nextLabel": "Siguiente, marcar {{segment}} como leído",
       "doneLabel": "Listo, terminar {{segment}}"
     },
@@ -672,7 +672,7 @@
       "listener": "Escucha",
       "wordStudy": "Palabras",
       "groupPlans": "Planes de lectura",
-      "groupMarks": "Tus marcas",
+      "groupMarks": "Tus anotaciones",
       "groupDeeper": "Más a fondo",
       "earnedOf": "{{earned}} de {{total}} insignias conseguidas",
       "tiers": {
@@ -719,7 +719,7 @@
         "startPlan": "Empieza un plan",
         "finishPlan": "Termina un plan",
         "streakGoal": "Lee {{count}} días seguidos",
-        "firstHighlight": "Resalta un verso",
+        "firstHighlight": "Resalta versículos",
         "firstBookmark": "Guarda uno",
         "firstNote": "Escribe una nota",
         "firstChapter": "Lee un capítulo",
@@ -736,7 +736,7 @@
       "highest": "Nivel más alto alcanzado",
       "moreToNext": "{{count}} más para el próximo nivel",
       "levelsNote": "Cada insignia va de Bronce a Platino. Toca una para ver cómo. Las insignias de planes se quedan en tu cuenta, aunque detengas un plan.",
-      "goToDay1": "Ir al Día 1",
+      "goToDay1": "Ir al día 1",
       "finishedPlansTier_one": "Has terminado {{count}} plan. Con {{remaining}} más llegas a {{tier}}.",
       "finishedPlansTier_other": "Has terminado {{count}} planes. Con {{remaining}} más llegas a {{tier}}.",
       "finishedPlansHighest": "Has terminado {{count}} planes. Es el nivel más alto.",

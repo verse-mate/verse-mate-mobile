@@ -654,7 +654,7 @@
       "emptyTitle": "Nenhum plano ainda",
       "emptyBody": "Um plano traz uma leitura curta por dia. Escolha um para começar hoje.",
       "noLongerFollowedTitle": "Você não segue mais esse plano",
-      "noLongerFollowedBody": "Ele foi encerrado em outro aparelho, então o lembrete foi desativado aqui.",
+      "noLongerFollowedBody": "Ele foi parado em outro aparelho, então o lembrete foi desativado aqui.",
       "completedEmptyTitle": "Nenhum plano concluído ainda",
       "completedEmptyBody": "Os planos que você concluir ficam aqui, com a data em que terminou.",
       "topics": "Temas",
@@ -689,16 +689,16 @@
       "startFailed": "Não foi possível começar o plano. Nada mudou, tente de novo.",
       "notAvailableYet": "Os planos de leitura ainda não estão disponíveis nesta conta.",
       "tickFailed": "Não foi possível salvar sua marcação. Ela foi desfeita, tente de novo.",
-      "catchUpFailed": "Não foi possível colocar em dia. As datas do seu plano não mudaram, tente de novo.",
-      "stopFailed": "Não foi possível encerrar o plano. Ele continua em Meus planos, tente de novo."
+      "catchUpFailed": "Não foi possível colocar o plano em dia. As datas não mudaram, tente de novo.",
+      "stopFailed": "Não foi possível parar o plano. Ele continua em Meus planos, tente de novo."
     },
     "plan": {
       "goToToday": "Ir para o dia de hoje",
       "startPlan": "Começar plano",
       "startPlanAgain": "Começar de novo",
-      "goToCurrentRun": "Ir para sua leitura atual (Dia {{day}})",
-      "earlierRun": "Esta é uma leitura anterior, guardada para consulta. Você está lendo este plano de novo: Dia {{day}} de {{total}}.",
-      "finishedRun": "Esta leitura está concluída e não pode ser alterada. Se você começar o plano de novo, volta ao Dia 1.",
+      "goToCurrentRun": "Ir para sua leitura atual (dia {{day}})",
+      "earlierRun": "Esta é uma leitura anterior do plano, guardada para consulta. Você está lendo de novo: dia {{day}} de {{total}}.",
+      "finishedRun": "Você já concluiu este plano, e ele não pode ser alterado. Se começar de novo, volta ao dia 1.",
       "readingThisPlan": "Você está lendo este plano. {{percent}}% concluído.",
       "credit": "Plano de {{publisher}}",
       "days": "Dias",
@@ -706,7 +706,7 @@
       "dayLabel": "Dia {{day}}, {{title}}",
       "dayNumber": "Dia {{day}}",
       "showAllDays": "Ver todos os {{count}} dias",
-      "sampleNote": "Uma amostra deste dia. Ver não começa o plano.",
+      "sampleNote": "Uma amostra deste dia. Você pode ver sem começar o plano.",
       "signInToStart": "Entre para começar {{plan}}. O dia 1 abre assim que você entrar."
     },
     "day": {
@@ -728,7 +728,7 @@
       "settings": "Configurações do plano",
       "catchUp": "Colocar em dia",
       "catchUpHint": "Muda suas datas para que hoje seja seu próximo dia não lido",
-      "stop": "Encerrar este plano"
+      "stop": "Parar este plano"
     },
     "catchUp": {
       "title": "Colocar em dia?",
@@ -753,7 +753,7 @@
       "percentRead": "{{percent}}% lido",
       "daysFinished": "{{done}} de {{total}} dias concluídos",
       "reminderSection": "Lembrete",
-      "stopNote": "Ao encerrar, o plano e suas marcações são removidos. Seus emblemas e sua sequência ficam."
+      "stopNote": "Se você parar, o plano e seu progresso são removidos. Seus emblemas e sua sequência ficam."
     },
     "reminder": {
       "dailyReminder": "Lembrete diário",
@@ -766,13 +766,13 @@
       "limit": "Você pode ter lembretes para até 8 planos. Desative um nas configurações de outro plano para adicionar este.",
       "keepOpening": "Os lembretes continuam chegando se você abrir o app pelo menos uma vez por semana.",
       "appsOnly": "Os lembretes estão disponíveis nos apps para iOS e Android.",
-      "timeFailed": "Não foi possível salvar o novo horário, então o lembrete continua às {{time}}. Tente de novo."
+      "timeFailed": "Não foi possível salvar o novo horário; o horário do lembrete continua sendo {{time}}. Tente de novo."
     },
     "stop": {
-      "title": "Encerrar este plano?",
+      "title": "Parar este plano?",
       "message": "Você vai perder seu progresso em {{plan}}, e o lembrete será desativado. Seus emblemas e sua sequência ficam.",
       "cancel": "Continuar lendo",
-      "confirm": "Encerrar plano"
+      "confirm": "Parar plano"
     },
     "complete": {
       "planTitle": "Plano concluído",
@@ -780,11 +780,11 @@
       "badgeTier": "{{badge}}, {{tier}}",
       "seeCompleted": "Ver planos concluídos",
       "dayTitle": "Dia {{day}} concluído",
-      "stillToRead": "Você ainda tem o Dia {{day}} para ler. Continue por ele.",
+      "stillToRead": "Você ainda tem o dia {{day}} para ler. Continue por ele.",
       "daysRead": "{{done}} de {{total}} dias lidos.",
       "streak_one": "Sequência de {{count}} dia",
       "streak_other": "Sequência de {{count}} dias",
-      "continueTo": "Continuar para o Dia {{day}}",
+      "continueTo": "Continuar para o dia {{day}}",
       "backToPlan": "Voltar ao plano"
     },
     "bar": {
@@ -794,7 +794,7 @@
       "position": "{{position}} de {{total}} na leitura de hoje",
       "positionOtherDay": "{{position}} de {{total}} na leitura deste dia",
       "nextUp": "A seguir: {{reading}}",
-      "finishDay": "Concluir Dia {{day}}",
+      "finishDay": "Concluir o dia {{day}}",
       "nextLabel": "Próxima, marcar {{segment}} como lido",
       "doneLabel": "Pronto, concluir {{segment}}"
     },
@@ -830,7 +830,7 @@
       "listener": "Escuta",
       "wordStudy": "Palavras",
       "groupPlans": "Planos de leitura",
-      "groupMarks": "Suas marcações",
+      "groupMarks": "Suas anotações",
       "groupDeeper": "Indo mais fundo",
       "earnedOf": "{{earned}} de {{total}} emblemas conquistados",
       "tiers": {
@@ -877,7 +877,7 @@
         "startPlan": "Comece um plano",
         "finishPlan": "Conclua um plano",
         "streakGoal": "Leia {{count}} dias seguidos",
-        "firstHighlight": "Destaque um verso",
+        "firstHighlight": "Destaque versículos",
         "firstBookmark": "Salve um favorito",
         "firstNote": "Escreva uma nota",
         "firstChapter": "Leia um capítulo",
@@ -893,8 +893,8 @@
       "levelFinished_other": "Nível {{level}} · {{count}} planos concluídos",
       "highest": "Nível mais alto alcançado",
       "moreToNext": "Mais {{count}} para o próximo nível",
-      "levelsNote": "Cada emblema vai de Bronze a Platina. Toque em um para ver como. Os emblemas de planos ficam na sua conta, mesmo que você encerre um plano.",
-      "goToDay1": "Ir para o Dia 1",
+      "levelsNote": "Cada emblema vai de Bronze a Platina. Toque em um para ver como. Os emblemas de planos ficam na sua conta, mesmo que você pare um plano.",
+      "goToDay1": "Ir para o dia 1",
       "finishedPlansTier_one": "Você concluiu {{count}} plano. Com mais {{remaining}}, chega a {{tier}}.",
       "finishedPlansTier_other": "Você concluiu {{count}} planos. Com mais {{remaining}}, chega a {{tier}}.",
       "finishedPlansHighest": "Você concluiu {{count}} planos. É o nível mais alto.",
