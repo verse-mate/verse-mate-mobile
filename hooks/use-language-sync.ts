@@ -1,44 +1,72 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { AppState } from 'react-native';
+import { cacheAccountLanguage, useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { notifyLanguageChanged } from '@/hooks/use-preferred-language';
 import { syncWidgetStrings } from '@/hooks/use-shared-widget-prefs';
+import { getAccessToken } from '@/lib/auth/token-storage';
 import { changeLanguage } from '@/lib/i18n';
 import { patchUserPreferences } from '@/src/api/generated/sdk.gen';
 
 const LANGUAGE_KEY = '@versemate:preferred_language';
 const UNSENT_KEY = `${LANGUAGE_KEY}:unsent`;
 const SIGNED_OUT = 'signed-out';
+const REQUEST_TIMEOUT_MS = 20_000;
 
-async function applyLanguage(languageCode: string): Promise<void> {
-  await AsyncStorage.setItem(LANGUAGE_KEY, languageCode);
+async function showLanguage(languageCode: string): Promise<void> {
   notifyLanguageChanged();
   await changeLanguage(languageCode);
   void syncWidgetStrings(languageCode);
 }
 
 export async function chooseLanguage(languageCode: string, userId: string | null): Promise<void> {
-  await AsyncStorage.setItem(UNSENT_KEY, userId ?? SIGNED_OUT);
-  await applyLanguage(languageCode);
+  await AsyncStorage.multiSet([
+    [LANGUAGE_KEY, languageCode],
+    [UNSENT_KEY, userId ?? SIGNED_OUT],
+  ]);
+  await showLanguage(languageCode);
+}
+
+export const forgetUnsentLanguage = () => AsyncStorage.removeItem(UNSENT_KEY);
+
+async function readChoice() {
+  const [[, chosen], [, chosenBy]] = await AsyncStorage.multiGet([LANGUAGE_KEY, UNSENT_KEY]);
+  return { chosen, chosenBy };
+}
+
+async function saveToAccount(languageCode: string, token: string): Promise<void> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const { error } = await patchUserPreferences({
+      body: { preferred_language: languageCode },
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    });
+    if (error) throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 let sending: Promise<unknown> = Promise.resolve();
 
 export function sendUnsentLanguage(userId: string): Promise<boolean> {
+  const sessionToken = getAccessToken();
   const send = async () => {
-    const chosenBy = await AsyncStorage.getItem(UNSENT_KEY);
+    const { chosen, chosenBy } = await readChoice();
     if (!chosenBy) return false;
-    const chosen = await AsyncStorage.getItem(LANGUAGE_KEY);
     if (!chosen || (chosenBy !== SIGNED_OUT && chosenBy !== userId)) {
-      await AsyncStorage.removeItem(UNSENT_KEY);
+      await forgetUnsentLanguage();
       return false;
     }
-    const { error } = await patchUserPreferences({ body: { preferred_language: chosen } });
-    if (error) throw error;
-    if ((await AsyncStorage.getItem(LANGUAGE_KEY)) === chosen) {
-      await AsyncStorage.removeItem(UNSENT_KEY);
-    }
+    const token = await sessionToken;
+    if (!token) throw new Error('No session to save the language with');
+    await saveToAccount(chosen, token);
+    await cacheAccountLanguage(userId, chosen);
+    const now = await readChoice();
+    if (now.chosen === chosen && now.chosenBy === chosenBy) await forgetUnsentLanguage();
     return true;
   };
   const turn = sending.then(send, send);
@@ -60,9 +88,21 @@ export function useLanguageSync(): void {
     settledFor.current = userId;
     if (!userId) return;
     const settle = async () => {
-      if (await sendUnsentLanguage(userId)) await restoreSession();
-      else if (sessionStarts && accountLanguage) await applyLanguage(accountLanguage);
+      const sentNow = await sendUnsentLanguage(userId);
+      if (settledFor.current !== userId) return;
+      if (sentNow) {
+        await restoreSession();
+      } else if (sessionStarts && accountLanguage) {
+        await AsyncStorage.setItem(LANGUAGE_KEY, accountLanguage);
+        await showLanguage(accountLanguage);
+      }
     };
-    settle().catch((error) => console.warn('[language] Could not settle the language:', error));
+    const settleAndReport = () =>
+      settle().catch((error) => console.warn('[language] Could not settle the language:', error));
+    void settleAndReport();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void settleAndReport();
+    });
+    return () => subscription.remove();
   }, [userId, isOnline]);
 }

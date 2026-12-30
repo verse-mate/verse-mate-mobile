@@ -1,24 +1,35 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { renderHook, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
-import { chooseLanguage, useLanguageSync } from '@/hooks/use-language-sync';
+import { chooseLanguage, sendUnsentLanguage, useLanguageSync } from '@/hooks/use-language-sync';
+import { getAccessToken } from '@/lib/auth/token-storage';
 import { i18n } from '@/lib/i18n';
 import { patchUserPreferences } from '@/src/api/generated/sdk.gen';
 
-jest.mock('@/contexts/AuthContext', () => ({ useAuth: jest.fn() }));
+jest.mock('@/contexts/AuthContext', () => ({
+  ...jest.requireActual('@/contexts/AuthContext'),
+  useAuth: jest.fn(),
+}));
 jest.mock('@/contexts/OfflineContext', () => ({ useOfflineContext: jest.fn() }));
+jest.mock('@/lib/auth/token-storage', () => ({
+  ...jest.requireActual('@/lib/auth/token-storage'),
+  getAccessToken: jest.fn(),
+}));
 jest.mock('@/src/api/generated/sdk.gen', () => ({ patchUserPreferences: jest.fn() }));
 
 const KEY = '@versemate:preferred_language';
 const patch = patchUserPreferences as unknown as jest.Mock;
 const restoreSession = jest.fn();
 
-const signedIn = (id: string | null, language: string | null = null) =>
+const signedIn = (id: string | null, language: string | null = null) => {
+  (getAccessToken as jest.Mock).mockResolvedValue(id && `token-of-${id}`);
   (useAuth as jest.Mock).mockReturnValue({
     user: id ? { id, preferred_language: language } : null,
     restoreSession,
   });
+};
 const online = (isOnline: boolean) =>
   (useOfflineContext as jest.Mock).mockReturnValue({ isOnline });
 const sent = () => patch.mock.calls.map(([call]) => call.body.preferred_language);
@@ -94,6 +105,77 @@ describe('useLanguageSync', () => {
     renderHook(() => useLanguageSync());
     await waitFor(() => expect(i18n.language).toBe('pt-BR'));
     expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('keeps a sent choice when the next start only has the saved profile', async () => {
+    const saved = 'versemate_cached_user';
+    await AsyncStorage.setItem(saved, JSON.stringify({ id: 'ana', preferred_language: 'en-US' }));
+    signedIn('ana', 'en-US');
+    await chooseLanguage('es-MX', 'ana');
+    await sendUnsentLanguage('ana');
+    const profile = JSON.parse((await AsyncStorage.getItem(saved)) ?? '{}');
+    signedIn(profile.id, profile.preferred_language);
+    renderHook(() => useLanguageSync());
+    await settled();
+    expect(i18n.language).toBe('es-MX');
+    expect(await AsyncStorage.getItem(KEY)).toBe('es-MX');
+  });
+
+  it('sends a choice that failed again when the app comes back to the front', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    patch.mockResolvedValueOnce({ error: { message: 'Bad gateway' } });
+    await chooseLanguage('es-MX', 'ana');
+    signedIn('ana', 'en-US');
+    renderHook(() => useLanguageSync());
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await settled();
+    expect(restoreSession).not.toHaveBeenCalled();
+    listen.mock.calls.at(-1)?.[1]('active');
+    await waitFor(() => expect(restoreSession).toHaveBeenCalledTimes(1));
+    expect(sent()).toEqual(['es-MX', 'es-MX']);
+  });
+
+  it("never sends a waiting choice with the next account's session", async () => {
+    let dropConnection = (_: Error) => {};
+    patch.mockReturnValueOnce(
+      new Promise((_, reject) => {
+        dropConnection = reject;
+      })
+    );
+    await chooseLanguage('es-MX', 'ana');
+    signedIn('ana', 'en-US');
+    const { rerender } = renderHook(() => useLanguageSync());
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    online(false);
+    rerender({});
+    signedIn('rui', 'pt-BR');
+    online(true);
+    rerender({});
+    dropConnection(new TypeError('Network request failed'));
+    await waitFor(() => expect(i18n.language).toBe('pt-BR'));
+    const sessions = patch.mock.calls.map(([call]) => call.headers.Authorization);
+    expect(new Set(sessions)).toEqual(new Set(['Bearer token-of-ana']));
+  });
+
+  it('gives up on a send that never answers, and keeps the choice', async () => {
+    jest.useFakeTimers();
+    try {
+      patch.mockImplementationOnce(
+        ({ signal }: { signal: AbortSignal }) =>
+          new Promise((_, reject) => {
+            signal.addEventListener('abort', () => reject(new Error('Aborted')));
+          })
+      );
+      signedIn('ana', 'en-US');
+      await chooseLanguage('es-MX', 'ana');
+      const first = sendUnsentLanguage('ana').catch((error) => error.message);
+      await jest.advanceTimersByTimeAsync(20_000);
+      expect(await first).toBe('Aborted');
+      expect(await sendUnsentLanguage('ana')).toBe(true);
+      expect(sent()).toEqual(['es-MX', 'es-MX']);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('does not write to an account that never chose a language', async () => {

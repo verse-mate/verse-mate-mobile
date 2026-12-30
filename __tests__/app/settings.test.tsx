@@ -46,6 +46,9 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('@/contexts/AuthContext');
+jest.mock('@/lib/auth/token-storage', () => ({
+  getAccessToken: jest.fn(async () => 'session-token'),
+}));
 jest.mock('@/contexts/OfflineContext', () => ({
   useOfflineContext: jest.fn().mockReturnValue({
     commentaryInfo: [],
@@ -602,9 +605,9 @@ describe('SettingsScreen', () => {
       render(page());
       await pickSpanish();
       await waitFor(() =>
-        expect(mockPatchUserPreferences).toHaveBeenCalledWith({
-          body: { preferred_language: 'es-MX' },
-        })
+        expect(mockPatchUserPreferences).toHaveBeenCalledWith(
+          expect.objectContaining({ body: { preferred_language: 'es-MX' } })
+        )
       );
       mockUseAuth.mockReturnValue({ ...mockUseAuth(), restoreSession: jest.fn() });
       screen.rerender(page());
