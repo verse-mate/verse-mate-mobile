@@ -352,7 +352,7 @@ function BadgeDetailsBody({ tile }: { tile: Tile }) {
         <BadgeMedal kind={tile.kind} tier={tier} size={BADGE_HERO_SIZE} />
         <Text
           accessibilityRole="header"
-          style={[text.title, styles.heroTier, { color: colors.textPrimary }]}
+          style={[text.title, styles.center, styles.heroTier, { color: colors.textPrimary }]}
         >
           {tierName(t, tier) ?? t('reading_plans.badges.notEarned')}
         </Text>

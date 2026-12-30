@@ -97,19 +97,23 @@ export function ConfirmationModal({
           testID="confirmation-modal-backdrop"
         />
         <View style={styles.dialog}>
-          <View
-            style={styles.iconContainer}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
+          <ScrollView
+            style={styles.words}
+            contentContainerStyle={styles.wordsContent}
+            alwaysBounceVertical={false}
           >
-            <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
-          </View>
+            <View
+              style={styles.iconContainer}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Icon name={icon} size={iconSizes.empty} color={colors.goldText} />
+            </View>
 
-          <Text style={styles.title} accessibilityRole="header">
-            {title}
-          </Text>
+            <Text style={styles.title} accessibilityRole="header">
+              {title}
+            </Text>
 
-          <ScrollView style={styles.messageScroll}>
             <Text style={styles.message}>{message}</Text>
           </ScrollView>
 
@@ -175,7 +179,8 @@ const createStyles = (colors: ReturnType<typeof getColors>) =>
       marginBottom: spacing.sm,
       textAlign: 'center',
     },
-    messageScroll: { flexGrow: 0, flexShrink: 1, alignSelf: 'stretch' },
+    words: { flexGrow: 0, flexShrink: 1, alignSelf: 'stretch' },
+    wordsContent: { alignItems: 'center' },
     message: {
       ...typography.body,
       color: colors.textSecondary,
