@@ -1,17 +1,16 @@
 /**
  * usePreferredLanguage Hook
  *
- * Returns the user's preferred language, with offline support.
- * When offline, the user can change their language in settings,
- * which gets saved to AsyncStorage. This hook reads from that
- * store so commentary/explanation hooks pick up the change immediately.
+ * Returns the language this device shows: the latest choice made in settings,
+ * or the account's language, both kept in AsyncStorage by `use-language-sync`.
+ * Commentary/explanation hooks read it here, so they pick up a change immediately.
  *
  * Uses a module-level subscriber pattern so that when settings
  * calls `notifyLanguageChanged()`, all mounted consumers re-read
  * the stored value without needing navigation focus events.
  *
  * Priority:
- * 1. Offline-stored preference (AsyncStorage) — takes precedence when set
+ * 1. The language stored on this device (AsyncStorage)
  * 2. User session preference (auth token)
  * 3. Fallback: 'en-US'
  */

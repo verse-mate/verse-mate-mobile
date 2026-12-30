@@ -81,6 +81,12 @@ async function saveCachedUser(user: unknown): Promise<void> {
   }
 }
 
+export async function cacheAccountLanguage(userId: string, languageCode: string): Promise<void> {
+  const cached = await getCachedUser<User>();
+  if (cached?.id !== userId) return;
+  await saveCachedUser({ ...cached, preferred_language: languageCode });
+}
+
 /**
  * User type from GetAuthSession response
  * Extended with SSO and profile picture fields

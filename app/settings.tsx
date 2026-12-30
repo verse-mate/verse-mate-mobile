@@ -55,8 +55,10 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
 import { useBibleVersion } from '@/hooks/use-bible-version';
-import { notifyLanguageChanged } from '@/hooks/use-preferred-language';
+import { chooseLanguage, sendUnsentLanguage } from '@/hooks/use-language-sync';
+import { usePreferredLanguage } from '@/hooks/use-preferred-language';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
+import { i18n } from '@/lib/i18n';
 import {
   disableDailyVerseNotifications,
   enableDailyVerseNotifications,
@@ -65,11 +67,7 @@ import {
   getDailyVerseNotificationEnabledCached,
   isDailyVerseNotificationEnabled,
 } from '@/lib/notifications/push-token-storage';
-import {
-  getBibleLanguages,
-  patchUserPreferences,
-  putAuthProfile,
-} from '@/src/api/generated/sdk.gen';
+import { getBibleLanguages, putAuthProfile } from '@/src/api/generated/sdk.gen';
 import {
   controlSpecs,
   fieldSurfaceOf,
@@ -169,7 +167,7 @@ export default function SettingsScreen() {
   const [showVersionPicker, setShowVersionPicker] = useState(false);
 
   // Language preferences state
-  const [selectedLanguage, setSelectedLanguage] = useState(user?.preferred_language || 'en-US');
+  const selectedLanguage = usePreferredLanguage();
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const [availableLanguages, setAvailableLanguages] = useState<Language[]>([]);
 
@@ -253,31 +251,10 @@ export default function SettingsScreen() {
     }, [isAuthenticated, isDeviceOffline])
   );
 
-  // Update form fields when user session changes
-  // biome-ignore lint/correctness/useExhaustiveDependencies: isOffline intentionally included to re-run effect when connectivity changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the fields follow the session, not every render
   useEffect(() => {
-    const loadPersistedLanguage = async () => {
-      // Always try AsyncStorage first (works for both offline and logged-out users)
-      try {
-        const storedLang = await AsyncStorage.getItem('@versemate:preferred_language');
-        if (storedLang) {
-          setSelectedLanguage(storedLang);
-          if (user) syncProfileFields(user);
-          return;
-        }
-      } catch (error) {
-        if (__DEV__) console.warn('Failed to load persisted language:', error);
-      }
-
-      // Fall back to user's preferred language from session
-      if (user) {
-        syncProfileFields(user);
-        setSelectedLanguage(user.preferred_language || 'en-US');
-      }
-    };
-
-    loadPersistedLanguage();
-  }, [user, isDeviceOffline]);
+    if (user) syncProfileFields(user);
+  }, [user]);
 
   // Build offline fallback languages from downloaded commentary/topic data
   const getOfflineLanguages = useCallback((): Language[] => {
@@ -414,34 +391,6 @@ export default function SettingsScreen() {
     downloadedTopicLanguages,
   ]);
 
-  // Sync offline-stored language to backend when coming back online
-  useEffect(() => {
-    const syncOfflineLanguage = async () => {
-      if (!isDeviceOffline && isAuthenticated) {
-        try {
-          const storedLang = await AsyncStorage.getItem('@versemate:preferred_language');
-          // If there's a stored language and it's different from the user's current preference, sync it
-          if (storedLang && storedLang !== user?.preferred_language) {
-            const { error } = await patchUserPreferences({
-              body: { preferred_language: storedLang },
-            });
-
-            if (!error) {
-              // Clear the offline storage after successful sync
-              await AsyncStorage.removeItem('@versemate:preferred_language');
-              // No token refresh needed per D-005 — restoreSession() picks up new claims.
-              await restoreSession();
-            }
-          }
-        } catch (error) {
-          if (__DEV__) console.warn('Failed to sync offline language preference:', error);
-        }
-      }
-    };
-
-    syncOfflineLanguage();
-  }, [isDeviceOffline, isAuthenticated, user?.preferred_language, restoreSession]);
-
   const hasProfileChanges = () => {
     const synced = syncedProfileRef.current;
     const edited = (value: string, accountValue: string, syncedValue: string) =>
@@ -568,7 +517,6 @@ export default function SettingsScreen() {
 
   const handleLanguageChange = async (languageCode: string) => {
     try {
-      setSelectedLanguage(languageCode);
       setShowLanguagePicker(false);
 
       // Invalidate queries to refresh content in new language
@@ -588,19 +536,10 @@ export default function SettingsScreen() {
         },
       });
 
-      // Always persist to AsyncStorage (for offline, logged-out, and as cache)
-      await AsyncStorage.setItem('@versemate:preferred_language', languageCode);
-      notifyLanguageChanged();
+      await chooseLanguage(languageCode, user?.id ?? null);
 
-      // When authenticated and online, also sync to backend
-      if (isAuthenticated && !isDeviceOffline) {
-        const { error } = await patchUserPreferences({
-          body: { preferred_language: languageCode },
-        });
-
-        if (error) {
-          throw error;
-        }
+      if (user && !isDeviceOffline) {
+        await sendUnsentLanguage(user.id);
 
         // Per D-005, no token refresh — restoreSession() pulls fresh claims (e.g. language).
         // Small delay to ensure backend DB consistency before re-fetching.
@@ -609,7 +548,7 @@ export default function SettingsScreen() {
       }
     } catch (error) {
       console.error('Failed to save language preference:', error);
-      showToast(t('settings.errors.save_language'), { kind: 'error' });
+      showToast(i18n.t('settings.errors.save_language'), { kind: 'error' });
     }
   };
 

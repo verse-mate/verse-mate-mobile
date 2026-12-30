@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { usePostHog } from 'posthog-react-native';
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { forgetUnsentLanguage } from '@/hooks/use-language-sync';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import { getAccessToken } from '@/lib/auth/token-storage';
 import { deleteBadgeActivity } from '@/lib/badges/activity';
@@ -80,6 +81,7 @@ export function useDeleteAccount() {
       if (user) {
         await deleteBadgeActivity(user.id);
         await forgetMemorizeList(user.id);
+        await forgetUnsentLanguage();
       }
       await logout();
 

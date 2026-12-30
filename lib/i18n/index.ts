@@ -3,10 +3,10 @@
  *
  * Per spec feat-mobile-ui-i18n (D-016): mobile UI strings externalized via
  * i18next + react-i18next. Locale resolved per priority:
- *   1. AsyncStorage `@versemate:preferred_language` (user's settings choice)
- *   2. Authenticated user's `preferred_language`
- *   3. Device locale via `expo-localization`
- *   4. Fallback: 'en'
+ *   1. AsyncStorage `@versemate:preferred_language`: the latest choice, kept in step with
+ *      the account's `preferred_language` by `hooks/use-language-sync`
+ *   2. Device locale via `expo-localization`
+ *   3. Fallback: 'en'
  *
  * Supported locales: en, es, fr, de, pt. All catalogs bundled statically.
  */

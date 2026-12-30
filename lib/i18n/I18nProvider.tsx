@@ -7,8 +7,7 @@
  *   1. AsyncStorage `@versemate:preferred_language` (user's settings choice)
  *   2. Device locale via `expo-localization`
  *   3. 'en' fallback
- * - Subscribe to language changes triggered by settings (`notifyLanguageChanged`)
- *   so all `t()` consumers re-render
+ * - Later changes (Settings, the account's language) come from `hooks/use-language-sync`
  *
  * Suspense disabled (sync resources today). Children render immediately even
  * before init completes — i18next's t() returns the key as a graceful fallback
@@ -72,13 +71,4 @@ export function I18nProvider({ children }: Props) {
   }
 
   return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
-}
-
-/**
- * Programmatic locale switch (used by settings language picker).
- * Persists to AsyncStorage and updates i18next.
- */
-export async function setActiveLocale(languageCode: string): Promise<void> {
-  await AsyncStorage.setItem(PREFERRED_LANGUAGE_KEY, languageCode);
-  await changeLanguage(languageCode);
 }

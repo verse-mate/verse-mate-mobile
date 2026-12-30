@@ -13,6 +13,7 @@
  * - Navigation
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -45,6 +46,9 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('@/contexts/AuthContext');
+jest.mock('@/lib/auth/token-storage', () => ({
+  getAccessToken: jest.fn(async () => 'session-token'),
+}));
 jest.mock('@/contexts/OfflineContext', () => ({
   useOfflineContext: jest.fn().mockReturnValue({
     commentaryInfo: [],
@@ -52,6 +56,10 @@ jest.mock('@/contexts/OfflineContext', () => ({
     downloadedCommentaryLanguages: [],
     downloadedTopicLanguages: [],
   }),
+}));
+const mockShowToast = jest.fn();
+jest.mock('@/contexts/ToastContext', () => ({
+  useToast: () => ({ showToast: mockShowToast }),
 }));
 jest.mock('@/hooks/use-bible-version');
 jest.mock('@/services/offline', () => ({
@@ -145,7 +153,7 @@ const mockGetBibleLanguages = sdk.getBibleLanguages as jest.MockedFunction<
   typeof sdk.getBibleLanguages
 >;
 const mockPutAuthProfile = sdk.putAuthProfile as jest.MockedFunction<typeof sdk.putAuthProfile>;
-const _mockPatchUserPreferences = sdk.patchUserPreferences as jest.MockedFunction<
+const mockPatchUserPreferences = sdk.patchUserPreferences as jest.MockedFunction<
   typeof sdk.patchUserPreferences
 >;
 
@@ -534,6 +542,113 @@ describe('SettingsScreen', () => {
       renderWithProviders(<SettingsScreen />);
 
       expect(screen.queryByText('Language Preferences')).toBeTruthy();
+    });
+  });
+
+  describe('Choosing a language', () => {
+    const KEY = '@versemate:preferred_language';
+    const spanish = {
+      language_code: 'es-MX',
+      name: 'Mexican Spanish',
+      native_name: 'Español de México',
+      explanation_count: 5,
+    };
+
+    const offline = useOfflineContext as jest.Mock;
+    const offlineDefault = offline();
+
+    beforeEach(() => {
+      jest.useRealTimers();
+      offline.mockReturnValue({ ...offlineDefault, isOnline: true });
+      i18next.addResourceBundle('es', 'translation', es, true, true);
+      mockGetBibleLanguages.mockResolvedValue({
+        data: [
+          {
+            language_code: 'en-US',
+            name: 'English',
+            native_name: 'English',
+            explanation_count: 10,
+          },
+          spanish,
+        ],
+        error: undefined,
+        request: {} as Request,
+        response: {} as Response,
+      });
+      mockPatchUserPreferences.mockResolvedValue({ data: {}, error: undefined } as never);
+    });
+
+    afterEach(async () => {
+      offline.mockReturnValue(offlineDefault);
+      await AsyncStorage.removeItem(KEY);
+      await AsyncStorage.removeItem(`${KEY}:unsent`);
+      await act(async () => {
+        await i18next.changeLanguage('en');
+      });
+    });
+
+    const pickSpanish = async () => {
+      fireEvent.press(await screen.findByText('English'));
+      fireEvent.press(await screen.findByText('Español (Spanish)'));
+    };
+
+    it('changes the words of the app at once', async () => {
+      let answer = (_: { data: object; error: undefined }) => {};
+      mockPatchUserPreferences.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }) as never
+      );
+      renderWithProviders(<SettingsScreen />);
+      await pickSpanish();
+      expect(await screen.findByText(es.settings.language_preferences)).toBeTruthy();
+      expect(await screen.findByText('Español (Spanish)')).toBeTruthy();
+      answer({ data: {}, error: undefined });
+    });
+
+    it('keeps a choice made offline for the account of the reader who made it', async () => {
+      offline.mockReturnValue({ ...offlineDefault, isOnline: false, isDeviceOffline: true });
+      renderWithProviders(<SettingsScreen />);
+      await pickSpanish();
+      expect(await screen.findByText(es.settings.language_preferences)).toBeTruthy();
+      expect(await AsyncStorage.getItem(`${KEY}:unsent`)).toBe(mockUser.id);
+      expect(mockPatchUserPreferences).not.toHaveBeenCalled();
+    });
+
+    it('says so when the account refuses the choice, and keeps it to send again', async () => {
+      mockPatchUserPreferences.mockResolvedValueOnce({ error: { message: 'down' } } as never);
+      renderWithProviders(<SettingsScreen />);
+      await pickSpanish();
+      await waitFor(() =>
+        expect(mockShowToast).toHaveBeenCalledWith(es.settings.errors.save_language, {
+          kind: 'error',
+        })
+      );
+      expect(await AsyncStorage.getItem(`${KEY}:unsent`)).toBe(mockUser.id);
+    });
+
+    it('stays on the device after the account has it', async () => {
+      const page = () => (
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <SettingsScreen />
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      );
+      render(page());
+      await pickSpanish();
+      await waitFor(() =>
+        expect(mockPatchUserPreferences).toHaveBeenCalledWith(
+          expect.objectContaining({ body: { preferred_language: 'es-MX' } })
+        )
+      );
+      mockUseAuth.mockReturnValue({ ...mockUseAuth(), restoreSession: jest.fn() });
+      screen.rerender(page());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(await AsyncStorage.getItem(KEY)).toBe('es-MX');
+      expect(mockPatchUserPreferences).toHaveBeenCalledTimes(1);
     });
   });
 
