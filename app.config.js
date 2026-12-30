@@ -155,6 +155,23 @@ const config = {
         ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: [
+          {
+            scheme: 'https',
+            host: 'app.versemate.org',
+            path: '/plans',
+          },
+          {
+            scheme: 'https',
+            host: 'app.versemate.org',
+            pathPrefix: '/plans/',
+          },
+        ],
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
     ],
   },
   web: {
