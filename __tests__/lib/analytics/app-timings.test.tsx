@@ -331,6 +331,7 @@ describe('answers from the API', () => {
       return json({});
     });
     changeAppState('background');
+    clock += 1;
     await ask(async () => {
       clock += 60_000;
       changeAppState('active');
