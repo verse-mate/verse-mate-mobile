@@ -19,8 +19,8 @@ function normalizeBookName(bookName: string): string {
   // Handle common book name variations
   const bookNameMap: Record<string, string> = {
     Psalm: 'Psalms',
-    'Song of Solomon': 'Song of Songs',
-    'Song of Song': 'Song of Songs',
+    'Song of Songs': 'Song of Solomon',
+    'Song of Song': 'Song of Solomon',
     '1 Corinthian': '1 Corinthians',
     '2 Corinthian': '2 Corinthians',
     '1 Thessalonian': '1 Thessalonians',

@@ -103,6 +103,9 @@ export function getBookByName(name: string): BibleBook | undefined {
   if (normalizedName.toLowerCase() === 'psalm') {
     return BIBLE_BOOKS.find((b) => b.name === 'Psalms');
   }
+  if (normalizedName.toLowerCase() === 'song of songs') {
+    return BIBLE_BOOKS.find((b) => b.name === 'Song of Solomon');
+  }
 
   return BIBLE_BOOKS.find((b) => b.name.toLowerCase() === normalizedName.toLowerCase());
 }
