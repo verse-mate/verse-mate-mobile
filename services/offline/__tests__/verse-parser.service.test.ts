@@ -1,4 +1,4 @@
-import { getSpecificVerses } from '../sqlite-manager';
+import { getLocalBibleChapter, getSpecificVerses } from '../sqlite-manager';
 import { parseAndInjectVerses } from '../verse-parser.service';
 
 // Mock sqlite-manager
@@ -89,4 +89,24 @@ describe('verse-parser.service', () => {
       '> Shout for joy, O daughter of Zion!\n\nand also Some of the people said....'
     );
   });
+
+  it.each(['Song of Solomon', 'Song of Songs', 'Song of Song'])(
+    'quotes the book when a study calls it %s',
+    async (name) => {
+      (getSpecificVerses as jest.Mock).mockResolvedValue([{ verse_number: 1, text: 'Verse 1' }]);
+      (getLocalBibleChapter as jest.Mock).mockResolvedValue([
+        { verse_number: 1, text: 'Chapter 2' },
+      ]);
+
+      const result = await parseAndInjectVerses(
+        `{verse:${name} 1:1} and {chapter:${name} 2}`,
+        'NASB1995',
+        { includeVerseNumbers: false }
+      );
+
+      expect(getSpecificVerses).toHaveBeenCalledWith('NASB1995', 'Song of Solomon', 1, [1]);
+      expect(getLocalBibleChapter).toHaveBeenCalledWith('NASB1995', 22, 2);
+      expect(result).toBe('Verse 1 and Chapter 2');
+    }
+  );
 });
