@@ -5,6 +5,7 @@ import { cacheAccountLanguage, useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { notifyLanguageChanged } from '@/hooks/use-preferred-language';
 import { syncWidgetStrings } from '@/hooks/use-shared-widget-prefs';
+import { timeLimitReached } from '@/lib/analytics/app-timings';
 import { getAccessToken } from '@/lib/auth/token-storage';
 import { changeLanguage } from '@/lib/i18n';
 import { patchUserPreferences } from '@/src/api/generated/sdk.gen';
@@ -37,7 +38,7 @@ async function readChoice() {
 
 async function saveToAccount(languageCode: string, token: string): Promise<void> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(timeLimitReached()), REQUEST_TIMEOUT_MS);
   try {
     const { error } = await patchUserPreferences({
       body: { preferred_language: languageCode },

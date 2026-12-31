@@ -54,7 +54,8 @@ export const getSupportMessages = async (conversationId: string) => {
     unknown,
     false
   >({
-    url: `/support/conversations/${conversationId}/messages`,
+    url: '/support/conversations/{id}/messages',
+    path: { id: conversationId },
   });
 };
 
@@ -67,7 +68,8 @@ export const postSupportMessage = async (conversationId: string, text: string) =
     unknown,
     false
   >({
-    url: `/support/conversations/${conversationId}/messages`,
+    url: '/support/conversations/{id}/messages',
+    path: { id: conversationId },
     body: { text },
   });
 };

@@ -11,6 +11,7 @@
  * Interceptors are implemented using the client's middleware system.
  */
 
+import { timeAnswers } from '@/lib/analytics/app-timings';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import { client } from '@/src/api/generated/client.gen';
 import type { ResolvedRequestOptions } from '@/src/api/generated/client/types.gen';
@@ -153,6 +154,7 @@ const fetchNamingFailures = (request: Request): Promise<Response> =>
 export function setupClientInterceptors(): void {
   client.setConfig({ baseUrl: resolveApiBaseUrl() });
   client.setConfig({ fetch: fetchNamingFailures as typeof fetch });
+  timeAnswers(client);
 
   // Add request interceptor for token injection
   client.interceptors.request.use(requestInterceptor);

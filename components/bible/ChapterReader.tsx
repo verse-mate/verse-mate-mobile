@@ -153,6 +153,7 @@ interface ChapterReaderProps {
     sectionPositions: Record<number, number>,
     sectionLayouts: Record<number, { y: number; height: number }>
   ) => void;
+  onTextShown?: () => void;
   /**
    * Register the rendered React Native View for a verse section in the By Line
    * explanation tab. The parent uses `measureLayout` against its ScrollView ref
@@ -289,6 +290,7 @@ export function ChapterReader({
   explanationsOnly = false,
   hideChapterTitle = false,
   onContentLayout,
+  onTextShown,
   onByLineSectionRegister,
   onOpenNotes,
   filteredHighlights,
@@ -778,6 +780,7 @@ export function ChapterReader({
    * so the lexicon popover's positioning code is untouched by the swap.
    */
   const handleNativeTextLayout = (groupKey: string, lines: TextLineLayout[]) => {
+    onTextShown?.();
     paragraphLineLayoutsRef.current.set(
       groupKey,
       lines.map((line) => ({
@@ -1058,6 +1061,7 @@ export function ChapterReader({
    * Handle text layout event to capture line positions
    */
   const handleTextLayout = (groupKey: string, event: TextLayoutEvent) => {
+    onTextShown?.();
     const { lines } = event.nativeEvent;
     let charOffset = 0;
     const lineInfo = lines.map((line) => {

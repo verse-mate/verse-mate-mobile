@@ -401,6 +401,8 @@ describe('AuthContext', () => {
       });
       expect(done).toBe(true);
       expect(mockTokenStorage.clearTokens).toHaveBeenCalled();
+      const signal = mockPostAuthLogout.mock.calls.at(-1)?.[0]?.signal;
+      expect(signal?.reason).toMatchObject({ name: 'TimeoutError' });
     } finally {
       jest.useRealTimers();
     }

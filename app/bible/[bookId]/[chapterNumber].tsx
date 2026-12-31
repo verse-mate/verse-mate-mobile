@@ -91,6 +91,7 @@ import { useDeviceInfo } from '@/hooks/use-device-info';
 import { usePageMargin } from '@/hooks/use-page-margin';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
+import { useChapterInView } from '@/lib/analytics/app-timings';
 import { recordChapterRead } from '@/lib/badges/activity';
 import { useJesusDrawerReturn } from '@/lib/jesus/drawer-return';
 import { perfAdd } from '@/lib/perf';
@@ -581,9 +582,16 @@ export default function ChapterScreen() {
     data: rawChapter,
     isLoading,
     isFetching,
+    isError,
+    isSuccess,
   } = useBibleChapter(bookId, chapterNumber, bibleVersion);
   // biome-ignore lint/suspicious/noExplicitAny: Hybrid online/offline data structure has varying properties not captured by generated types
   const chapter = rawChapter as any;
+
+  useChapterInView(bookId, chapterNumber, {
+    textOnScreen: useSplitView ? splitViewMode !== 'right-full' : activeView === 'bible',
+    failed: (isError || isSuccess) && !chapter,
+  });
 
   // Save reading position mutation (API)
   const { mutate: saveLastRead } = useSaveLastRead();

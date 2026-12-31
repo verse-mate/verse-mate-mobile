@@ -21,6 +21,8 @@ import {
   useChapterState,
   useRecentBooks,
 } from '@/hooks/bible';
+import { analytics } from '@/lib/analytics';
+import { stopAwaitingChapter } from '@/lib/analytics/app-timings';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
 import {
   useBibleByLine,
@@ -161,6 +163,11 @@ function renderWithSafeArea(component: React.ReactElement) {
 }
 
 describe('ChapterScreen', () => {
+  const spies: { mockRestore: () => void }[] = [];
+  afterEach(() => {
+    for (const spy of spies.splice(0)) spy.mockRestore();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
 
@@ -275,6 +282,35 @@ describe('ChapterScreen', () => {
       expect(getByTestId('chapter-header')).toBeTruthy();
       expect(screen.getAllByText('The Creation')[0]).toBeTruthy();
     });
+  });
+
+  it('times the chapter once its text shows, and not one that failed first', async () => {
+    const track = jest.spyOn(analytics, 'track').mockImplementation(() => {});
+    spies.push(track, jest.spyOn(analytics, 'isEnabled').mockReturnValue(true));
+    const timed = () => track.mock.calls.filter(([event]) => event === 'app_timing');
+    const drawText = () => {
+      const [text] = screen.UNSAFE_root.findAll(({ props }) => !!props.onTextLayout);
+      act(() => text.props.onTextLayout({ nativeEvent: { lines: [] } }));
+    };
+    stopAwaitingChapter();
+    const shown = { data: mockChapterData, isLocal: true, isLoading: false, error: null };
+    (useBibleChapter as jest.Mock).mockReturnValue({ ...shown, data: undefined, isLoading: true });
+    const { rerender, unmount } = renderWithSafeArea(<ChapterScreen />);
+    expect(timed()).toEqual([]);
+    (useBibleChapter as jest.Mock).mockReturnValue(shown);
+    rerender(<ChapterScreen />);
+    expect(timed()).toEqual([]);
+    drawText();
+    expect(timed()).toHaveLength(1);
+    expect(timed()[0][1]).toMatchObject({ name: 'chapter', source: 'device' });
+    unmount();
+
+    (useBibleChapter as jest.Mock).mockReturnValue({ ...shown, data: undefined, isError: true });
+    const failed = renderWithSafeArea(<ChapterScreen />);
+    (useBibleChapter as jest.Mock).mockReturnValue(shown);
+    failed.rerender(<ChapterScreen />);
+    drawText();
+    expect(timed()).toHaveLength(1);
   });
 
   /**

@@ -100,6 +100,8 @@ export enum AnalyticsEvent {
   MEMORIZE_STEP_FINISHED = 'memorize_step_finished',
   MEMORIZE_VERSE_MEMORIZED = 'memorize_verse_memorized',
   MEMORIZE_REFRESH_FINISHED = 'memorize_refresh_finished',
+
+  APP_TIMING = 'app_timing',
 }
 
 // ============================================================================
@@ -519,6 +521,13 @@ export interface MemorizeRefreshFinishedProperties {
   stage: number;
 }
 
+export type AppTiming = { ms: number } & (
+  | { name: 'start' }
+  | { name: 'chapter'; source: 'device' | 'network' }
+  | { name: 'api'; route: string; method: string; status: number }
+);
+export type AppTimingProperties = AppTiming & { release: string };
+
 /**
  * Maps each AnalyticsEvent to its corresponding properties type
  * Enables type-safe tracking calls
@@ -592,6 +601,7 @@ export interface EventProperties {
   [AnalyticsEvent.MEMORIZE_STEP_FINISHED]: MemorizeStepFinishedProperties;
   [AnalyticsEvent.MEMORIZE_VERSE_MEMORIZED]: MemorizeVerseMemorizedProperties;
   [AnalyticsEvent.MEMORIZE_REFRESH_FINISHED]: MemorizeRefreshFinishedProperties;
+  [AnalyticsEvent.APP_TIMING]: AppTimingProperties;
 }
 
 // ============================================================================

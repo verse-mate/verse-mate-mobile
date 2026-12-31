@@ -9,6 +9,7 @@
  * @see Time-Based Analytics Spec - Phase 1: last_login_at user property
  */
 
+import { timeLimitReached } from '@/lib/analytics/app-timings';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import {
   clearTokens,
@@ -479,7 +480,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       signOutOnServer().catch(() => {}),
       new Promise<void>((resolve) => {
         timer = setTimeout(() => {
-          abort.abort();
+          abort.abort(timeLimitReached());
           resolve();
         }, SERVER_SIGN_OUT_LIMIT_MS);
       }),

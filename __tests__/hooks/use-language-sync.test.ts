@@ -242,14 +242,14 @@ describe('useLanguageSync', () => {
       patch.mockImplementationOnce(
         ({ signal }: { signal: AbortSignal }) =>
           new Promise((_, reject) => {
-            signal.addEventListener('abort', () => reject(new Error('Aborted')));
+            signal.addEventListener('abort', () => reject(signal.reason));
           })
       );
       signedIn('ana', 'en-US');
       await chooseLanguage('es-MX', 'ana');
-      const first = sendUnsentLanguage('ana').catch((error) => error.message);
+      const first = sendUnsentLanguage('ana').catch((error) => error.name);
       await jest.advanceTimersByTimeAsync(20_000);
-      expect(await first).toBe('Aborted');
+      expect(await first).toBe('TimeoutError');
       expect(await sendUnsentLanguage('ana')).toBe(true);
       expect(sent()).toEqual(['es-MX', 'es-MX']);
     } finally {
