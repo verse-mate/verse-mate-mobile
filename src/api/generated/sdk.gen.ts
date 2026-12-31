@@ -2803,7 +2803,7 @@ export const postApiVersionPolicy = <ThrowOnError extends boolean = false>(optio
 
 /**
  * Reading plan catalog
- * The active plans in their shelves, in order. Plans in the requested language, or English when there are none.
+ * The active plans in their shelves, in order, the same for every language. language_code is the requested language when any plan has a name in it.
  */
 export const getReadingPlansCatalog = <ThrowOnError extends boolean = false>(options?: Options<GetReadingPlansCatalogData, ThrowOnError>) => {
     return (options?.client ?? client).get<GetReadingPlansCatalogResponses, GetReadingPlansCatalogErrors, ThrowOnError>({
@@ -2814,7 +2814,7 @@ export const getReadingPlansCatalog = <ThrowOnError extends boolean = false>(opt
 
 /**
  * Search reading plans
- * Plans whose title or description contains every word of the query, at most 50.
+ * Plans whose title or description contains every word of the query, in the requested language or in English, whatever the accents and capitals. At most 50.
  */
 export const getReadingPlansSearch = <ThrowOnError extends boolean = false>(options: Options<GetReadingPlansSearchData, ThrowOnError>) => {
     return (options.client ?? client).get<GetReadingPlansSearchResponses, GetReadingPlansSearchErrors, ThrowOnError>({
@@ -2825,7 +2825,7 @@ export const getReadingPlansSearch = <ThrowOnError extends boolean = false>(opti
 
 /**
  * A reading plan
- * The plan with every day and segment. A day with a devotional lists it as segment 0.
+ * The plan with every day and segment. A day with a devotional lists it as segment 0. language_code is the language of its name.
  */
 export const getReadingPlansPlansBySlug = <ThrowOnError extends boolean = false>(options: Options<GetReadingPlansPlansBySlugData, ThrowOnError>) => {
     return (options.client ?? client).get<GetReadingPlansPlansBySlugResponses, GetReadingPlansPlansBySlugErrors, ThrowOnError>({
@@ -2847,7 +2847,7 @@ export const getReadingPlansMe = <ThrowOnError extends boolean = false>(options:
 
 /**
  * Start a plan
- * Starts the plan with day 1 on today. 409 PLAN_ALREADY_ACTIVE carries the open run's subscription_id in details. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
+ * Starts the plan with day 1 on today. 409 PLAN_ALREADY_ACTIVE carries the open run's subscription_id in details. 403 FEATURE_DISABLED when Reading Plans are not turned on for the account. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
  */
 export const postReadingPlansMe = <ThrowOnError extends boolean = false>(options: Options<PostReadingPlansMeData, ThrowOnError>) => {
     return (options.client ?? client).post<PostReadingPlansMeResponses, PostReadingPlansMeErrors, ThrowOnError>({
@@ -2884,7 +2884,7 @@ export const getReadingPlansMeBadges = <ThrowOnError extends boolean = false>(op
 
 /**
  * Stop a plan
- * Removes the run and its progress. Badges and reading days stay. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
+ * Removes the run and its progress. Badges and reading days stay. In a shared plan it also takes the reader out, and their comments stay for the others unless delete_comments is true. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
  */
 export const deleteReadingPlansMeBySubscriptionId = <ThrowOnError extends boolean = false>(options: Options<DeleteReadingPlansMeBySubscriptionIdData, ThrowOnError>) => {
     return (options.client ?? client).delete<DeleteReadingPlansMeBySubscriptionIdResponses, DeleteReadingPlansMeBySubscriptionIdErrors, ThrowOnError>({
@@ -2921,7 +2921,7 @@ export const putReadingPlansMeBySubscriptionIdProgress = <ThrowOnError extends b
 
 /**
  * Catch Me Up
- * Moves the start so the last unbroken completed day falls on yesterday. 409 NOTHING_MISSED when no day is missed. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
+ * Moves the start so the last unbroken completed day falls on yesterday. 409 NOTHING_MISSED when no day is missed, and 409 SHARED_DATES in a shared plan with two people or more. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
  */
 export const postReadingPlansMeBySubscriptionIdCatchUp = <ThrowOnError extends boolean = false>(options: Options<PostReadingPlansMeBySubscriptionIdCatchUpData, ThrowOnError>) => {
     return (options.client ?? client).post<PostReadingPlansMeBySubscriptionIdCatchUpResponses, PostReadingPlansMeBySubscriptionIdCatchUpErrors, ThrowOnError>({

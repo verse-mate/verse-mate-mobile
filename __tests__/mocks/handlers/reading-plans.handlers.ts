@@ -112,6 +112,30 @@ export const mockGospelsPlan: PlanDetail = {
 
 const PLANS: Record<string, PlanDetail> = { [mockGospelsPlan.slug]: mockGospelsPlan };
 
+export const SPANISH_TITLE = 'Los Evangelios en 30 días';
+
+const langOf = (request: Request) => new URL(request.url).searchParams.get('lang');
+
+const cardIn = (lang: string | null, card: PlanCard): PlanCard =>
+  lang === 'es' && card.slug === mockGospelsCard.slug ? { ...card, title: SPANISH_TITLE } : card;
+
+const catalogIn = (lang: string | null): GetReadingPlansCatalogResponse => ({
+  ...mockCatalog,
+  shelves: mockCatalog.shelves.map((shelf) => ({
+    ...shelf,
+    plans: shelf.plans.map((card) => cardIn(lang, card)),
+  })),
+});
+
+const dayTitleIn = (lang: string | null, title: string) =>
+  lang === 'es' ? title.replace('Luke', 'Lucas') : title;
+
+const planIn = (lang: string | null, plan: PlanDetail): PlanDetail => ({
+  ...plan,
+  title: cardIn(lang, plan).title,
+  days: plan.days.map((day) => ({ ...day, title: dayTitleIn(lang, day.title) })),
+});
+
 const BADGE_LEVELS = [1, 3, 5, 10, 25];
 
 export const MOCK_ACCOUNT = 'user-1';
@@ -214,8 +238,8 @@ function isDayComplete(run: StoredRun, plan: PlanDetail, dayNumber: number): boo
   return positionsOf(plan, dayNumber).every((p) => ticked.has(p));
 }
 
-function toRun(run: StoredRun, today: string): Run {
-  const plan = PLANS[run.slug];
+function toRun(run: StoredRun, today: string, lang: string | null): Run {
+  const plan = planIn(lang, PLANS[run.slug]);
   const duration = Number(plan.duration_days);
   const active = run.status === 'active';
   const days = plan.days.map((d) => {
@@ -246,6 +270,7 @@ function toRun(run: StoredRun, today: string): Run {
     cover_style: plan.cover_style,
     status: active ? 'active' : 'completed',
     start_date: run.startDate,
+    starts_on: null,
     end_date: addDays(run.startDate, duration - 1),
     today,
     day_due: active
@@ -254,6 +279,8 @@ function toRun(run: StoredRun, today: string): Run {
     completed_days: completedDays,
     progress_percent: Math.round((completedDays / duration) * 100),
     schedule,
+    group_id: null,
+    removed_from: null,
     missed_days: missed.map((d) => ({ day_number: d.day_number, date: d.date, title: d.title })),
     completed_at: run.completedSeq === null ? null : seqTime(run.completedSeq),
     days,
@@ -304,7 +331,7 @@ function badgeCounts(owner: string) {
 }
 
 export const readingPlansHandlers = [
-  http.get(`${BASE}/catalog`, () => HttpResponse.json(mockCatalog)),
+  http.get(`${BASE}/catalog`, ({ request }) => HttpResponse.json(catalogIn(langOf(request)))),
 
   http.get(`${BASE}/search`, ({ request }) => {
     const words = (new URL(request.url).searchParams.get('q') ?? '')
@@ -317,13 +344,14 @@ export const readingPlansHandlers = [
         const haystacks = [card.title, DESCRIPTIONS[card.slug] ?? ''].map((s) => s.toLowerCase());
         return words.every((w) => haystacks.some((h) => h.includes(w)));
       })
+      .map((card) => cardIn(langOf(request), card))
       .sort((a, b) => a.title.localeCompare(b.title));
     return HttpResponse.json({ plans: cards });
   }),
 
-  http.get(`${BASE}/plans/:slug`, ({ params }) => {
+  http.get(`${BASE}/plans/:slug`, ({ params, request }) => {
     const plan = PLANS[String(params.slug)];
-    return plan ? HttpResponse.json(plan) : noSuchPlan();
+    return plan ? HttpResponse.json(planIn(langOf(request), plan)) : noSuchPlan();
   }),
 
   http.get(`${BASE}/me/streak`, ({ request }) => {
@@ -370,8 +398,9 @@ export const readingPlansHandlers = [
         missed_days: _missed,
         end_date: _end,
         today: _today,
+        removed_from: _removed,
         ...rest
-      } = toRun(stored, today);
+      } = toRun(stored, today, langOf(request));
       return {
         ...rest,
         last_read_at: stored.lastReadSeq === null ? null : seqTime(stored.lastReadSeq),
@@ -413,7 +442,7 @@ export const readingPlansHandlers = [
     };
     runs.push(run);
     const body: PostReadingPlansMeResponse = {
-      run: toRun(run, today),
+      run: toRun(run, today, langOf(request)),
       badges_earned: crossed('plan_started', started, started + 1),
     };
     return HttpResponse.json(body);
@@ -423,7 +452,7 @@ export const readingPlansHandlers = [
     if (!account) return invalidBearer();
     const found = ownRun(account, params.subscriptionId);
     if ('refusal' in found) return found.refusal;
-    return HttpResponse.json(toRun(found.run, todayParam(request)));
+    return HttpResponse.json(toRun(found.run, todayParam(request), langOf(request)));
   }),
 
   http.delete(`${BASE}/me/:subscriptionId`, ({ params }) => {
@@ -519,7 +548,7 @@ export const readingPlansHandlers = [
     const { run } = found;
     if (run.status === 'completed') return finished();
     const { today } = (await request.json()) as { today: string };
-    const current = toRun(run, today);
+    const current = toRun(run, today, null);
     if (current.missed_days.length === 0) {
       return apiError(409, 'NOTHING_MISSED', 'No day of this plan is missed');
     }
@@ -529,6 +558,6 @@ export const readingPlansHandlers = [
       lastComplete += 1;
     }
     run.startDate = addDays(today, -lastComplete);
-    return HttpResponse.json(toRun(run, today));
+    return HttpResponse.json(toRun(run, today, langOf(request)));
   }),
 ];
