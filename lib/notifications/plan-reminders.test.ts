@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import i18next from 'i18next';
 import { HttpResponse, http } from 'msw';
 import {
   mockRunId,
@@ -12,6 +13,7 @@ import { AnalyticsEvent } from '@/lib/analytics/types';
 import { PlanStoreError } from '@/lib/reading-plans/errors';
 import type { PlanProgressStore } from '@/lib/reading-plans/progress-store';
 import type { Run } from '@/lib/reading-plans/types';
+import es from '@/locales/es.json';
 import {
   canAddPlanReminder,
   clearPlanReminders,
@@ -311,6 +313,57 @@ describe('keeping the window current', () => {
       '2026-12-24',
       '2026-12-25',
     ]);
+  });
+
+  describe('in the language of the app', () => {
+    const inEnglish = makeRun('run-1', '2026-12-06');
+    const inSpanish = {
+      ...inEnglish,
+      title: 'Los Evangelios en 30 días',
+      days: inEnglish.days.map((day) => ({ ...day, title: `Lectura del día ${day.dayNumber}` })),
+    };
+    const store = {
+      ...fakeStore([inEnglish]),
+      get: async (_id: string, _today: string, lang?: string) => (lang === 'es' ? inSpanish : inEnglish),
+    };
+    const next = () => pendingFor('run-1')[0];
+
+    beforeAll(() => {
+      i18next.addResourceBundle('es', 'translation', es);
+    });
+    beforeEach(() => setPlanReminder(inEnglish, AT_7_30, NOW));
+    afterEach(async () => void (await i18next.changeLanguage('en')));
+
+    it('renames the reminders once the language changed, at the same time of day', async () => {
+      await i18next.changeLanguage('es');
+      await refreshPlanReminders({ store, now: NOW });
+
+      expect(next().content).toMatchObject({ title: 'Los Evangelios en 30 días', body: 'Lectura del día 4' });
+      expect(next().trigger.date).toEqual(new Date(2026, 11, 9, 7, 30));
+    });
+
+    it('keeps the earlier words while there is no connection', async () => {
+      await i18next.changeLanguage('es');
+      const offline = { ...store, list: () => Promise.reject(new TypeError('Network request failed')) };
+      await refreshPlanReminders({ store: offline, now: NOW });
+
+      expect(next().content).toMatchObject({ title: TITLE, body: 'Day 4 reading' });
+    });
+
+    it('does not put back the old words when the language changed while a tapped reminder was opening', async () => {
+      const slow = {
+        ...store,
+        get: async (...asked: [string, string, string?]) => {
+          const run = await store.get(...asked);
+          await i18next.changeLanguage('es');
+          await refreshPlanReminders({ store, now: NOW });
+          return run;
+        },
+      };
+      await routeForPlanReminder({ subscriptionId: 'run-1', slug: SLUG }, { store: slow, now: NOW });
+
+      expect(next().content.title).toBe('Los Evangelios en 30 días');
+    });
   });
 
   it('drops a day completed on another phone once the app opens', async () => {

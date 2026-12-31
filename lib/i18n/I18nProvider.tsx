@@ -20,6 +20,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import { changeLanguage, FALLBACK_LANGUAGE, i18n, initI18n } from '.';
+import { LanguageSettled } from './app-language';
 
 const PREFERRED_LANGUAGE_KEY = '@versemate:preferred_language';
 
@@ -66,9 +67,9 @@ export function I18nProvider({ children }: Props) {
 
   // Render children immediately even before init resolves — t() returns the key
   // as a sane fallback during the brief window. Avoids a blocking splash.
-  if (!ready) {
-    return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
-  }
-
-  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
+  return (
+    <LanguageSettled.Provider value={ready}>
+      <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+    </LanguageSettled.Provider>
+  );
 }

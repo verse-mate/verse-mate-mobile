@@ -493,7 +493,7 @@
       "searchPlans": "Buscar planes",
       "clearSearch": "Borrar búsqueda",
       "noMatchTitle": "Ningún plan coincide con “{{query}}”",
-      "noMatchBody": "Busca en inglés: un libro de la Biblia como Romans, un tema como hope o una duración como 30 days.",
+      "noMatchBody": "Prueba con un libro de la Biblia como Romanos, un tema como esperanza o una duración como 30 días.",
       "resultCount_one": "{{count}} plan",
       "resultCount_other": "{{count}} planes",
       "completedEmptyTitle": "Aún no has terminado ningún plan",

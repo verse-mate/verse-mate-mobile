@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { trackReadingPlanReminderOpened } from '@/lib/analytics/reading-plan-events';
+import { currentAppLanguage } from '@/lib/i18n/app-language';
 import { ensurePlanReminderChannel, isGranted } from '@/lib/notifications/notification-permission';
 import { isRunGone, toPlanStoreError } from '@/lib/reading-plans/errors';
 import {
@@ -215,11 +216,12 @@ export function refreshPlanReminders({
       return;
     }
     const today = localToday(now);
+    const lang = currentAppLanguage();
     try {
-      const list = await store.list(today);
+      const list = await store.list(today, lang);
       const active = new Set(list.active.map((run) => run.subscriptionId));
       for (const id of ids) {
-        if (active.has(id)) await sync(await store.get(id, today), now);
+        if (active.has(id)) await sync(await store.get(id, today, lang), now);
         else await remove(id);
       }
     } catch (error) {
@@ -254,10 +256,12 @@ export async function routeForPlanReminder(
 ): Promise<string> {
   if (slug) trackReadingPlanReminderOpened({ slug });
   const route = planReminderFallbackRoute(subscriptionId);
+  const lang = currentAppLanguage();
   try {
-    const run = await withinTapLimit(store.get(subscriptionId, localToday(now)));
+    const run = await withinTapLimit(store.get(subscriptionId, localToday(now), lang));
     if (run === TIMED_OUT) return route;
-    await syncPlanReminder(run, now);
+    // The language can change while the plan loads: refreshing has then named the reminders already
+    if (lang === currentAppLanguage()) await syncPlanReminder(run, now);
     return route;
   } catch (error) {
     if (isRunGone(error)) {

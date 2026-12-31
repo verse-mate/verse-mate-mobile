@@ -1,6 +1,7 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import i18next from 'i18next';
 import { delay, HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
@@ -10,20 +11,25 @@ import {
   planActionFailureMessage,
   planLoadFailure,
   useCatchUp,
+  useFollowsAPlan,
   useLeaveGoneRun,
   usePlanCatalog,
   usePlanDetail,
   usePlanList,
   usePlanRun,
+  usePlanSearch,
   useSetSegment,
   useStartPlan,
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
+import { LanguageSettled } from '@/lib/i18n/app-language';
 import type { Run } from '@/lib/reading-plans/types';
+import es from '@/locales/es.json';
 import {
   MOCK_ACCOUNT,
   mockRunId,
   resetMockReadingPlans,
+  SPANISH_TITLE,
   setMockReadingPlansAccount,
 } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
@@ -760,5 +766,132 @@ describe('switching accounts on this phone', () => {
     );
     expect(screen.result.current.gone).toBe(false);
     expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('the language of the plans', () => {
+  const ENGLISH_TITLE = 'The Gospels in 30 Days';
+  const speak = (code: string) => act(async () => void (await i18next.changeLanguage(code)));
+
+  beforeAll(() => {
+    i18next.addResourceBundle('es', 'translation', es);
+  });
+  afterEach(() => speak('en'));
+
+  function renderReader(client = testClient(), subscriptionId = '') {
+    return renderHook(
+      () => ({
+        catalog: usePlanCatalog(),
+        search: usePlanSearch('gospels'),
+        plan: usePlanDetail(SLUG),
+        list: usePlanList(),
+        run: usePlanRun(subscriptionId),
+        tick: useSetSegment(),
+        catchUp: useCatchUp(),
+        follows: useFollowsAPlan(),
+      }),
+      { wrapper: wrapper(client) }
+    );
+  }
+
+  const titles = ({
+    catalog,
+    search,
+    plan,
+    list,
+    run,
+  }: ReturnType<typeof renderReader>['result']['current']) => [
+    catalog.data?.shelves[0].plans[0].title,
+    search.data?.[0]?.title,
+    plan.data?.title,
+    list.data?.active[0]?.title,
+    run.data?.title,
+  ];
+
+  const allIn = (title: string) => Array(5).fill(title);
+
+  it('follows the app when its language changes, on every answer that names a plan', async () => {
+    const { subscriptionId } = await startedRun();
+    const { result } = renderReader(testClient(), subscriptionId);
+    await waitFor(() => expect(titles(result.current)).toEqual(allIn(ENGLISH_TITLE)));
+
+    await speak('es');
+
+    await waitFor(() => expect(titles(result.current)).toEqual(allIn(SPANISH_TITLE)));
+    expect(result.current.run.data?.days[1].title).toBe('Lucas 2');
+  });
+
+  it.each([
+    ['es-MX', SPANISH_TITLE],
+    ['it', ENGLISH_TITLE],
+  ])('on a phone in %s reads the plans in the language of the words', async (code, title) => {
+    await speak(code);
+    const { result } = renderReader();
+
+    await waitFor(() => expect(result.current.plan.data?.title).toBe(title));
+  });
+
+  it('does not ask for the plans before the language of the app is known', async () => {
+    let settled = false;
+    let asked = 0;
+    const count = () => {
+      asked += 1;
+    };
+    server.events.on('request:start', count);
+    const inner = wrapper();
+    const { result, rerender } = renderHook(() => usePlanCatalog(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <LanguageSettled.Provider value={settled}>{inner({ children })}</LanguageSettled.Provider>
+      ),
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect([asked, result.current.isPending]).toEqual([0, true]);
+
+    settled = true;
+    rerender({});
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    server.events.removeListener('request:start', count);
+  });
+
+  it('shows a day ticked in Spanish as ticked in English too', async () => {
+    const { subscriptionId } = await startedRun();
+    const { result } = renderReader(testClient(), subscriptionId);
+    await waitFor(() => expect(result.current.run.isSuccess).toBe(true));
+    await speak('es');
+    await waitFor(() => expect(result.current.run.data?.title).toBe(SPANISH_TITLE));
+
+    await act(async () => {
+      await result.current.tick.mutateAsync({
+        subscriptionId,
+        dayNumber: 2,
+        position: 1,
+        completed: true,
+      });
+    });
+    await waitFor(() => expect(result.current.list.data?.active[0].completedDays).toBe(1));
+    server.use(http.get(`${BASE}/me/:subscriptionId`, () => HttpResponse.error()));
+    await speak('en');
+
+    expect(result.current.run.data?.title).toBe(ENGLISH_TITLE);
+    expect(result.current.run.data?.days[1]).toMatchObject({ complete: true, ticked: [1] });
+  });
+
+  it('offers Retry when the language changes with no connection, and still knows a plan is followed', async () => {
+    const { subscriptionId } = await startedRun();
+    const { result } = renderReader(testClient(), subscriptionId);
+    await waitFor(() => expect(result.current.follows).toBe(true));
+    server.use(http.get(`${BASE}/*`, () => HttpResponse.error()));
+
+    await speak('es');
+
+    await waitFor(() => expect(result.current.run.isError).toBe(true));
+    await waitFor(() => expect(result.current.list.isError).toBe(true));
+    expect(result.current.run.data).toBeUndefined();
+    expect(planLoadFailure(result.current.run.error)).toBe('retry');
+    expect(result.current.follows).toBe(true);
+
+    server.resetHandlers();
+    await act(async () => void (await result.current.run.refetch()));
+    expect(result.current.run.data?.title).toBe(SPANISH_TITLE);
   });
 });

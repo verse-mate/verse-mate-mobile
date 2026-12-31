@@ -61,7 +61,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useToast } from '@/contexts/ToastContext';
 import { FEATURES, useFeature, useMemorizeEnabled } from '@/hooks/features/use-feature';
 import { useLogoutWithUnsavedChanges } from '@/hooks/offline';
-import { usePlanList } from '@/hooks/reading-plans/use-plan-progress';
+import { useFollowsAPlan } from '@/hooks/reading-plans/use-plan-progress';
 import { getSupportConversations } from '@/lib/api/support';
 import { coachMeKey } from '@/lib/coach/query-keys';
 import { getCoachMe } from '@/src/api/generated/sdk.gen';
@@ -162,8 +162,7 @@ export function HamburgerMenu({ visible, onClose }: HamburgerMenuProps) {
   const logoutWithUnsavedChanges = useLogoutWithUnsavedChanges();
   const readingPlansOn = useFeature(FEATURES.readingPlans);
   const memorizeOn = useMemorizeEnabled();
-  const plans = usePlanList({ enabled: isAuthenticated });
-  const followsAPlan = isAuthenticated && (plans.data?.active.length ?? 0) > 0;
+  const followsAPlan = useFollowsAPlan({ enabled: isAuthenticated });
   const visibleRegularItems = useMemo(
     () =>
       regularMenuItems.filter(

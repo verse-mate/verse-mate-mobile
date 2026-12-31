@@ -36,11 +36,11 @@ import type {
 } from './types';
 
 export interface PlanProgressStore {
-  list(today: string): Promise<PlanList>;
-  get(subscriptionId: string, today: string): Promise<Run>;
-  start(slug: string, today: string): Promise<StartResult>;
+  list(today: string, lang?: string): Promise<PlanList>;
+  get(subscriptionId: string, today: string, lang?: string): Promise<Run>;
+  start(slug: string, today: string, lang?: string): Promise<StartResult>;
   setSegment(change: SegmentChange, today: string): Promise<SegmentResult>;
-  catchUp(subscriptionId: string, today: string): Promise<Run>;
+  catchUp(subscriptionId: string, today: string, lang?: string): Promise<Run>;
   stop(subscriptionId: string, today: string): Promise<void>;
   streak(today: string): Promise<Streak>;
   badges(today: string): Promise<Badge[]>;
@@ -172,7 +172,7 @@ async function call<T>(request: () => Promise<Answer<T>>): Promise<T> {
 
 export async function fetchPlanCatalog(lang?: string): Promise<PlanCatalog> {
   const data = await call(() =>
-    getReadingPlansCatalog({ query: lang ? { lang } : undefined})
+    getReadingPlansCatalog({ query: { lang } })
   );
   return {
     languageCode: data.language_code,
@@ -182,19 +182,19 @@ export async function fetchPlanCatalog(lang?: string): Promise<PlanCatalog> {
 
 export async function searchPlans(q: string, lang?: string): Promise<PlanCard[]> {
   const data = await call(() =>
-    getReadingPlansSearch({ query: { q, ...(lang ? { lang } : {}) }})
+    getReadingPlansSearch({ query: { q, lang } })
   );
   return data.plans.map(toCard);
 }
 
-export async function fetchPlanDetail(slug: string): Promise<PlanDetail> {
-  const data = await call(() => getReadingPlansPlansBySlug({ path: { slug }}));
+export async function fetchPlanDetail(slug: string, lang?: string): Promise<PlanDetail> {
+  const data = await call(() => getReadingPlansPlansBySlug({ path: { slug }, query: { lang } }));
   return toPlanDetail(data);
 }
 
 export const apiPlanProgressStore: PlanProgressStore = {
-  async list(today) {
-    const data = await call(() => getReadingPlansMe({ query: { today }}));
+  async list(today, lang) {
+    const data = await call(() => getReadingPlansMe({ query: { today, lang } }));
     return {
       active: data.active.map(toSummary),
       completed: data.completed.map(toSummary),
@@ -202,19 +202,19 @@ export const apiPlanProgressStore: PlanProgressStore = {
     };
   },
 
-  async get(subscriptionId, today) {
+  async get(subscriptionId, today, lang) {
     const data = await call(() =>
       getReadingPlansMeBySubscriptionId({
         path: { subscriptionId },
-        query: { today }
+        query: { today, lang },
       })
     );
     return toRun(data);
   },
 
-  async start(slug, today) {
+  async start(slug, today, lang) {
     try {
-      const data = await call(() => postReadingPlansMe({ body: { slug, today }}));
+      const data = await call(() => postReadingPlansMe({ body: { slug, today }, query: { lang } }));
       return { kind: 'started', run: toRun(data.run), badgesEarned: toBadgesEarned(data.badges_earned) };
     } catch (error) {
       const failure = toPlanStoreError(error);
@@ -227,7 +227,7 @@ export const apiPlanProgressStore: PlanProgressStore = {
       // their plans: if this one is running, open it instead.
       if (startMayHaveHappened(failure)) {
         const running = await apiPlanProgressStore
-          .list(today)
+          .list(today, lang)
           .then((plans) => plans.active.find((run) => run.slug === slug))
           .catch(() => undefined);
         if (running) return { kind: 'already-active', subscriptionId: running.subscriptionId };
@@ -253,11 +253,12 @@ export const apiPlanProgressStore: PlanProgressStore = {
     };
   },
 
-  async catchUp(subscriptionId, today) {
+  async catchUp(subscriptionId, today, lang) {
     const data = await call(() =>
       postReadingPlansMeBySubscriptionIdCatchUp({
         path: { subscriptionId },
-        body: { today }
+        body: { today },
+        query: { lang },
       })
     );
     return toRun(data);
