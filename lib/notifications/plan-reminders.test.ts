@@ -342,6 +342,17 @@ describe('keeping the window current', () => {
       expect(next().trigger.date).toEqual(new Date(2026, 11, 9, 7, 30));
     });
 
+    it('takes the new words when the plan is published in the language after the reminder was set', async () => {
+      await i18next.changeLanguage('es');
+      await refreshPlanReminders({ store: fakeStore([inEnglish]), now: NOW });
+      expect(next().content.title).toBe(TITLE);
+
+      await refreshPlanReminders({ store, now: NOW });
+
+      expect(next().content.title).toBe('Los Evangelios en 30 días');
+      expect(next().trigger.date).toEqual(new Date(2026, 11, 9, 7, 30));
+    });
+
     it('keeps the earlier words while there is no connection', async () => {
       await i18next.changeLanguage('es');
       const offline = { ...store, list: () => Promise.reject(new TypeError('Network request failed')) };

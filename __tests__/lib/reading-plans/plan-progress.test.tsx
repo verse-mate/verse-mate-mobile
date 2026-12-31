@@ -23,6 +23,8 @@ import {
   useStopPlan,
 } from '@/hooks/reading-plans/use-plan-progress';
 import { LanguageSettled } from '@/lib/i18n/app-language';
+import * as reminders from '@/lib/notifications/plan-reminders';
+import { planKeys } from '@/lib/reading-plans/query-keys';
 import type { Run } from '@/lib/reading-plans/types';
 import es from '@/locales/es.json';
 import {
@@ -776,7 +778,10 @@ describe('the language of the plans', () => {
   beforeAll(() => {
     i18next.addResourceBundle('es', 'translation', es);
   });
-  afterEach(() => speak('en'));
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await speak('en');
+  });
 
   function renderReader(client = testClient(), subscriptionId = '') {
     return renderHook(
@@ -786,6 +791,7 @@ describe('the language of the plans', () => {
         plan: usePlanDetail(SLUG),
         list: usePlanList(),
         run: usePlanRun(subscriptionId),
+        start: useStartPlan(),
         tick: useSetSegment(),
         catchUp: useCatchUp(),
         follows: useFollowsAPlan(),
@@ -808,6 +814,16 @@ describe('the language of the plans', () => {
     run.data?.title,
   ];
 
+  /** Started three days before TODAY, with nothing read: two days are missed */
+  async function runWithMissedDays(): Promise<string> {
+    const started = await fetch(`${BASE}/me`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug: SLUG, today: '2026-12-05' }),
+    });
+    return (await started.json()).run.subscription_id;
+  }
+
   const allIn = (title: string) => Array(5).fill(title);
 
   it('follows the app when its language changes, on every answer that names a plan', async () => {
@@ -822,22 +838,30 @@ describe('the language of the plans', () => {
   });
 
   it.each([
-    ['es-MX', SPANISH_TITLE],
-    ['it', ENGLISH_TITLE],
-  ])('on a phone in %s reads the plans in the language of the words', async (code, title) => {
+    ['es-MX', 'es'],
+    ['it', 'en'],
+  ])('on a phone in %s asks for the plans in the language of the words', async (code, asked) => {
     await speak(code);
+    const languages = new Set<string | null>();
+    server.use(
+      http.get(`${BASE}/*`, ({ request }) => {
+        languages.add(new URL(request.url).searchParams.get('lang'));
+      })
+    );
     const { result } = renderReader();
 
-    await waitFor(() => expect(result.current.plan.data?.title).toBe(title));
+    await waitFor(() => expect(result.current.plan.isSuccess).toBe(true));
+    expect([...languages]).toEqual([asked]);
   });
 
   it('does not ask for the plans before the language of the app is known', async () => {
     let settled = false;
     let asked = 0;
-    const count = () => {
-      asked += 1;
-    };
-    server.events.on('request:start', count);
+    server.use(
+      http.get(`${BASE}/*`, () => {
+        asked += 1;
+      })
+    );
     const inner = wrapper();
     const { result, rerender } = renderHook(() => usePlanCatalog(), {
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -850,7 +874,6 @@ describe('the language of the plans', () => {
     settled = true;
     rerender({});
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    server.events.removeListener('request:start', count);
   });
 
   it('shows a day ticked in Spanish as ticked in English too', async () => {
@@ -874,6 +897,113 @@ describe('the language of the plans', () => {
 
     expect(result.current.run.data?.title).toBe(ENGLISH_TITLE);
     expect(result.current.run.data?.days[1]).toMatchObject({ complete: true, ticked: [1] });
+  });
+
+  it('gets a started plan back in the language of the app', async () => {
+    await speak('es');
+    const { result } = renderReader();
+
+    await act(async () => void (await result.current.start.mutateAsync(SLUG)));
+
+    await waitFor(() => expect(result.current.start.data).toBeDefined());
+    expect(result.current.start.data).toMatchObject({ run: { title: SPANISH_TITLE } });
+  });
+
+  it('gets Catch Me Up back in the language of the app', async () => {
+    const subscriptionId = await runWithMissedDays();
+    await speak('es');
+    const { result } = renderReader(testClient(), subscriptionId);
+
+    await act(async () => void (await result.current.catchUp.mutateAsync(subscriptionId)));
+
+    await waitFor(() => expect(result.current.catchUp.data?.title).toBe(SPANISH_TITLE));
+  });
+
+  it.each(['catchUp', 'tick'] as const)(
+    'does not bring the old words back when %s answers after the language changed',
+    async (action) => {
+      const subscriptionId = await runWithMissedDays();
+      const { result } = renderReader(testClient(), subscriptionId);
+      await waitFor(() => expect(result.current.run.isSuccess).toBe(true));
+      const late = async () => void (await delay(150));
+      server.use(
+        http.post(`${BASE}/me/:subscriptionId/catch-up`, late),
+        http.put(`${BASE}/me/:subscriptionId/progress`, late)
+      );
+      const sync = jest.spyOn(reminders, 'syncPlanReminder');
+      const refresh = jest.spyOn(reminders, 'refreshPlanReminders');
+
+      act(() => {
+        if (action === 'catchUp') result.current.catchUp.mutate(subscriptionId);
+        else
+          result.current.tick.mutate({
+            subscriptionId,
+            dayNumber: 2,
+            position: 1,
+            completed: true,
+          });
+      });
+      await speak('es');
+      await waitFor(() => expect(result.current.run.data?.title).toBe(SPANISH_TITLE));
+      server.use(http.get(`${BASE}/me/:subscriptionId`, () => HttpResponse.error()));
+
+      await waitFor(() => expect(result.current[action].isSuccess).toBe(true));
+      expect(result.current.run.data?.title).toBe(SPANISH_TITLE);
+      expect(sync).not.toHaveBeenCalled();
+      expect(refresh).toHaveBeenCalled();
+    }
+  );
+
+  it('shows a tick saved while the plan was loading in the new language', async () => {
+    const { subscriptionId } = await startedRun();
+    const { result } = renderReader(testClient(), subscriptionId);
+    await waitFor(() => expect(result.current.run.isSuccess).toBe(true));
+    const beforeTheTick = await (
+      await fetch(`${BASE}/me/${subscriptionId}?today=${TODAY}&lang=es`)
+    ).json();
+    server.use(
+      http.put(`${BASE}/me/:subscriptionId/progress`, async () => void (await delay(100))),
+      http.get(
+        `${BASE}/me/:subscriptionId`,
+        async () => {
+          await delay(200);
+          return HttpResponse.json(beforeTheTick);
+        },
+        { once: true }
+      )
+    );
+
+    act(() => {
+      result.current.tick.mutate({
+        subscriptionId,
+        dayNumber: 2,
+        position: 1,
+        completed: true,
+      });
+    });
+    await speak('es');
+    await waitFor(() => expect(result.current.tick.isSuccess).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+
+    expect(result.current.run.data?.title).toBe(SPANISH_TITLE);
+    expect(result.current.run.data?.days[1].ticked).toEqual([1]);
+  });
+
+  it("does not take another account's plans for this reader's when the list fails to load", async () => {
+    const client = testClient();
+    await runWithMissedDays();
+    const other = renderReader(client);
+    await waitFor(() => expect(other.result.current.follows).toBe(true));
+    const followed = other.result.current.list.data;
+    other.unmount();
+    expect(followed?.active).toHaveLength(1);
+    client.clear();
+    client.setQueryData(planKeys.list('someone-else', TODAY, 'es'), followed);
+    server.use(http.get(`${BASE}/me`, () => HttpResponse.error()));
+    const { result } = renderReader(client);
+
+    await waitFor(() => expect(result.current.list.isError).toBe(true));
+    expect(result.current.follows).toBe(false);
   });
 
   it('offers Retry when the language changes with no connection, and still knows a plan is followed', async () => {

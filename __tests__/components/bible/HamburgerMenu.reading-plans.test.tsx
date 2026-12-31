@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { act, render, screen, waitFor } from '@testing-library/react-native';
+import i18next from 'i18next';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { HamburgerMenu } from '@/components/bible/HamburgerMenu';
 import { useAuth } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { PlanProgressProvider } from '@/hooks/reading-plans/use-plan-progress';
+import es from '@/locales/es.json';
 import { featuresHandler } from '../../mocks/handlers/features.handlers';
 import { resetMockReadingPlans } from '../../mocks/handlers/reading-plans.handlers';
 import { server } from '../../mocks/server';
@@ -121,5 +123,27 @@ describe('HamburgerMenu Reading Plans entry', () => {
     await startAPlan();
     openMenu(true);
     expect(await screen.findByTestId('menu-item-reading-plans')).toBeTruthy();
+  });
+
+  it('stays when the language changes with no connection while a plan is running', async () => {
+    server.use(featuresHandler({ 'reading-plans': false }));
+    await startAPlan();
+    openMenu(true);
+    await screen.findByTestId('menu-item-reading-plans');
+    server.use(http.get('http://localhost:4000/reading-plans/*', () => HttpResponse.error()));
+
+    i18next.addResourceBundle('es', 'translation', es);
+    await act(async () => void (await i18next.changeLanguage('es')));
+    await waitFor(() =>
+      expect(
+        client
+          .getQueryCache()
+          .findAll()
+          .some((q) => q.state.status === 'error')
+      ).toBe(true)
+    );
+
+    expect(screen.getByTestId('menu-item-reading-plans')).toBeTruthy();
+    await act(async () => void (await i18next.changeLanguage('en')));
   });
 });

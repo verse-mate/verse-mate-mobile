@@ -1,8 +1,10 @@
 import { act, renderHook } from '@testing-library/react-native';
 import i18next from 'i18next';
+import { createElement, type ReactNode } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOfflineContext } from '@/contexts/OfflineContext';
 import { usePlanReminders } from '@/hooks/use-plan-reminders';
+import { LanguageSettled } from '@/lib/i18n/app-language';
 import { refreshPlanReminders } from '@/lib/notifications/plan-reminders';
 import es from '@/locales/es.json';
 
@@ -30,6 +32,15 @@ describe('usePlanReminders', () => {
     await act(async () => void (await i18next.changeLanguage('es')));
 
     expect(refreshed()).toBe(2);
+  });
+
+  it('waits until the language of the app is known', () => {
+    renderHook(usePlanReminders, {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(LanguageSettled.Provider, { value: false }, children),
+    });
+
+    expect(refreshed()).toBe(0);
   });
 
   it('renames them when the connection is back after a change made without one', async () => {

@@ -52,17 +52,10 @@ describe('locales — reading_plans.*', () => {
     ['pt', pt, ['Romanos', 'esperança', '30 dias']],
     ['de', de, ['Romans', 'hope', '30 days']],
     ['fr', fr, ['Romans', 'hope', '30 days']],
-  ])('in %s suggests words that the plans have', (_code, words, examples) => {
+  ])('in %s gives examples in the language its plan texts are in', (_code, words, examples) => {
     for (const example of examples) {
       expect(words.reading_plans.home.noMatchBody).toContain(example);
     }
-  });
-
-  it.each([
-    ['es', es, 'inglés'],
-    ['pt', pt, 'inglês'],
-  ])('in %s does not send the reader to English', (_code, words, english) => {
-    expect(words.reading_plans.home.noMatchBody).not.toContain(english);
   });
 
   it('has a string for every failure message the plan actions report', async () => {

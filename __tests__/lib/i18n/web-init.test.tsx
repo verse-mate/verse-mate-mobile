@@ -52,6 +52,22 @@ describe('i18n start-up', () => {
     await waitFor(() => expect(view.getByText('Iniciar sesión')).toBeTruthy());
   });
 
+  it('still names a language when the stored one cannot be read', async () => {
+    await initI18n(FALLBACK_LANGUAGE);
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('storage is blocked'));
+    let named: string | undefined;
+    function Named() {
+      named = useAppLanguage();
+      return null;
+    }
+    render(
+      <I18nProvider>
+        <Named />
+      </I18nProvider>
+    );
+    await waitFor(() => expect(named).toBe('en'));
+  });
+
   it('does not name a language to ask the server for while the stored one is still being read', async () => {
     await initI18n(FALLBACK_LANGUAGE);
     jest.mocked(AsyncStorage.getItem).mockResolvedValueOnce('es');

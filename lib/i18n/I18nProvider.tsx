@@ -67,6 +67,7 @@ export function I18nProvider({ children }: Props) {
 
   // Render children immediately even before init resolves — t() returns the key
   // as a sane fallback during the brief window. Avoids a blocking splash.
+  // What the server answers in one language waits for `ready` (useAppLanguage).
   return (
     <LanguageSettled.Provider value={ready}>
       <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
