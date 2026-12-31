@@ -59,6 +59,7 @@ const startAPlan = () =>
 beforeEach(() => {
   resetMockReadingPlans();
 });
+afterEach(() => act(async () => void (await i18next.changeLanguage('en'))));
 
 describe('HamburgerMenu Reading Plans entry', () => {
   it('is absent when the flag is off and no plan is running', async () => {
@@ -144,6 +145,5 @@ describe('HamburgerMenu Reading Plans entry', () => {
     );
 
     expect(screen.getByTestId('menu-item-reading-plans')).toBeTruthy();
-    await act(async () => void (await i18next.changeLanguage('en')));
   });
 });

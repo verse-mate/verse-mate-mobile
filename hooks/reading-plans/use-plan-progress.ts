@@ -374,10 +374,12 @@ export function useSetSegment() {
       }
     },
     onSettled: (_result, _error, change) => {
-      if (queryClient.isMutating({ mutationKey: TICK_MUTATION }) > 1) return;
+      const moreTicks = queryClient.isMutating({ mutationKey: TICK_MUTATION }) > 1;
       void queryClient.invalidateQueries({
         queryKey: planKeys.me,
-        predicate: (query) => isQueryOfRun(query.queryKey, change.subscriptionId),
+        predicate: (query) =>
+          isQueryOfRun(query.queryKey, change.subscriptionId) &&
+          (!moreTicks || query.state.data === undefined),
       });
     },
   });
@@ -391,7 +393,8 @@ export function useCatchUp() {
     ...PLAN_NETWORK,
     onMutate: () => ({ lang }),
     mutationFn: (subscriptionId) => store.catchUp(subscriptionId, date, lang),
-    onSuccess: (run, _subscriptionId, asked) => {
+    onSuccess: async (run, _subscriptionId, asked) => {
+      await queryClient.cancelQueries({ queryKey: planKeys.me });
       queryClient.setQueryData(
         planKeys.run(account, run.subscriptionId, run.today, asked.lang),
         run

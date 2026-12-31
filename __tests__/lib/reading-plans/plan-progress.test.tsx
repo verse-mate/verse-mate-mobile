@@ -954,39 +954,92 @@ describe('the language of the plans', () => {
     }
   );
 
-  it('shows a tick saved while the plan was loading in the new language', async () => {
-    const { subscriptionId } = await startedRun();
+  it.each(['catchUp', 'tick'] as const)(
+    'shows a %s saved while the plan was loading in the new language',
+    async (action) => {
+      const subscriptionId = await runWithMissedDays();
+      const { result } = renderReader(testClient(), subscriptionId);
+      await waitFor(() => expect(result.current.run.isSuccess).toBe(true));
+      const before = await (
+        await fetch(`${BASE}/me/${subscriptionId}?today=${TODAY}&lang=es`)
+      ).json();
+      const late = async () => void (await delay(100));
+      server.use(
+        http.post(`${BASE}/me/:subscriptionId/catch-up`, late),
+        http.put(`${BASE}/me/:subscriptionId/progress`, late),
+        http.get(
+          `${BASE}/me/:subscriptionId`,
+          async () => {
+            await delay(200);
+            return HttpResponse.json(before);
+          },
+          { once: true }
+        )
+      );
+
+      act(() => {
+        if (action === 'catchUp') result.current.catchUp.mutate(subscriptionId);
+        else
+          result.current.tick.mutate({
+            subscriptionId,
+            dayNumber: 2,
+            position: 1,
+            completed: true,
+          });
+      });
+      await speak('es');
+      await waitFor(() => expect(result.current[action].isSuccess).toBe(true));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+
+      const run = result.current.run.data;
+      expect(run?.title).toBe(SPANISH_TITLE);
+      if (action === 'catchUp') expect(run?.missedDays).toEqual([]);
+      else expect(run?.days[1].ticked).toEqual([1]);
+    }
+  );
+
+  it('loads the plan in the new language without waiting for a second, slower tick', async () => {
+    const subscriptionId = await runWithMissedDays();
     const { result } = renderReader(testClient(), subscriptionId);
     await waitFor(() => expect(result.current.run.isSuccess).toBe(true));
-    const beforeTheTick = await (
-      await fetch(`${BASE}/me/${subscriptionId}?today=${TODAY}&lang=es`)
-    ).json();
+    let ticks = 0;
     server.use(
-      http.put(`${BASE}/me/:subscriptionId/progress`, async () => void (await delay(100))),
-      http.get(
-        `${BASE}/me/:subscriptionId`,
-        async () => {
-          await delay(200);
-          return HttpResponse.json(beforeTheTick);
-        },
-        { once: true }
-      )
+      http.put(`${BASE}/me/:subscriptionId/progress`, async () => {
+        ticks += 1;
+        await delay(ticks === 1 ? 50 : 2000);
+      }),
+      http.get(`${BASE}/me/:subscriptionId`, async () => void (await delay(150)))
     );
 
     act(() => {
-      result.current.tick.mutate({
-        subscriptionId,
-        dayNumber: 2,
-        position: 1,
-        completed: true,
-      });
+      for (const dayNumber of [1, 2])
+        result.current.tick.mutate({ subscriptionId, dayNumber, position: 1, completed: true });
     });
     await speak('es');
-    await waitFor(() => expect(result.current.tick.isSuccess).toBe(true));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
 
-    expect(result.current.run.data?.title).toBe(SPANISH_TITLE);
-    expect(result.current.run.data?.days[1].ticked).toEqual([1]);
+    await waitFor(() => expect(result.current.run.data?.title).toBe(SPANISH_TITLE), {
+      timeout: 1000,
+    });
+    expect(result.current.tick.isPending).toBe(true);
+  });
+
+  it('does not keep a plan started in the old language as the new one', async () => {
+    const client = testClient();
+    const { result } = renderReader(client);
+    await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+    server.use(http.post(`${BASE}/me`, async () => void (await delay(100))));
+    const sync = jest.spyOn(reminders, 'syncPlanReminder');
+
+    act(() => result.current.start.mutate(SLUG));
+    await speak('es');
+    await waitFor(() => expect(result.current.start.isSuccess).toBe(true));
+
+    const cached = client
+      .getQueriesData<Run>({ queryKey: planKeys.me })
+      .filter(([key]) => key.includes('run') && key.includes('es'))
+      .map(([, run]) => run?.title);
+    expect(cached).not.toContain(ENGLISH_TITLE);
+    expect(sync).not.toHaveBeenCalled();
   });
 
   it("does not take another account's plans for this reader's when the list fails to load", async () => {
