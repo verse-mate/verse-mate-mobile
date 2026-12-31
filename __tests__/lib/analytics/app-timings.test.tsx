@@ -2,6 +2,8 @@ import { render } from '@testing-library/react-native';
 import * as mockReact from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import type * as Timings from '@/lib/analytics/app-timings';
+import type * as Interceptors from '@/lib/api/client-interceptors';
+import type * as Support from '@/lib/api/support';
 
 const mockTrack = jest.fn();
 let mockEnabled = true;
@@ -12,8 +14,10 @@ let mockUpdates: { isEmbeddedLaunch: boolean; updateId: string | null };
 jest.mock('expo-updates', () => mockUpdates);
 
 let timings: typeof Timings;
+let support: typeof Support & typeof Interceptors;
 let changeAppState: (state: AppStateStatus) => void;
 let clock: number;
+let renderCost = 0;
 
 const sent = () => mockTrack.mock.calls.map(([event, properties]) => ({ event, ...properties }));
 
@@ -31,6 +35,7 @@ function launch(platform: 'ios' | 'android' | 'web' = 'ios') {
       return { remove: () => {} };
     });
     timings = require('@/lib/analytics/app-timings');
+    support = { ...require('@/lib/api/support'), ...require('@/lib/api/client-interceptors') };
   });
 }
 
@@ -55,6 +60,7 @@ const Reader = ({
   source = 'network',
 }: Reader) => {
   timings.useChapterInView(43, inView, { textOnScreen, failed });
+  clock += renderCost;
   return mounted.map((chapter) => <Page key={chapter} chapter={chapter} source={source} />);
 };
 
@@ -65,6 +71,7 @@ const openReader = (first: Reader) => {
 
 beforeEach(() => {
   mockUpdates = { isEmbeddedLaunch: true, updateId: null };
+  renderCost = 0;
   launch();
 });
 
@@ -149,6 +156,25 @@ describe('moving to a chapter', () => {
     expect(sent()).toMatchObject([{ name: 'chapter', ms: 0 }]);
   });
 
+  it('counts the drawing of the screen too', () => {
+    const show = openedAtThree();
+    show({ inView: 4, mounted: [3, 4] });
+    mockTrack.mockClear();
+    renderCost = 300;
+    show({ inView: 3, mounted: [3, 4] });
+    expect(sent()).toMatchObject([{ name: 'chapter', ms: 300 }]);
+  });
+
+  it('is not answered by the text of a reader left underneath', () => {
+    openReader({ inView: 3, mounted: [3, 4] });
+    mockTrack.mockClear();
+    const show = openReader({ inView: 4, mounted: [] });
+    expect(sent()).toEqual([]);
+    clock += 600;
+    show({ inView: 4, mounted: [4] });
+    expect(sent()).toMatchObject([{ name: 'chapter', ms: 600 }]);
+  });
+
   it('leaves nothing for a chapter left before its text showed', () => {
     const show = openedAtThree();
     show({ inView: 9, mounted: [3] });
@@ -227,6 +253,39 @@ describe('answers from the API', () => {
     left.abort();
     for (const { signal } of [limit, left]) await ask(never, { signal });
     expect(sent().map(({ status }) => status)).toEqual([0, 0]);
+  });
+
+  it('are not recorded when the app was in the background meanwhile', async () => {
+    await ask(async () => {
+      changeAppState('background');
+      clock += 60_000;
+      changeAppState('active');
+      return json({});
+    });
+    await ask(async () => json({}));
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('name a support conversation by its pattern, through the client the app uses', async () => {
+    const asked: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (request: Request) => {
+      asked.push(new URL(request.url).pathname);
+      return json({ messages: [] });
+    }) as typeof fetch;
+    try {
+      support.setupClientInterceptors();
+      await support.getSupportMessages('conversation-7');
+      await support.postSupportMessage('conversation-7', 'hello');
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    const address = '/support/conversations/conversation-7/messages';
+    expect(asked).toEqual([address, address]);
+    expect(sent().map(({ route, method }) => `${method} ${route}`)).toEqual([
+      'GET /support/conversations/{id}/messages',
+      'POST /support/conversations/{id}/messages',
+    ]);
   });
 
   it('stop being recorded after 50 in one app start', async () => {

@@ -21,6 +21,7 @@ import {
   useChapterState,
   useRecentBooks,
 } from '@/hooks/bible';
+import { analytics } from '@/lib/analytics';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
 import {
   useBibleByLine,
@@ -275,6 +276,21 @@ describe('ChapterScreen', () => {
       expect(getByTestId('chapter-header')).toBeTruthy();
       expect(screen.getAllByText('The Creation')[0]).toBeTruthy();
     });
+  });
+
+  it('times the chapter once its text shows', async () => {
+    jest.spyOn(analytics, 'isEnabled').mockReturnValue(true);
+    const track = jest.spyOn(analytics, 'track').mockImplementation(() => {});
+    const timed = () => track.mock.calls.filter(([event]) => event === 'app_timing');
+    const chapter = { data: undefined, isLoading: true, error: null };
+    (useBibleChapter as jest.Mock).mockReturnValue(chapter);
+    const { rerender } = renderWithSafeArea(<ChapterScreen />);
+    expect(timed()).toEqual([]);
+    (useBibleChapter as jest.Mock).mockReturnValue({ ...chapter, data: mockChapterData });
+    rerender(<ChapterScreen key="again" />);
+    await waitFor(() => expect(timed()).toHaveLength(1));
+    track.mockRestore();
+    jest.mocked(analytics.isEnabled).mockRestore();
   });
 
   /**

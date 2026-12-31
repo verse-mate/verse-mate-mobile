@@ -589,8 +589,8 @@ export default function ChapterScreen() {
   const chapter = rawChapter as any;
 
   useChapterInView(bookId, chapterNumber, {
-    textOnScreen: useSplitView || activeView === 'bible',
-    failed: isError || (isSuccess && !chapter),
+    textOnScreen: useSplitView ? splitViewMode !== 'right-full' : activeView === 'bible',
+    failed: (isError || isSuccess) && !chapter,
   });
 
   // Save reading position mutation (API)

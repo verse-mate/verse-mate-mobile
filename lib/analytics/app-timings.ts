@@ -1,5 +1,5 @@
 import * as Updates from 'expo-updates';
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { AppState, Platform } from 'react-native';
 import type { Client } from '@/src/api/generated/client';
 import { analytics } from './analytics';
@@ -31,11 +31,17 @@ function record(timing: AppTiming) {
   });
 }
 
-const keyOf = (bookId: number, chapterNumber: number) => `${bookId}:${chapterNumber}`;
+export const chapterKey = (bookId: number, chapterNumber: number) => `${bookId}:${chapterNumber}`;
 
 const laidOut = new Set<ChapterText>();
-let awaited: { chapter: string; since: number } | null = null;
+const openChapter = (bookId: number, chapterNumber: number) => ({
+  chapter: chapterKey(bookId, chapterNumber),
+  since: now(),
+});
+
+let awaited: ReturnType<typeof openChapter> | null = null;
 let starting = true;
+let leftAt = Number.NEGATIVE_INFINITY;
 
 function settle() {
   if (!awaited) return;
@@ -57,7 +63,10 @@ export function stopAwaitingChapter() {
 }
 
 AppState.addEventListener('change', (state) => {
-  if (state === 'background') stopAwaitingChapter();
+  if (state === 'background') {
+    leftAt = now();
+    stopAwaitingChapter();
+  }
   if (state === 'active' && now() - javaScriptStartedAt > LATEST_COLD_START_MS) starting = false;
 });
 
@@ -66,12 +75,18 @@ export function useChapterInView(
   chapterNumber: number,
   { textOnScreen, failed }: { textOnScreen: boolean; failed: boolean }
 ) {
+  const opened = useMemo(() => openChapter(bookId, chapterNumber), [bookId, chapterNumber]);
+
   useLayoutEffect(() => {
-    awaited = { chapter: keyOf(bookId, chapterNumber), since: now() };
+    laidOut.clear();
+  }, []);
+
+  useLayoutEffect(() => {
+    awaited = opened;
     return () => {
       awaited = null;
     };
-  }, [bookId, chapterNumber]);
+  }, [opened]);
 
   useLayoutEffect(() => {
     if (!textOnScreen || failed) stopAwaitingChapter();
@@ -92,8 +107,6 @@ export function useChapterText(chapter: string | null, source: Source) {
   }, [chapter, source]);
 }
 
-export const chapterKey = keyOf;
-
 export const timeLimitReached = () =>
   Object.assign(new Error('The time limit was reached'), { name: 'TimeoutError' });
 
@@ -112,7 +125,7 @@ export function timeAnswers(client: Client) {
       let sentAt: number | undefined;
       let status = 0;
       const finish = (finalStatus: number) => {
-        if (sentAt === undefined) return;
+        if (sentAt === undefined || leftAt >= sentAt) return;
         record({
           name: 'api',
           route: options.url,
