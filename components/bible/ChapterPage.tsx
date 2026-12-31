@@ -1502,7 +1502,7 @@ export function ChapterPage({
 
   const showsBibleText =
     !!displayChapter && (!isPreloading || (nativeTextOn && bufferContentReady));
-  useChapterText(
+  const onTextShown = useChapterText(
     showsBibleText ? chapterKey(displayChapter.bookId, displayChapter.chapterNumber) : null,
     isLocal ? 'device' : 'network'
   );
@@ -2208,6 +2208,7 @@ export function ChapterPage({
                     explanationsOnly={false}
                     hideChapterTitle={hideChapterTitle}
                     onContentLayout={handleContentLayout}
+                    onTextShown={onTextShown}
                     onOpenNotes={handleOpenNotes}
                     filteredHighlights={readerHighlights}
                     filteredAutoHighlights={autoHighlights}

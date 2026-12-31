@@ -41,6 +41,20 @@ afterEach(() => {
 });
 
 describe('checkVersionPolicy', () => {
+  it('names its time limit as the reason when it gives up', async () => {
+    const abort = jest.spyOn(AbortController.prototype, 'abort');
+    fetchSpy.mockReturnValue(new Promise(() => {}));
+    jest.useFakeTimers();
+    try {
+      void checkVersionPolicy('1.5.0');
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(abort).toHaveBeenCalledWith(expect.objectContaining({ name: 'TimeoutError' }));
+    } finally {
+      jest.useRealTimers();
+      abort.mockRestore();
+    }
+  });
+
   describe('mustUpgrade determination', () => {
     it('returns mustUpgrade: true when currentVersion < minVersion', async () => {
       fetchSpy.mockResolvedValueOnce(

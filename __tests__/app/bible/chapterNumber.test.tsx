@@ -22,6 +22,7 @@ import {
   useRecentBooks,
 } from '@/hooks/bible';
 import { analytics } from '@/lib/analytics';
+import { stopAwaitingChapter } from '@/lib/analytics/app-timings';
 import { StubAudioEngine } from '@/lib/audio/stubAudioEngine';
 import {
   useBibleByLine,
@@ -278,17 +279,33 @@ describe('ChapterScreen', () => {
     });
   });
 
-  it('times the chapter once its text shows', async () => {
+  it('times the chapter once its text shows, and not one that failed first', async () => {
     jest.spyOn(analytics, 'isEnabled').mockReturnValue(true);
     const track = jest.spyOn(analytics, 'track').mockImplementation(() => {});
     const timed = () => track.mock.calls.filter(([event]) => event === 'app_timing');
-    const chapter = { data: undefined, isLoading: true, error: null };
-    (useBibleChapter as jest.Mock).mockReturnValue(chapter);
-    const { rerender } = renderWithSafeArea(<ChapterScreen />);
+    const drawText = () => {
+      const [text] = screen.UNSAFE_root.findAll(({ props }) => !!props.onTextLayout);
+      act(() => text.props.onTextLayout({ nativeEvent: { lines: [] } }));
+    };
+    stopAwaitingChapter();
+    const shown = { data: mockChapterData, isLocal: true, isLoading: false, error: null };
+    (useBibleChapter as jest.Mock).mockReturnValue({ ...shown, data: undefined, isLoading: true });
+    const { rerender, unmount } = renderWithSafeArea(<ChapterScreen />);
     expect(timed()).toEqual([]);
-    (useBibleChapter as jest.Mock).mockReturnValue({ ...chapter, data: mockChapterData });
-    rerender(<ChapterScreen key="again" />);
-    await waitFor(() => expect(timed()).toHaveLength(1));
+    (useBibleChapter as jest.Mock).mockReturnValue(shown);
+    rerender(<ChapterScreen />);
+    expect(timed()).toEqual([]);
+    drawText();
+    expect(timed()).toHaveLength(1);
+    expect(timed()[0][1]).toMatchObject({ name: 'chapter', source: 'device' });
+    unmount();
+
+    (useBibleChapter as jest.Mock).mockReturnValue({ ...shown, data: undefined, isError: true });
+    const failed = renderWithSafeArea(<ChapterScreen />);
+    (useBibleChapter as jest.Mock).mockReturnValue(shown);
+    failed.rerender(<ChapterScreen />);
+    drawText();
+    expect(timed()).toHaveLength(1);
     track.mockRestore();
     jest.mocked(analytics.isEnabled).mockRestore();
   });

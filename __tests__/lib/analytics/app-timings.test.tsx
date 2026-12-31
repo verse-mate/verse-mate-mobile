@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 import * as mockReact from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState, type AppStateStatus, Platform } from 'react-native';
 import type * as Timings from '@/lib/analytics/app-timings';
 import type * as Interceptors from '@/lib/api/client-interceptors';
 import type * as Support from '@/lib/api/support';
@@ -18,6 +18,7 @@ let support: typeof Support & typeof Interceptors;
 let changeAppState: (state: AppStateStatus) => void;
 let clock: number;
 let renderCost = 0;
+let drawn = true;
 
 const sent = () => mockTrack.mock.calls.map(([event, properties]) => ({ event, ...properties }));
 
@@ -26,10 +27,10 @@ function launch(platform: 'ios' | 'android' | 'web' = 'ios') {
   mockEnabled = true;
   clock = 1_000;
   Object.assign(globalThis, { nativePerformanceNow: () => clock, __BUNDLE_START_TIME__: 1_000 });
+  Platform.OS = platform;
   jest.isolateModules(() => {
     jest.doMock('react', () => mockReact);
     const reactNative = require('react-native');
-    reactNative.Platform.OS = platform;
     jest.spyOn(reactNative.AppState, 'addEventListener').mockImplementation((_, listener) => {
       changeAppState = listener as typeof changeAppState;
       return { remove: () => {} };
@@ -48,7 +49,10 @@ type Reader = {
 };
 
 const Page = ({ chapter, source }: { chapter: number; source: 'device' | 'network' }) => {
-  timings.useChapterText(timings.chapterKey(43, chapter), source);
+  const textShown = timings.useChapterText(timings.chapterKey(43, chapter), source);
+  mockReact.useEffect(() => {
+    if (drawn) textShown();
+  });
   return null;
 };
 
@@ -72,7 +76,9 @@ const openReader = (first: Reader) => {
 beforeEach(() => {
   mockUpdates = { isEmbeddedLaunch: true, updateId: null };
   renderCost = 0;
+  drawn = true;
   launch();
+  timings.appRevealed();
 });
 
 afterAll(() => {
@@ -95,11 +101,21 @@ describe('a cold start', () => {
     ]);
   });
 
+  it('lasts until the launch screen no longer covers the text', () => {
+    launch();
+    openReader({ inView: 3, mounted: [3] });
+    expect(sent()).toEqual([]);
+    clock += 900;
+    timings.appRevealed();
+    expect(sent()).toMatchObject([{ name: 'start', ms: 900 }]);
+  });
+
   it('is not timed when the app opened on another screen, or on the insight', () => {
     timings.stopAwaitingChapter();
     openReader({ inView: 3, mounted: [3] });
     expect(sent().map(({ name }) => name)).toEqual(['chapter']);
     launch();
+    timings.appRevealed();
     const show = openReader({ inView: 3, mounted: [3], textOnScreen: false });
     show({ inView: 3, mounted: [3] });
     expect(sent()).toEqual([]);
@@ -124,6 +140,7 @@ describe('a cold start', () => {
   it('names the update that is running', () => {
     mockUpdates = { isEmbeddedLaunch: false, updateId: 'update-1' };
     launch();
+    timings.appRevealed();
     openReader({ inView: 3, mounted: [3] });
     expect(sent()).toMatchObject([{ name: 'start', release: 'update-1' }]);
   });
@@ -146,6 +163,17 @@ describe('moving to a chapter', () => {
     ]);
   });
 
+  it('is not over while the page is there without its text', () => {
+    const show = openedAtThree();
+    drawn = false;
+    show({ inView: 9, mounted: [9] });
+    clock += 350;
+    expect(sent()).toEqual([]);
+    drawn = true;
+    show({ inView: 9, mounted: [9] });
+    expect(sent()).toMatchObject([{ name: 'chapter', ms: 350 }]);
+  });
+
   it('takes no time when the chapter was prepared, and the neighbours leave nothing', () => {
     const show = openedAtThree();
     show({ inView: 3, mounted: [2, 3, 4] });
@@ -163,6 +191,17 @@ describe('moving to a chapter', () => {
     renderCost = 300;
     show({ inView: 3, mounted: [3, 4] });
     expect(sent()).toMatchObject([{ name: 'chapter', ms: 300 }]);
+  });
+
+  it('waits again for a chapter whose text was taken away', () => {
+    const show = openedAtThree();
+    show({ inView: 9, mounted: [9] });
+    mockTrack.mockClear();
+    show({ inView: 3, mounted: [] });
+    expect(sent()).toEqual([]);
+    clock += 400;
+    show({ inView: 3, mounted: [3] });
+    expect(sent()).toMatchObject([{ name: 'chapter', ms: 400 }]);
   });
 
   it('is not answered by the text of a reader left underneath', () => {
@@ -236,10 +275,16 @@ describe('answers from the API', () => {
       return answer;
     });
     await ask(async () => json({}, 500), { throwOnError: true });
+    await ask(async () => {
+      const answer = json({});
+      answer.json = answer.text = () => Promise.reject(new TypeError('cut off'));
+      return answer;
+    });
     const route = '/plan-groups/invitations/{code}';
     expect(sent()).toEqual([
       expect.objectContaining({ name: 'api', route, method: 'GET', status: 200, ms: 9_040 }),
       expect.objectContaining({ name: 'api', route, method: 'GET', status: 500 }),
+      expect.objectContaining({ name: 'api', route, method: 'GET', status: 0 }),
     ]);
     expect(JSON.stringify(sent())).not.toMatch(/SECRETCODE|secretword/);
   });
@@ -296,6 +341,7 @@ describe('answers from the API', () => {
   it('are not recorded by the web build or with analytics off', async () => {
     launch('web');
     await ask(async () => json({}));
+    expect(sent()).toEqual([]);
     launch();
     mockEnabled = false;
     await ask(async () => json({}));

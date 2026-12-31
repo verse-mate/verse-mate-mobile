@@ -1,5 +1,5 @@
 import * as Updates from 'expo-updates';
-import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import type { Client } from '@/src/api/generated/client';
 import { analytics } from './analytics';
@@ -41,10 +41,11 @@ const openChapter = (bookId: number, chapterNumber: number) => ({
 
 let awaited: ReturnType<typeof openChapter> | null = null;
 let starting = true;
+let launchScreenGone = false;
 let leftAt = Number.NEGATIVE_INFINITY;
 
 function settle() {
-  if (!awaited) return;
+  if (!awaited || (starting && !launchScreenGone)) return;
   const { chapter, since } = awaited;
   const text = [...laidOut].find((each) => each.chapter === chapter);
   if (!text) return;
@@ -55,6 +56,11 @@ function settle() {
   );
   starting = false;
   awaited = null;
+}
+
+export function appRevealed() {
+  launchScreenGone = true;
+  settle();
 }
 
 export function stopAwaitingChapter() {
@@ -96,14 +102,21 @@ export function useChapterInView(
 }
 
 export function useChapterText(chapter: string | null, source: Source) {
-  useEffect(() => {
-    if (!chapter) return;
-    const text = { chapter, source };
-    laidOut.add(text);
+  const shown = useRef<ChapterText | null>(null);
+
+  useLayoutEffect(
+    () => () => {
+      if (shown.current) laidOut.delete(shown.current);
+      shown.current = null;
+    },
+    [chapter]
+  );
+
+  return useCallback(() => {
+    if (!chapter || shown.current) return;
+    shown.current = { chapter, source };
+    laidOut.add(shown.current);
     settle();
-    return () => {
-      laidOut.delete(text);
-    };
   }, [chapter, source]);
 }
 

@@ -24,7 +24,7 @@ import { AppState, type AppStateStatus, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabletWindow } from '@/hooks/use-page-margin';
-import { stopAwaitingChapter } from '@/lib/analytics/app-timings';
+import { appRevealed, stopAwaitingChapter } from '@/lib/analytics/app-timings';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -142,7 +142,10 @@ function RootLayoutInner() {
   const [launch, setLaunch] = useState<'waiting' | 'playing' | 'done'>(
     PLAYS_LAUNCH_ANIMATION ? 'waiting' : 'done'
   );
-  const finishLaunch = useCallback(() => setLaunch('done'), []);
+  const finishLaunch = useCallback(() => {
+    setLaunch('done');
+    appRevealed();
+  }, []);
 
   // Dev-only JS-thread perf monitor. Starts at launch and emits its report when
   // the app backgrounds, so a Maestro flow plus `adb ... KEYCODE_HOME` can
@@ -533,6 +536,7 @@ function RootLayoutInner() {
         }
         // The launch animation takes over from the launch screen, hidden or not
         setLaunch((now) => (now === 'waiting' ? 'playing' : now));
+        if (!(await launchAnimationPlays)) appRevealed();
       }
       hideSplash();
 
