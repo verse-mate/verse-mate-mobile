@@ -24,6 +24,7 @@ import { AppState, type AppStateStatus, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabletWindow } from '@/hooks/use-page-margin';
+import { stopAwaitingChapter } from '@/lib/analytics/app-timings';
 import { resolveApiBaseUrl } from '@/lib/api/base-url';
 import 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -115,6 +116,10 @@ function RootLayoutInner() {
   const segments = useSegments();
   const onboardingShowing = segments[0] === 'onboarding';
   const hasInitialized = useRef(false);
+  const openedElsewhere = !!segments[0] && segments[0] !== 'bible';
+  useEffect(() => {
+    if (openedElsewhere) stopAwaitingChapter();
+  }, [openedElsewhere]);
   // On a tablet-sized window the sign-in screens are a dialog over the app, not the page sheet
   // that stretches across most of a landscape screen: they draw their own card and blurred
   // backdrop (see AuthScreen), so the route itself is see-through.

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { lt as semverLt } from 'semver';
 import { AnalyticsEvent, analytics } from '@/lib/analytics';
+import { timeLimitReached } from '@/lib/analytics/app-timings';
 import { client } from '@/src/api/generated/client.gen';
 
 const CACHE_KEY = 'VERSION_POLICY_CACHE';
@@ -28,7 +29,7 @@ export interface VersionPolicyResult {
 
 async function fetchVersionPolicy(): Promise<VersionPolicyResponse> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(timeLimitReached()), FETCH_TIMEOUT_MS);
   try {
     const { data, error } = await client.get<{ 200: VersionPolicyResponse }, unknown, false>({
       url: '/api/version-policy',

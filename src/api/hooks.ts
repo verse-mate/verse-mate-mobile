@@ -254,6 +254,7 @@ export const useBibleChapter = (
   return {
     ...query,
     data: chapterFromQueryData(query.data),
+    isLocal,
   };
 };
 

@@ -68,6 +68,7 @@ import { useOfflineStatus } from '@/hooks/bible/use-offline-status';
 import { useBibleVersion } from '@/hooks/use-bible-version';
 import { usePageMargin } from '@/hooks/use-page-margin';
 import { usePreferredLanguage } from '@/hooks/use-preferred-language';
+import { chapterKey, useChapterText } from '@/lib/analytics/app-timings';
 import { perfAdd, usePerfMountSpan, useWhyRender, watchFrames } from '@/lib/perf';
 import { useStableList } from '@/lib/perf/use-stable-list';
 import { setRatingPromptHold, useRatingPromptBlocker } from '@/lib/rating-prompt/blockers';
@@ -1179,7 +1180,7 @@ export function ChapterPage({
 
   // Fetch chapter content
 
-  const { data: rawChapter } = useBibleChapter(bookId, chapterNumber, bibleVersion);
+  const { data: rawChapter, isLocal } = useBibleChapter(bookId, chapterNumber, bibleVersion);
   // biome-ignore lint/suspicious/noExplicitAny: Hybrid online/offline data structure has varying properties not captured by generated types
   const chapter = rawChapter as any;
 
@@ -1498,6 +1499,13 @@ export function ChapterPage({
     bibleContentHeightRef.current = 0;
     return () => setRatingPromptHold(holdKey, false);
   }, [bookId, chapterNumber]);
+
+  const showsBibleText =
+    !!displayChapter && (!isPreloading || (nativeTextOn && bufferContentReady));
+  useChapterText(
+    showsBibleText ? chapterKey(displayChapter.bookId, displayChapter.chapterNumber) : null,
+    isLocal ? 'device' : 'network'
+  );
 
   const bibleTextComplete =
     !!displayChapter &&
@@ -2193,7 +2201,7 @@ export function ChapterPage({
                    (May 2026). Windowing removes that reason: a buffer chapter renders
                    only its top screenful, since its own visibleYRange is null at
                    scroll 0 and windowing falls back to the window height. */}
-                {displayChapter && (!isPreloading || (nativeTextOn && bufferContentReady)) ? (
+                {showsBibleText ? (
                   <ChapterReader
                     chapter={displayChapter}
                     activeTab={activeTab}

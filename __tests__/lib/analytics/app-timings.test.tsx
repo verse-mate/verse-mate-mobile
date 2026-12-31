@@ -1,0 +1,245 @@
+import { render } from '@testing-library/react-native';
+import * as mockReact from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
+import type * as Timings from '@/lib/analytics/app-timings';
+
+const mockTrack = jest.fn();
+let mockEnabled = true;
+jest.mock('@/lib/analytics/analytics', () => ({
+  analytics: { isEnabled: () => mockEnabled, track: (...args: unknown[]) => mockTrack(...args) },
+}));
+let mockUpdates: { isEmbeddedLaunch: boolean; updateId: string | null };
+jest.mock('expo-updates', () => mockUpdates);
+
+let timings: typeof Timings;
+let changeAppState: (state: AppStateStatus) => void;
+let clock: number;
+
+const sent = () => mockTrack.mock.calls.map(([event, properties]) => ({ event, ...properties }));
+
+function launch(platform: 'ios' | 'android' | 'web' = 'ios') {
+  mockTrack.mockClear();
+  mockEnabled = true;
+  clock = 1_000;
+  Object.assign(globalThis, { nativePerformanceNow: () => clock, __BUNDLE_START_TIME__: 1_000 });
+  jest.isolateModules(() => {
+    jest.doMock('react', () => mockReact);
+    const reactNative = require('react-native');
+    reactNative.Platform.OS = platform;
+    jest.spyOn(reactNative.AppState, 'addEventListener').mockImplementation((_, listener) => {
+      changeAppState = listener as typeof changeAppState;
+      return { remove: () => {} };
+    });
+    timings = require('@/lib/analytics/app-timings');
+  });
+}
+
+type Reader = {
+  inView: number;
+  mounted: number[];
+  textOnScreen?: boolean;
+  failed?: boolean;
+  source?: 'device' | 'network';
+};
+
+const Page = ({ chapter, source }: { chapter: number; source: 'device' | 'network' }) => {
+  timings.useChapterText(timings.chapterKey(43, chapter), source);
+  return null;
+};
+
+const Reader = ({
+  inView,
+  mounted,
+  textOnScreen = true,
+  failed = false,
+  source = 'network',
+}: Reader) => {
+  timings.useChapterInView(43, inView, { textOnScreen, failed });
+  return mounted.map((chapter) => <Page key={chapter} chapter={chapter} source={source} />);
+};
+
+const openReader = (first: Reader) => {
+  const view = render(<Reader {...first} />);
+  return (next: Reader) => view.rerender(<Reader {...next} />);
+};
+
+beforeEach(() => {
+  mockUpdates = { isEmbeddedLaunch: true, updateId: null };
+  launch();
+});
+
+afterAll(() => {
+  Object.assign(globalThis, { nativePerformanceNow: undefined, __BUNDLE_START_TIME__: undefined });
+  jest.restoreAllMocks();
+  AppState.currentState = 'active';
+});
+
+describe('a cold start', () => {
+  it('is timed once, until the first chapter shows its text', () => {
+    const show = openReader({ inView: 3, mounted: [] });
+    clock += 1_800;
+    show({ inView: 3, mounted: [3] });
+    changeAppState('background');
+    changeAppState('active');
+    show({ inView: 3, mounted: [] });
+    show({ inView: 3, mounted: [3] });
+    expect(sent()).toEqual([
+      { event: 'app_timing', name: 'start', ms: 1_800, release: 'embedded' },
+    ]);
+  });
+
+  it('is not timed when the app opened on another screen, or on the insight', () => {
+    timings.stopAwaitingChapter();
+    openReader({ inView: 3, mounted: [3] });
+    expect(sent().map(({ name }) => name)).toEqual(['chapter']);
+    launch();
+    const show = openReader({ inView: 3, mounted: [3], textOnScreen: false });
+    show({ inView: 3, mounted: [3] });
+    expect(sent()).toEqual([]);
+  });
+
+  it('is not timed when the app went to the background meanwhile', () => {
+    const show = openReader({ inView: 3, mounted: [] });
+    changeAppState('background');
+    clock += 60_000;
+    changeAppState('active');
+    show({ inView: 3, mounted: [3] });
+    expect(sent()).toEqual([]);
+  });
+
+  it('is not timed from a start behind the scenes, as a widget refresh', () => {
+    clock += 3_600_000;
+    changeAppState('active');
+    openReader({ inView: 3, mounted: [3] });
+    expect(sent().map(({ name }) => name)).toEqual(['chapter']);
+  });
+
+  it('names the update that is running', () => {
+    mockUpdates = { isEmbeddedLaunch: false, updateId: 'update-1' };
+    launch();
+    openReader({ inView: 3, mounted: [3] });
+    expect(sent()).toMatchObject([{ name: 'start', release: 'update-1' }]);
+  });
+});
+
+describe('moving to a chapter', () => {
+  const openedAtThree = () => {
+    const show = openReader({ inView: 3, mounted: [3] });
+    mockTrack.mockClear();
+    return show;
+  };
+
+  it('is timed until its text shows, with where the text came from', () => {
+    const show = openedAtThree();
+    show({ inView: 9, mounted: [3] });
+    clock += 700;
+    show({ inView: 9, mounted: [9], source: 'device' });
+    expect(sent()).toEqual([
+      { event: 'app_timing', name: 'chapter', ms: 700, source: 'device', release: 'embedded' },
+    ]);
+  });
+
+  it('takes no time when the chapter was prepared, and the neighbours leave nothing', () => {
+    const show = openedAtThree();
+    show({ inView: 3, mounted: [2, 3, 4] });
+    expect(sent()).toEqual([]);
+    clock += 5_000;
+    show({ inView: 4, mounted: [2, 3, 4] });
+    show({ inView: 4, mounted: [3, 4, 5] });
+    expect(sent()).toMatchObject([{ name: 'chapter', ms: 0 }]);
+  });
+
+  it('leaves nothing for a chapter left before its text showed', () => {
+    const show = openedAtThree();
+    show({ inView: 9, mounted: [3] });
+    clock += 500;
+    show({ inView: 12, mounted: [3] });
+    clock += 200;
+    show({ inView: 12, mounted: [9, 12] });
+    expect(sent()).toMatchObject([{ name: 'chapter', ms: 200 }]);
+  });
+
+  it('leaves nothing when interrupted, failed or turned to the insight', () => {
+    const show = openedAtThree();
+    show({ inView: 9, mounted: [3] });
+    changeAppState('background');
+    show({ inView: 9, mounted: [9] });
+    show({ inView: 10, mounted: [9] });
+    show({ inView: 10, mounted: [9], failed: true });
+    show({ inView: 10, mounted: [10] });
+    show({ inView: 11, mounted: [10] });
+    show({ inView: 11, mounted: [10], textOnScreen: false });
+    show({ inView: 11, mounted: [11] });
+    expect(sent()).toEqual([]);
+  });
+});
+
+describe('answers from the API', () => {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+  const ask = async (
+    answer: (request: Request) => Promise<Response>,
+    options: { signal?: AbortSignal; throwOnError?: boolean } = {}
+  ) => {
+    const { createClient } = require('@/src/api/generated/client');
+    const client = createClient({ baseUrl: 'http://localhost:4000', fetch: answer });
+    timings.timeAnswers(client);
+    return client
+      .get({
+        url: '/plan-groups/invitations/{code}',
+        path: { code: 'SECRETCODE' },
+        query: { q: 'secretword' },
+        ...options,
+      })
+      .catch(() => {});
+  };
+
+  it('are timed to their end by route pattern, with nothing of the address', async () => {
+    await ask(async () => {
+      clock += 40;
+      const answer = json({});
+      const read = answer.json.bind(answer);
+      answer.json = async () => {
+        clock += 9_000;
+        return read();
+      };
+      return answer;
+    });
+    await ask(async () => json({}, 500), { throwOnError: true });
+    const route = '/plan-groups/invitations/{code}';
+    expect(sent()).toEqual([
+      expect.objectContaining({ name: 'api', route, method: 'GET', status: 200, ms: 9_040 }),
+      expect.objectContaining({ name: 'api', route, method: 'GET', status: 500 }),
+    ]);
+    expect(JSON.stringify(sent())).not.toMatch(/SECRETCODE|secretword/);
+  });
+
+  it('count as failed when none comes or the time limit passes, not when the person left', async () => {
+    const never = () => Promise.reject(new TypeError('Network request failed'));
+    await ask(never);
+    const limit = new AbortController();
+    limit.abort(timings.timeLimitReached());
+    const left = new AbortController();
+    left.abort();
+    for (const { signal } of [limit, left]) await ask(never, { signal });
+    expect(sent().map(({ status }) => status)).toEqual([0, 0]);
+  });
+
+  it('stop being recorded after 50 in one app start', async () => {
+    for (let i = 0; i < 51; i += 1) await ask(async () => json({}));
+    expect(sent()).toHaveLength(50);
+  });
+
+  it('are not recorded by the web build or with analytics off', async () => {
+    launch('web');
+    await ask(async () => json({}));
+    launch();
+    mockEnabled = false;
+    await ask(async () => json({}));
+    expect(sent()).toEqual([]);
+  });
+});
