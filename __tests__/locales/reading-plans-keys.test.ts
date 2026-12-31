@@ -25,7 +25,7 @@ const flat = (node: object, path = ''): Record<string, string> =>
 const valuesIn = (words: string) => (words.match(/\{\{\w+\}\}/g) ?? []).sort();
 
 describe('locales — reading_plans.*', () => {
-  describe.each(Object.entries({ es, de, fr, pt }))('in %s', (code, words) => {
+  describe.each(Object.entries({ es, de, fr, pt }))('in %s', (_code, words) => {
     it('has every word, with the same values to fill in', () => {
       const translated = flat(words.reading_plans);
       const valuesByKey = (all: Record<string, string>) =>
@@ -45,15 +45,17 @@ describe('locales — reading_plans.*', () => {
         ])
       );
     });
+  });
 
-    it('keeps the words to search for in English, as the plans are', () => {
-      for (const word of ['Romans', 'hope', '30 days']) {
-        expect([code, words.reading_plans.home.noMatchBody]).toEqual([
-          code,
-          expect.stringContaining(word),
-        ]);
-      }
-    });
+  it.each([
+    ['es', es, ['Romanos', 'esperanza', '30 días']],
+    ['pt', pt, ['Romanos', 'esperança', '30 dias']],
+    ['de', de, ['Romans', 'hope', '30 days']],
+    ['fr', fr, ['Romans', 'hope', '30 days']],
+  ])('in %s gives examples in the language its plan texts are in', (_code, words, examples) => {
+    for (const example of examples) {
+      expect(words.reading_plans.home.noMatchBody).toContain(example);
+    }
   });
 
   it('has a string for every failure message the plan actions report', async () => {

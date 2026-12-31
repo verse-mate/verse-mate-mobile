@@ -646,7 +646,7 @@
       "searchPlans": "Buscar planos",
       "clearSearch": "Limpar busca",
       "noMatchTitle": "Nenhum plano corresponde a “{{query}}”",
-      "noMatchBody": "Busque em inglês: um livro da Bíblia como Romans, um tema como hope ou uma duração como 30 days.",
+      "noMatchBody": "Tente um livro da Bíblia como Romanos, um tema como esperança ou uma duração como 30 dias.",
       "signedOutTitle": "Entre para começar um plano",
       "signedOutBody": "Seus planos, seu progresso e sua sequência ficam salvos na sua conta. Você pode ver todos os planos sem entrar.",
       "signIn": "Entrar",

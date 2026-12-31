@@ -12,7 +12,12 @@ import {
   useState,
 } from 'react';
 import { AppState } from 'react-native';
-import { removePlanReminder, syncPlanReminder } from '@/lib/notifications/plan-reminders';
+import { currentAppLanguage, useAppLanguage } from '@/lib/i18n/app-language';
+import {
+  refreshPlanReminders,
+  removePlanReminder,
+  syncPlanReminder,
+} from '@/lib/notifications/plan-reminders';
 import { isRunGone, type PlanStoreError, toPlanStoreError } from '@/lib/reading-plans/errors';
 import {
   apiPlanProgressStore,
@@ -23,7 +28,7 @@ import {
   searchPlans,
 } from '@/lib/reading-plans/progress-store';
 import { planKeys } from '@/lib/reading-plans/query-keys';
-import type { PlanDetail, Run, SegmentChange } from '@/lib/reading-plans/types';
+import type { PlanDetail, PlanList, Run, SegmentChange } from '@/lib/reading-plans/types';
 
 export {
   planActionFailureMessage,
@@ -158,51 +163,69 @@ export function useLeaveGoneRun(subscriptionId: string, error: unknown): boolean
 
 const PLAN_NETWORK = { networkMode: 'always' } as const;
 
-export function usePlanCatalog(lang?: string) {
+export function usePlanCatalog() {
+  const lang = useAppLanguage();
   return useQuery<Awaited<ReturnType<typeof fetchPlanCatalog>>, PlanStoreError>({
     ...PLAN_NETWORK,
     queryKey: planKeys.catalog(lang),
     queryFn: () => fetchPlanCatalog(lang),
+    enabled: !!lang,
   });
 }
 
-export function usePlanSearch(q: string, lang?: string) {
+export function usePlanSearch(q: string) {
+  const lang = useAppLanguage();
   const query = q.trim();
   return useQuery<Awaited<ReturnType<typeof searchPlans>>, PlanStoreError>({
     ...PLAN_NETWORK,
     queryKey: planKeys.search(query, lang),
     queryFn: () => searchPlans(query, lang),
-    enabled: query.length > 0,
+    enabled: !!lang && query.length > 0,
   });
 }
 
 export function usePlanDetail(slug: string) {
+  const lang = useAppLanguage();
   return useQuery<Awaited<ReturnType<typeof fetchPlanDetail>>, PlanStoreError>({
     ...PLAN_NETWORK,
-    queryKey: planKeys.plan(slug),
-    queryFn: () => fetchPlanDetail(slug),
-    enabled: slug.length > 0,
+    queryKey: planKeys.plan(slug, lang),
+    queryFn: () => fetchPlanDetail(slug, lang),
+    enabled: !!lang && slug.length > 0,
   });
 }
 
 export function usePlanList({ enabled = true }: Enabled = {}) {
   const { store, date, account } = useContext(PlanProgressContext);
+  const lang = useAppLanguage();
   return useQuery<Awaited<ReturnType<PlanProgressStore['list']>>, PlanStoreError>({
     ...PLAN_NETWORK,
-    queryKey: planKeys.list(account, date),
-    queryFn: () => store.list(date),
-    enabled,
+    queryKey: planKeys.list(account, date, lang),
+    queryFn: () => store.list(date, lang),
+    enabled: enabled && !!lang,
   });
+}
+
+/** Also true when the list could not be loaded in a newly chosen language but was in another */
+export function useFollowsAPlan({ enabled = true }: Enabled = {}): boolean {
+  const { date, account } = useContext(PlanProgressContext);
+  const queryClient = useQueryClient();
+  const { data } = usePlanList({ enabled });
+  if (!enabled) return false;
+  if (data) return data.active.length > 0;
+  return queryClient
+    .getQueriesData<PlanList>({ queryKey: planKeys.lists(account, date) })
+    .some(([, list]) => !!list && list.active.length > 0);
 }
 
 export function usePlanRun(subscriptionId: string, { enabled = true }: Enabled = {}) {
   const { store, date, account } = useContext(PlanProgressContext);
+  const lang = useAppLanguage();
   const switched = useAccountSwitched(subscriptionId);
   return useQuery<Run, PlanStoreError>({
     ...PLAN_NETWORK,
-    queryKey: planKeys.run(account, subscriptionId, date),
-    queryFn: () => store.get(subscriptionId, date),
-    enabled: enabled && !switched && subscriptionId.length > 0,
+    queryKey: planKeys.run(account, subscriptionId, date, lang),
+    queryFn: () => store.get(subscriptionId, date, lang),
+    enabled: enabled && !!lang && !switched && subscriptionId.length > 0,
   });
 }
 
@@ -226,19 +249,35 @@ export function usePlanBadges({ enabled = true }: Enabled = {}) {
   });
 }
 
+/** The language of the request: a pending mutation runs its callbacks from the latest render */
+type AskedIn = { lang: string | undefined };
+
+/** An answer asked for before the language changed must not name the reminders in the old one again */
+function remind(run: Run, lang: string | undefined) {
+  const sync = lang === currentAppLanguage() ? syncPlanReminder(run) : refreshPlanReminders();
+  void sync.catch(() => {});
+}
+
 export function useStartPlan() {
   const { store, date, account } = useContext(PlanProgressContext);
+  const lang = useAppLanguage();
   const queryClient = useQueryClient();
-  return useMutation<Awaited<ReturnType<PlanProgressStore['start']>>, PlanStoreError, string>({
+  return useMutation<
+    Awaited<ReturnType<PlanProgressStore['start']>>,
+    PlanStoreError,
+    string,
+    AskedIn
+  >({
     ...PLAN_NETWORK,
-    mutationFn: (slug) => store.start(slug, date),
-    onSuccess: (result) => {
+    onMutate: () => ({ lang }),
+    mutationFn: (slug) => store.start(slug, date, lang),
+    onSuccess: (result, _slug, asked) => {
       if (result.kind === 'started') {
         queryClient.setQueryData(
-          planKeys.run(account, result.run.subscriptionId, result.run.today),
+          planKeys.run(account, result.run.subscriptionId, result.run.today, asked.lang),
           result.run
         );
-        void syncPlanReminder(result.run).catch(() => {});
+        remind(result.run, asked.lang);
       }
       queryClient.invalidateQueries({ queryKey: planKeys.me });
     },
@@ -269,10 +308,15 @@ function withTick(
 
 const TICK_MUTATION = ['reading-plans', 'tick'] as const;
 
-type TickContext = { key: readonly unknown[]; wasTicked: boolean; plan: PlanDetail | undefined };
+type TickContext = AskedIn & {
+  key: readonly unknown[];
+  wasTicked: boolean;
+  plan: PlanDetail | undefined;
+};
 
 export function useSetSegment() {
   const { store, date, account } = useContext(PlanProgressContext);
+  const lang = useAppLanguage();
   const queryClient = useQueryClient();
   return useMutation<
     Awaited<ReturnType<PlanProgressStore['setSegment']>>,
@@ -284,17 +328,17 @@ export function useSetSegment() {
     mutationKey: TICK_MUTATION,
     mutationFn: (change) => store.setSegment(change, date),
     onMutate: async (change) => {
-      const key = planKeys.run(account, change.subscriptionId, date);
+      const key = planKeys.run(account, change.subscriptionId, date, lang);
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<Run>(key);
       const plan = previous
-        ? queryClient.getQueryData<PlanDetail>(planKeys.plan(previous.slug))
+        ? queryClient.getQueryData<PlanDetail>(planKeys.plan(previous.slug, lang))
         : undefined;
       const wasTicked = !!previous?.days
         .find((d) => d.dayNumber === change.dayNumber)
         ?.ticked.includes(change.position);
       if (previous) queryClient.setQueryData<Run>(key, withTick(previous, change, plan));
-      return { key, wasTicked, plan };
+      return { lang, key, wasTicked, plan };
     },
     onError: (_error, change, context) => {
       if (!context) return;
@@ -302,32 +346,40 @@ export function useSetSegment() {
         run ? withTick(run, { ...change, completed: context.wasTicked }, context.plan) : run
       );
     },
-    onSuccess: (result, change, context) => {
-      queryClient.setQueryData<Run>(context.key, (run) =>
-        run
-          ? {
-              ...run,
-              days: run.days.map((day) =>
-                day.dayNumber === result.dayNumber
-                  ? { ...day, ticked: result.ticked, complete: result.dayComplete }
-                  : day
-              ),
-            }
-          : run
+    onSuccess: async (result, change, context) => {
+      const everyLanguage = {
+        queryKey: planKeys.me,
+        predicate: (query: { queryKey: readonly unknown[] }) =>
+          isQueryOfRun(query.queryKey, change.subscriptionId),
+      };
+      await queryClient.cancelQueries(everyLanguage);
+      queryClient.setQueriesData<Run>(
+        everyLanguage,
+        (run) =>
+          run && {
+            ...run,
+            days: run.days.map((day) =>
+              day.dayNumber === result.dayNumber
+                ? { ...day, ticked: result.ticked, complete: result.dayComplete }
+                : day
+            ),
+          }
       );
       void refreshPlansExcept(queryClient, change.subscriptionId);
       if (result.planCompleted) {
         void removePlanReminder(change.subscriptionId).catch(() => {});
       } else if (result.dayCompleted || !change.completed) {
         const run = queryClient.getQueryData<Run>(context.key);
-        if (run) void syncPlanReminder(run).catch(() => {});
+        if (run) remind(run, context.lang);
       }
     },
     onSettled: (_result, _error, change) => {
-      if (queryClient.isMutating({ mutationKey: TICK_MUTATION }) > 1) return;
+      const moreTicks = queryClient.isMutating({ mutationKey: TICK_MUTATION }) > 1;
       void queryClient.invalidateQueries({
         queryKey: planKeys.me,
-        predicate: (query) => isQueryOfRun(query.queryKey, change.subscriptionId),
+        predicate: (query) =>
+          isQueryOfRun(query.queryKey, change.subscriptionId) &&
+          (!moreTicks || query.state.data === undefined),
       });
     },
   });
@@ -335,14 +387,20 @@ export function useSetSegment() {
 
 export function useCatchUp() {
   const { store, date, account } = useContext(PlanProgressContext);
+  const lang = useAppLanguage();
   const queryClient = useQueryClient();
-  return useMutation<Run, PlanStoreError, string>({
+  return useMutation<Run, PlanStoreError, string, AskedIn>({
     ...PLAN_NETWORK,
-    mutationFn: (subscriptionId) => store.catchUp(subscriptionId, date),
-    onSuccess: (run) => {
-      queryClient.setQueryData(planKeys.run(account, run.subscriptionId, run.today), run);
+    onMutate: () => ({ lang }),
+    mutationFn: (subscriptionId) => store.catchUp(subscriptionId, date, lang),
+    onSuccess: async (run, _subscriptionId, asked) => {
+      await queryClient.cancelQueries({ queryKey: planKeys.me });
+      queryClient.setQueryData(
+        planKeys.run(account, run.subscriptionId, run.today, asked.lang),
+        run
+      );
       queryClient.invalidateQueries({ queryKey: planKeys.me });
-      void syncPlanReminder(run).catch(() => {});
+      remind(run, asked.lang);
     },
   });
 }

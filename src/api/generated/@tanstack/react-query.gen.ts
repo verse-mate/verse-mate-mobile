@@ -5294,7 +5294,7 @@ export const getReadingPlansCatalogQueryKey = (options?: Options<GetReadingPlans
 
 /**
  * Reading plan catalog
- * The active plans in their shelves, in order. Plans in the requested language, or English when there are none.
+ * The active plans in their shelves, in order, the same for every language. language_code is the requested language when any plan has a name in it.
  */
 export const getReadingPlansCatalogOptions = (options?: Options<GetReadingPlansCatalogData>) => {
     return queryOptions({
@@ -5315,7 +5315,7 @@ export const getReadingPlansSearchQueryKey = (options: Options<GetReadingPlansSe
 
 /**
  * Search reading plans
- * Plans whose title or description contains every word of the query, at most 50.
+ * Plans whose title or description contains every word of the query, in the requested language or in English, whatever the accents and capitals. At most 50.
  */
 export const getReadingPlansSearchOptions = (options: Options<GetReadingPlansSearchData>) => {
     return queryOptions({
@@ -5336,7 +5336,7 @@ export const getReadingPlansPlansBySlugQueryKey = (options: Options<GetReadingPl
 
 /**
  * A reading plan
- * The plan with every day and segment. A day with a devotional lists it as segment 0.
+ * The plan with every day and segment. A day with a devotional lists it as segment 0. language_code is the language of its name.
  */
 export const getReadingPlansPlansBySlugOptions = (options: Options<GetReadingPlansPlansBySlugData>) => {
     return queryOptions({
@@ -5376,7 +5376,7 @@ export const getReadingPlansMeOptions = (options: Options<GetReadingPlansMeData>
 
 /**
  * Start a plan
- * Starts the plan with day 1 on today. 409 PLAN_ALREADY_ACTIVE carries the open run's subscription_id in details. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
+ * Starts the plan with day 1 on today. 409 PLAN_ALREADY_ACTIVE carries the open run's subscription_id in details. 403 FEATURE_DISABLED when Reading Plans are not turned on for the account. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
  */
 export const postReadingPlansMeMutation = (options?: Partial<Options<PostReadingPlansMeData>>): UseMutationOptions<PostReadingPlansMeResponse, PostReadingPlansMeError, Options<PostReadingPlansMeData>> => {
     const mutationOptions: UseMutationOptions<PostReadingPlansMeResponse, PostReadingPlansMeError, Options<PostReadingPlansMeData>> = {
@@ -5436,7 +5436,7 @@ export const getReadingPlansMeBadgesOptions = (options: Options<GetReadingPlansM
 
 /**
  * Stop a plan
- * Removes the run and its progress. Badges and reading days stay. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
+ * Removes the run and its progress. Badges and reading days stay. In a shared plan it also takes the reader out, and their comments stay for the others unless delete_comments is true. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
  */
 export const deleteReadingPlansMeBySubscriptionIdMutation = (options?: Partial<Options<DeleteReadingPlansMeBySubscriptionIdData>>): UseMutationOptions<DeleteReadingPlansMeBySubscriptionIdResponse, DeleteReadingPlansMeBySubscriptionIdError, Options<DeleteReadingPlansMeBySubscriptionIdData>> => {
     const mutationOptions: UseMutationOptions<DeleteReadingPlansMeBySubscriptionIdResponse, DeleteReadingPlansMeBySubscriptionIdError, Options<DeleteReadingPlansMeBySubscriptionIdData>> = {
@@ -5493,7 +5493,7 @@ export const putReadingPlansMeBySubscriptionIdProgressMutation = (options?: Part
 
 /**
  * Catch Me Up
- * Moves the start so the last unbroken completed day falls on yesterday. 409 NOTHING_MISSED when no day is missed. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
+ * Moves the start so the last unbroken completed day falls on yesterday. 409 NOTHING_MISSED when no day is missed, and 409 SHARED_DATES in a shared plan with two people or more. A device date more than one day away from today in UTC is refused with DATE_OUT_OF_RANGE.
  */
 export const postReadingPlansMeBySubscriptionIdCatchUpMutation = (options?: Partial<Options<PostReadingPlansMeBySubscriptionIdCatchUpData>>): UseMutationOptions<PostReadingPlansMeBySubscriptionIdCatchUpResponse, PostReadingPlansMeBySubscriptionIdCatchUpError, Options<PostReadingPlansMeBySubscriptionIdCatchUpData>> => {
     const mutationOptions: UseMutationOptions<PostReadingPlansMeBySubscriptionIdCatchUpResponse, PostReadingPlansMeBySubscriptionIdCatchUpError, Options<PostReadingPlansMeBySubscriptionIdCatchUpData>> = {

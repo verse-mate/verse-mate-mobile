@@ -17213,6 +17213,9 @@ export type GetReadingPlansCatalogData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * The language the app's own words are in, such as es or es-MX. A text that does not exist in it comes in English, and so does everything when it is left out.
+         */
         lang?: string;
     };
     url: '/reading-plans/catalog';
@@ -17297,6 +17300,9 @@ export type GetReadingPlansSearchData = {
     path?: never;
     query: {
         q: string;
+        /**
+         * The language the app's own words are in, such as es or es-MX. A text that does not exist in it comes in English, and so does everything when it is left out.
+         */
         lang?: string;
     };
     url: '/reading-plans/search';
@@ -17376,7 +17382,12 @@ export type GetReadingPlansPlansBySlugData = {
     path: {
         slug: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * The language the app's own words are in, such as es or es-MX. A text that does not exist in it comes in English, and so does everything when it is left out.
+         */
+        lang?: string;
+    };
     url: '/reading-plans/plans/{slug}';
 };
 
@@ -17491,6 +17502,10 @@ export type GetReadingPlansMeData = {
     path?: never;
     query: {
         today: string;
+        /**
+         * The language the app's own words are in, such as es or es-MX. A text that does not exist in it comes in English, and so does everything when it is left out.
+         */
+        lang?: string;
     };
     url: '/reading-plans/me';
 };
@@ -17576,6 +17591,10 @@ export type GetReadingPlansMeResponses = {
             cover_style: string;
             status: 'active' | 'completed';
             start_date: string;
+            /**
+             * The plan's first day while it has not come, otherwise null.
+             */
+            starts_on: string | null;
             day_due: string | number;
             completed_days: string | number;
             progress_percent: string | number;
@@ -17588,6 +17607,10 @@ export type GetReadingPlansMeResponses = {
                 kind: 'ahead';
                 count: string | number;
             } | null;
+            /**
+             * The shared plan this run is in, or null when read alone.
+             */
+            group_id: string | null;
             last_read_at: string | null;
             completed_at: string | null;
         }[];
@@ -17599,6 +17622,10 @@ export type GetReadingPlansMeResponses = {
             cover_style: string;
             status: 'active' | 'completed';
             start_date: string;
+            /**
+             * The plan's first day while it has not come, otherwise null.
+             */
+            starts_on: string | null;
             day_due: string | number;
             completed_days: string | number;
             progress_percent: string | number;
@@ -17611,6 +17638,10 @@ export type GetReadingPlansMeResponses = {
                 kind: 'ahead';
                 count: string | number;
             } | null;
+            /**
+             * The shared plan this run is in, or null when read alone.
+             */
+            group_id: string | null;
             last_read_at: string | null;
             completed_at: string | null;
         }[];
@@ -17628,7 +17659,12 @@ export type PostReadingPlansMeData = {
         today: string;
     };
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The language the app's own words are in, such as es or es-MX. A text that does not exist in it comes in English, and so does everything when it is left out.
+         */
+        lang?: string;
+    };
     url: '/reading-plans/me';
 };
 
@@ -17749,6 +17785,10 @@ export type PostReadingPlansMeResponses = {
             cover_style: string;
             status: 'active' | 'completed';
             start_date: string;
+            /**
+             * The plan's first day while it has not come, otherwise null.
+             */
+            starts_on: string | null;
             end_date: string;
             today: string;
             day_due: string | number;
@@ -17763,6 +17803,14 @@ export type PostReadingPlansMeResponses = {
                 kind: 'ahead';
                 count: string | number;
             } | null;
+            /**
+             * The shared plan this run is in, or null when read alone.
+             */
+            group_id: string | null;
+            /**
+             * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
+             */
+            removed_from: string | null;
             missed_days: {
                 day_number: string | number;
                 date: string;
@@ -17981,6 +18029,7 @@ export type DeleteReadingPlansMeBySubscriptionIdData = {
     };
     query: {
         today: string;
+        delete_comments?: boolean;
     };
     url: '/reading-plans/me/{subscriptionId}';
 };
@@ -18093,6 +18142,10 @@ export type GetReadingPlansMeBySubscriptionIdData = {
     };
     query: {
         today: string;
+        /**
+         * The language the app's own words are in, such as es or es-MX. A text that does not exist in it comes in English, and so does everything when it is left out.
+         */
+        lang?: string;
     };
     url: '/reading-plans/me/{subscriptionId}';
 };
@@ -18189,6 +18242,10 @@ export type GetReadingPlansMeBySubscriptionIdResponses = {
         cover_style: string;
         status: 'active' | 'completed';
         start_date: string;
+        /**
+         * The plan's first day while it has not come, otherwise null.
+         */
+        starts_on: string | null;
         end_date: string;
         today: string;
         day_due: string | number;
@@ -18203,6 +18260,14 @@ export type GetReadingPlansMeBySubscriptionIdResponses = {
             kind: 'ahead';
             count: string | number;
         } | null;
+        /**
+         * The shared plan this run is in, or null when read alone.
+         */
+        group_id: string | null;
+        /**
+         * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
+         */
+        removed_from: string | null;
         missed_days: {
             day_number: string | number;
             date: string;
@@ -18353,7 +18418,12 @@ export type PostReadingPlansMeBySubscriptionIdCatchUpData = {
     path: {
         subscriptionId: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * The language the app's own words are in, such as es or es-MX. A text that does not exist in it comes in English, and so does everything when it is left out.
+         */
+        lang?: string;
+    };
     url: '/reading-plans/me/{subscriptionId}/catch-up';
 };
 
@@ -18461,6 +18531,10 @@ export type PostReadingPlansMeBySubscriptionIdCatchUpResponses = {
         cover_style: string;
         status: 'active' | 'completed';
         start_date: string;
+        /**
+         * The plan's first day while it has not come, otherwise null.
+         */
+        starts_on: string | null;
         end_date: string;
         today: string;
         day_due: string | number;
@@ -18475,6 +18549,14 @@ export type PostReadingPlansMeBySubscriptionIdCatchUpResponses = {
             kind: 'ahead';
             count: string | number;
         } | null;
+        /**
+         * The shared plan this run is in, or null when read alone.
+         */
+        group_id: string | null;
+        /**
+         * The shared plan whose host removed the reader, until the app says it was shown. Null while the reader is in another one.
+         */
+        removed_from: string | null;
         missed_days: {
             day_number: string | number;
             date: string;
