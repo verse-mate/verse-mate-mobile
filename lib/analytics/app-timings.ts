@@ -12,7 +12,7 @@ const RELEASE =
   Updates.isEmbeddedLaunch || !Updates.updateId ? 'embedded' : Updates.updateId;
 
 type Source = 'device' | 'network';
-type ChapterText = { chapter: string; source: Source };
+type ChapterText = { chapter: string; source: Source; reader?: object };
 
 const { nativePerformanceNow } = globalThis as { nativePerformanceNow?: () => number };
 const now = nativePerformanceNow ?? Date.now;
@@ -34,6 +34,7 @@ function record(timing: AppTiming) {
 export const chapterKey = (bookId: number, chapterNumber: number) => `${bookId}:${chapterNumber}`;
 
 const laidOut = new Set<ChapterText>();
+let readers: object[] = [];
 const openChapter = (bookId: number, chapterNumber: number) => ({
   chapter: chapterKey(bookId, chapterNumber),
   since: now(),
@@ -47,7 +48,8 @@ let leftAt = Number.NEGATIVE_INFINITY;
 function settle() {
   if (!awaited || (starting && !launchScreenGone)) return;
   const { chapter, since } = awaited;
-  const text = [...laidOut].find((each) => each.chapter === chapter);
+  const reader = readers.at(-1);
+  const text = [...laidOut].find((each) => each.chapter === chapter && each.reader === reader);
   if (!text) return;
   record(
     starting
@@ -70,10 +72,13 @@ export function stopAwaitingChapter() {
 
 AppState.addEventListener('change', (state) => {
   if (state === 'background') {
-    leftAt = now();
+    leftAt = Number.POSITIVE_INFINITY;
     stopAwaitingChapter();
   }
-  if (state === 'active' && now() - javaScriptStartedAt > LATEST_COLD_START_MS) starting = false;
+  if (state === 'active') {
+    if (leftAt === Number.POSITIVE_INFINITY) leftAt = now();
+    if (now() - javaScriptStartedAt > LATEST_COLD_START_MS) starting = false;
+  }
 });
 
 export function useChapterInView(
@@ -84,13 +89,17 @@ export function useChapterInView(
   const opened = useMemo(() => openChapter(bookId, chapterNumber), [bookId, chapterNumber]);
 
   useLayoutEffect(() => {
-    laidOut.clear();
+    const reader = {};
+    readers.push(reader);
+    return () => {
+      readers = readers.filter((each) => each !== reader);
+    };
   }, []);
 
   useLayoutEffect(() => {
     awaited = opened;
     return () => {
-      awaited = null;
+      if (awaited === opened) awaited = null;
     };
   }, [opened]);
 
@@ -114,7 +123,7 @@ export function useChapterText(chapter: string | null, source: Source) {
 
   return useCallback(() => {
     if (!chapter || shown.current) return;
-    shown.current = { chapter, source };
+    shown.current = { chapter, source, reader: readers.at(-1) };
     laidOut.add(shown.current);
     settle();
   }, [chapter, source]);

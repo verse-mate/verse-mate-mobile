@@ -163,6 +163,11 @@ function renderWithSafeArea(component: React.ReactElement) {
 }
 
 describe('ChapterScreen', () => {
+  const spies: { mockRestore: () => void }[] = [];
+  afterEach(() => {
+    for (const spy of spies.splice(0)) spy.mockRestore();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
 
@@ -280,8 +285,8 @@ describe('ChapterScreen', () => {
   });
 
   it('times the chapter once its text shows, and not one that failed first', async () => {
-    jest.spyOn(analytics, 'isEnabled').mockReturnValue(true);
     const track = jest.spyOn(analytics, 'track').mockImplementation(() => {});
+    spies.push(track, jest.spyOn(analytics, 'isEnabled').mockReturnValue(true));
     const timed = () => track.mock.calls.filter(([event]) => event === 'app_timing');
     const drawText = () => {
       const [text] = screen.UNSAFE_root.findAll(({ props }) => !!props.onTextLayout);
@@ -306,8 +311,6 @@ describe('ChapterScreen', () => {
     failed.rerender(<ChapterScreen />);
     drawText();
     expect(timed()).toHaveLength(1);
-    track.mockRestore();
-    jest.mocked(analytics.isEnabled).mockRestore();
   });
 
   /**

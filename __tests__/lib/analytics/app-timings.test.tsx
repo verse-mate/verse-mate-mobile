@@ -214,6 +214,29 @@ describe('moving to a chapter', () => {
     expect(sent()).toMatchObject([{ name: 'chapter', ms: 600 }]);
   });
 
+  it('is timed again in a reader once the one above it has closed', () => {
+    const below = openReader({ inView: 3, mounted: [3, 4] });
+    const above = render(<Reader inView={9} mounted={[9]} />);
+    above.unmount();
+    mockTrack.mockClear();
+    below({ inView: 4, mounted: [3, 4] });
+    expect(sent()).toMatchObject([{ name: 'chapter', ms: 0 }]);
+    clock += 300_000;
+    below({ inView: 4, mounted: [] });
+    below({ inView: 4, mounted: [4] });
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('is timed in a new reader when the old one closes after it opened', () => {
+    const old = render(<Reader inView={3} mounted={[3]} />);
+    mockTrack.mockClear();
+    const show = openReader({ inView: 9, mounted: [] });
+    old.unmount();
+    clock += 500;
+    show({ inView: 9, mounted: [9] });
+    expect(sent()).toMatchObject([{ name: 'chapter', ms: 500 }]);
+  });
+
   it('leaves nothing for a chapter left before its text showed', () => {
     const show = openedAtThree();
     show({ inView: 9, mounted: [3] });
@@ -307,6 +330,13 @@ describe('answers from the API', () => {
       changeAppState('active');
       return json({});
     });
+    changeAppState('background');
+    await ask(async () => {
+      clock += 60_000;
+      changeAppState('active');
+      return json({});
+    });
+    clock += 1;
     await ask(async () => json({}));
     expect(sent()).toHaveLength(1);
   });
